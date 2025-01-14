@@ -353,6 +353,9 @@ ASALocalRun/
 
 # MSBuild Binary and Structured Log
 *.binlog
+bin/
+obj/
+
 
 # NVidia Nsight GPU debugger configuration file
 *.nvuser
@@ -398,3 +401,9 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+#MacOs specific
+.DS_Store
+
+#MAUI specific
+.platforms/
