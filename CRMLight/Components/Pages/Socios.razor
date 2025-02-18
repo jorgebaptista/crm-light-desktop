@@ -1,9 +1,85 @@
 ﻿@page "/socios"
+@using CRMLight.Models
 
 <h1>Sócios</h1>
+<p>This page lists some mock sócios data:</p>
 
-<p>This is the Sócios page!</p>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nome Completo</th>
+            <th>NIF</th>
+            <th>Telemóvel</th>
+            <th>Email</th>
+            <!-- add more columns as needed -->
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var socio in sociosList)
+        {
+            <tr>
+                <td>@socio.Id</td>
+                <td>@socio.NomeCompleto</td>
+                <td>@socio.NIF</td>
+                <td>@socio.Telemovel</td>
+                <td>@socio.Email</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h2>Add New Sócio</h2>
+
+<EditForm Model="@newSocio" OnValidSubmit="HandleValidSubmit">
+    <div class="mb-3">
+        <label for="NomeCompleto">Nome Completo:</label>
+        <InputText id="NomeCompleto" class="form-control" @bind-Value="newSocio.NomeCompleto" />
+    </div>
+
+    <div class="mb-3">
+        <label for="NIF">NIF:</label>
+        <InputText id="NIF" class="form-control" @bind-Value="newSocio.NIF" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save</button>
+</EditForm>
 
 @code {
-    // We'll add logic here shortly.
+    private Socio newSocio = new Socio();
+
+    private void HandleValidSubmit()
+    {
+        // In a real app, you'd validate or save to a database
+        // For now, let's just add to the list so we can see it in the table
+        newSocio.Id = sociosList.Count + 1;
+        sociosList.Add(newSocio);
+
+        // Reset the form
+        newSocio = new Socio();
+    }
+}
+
+
+@code {
+    private List<Socio> sociosList = new()
+    {
+        new Socio
+        {
+            Id = 1,
+            NomeCompleto = "João Silva",
+            NIF = "123456789",
+            Telemovel = "999888777",
+            Email = "joao@example.com"
+        },
+        new Socio
+        {
+            Id = 2,
+            NomeCompleto = "Maria Santos",
+            NIF = "987654321",
+            Telemovel = "888777666",
+            Email = "maria@example.com"
+        }
+        // ... add more as desired
+    };
 }
