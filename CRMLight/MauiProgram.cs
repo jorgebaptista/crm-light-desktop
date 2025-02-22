@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using CRMLight.ViewModels;
 
 namespace CRMLight;
 
@@ -16,11 +17,16 @@ public static class MauiProgram
 
 		builder.Services.AddMauiBlazorWebView();
 
+		// Register Services
+
+        // Register ViewModels
+        builder.Services.AddSingleton<SociosViewModel>();
+
 #if DEBUG
 		builder.Services.AddBlazorWebViewDeveloperTools();
 		builder.Logging.AddDebug();
 #endif
 
-		return builder.Build();
+        return builder.Build();
 	}
 }
