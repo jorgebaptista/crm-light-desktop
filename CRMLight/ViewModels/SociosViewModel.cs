@@ -11,16 +11,18 @@ namespace CRMLight.ViewModels
 {
     public class SociosViewModel
     {
-        public ObservableCollection<Socio> Socios { get; private set; } = new();
+        public ObservableCollection<Socio> Socios { get; } = [];
+        public Socio NewSocio { get; }
 
         public SociosViewModel()
         {
-            throw new NotImplementedException();
+            NewSocio = new Socio();
+            LoadSocios();
         }
 
         public void LoadSocios()
         {
-            throw new NotImplementedException();
+            Socios.Clear();
         }
 
         public void AddNewSocio()
