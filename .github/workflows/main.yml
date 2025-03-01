@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
 
     steps:
       - name: Checkout Repository
@@ -21,6 +21,9 @@ jobs:
         with:
           dotnet-version: '9.0.x'
 
+      - name: Install .NET MAUI Windows Workload
+        run: dotnet workload install maui-windows
+
       - name: Restore Dependencies
         run: dotnet restore CRMLight/CRMLight.sln
 
@@ -28,7 +31,7 @@ jobs:
         run: dotnet build CRMLight/CRMLight.sln --no-restore --configuration Release
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     needs: build
 
     steps:
@@ -49,7 +52,7 @@ jobs:
         continue-on-error: true  
 
   security:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     needs: build
 
     steps:
