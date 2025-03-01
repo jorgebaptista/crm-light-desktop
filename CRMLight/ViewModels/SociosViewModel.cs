@@ -1,11 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using CRMLight.Models;
+﻿using CRMLight.Models;
 using System.Collections.ObjectModel;
-
 
 namespace CRMLight.ViewModels
 {

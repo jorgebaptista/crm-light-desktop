@@ -1,22 +1,22 @@
-﻿using Microsoft.Extensions.Logging;
-using CRMLight.ViewModels;
+﻿using CRMLight.ViewModels;
+using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
 
 namespace CRMLight;
 
 public static class MauiProgram
 {
-	public static MauiApp CreateMauiApp()
-	{
-		var builder = MauiApp.CreateBuilder();
-		builder
-			.UseMauiApp<App>()
-			.ConfigureFonts(fonts =>
-			{
-				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
-			});
+    public static MauiApp CreateMauiApp()
+    {
+        var builder = MauiApp.CreateBuilder();
+        builder
+            .UseMauiApp<App>()
+            .ConfigureFonts(fonts =>
+            {
+                fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
+            });
 
-		builder.Services.AddMauiBlazorWebView();
+        builder.Services.AddMauiBlazorWebView();
 
         // Register Services
         builder.Services.AddMudServices();
@@ -25,10 +25,10 @@ public static class MauiProgram
         builder.Services.AddSingleton<SociosViewModel>();
 
 #if DEBUG
-		builder.Services.AddBlazorWebViewDeveloperTools();
-		builder.Logging.AddDebug();
+        builder.Services.AddBlazorWebViewDeveloperTools();
+        builder.Logging.AddDebug();
 #endif
 
         return builder.Build();
-	}
+    }
 }
