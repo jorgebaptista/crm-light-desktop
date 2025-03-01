@@ -18,7 +18,7 @@ CREATE TABLE Socios (
     IBAN TEXT,
     DataAdesao DATE,
     DataVencimentoQuotas DATE,
-    ValorQuotas REAL
+    ValorQuotas INTEGER
 );
 
 CREATE TABLE Clientes (
@@ -37,15 +37,15 @@ CREATE TABLE Eventos (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
     TipoEvento TEXT NOT NULL,
     DataEvento DATE NOT NULL,
-    PrecoSocio REAL NOT NULL,
-    PrecoCliente REAL NOT NULL
+    PrecoSocio INTEGER NOT NULL,  -- ? Store in cents (e.g., 1999 for €19.99)
+    PrecoCliente INTEGER NOT NULL
 );
 
 CREATE TABLE EventoSocios (
     EventoId INTEGER NOT NULL,
     SocioId INTEGER NOT NULL,
-    PRIMARY KEY (ID, SocioId),
-    FOREIGN KEY (ID) REFERENCES Eventos(ID) ON DELETE CASCADE,
+    PRIMARY KEY (EventoId, SocioId),
+    FOREIGN KEY (EventoId) REFERENCES Eventos(ID) ON DELETE CASCADE,
     FOREIGN KEY (SocioId) REFERENCES Socios(ID) ON DELETE CASCADE
 );
 
@@ -58,19 +58,19 @@ CREATE TABLE EventoClientes (
 );
 
 CREATE TABLE BalancoEvento (
-    BalancoEventoId INTEGER PRIMARY KEY AUTOINCREMENT,
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
     EventoId INTEGER NOT NULL,
-    Entradas REAL NOT NULL,
-    Despesas REAL NOT NULL,
+    Entradas INTEGER NOT NULL,
+    Despesas INTEGER NOT NULL,
     SaldoTotal REAL GENERATED ALWAYS AS (Entradas - Despesas) STORED,
     FOREIGN KEY (EventoId) REFERENCES Eventos(ID) ON DELETE CASCADE
 );
 
 CREATE TABLE BalancoAnual (
     Ano INTEGER PRIMARY KEY,
-    TotalEntradas REAL NOT NULL,
-    TotalDespesas REAL NOT NULL,
-    SaldoTotal REAL GENERATED ALWAYS AS (TotalEntradas - TotalDespesas) STORED
+    TotalEntradas INTEGER NOT NULL,
+    TotalDespesas INTEGER NOT NULL,
+    SaldoTotal INTEGER GENERATED ALWAYS AS (TotalEntradas - TotalDespesas) STORED
 );
 
 CREATE INDEX idx_socio_email ON Socios(Email);
