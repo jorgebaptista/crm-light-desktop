@@ -63,9 +63,7 @@ jobs:
         run: dotnet restore CRMLight/CRMLight.sln --runtime win10-x64
 
       - name: Run Code Formatter (Linter)
-        run: dotnet format --verify-no-changes
-        working-directory: CRMLight
-        continue-on-error: true  
+        run: dotnet format CRMLight.sln --verify-no-changes
 
   security:
     runs-on: windows-latest
