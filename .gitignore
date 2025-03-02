@@ -407,3 +407,8 @@ FodyWeavers.xsd
 
 #MAUI specific
 .platforms/
+
+# Ignore SQLite database files
+*.db
+*.db-shm
+*.db-wal

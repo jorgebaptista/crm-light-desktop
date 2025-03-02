@@ -1,4 +1,7 @@
-﻿using CRMLight.ViewModels;
+﻿using CRMLight.Data;
+using CRMLight.Utils;
+using CRMLight.ViewModels;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
 
@@ -15,6 +18,11 @@ public static class MauiProgram
 
         builder.Services.AddMauiBlazorWebView();
 
+        // Register DbContext
+        builder.Services.AddDbContext<AppDbContext>(options =>
+            options.UseSqlite(ConfigManager.GetConnectionString())
+        );
+
         // Register Services
         builder.Services.AddMudServices();
 
@@ -26,6 +34,14 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
 
-        return builder.Build();
+        var app = builder.Build();
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            dbContext.EnsureDatabaseCreated();
+        }
+
+        return app;
     }
 }
