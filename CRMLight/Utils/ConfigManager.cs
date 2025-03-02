@@ -7,6 +7,7 @@ namespace CRMLight.Utils
     public static class ConfigManager
     {
         private const string ConfigFileName = "appsettings.json";
+
         private static readonly string ConfigPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             "CRMLight", ConfigFileName

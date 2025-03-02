@@ -2,7 +2,6 @@
 using CRMLight.Utils;
 using CRMLight.ViewModels;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
 
@@ -43,7 +42,6 @@ public static class MauiProgram
             dbContext.EnsureDatabaseCreated();
         }
 
-
-            return app;
+        return app;
     }
 }

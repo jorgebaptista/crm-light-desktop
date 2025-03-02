@@ -10,6 +10,7 @@ namespace CRMLight.Models
 
         [ForeignKey("Evento")]
         public int EventoId { get; set; }
+
         public Evento Evento { get; set; } = null!;
 
         [Required]
