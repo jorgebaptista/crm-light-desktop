@@ -1,12 +1,20 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CRMLight.Models
 {
-    class BalancoAnual
+    public class BalancoAnual
     {
+        [Key]
+        public int Ano { get; set; }
+
+        [Required]
+        public int TotalEntradas { get; set; }
+
+        [Required]
+        public int TotalDespesas { get; set; }
+
+        [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
+        public int SaldoTotal { get; set; } // Computed column: TotalEntradas - TotalDespesas
     }
 }
