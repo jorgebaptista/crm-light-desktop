@@ -1,6 +1,8 @@
 ﻿using CRMLight.Data;
+using CRMLight.Utils;
 using CRMLight.ViewModels;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
 
@@ -18,12 +20,8 @@ public static class MauiProgram
         builder.Services.AddMauiBlazorWebView();
 
         // Register DbContext
-        // TODO: This needs to be dynamic based on user choice
-        string dbPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight.db");
-        string connectionString = $"Data Source={dbPath}";
-
         builder.Services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlite("Data Source=CRMLight.db")
+            options.UseSqlite(ConfigManager.GetConnectionString())
         );
 
         // Register Services
