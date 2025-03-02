@@ -13,6 +13,11 @@ namespace CRMLight.Data
         public DbSet<BalancoEvento> BalancoEventos { get; set; }
         public DbSet<BalancoAnual> BalancoAnuais { get; set; }
 
+        public void EnsureDatabaseCreated()
+        {
+            Database.Migrate();
+        }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
