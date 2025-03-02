@@ -1,4 +1,5 @@
 ﻿using CRMLight.Data;
+using CRMLight.Repositories;
 using CRMLight.Utils;
 using CRMLight.ViewModels;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,9 @@ public static class MauiProgram
         builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseSqlite(ConfigManager.GetConnectionString())
         );
+
+        // Register Repositories
+        builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
         // Register Services
         builder.Services.AddMudServices();
