@@ -1,12 +1,25 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace CRMLight.Models
 {
-    class Evento
+    public class Evento
     {
+        [Key]
+        public int ID { get; set; }
+
+        [Required]
+        public string TipoEvento { get; set; } = string.Empty;
+
+        [Required]
+        public DateTime DataEvento { get; set; }
+
+        [Required]
+        public int PrecoSocio { get; set; } // Stored in cents
+
+        [Required]
+        public int PrecoCliente { get; set; } // Stored in cents
+
+        public List<EventoSocio> EventoSocios { get; set; } = [];
+        public List<EventoCliente> EventoClientes { get; set; } = [];
     }
 }
