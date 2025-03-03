@@ -1,5 +1,6 @@
 ﻿using CRMLight.Data;
 using CRMLight.Repositories;
+using CRMLight.Services;
 using CRMLight.Utils;
 using CRMLight.ViewModels;
 using Microsoft.EntityFrameworkCore;
@@ -29,9 +30,14 @@ public static class MauiProgram
 
         // Register Services
         builder.Services.AddMudServices();
+        builder.Services.AddScoped<SocioService>();
+        builder.Services.AddScoped<ClienteService>();
+        builder.Services.AddScoped<EventoService>();
+        builder.Services.AddScoped<BalancoEventoService>();
+        builder.Services.AddScoped<BalancoAnualService>();
 
         // Register ViewModels
-        builder.Services.AddSingleton<SociosViewModel>();
+        builder.Services.AddScoped<SociosViewModel>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
