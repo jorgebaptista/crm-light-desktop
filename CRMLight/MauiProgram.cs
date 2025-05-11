@@ -33,8 +33,8 @@ public static class MauiProgram
         builder.Services.AddScoped<SocioService>();
         builder.Services.AddScoped<ClienteService>();
         builder.Services.AddScoped<EventoService>();
-        builder.Services.AddScoped<BalancoEventoService>();
-        builder.Services.AddScoped<BalancoAnualService>();
+        builder.Services.AddScoped<BalancoEventoService>(); // TODO remove
+        builder.Services.AddScoped<BalancoService>();
 
         // Register ViewModels
         builder.Services.AddScoped<SociosViewModel>();
