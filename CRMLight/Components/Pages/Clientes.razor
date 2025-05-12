@@ -1,0 +1,141 @@
+﻿@page "/clientes"
+
+@inject CRMLight.ViewModels.ClientesViewModel ViewModel
+
+<h1>Gestão de Clientes</h1>
+
+<!-- BUTTON TO OPEN MODAL -->
+<button class="btn btn-primary mb-3" @onclick="ShowAddModal">Adicionar Novo Cliente</button>
+
+<!-- TABLE OF EXISTING CLIENTES -->
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Nome Completo</th>
+            <th>Cartão Cidadão</th>
+            <th>NIF</th>
+            <th>Data Nascimento</th>
+            <th>Morada</th>
+            <th>Telemóvel</th>
+            <th>Email</th>
+            <th>IBAN</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var cliente in ViewModel.Clientes)
+        {
+            <tr>
+                <td>@cliente.NomeCompleto</td>
+                <td>@cliente.CartaoCidadao</td>
+                <td>@cliente.NIF</td>
+                <td>@(cliente.DataNascimento?.ToString("dd/MM/yyyy"))</td>
+                <td>@cliente.Morada</td>
+                <td>@cliente.Telemovel</td>
+                <td>@cliente.Email</td>
+                <td>@cliente.IBAN</td>
+                <td>
+                    <button class="btn btn-danger btn-sm"
+                            @onclick="() => DeleteCliente(cliente.ID)">
+                        Excluir
+                    </button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- MODAL STRUCTURE -->
+<div class="modal fade @(showModal ? "show d-block" : "")" tabindex="-1" role="dialog" style="background: rgba(0, 0, 0, 0.5)">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Adicionar Cliente</h5>
+                <button type="button" class="close" @onclick="CloseAddModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <EditForm Model="@newCliente" OnValidSubmit="@AddClienteAsync">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="mb-2">
+                        <label>Nome Completo:</label>
+                        <InputText class="form-control" @bind-Value="newCliente.NomeCompleto" />
+                        <ValidationMessage For="@(() => newCliente.NomeCompleto)" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label>Cartão Cidadão:</label>
+                        <InputText class="form-control" @bind-Value="newCliente.CartaoCidadao" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label>NIF:</label>
+                        <InputText class="form-control" @bind-Value="newCliente.NIF" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label>Data Nascimento:</label>
+                        <InputDate class="form-control" @bind-Value="newCliente.DataNascimento" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label>Morada:</label>
+                        <InputText class="form-control" @bind-Value="newCliente.Morada" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label>Telemóvel:</label>
+                        <InputText class="form-control" @bind-Value="newCliente.Telemovel" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label>Email:</label>
+                        <InputText class="form-control" @bind-Value="newCliente.Email" />
+                        <ValidationMessage For="@(() => newCliente.Email)" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label>IBAN:</label>
+                        <InputText class="form-control" @bind-Value="newCliente.IBAN" />
+                    </div>
+
+                    <button type="submit" class="btn btn-success">Salvar</button>
+                    <button type="button" class="btn btn-secondary" @onclick="CloseAddModal">Cancelar</button>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Cliente newCliente = new();
+    private bool showModal = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.LoadClientesAsync();
+    }
+
+    private void ShowAddModal()
+    {
+        newCliente = new Cliente();
+        showModal = true;
+    }
+
+    private void CloseAddModal()
+    {
+        showModal = false;
+    }
+
+    private async Task AddClienteAsync()
+    {
+        await ViewModel.AddClienteAsync(newCliente);
+        CloseAddModal();
+    }
+
+    private async Task DeleteCliente(int clienteId)
+    {
+        await ViewModel.DeleteClienteAsync(clienteId);
+    }
+}
