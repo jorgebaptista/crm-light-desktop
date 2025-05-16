@@ -6,7 +6,7 @@ namespace CRMLight.Data
     public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
     {
         public DbSet<Socio> Socios { get; set; }
-        public DbSet<Cliente> Customers { get; set; }
+        public DbSet<Cliente> Clientes { get; set; }
         public DbSet<Evento> Eventos { get; set; }
         public DbSet<EventoSocio> EventoSocios { get; set; }
         public DbSet<EventoCliente> EventoClientes { get; set; }
