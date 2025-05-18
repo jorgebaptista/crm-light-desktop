@@ -38,6 +38,9 @@ public static class MauiProgram
 
         // Register ViewModels
         builder.Services.AddScoped<SociosViewModel>();
+        builder.Services.AddScoped<ClientesViewModel>();
+        builder.Services.AddScoped<EventosViewModel>();
+        builder.Services.AddScoped<BalancoViewModel>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
