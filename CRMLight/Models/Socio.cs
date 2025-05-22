@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
+
 namespace CRMLight.Models
 {
     public class Socio
@@ -22,6 +23,8 @@ namespace CRMLight.Models
         public string? IBAN { get; set; } = string.Empty;
         public DateTime? DataAdesao { get; set; }
         public DateTime? DataVencimentoQuotas { get; set; }
+
+        public TipoQuota TipoQuota { get; set; } = TipoQuota.Anual;
 
         public int? ValorQuotas { get; set; } // Stored in cents
     }

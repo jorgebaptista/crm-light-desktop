@@ -21,13 +21,14 @@
             <th>Data Adesão</th>
             <th>Data Vencimento Quotas</th>
             <th>Valor Quotas</th>
+            <th>Tipo Quota</th>
             <th>Ações</th>
         </tr>
     </thead>
     <tbody>
         @foreach (var socio in ViewModel.Socios)
         {
-            <tr>
+            <tr class="@(IsQuotaOverdue(socio) ? "table-danger" : string.Empty)">
                 <td>@socio.NomeCompleto</td>
                 <td>@socio.CartaoCidadao</td>
                 <td>@socio.NIF</td>
@@ -39,6 +40,7 @@
                 <td>@(socio.DataAdesao?.ToString("dd/MM/yyyy"))</td>
                 <td>@(socio.DataVencimentoQuotas?.ToString("dd/MM/yyyy"))</td>
                 <td>@(socio.ValorQuotas.HasValue ? (socio.ValorQuotas.Value / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")) : "N/A")</td>
+                <td>@socio.TipoQuota</td>
                 <td>
                     <button class="btn btn-danger btn-sm"
                             @onclick="() => DeleteSocio(socio.ID)">
@@ -107,7 +109,15 @@
 
                     <div class="mb-2">
                         <label>Data Adesão:</label>
-                        <InputDate class="form-control" @bind-Value="newSocio.DataAdesao" />
+                        <InputDate class="form-control" @bind-Value="newSocio.DataAdesao" @onchange="UpdateVencimento" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label>Tipo de Quota:</label>
+                        <InputSelect class="form-control" @bind-Value="newSocio.TipoQuota" @onchange="UpdateVencimento">
+                            <option value="@TipoQuota.Semestral">Semestral</option>
+                            <option value="@TipoQuota.Anual">Anual</option>
+                        </InputSelect>
                     </div>
 
                     <div class="mb-2">
@@ -158,6 +168,13 @@
             newSocio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
         }
 
+        if (newSocio.DataAdesao.HasValue)
+        {
+            newSocio.DataVencimentoQuotas = newSocio.TipoQuota == TipoQuota.Semestral
+                ? newSocio.DataAdesao.Value.AddMonths(6)
+                : newSocio.DataAdesao.Value.AddYears(1);
+        }
+
         await ViewModel.AddSocioAsync(newSocio);
 
         // Reset form
@@ -168,5 +185,20 @@
     private async Task DeleteSocio(int socioId)
     {
         await ViewModel.DeleteSocioAsync(socioId);
+    }
+
+    private void UpdateVencimento(ChangeEventArgs e)
+    {
+        if (newSocio.DataAdesao.HasValue)
+        {
+            newSocio.DataVencimentoQuotas = newSocio.TipoQuota == TipoQuota.Semestral
+                ? newSocio.DataAdesao.Value.AddMonths(6)
+                : newSocio.DataAdesao.Value.AddYears(1);
+        }
+    }
+
+    private static bool IsQuotaOverdue(Socio socio)
+    {
+        return socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date < DateTime.Today;
     }
 }
