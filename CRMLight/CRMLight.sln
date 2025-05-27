@@ -5,6 +5,12 @@ VisualStudioVersion = 17.13.35825.156
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CRMLight", "CRMLight.csproj", "{01C4D0F8-19DB-425A-83EE-40B698EFDCF5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CRMLight.Tests", "..\CRMLight.Tests\CRMLight.Tests.csproj", "{6A9F3B08-6B17-4C14-BB56-40C26460F6A0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CRMLight.Core", "..\CRMLight.Core\CRMLight.Core.csproj", "{E0C9F7C8-55C3-4F3B-B2B9-2C8F219D2D6F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CRMLight.UI.Tests", "..\CRMLight.UI.Tests\CRMLight.UI.Tests.csproj", "{A4C76878-5D03-4E1E-8DE5-7FBB0002E2BB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +21,18 @@ Global
 		{01C4D0F8-19DB-425A-83EE-40B698EFDCF5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{01C4D0F8-19DB-425A-83EE-40B698EFDCF5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{01C4D0F8-19DB-425A-83EE-40B698EFDCF5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6A9F3B08-6B17-4C14-BB56-40C26460F6A0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6A9F3B08-6B17-4C14-BB56-40C26460F6A0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6A9F3B08-6B17-4C14-BB56-40C26460F6A0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6A9F3B08-6B17-4C14-BB56-40C26460F6A0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E0C9F7C8-55C3-4F3B-B2B9-2C8F219D2D6F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E0C9F7C8-55C3-4F3B-B2B9-2C8F219D2D6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E0C9F7C8-55C3-4F3B-B2B9-2C8F219D2D6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E0C9F7C8-55C3-4F3B-B2B9-2C8F219D2D6F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A4C76878-5D03-4E1E-8DE5-7FBB0002E2BB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A4C76878-5D03-4E1E-8DE5-7FBB0002E2BB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A4C76878-5D03-4E1E-8DE5-7FBB0002E2BB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A4C76878-5D03-4E1E-8DE5-7FBB0002E2BB}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
