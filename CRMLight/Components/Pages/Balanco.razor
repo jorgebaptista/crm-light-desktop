@@ -1,64 +1,54 @@
 ﻿@page "/balanco"
 
 @inject CRMLight.ViewModels.BalancoViewModel ViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 
-<h1>Balanço Financeiro</h1>
+<MudText Typo="Typo.h4">@L["FinancialBalance"]</MudText>
 
 <!-- TABLE FOR EVENT BALANCES -->
-<h3>Eventos</h3>
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Evento</th>
-            <th>Data</th>
-            <th>Entradas</th>
-            <th>Despesas</th>
-            <th>Saldo Total</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var evento in ViewModel.BalancoEventos)
-        {
-            <tr>
-                <td>@evento.Evento.TipoEvento</td>
-                <td>@evento.Evento.DataEvento.ToString("dd/MM/yyyy")</td>
-                <td>@(evento.Entradas / 100.0m).ToString("C2")</td>
-                <td>@(evento.Despesas / 100.0m).ToString("C2")</td>
-                <td>@(evento.SaldoTotal / 100.0m).ToString("C2")</td>
-            </tr>
-        }
-    </tbody>
-</table>
+<MudText Typo="Typo.h6" Class="mt-4">@L["Events"]</MudText>
+<MudTable Items="@ViewModel.BalancoEventos">
+    <HeaderContent>
+        <MudTh>@L["Event"]</MudTh>
+        <MudTh>@L["Date"]</MudTh>
+        <MudTh>@L["Entries"]</MudTh>
+        <MudTh>@L["Expenses"]</MudTh>
+        <MudTh>@L["TotalBalance"]</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>@context.Evento.TipoEvento</MudTd>
+        <MudTd>@context.Evento.DataEvento.ToString("dd/MM/yyyy")</MudTd>
+        <MudTd>@(context.Entradas / 100.0m).ToString("C2")</MudTd>
+        <MudTd>@(context.Despesas / 100.0m).ToString("C2")</MudTd>
+        <MudTd>@(context.SaldoTotal / 100.0m).ToString("C2")</MudTd>
+    </RowTemplate>
+    </MudTable>
 
 <!-- ANNUAL BALANCE -->
-<h3>Balanço Anual</h3>
-<div class="mb-3">
-    <label for="ano">Selecionar Ano:</label>
-    <InputNumber class="form-control" @bind-Value="selectedYear" />
-    <button class="btn btn-primary mt-2" @onclick="LoadBalancoAnual">Carregar Balanço</button>
-</div>
+<MudText Typo="Typo.h6" Class="mt-4">@L["AnnualBalance"]</MudText>
+<MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+    <MudText>@L["SelectYear"]</MudText>
+    <MudNumericField T="int" @bind-Value="selectedYear" />
+    <MudButton Color="Color.Primary" OnClick="LoadBalancoAnual">@L["Load"]</MudButton>
+</MudStack>
 
 @if (ViewModel.BalancoAnuais.Any())
 {
     var anual = ViewModel.BalancoAnuais.First();
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Ano</th>
-                <th>Entradas</th>
-                <th>Despesas</th>
-                <th>Saldo Total</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>@anual.Ano</td>
-                <td>@(anual.TotalEntradas / 100.0m).ToString("C2")</td>
-                <td>@(anual.TotalDespesas / 100.0m).ToString("C2")</td>
-                <td>@(anual.SaldoTotal / 100.0m).ToString("C2")</td>
-            </tr>
-        </tbody>
-    </table>
+    <MudTable Items="new[] { anual }">
+        <HeaderContent>
+            <MudTh>@L["Year"]</MudTh>
+            <MudTh>@L["Entries"]</MudTh>
+            <MudTh>@L["Expenses"]</MudTh>
+            <MudTh>@L["TotalBalance"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Ano</MudTd>
+            <MudTd>@(context.TotalEntradas / 100.0m).ToString("C2")</MudTd>
+            <MudTd>@(context.TotalDespesas / 100.0m).ToString("C2")</MudTd>
+            <MudTd>@(context.SaldoTotal / 100.0m).ToString("C2")</MudTd>
+        </RowTemplate>
+    </MudTable>
 }
 
 @code {

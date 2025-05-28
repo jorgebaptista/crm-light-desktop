@@ -1,184 +1,151 @@
 ﻿@page "/eventos"
 @inject CRMLight.ViewModels.EventosViewModel ViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 
-<h1>Gestão de Eventos</h1>
+<MudStack Class="pa-4" Spacing="2">
+    <MudText Typo="Typo.h4">@L["Events"]</MudText>
 
-<!-- BUTTON TO OPEN MODAL -->
-<button class="btn btn-primary mb-3" @onclick="ShowAddModal">Adicionar Novo Evento</button>
+    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ShowAdd">@L["Add"]</MudButton>
 
-<!-- TABLE OF EXISTING EVENTOS -->
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Tipo de Evento</th>
-            <th>Data do Evento</th>
-            <th>Preço Sócio</th>
-            <th>Preço Cliente</th>
-            <th>Ações</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var evento in ViewModel.Eventos)
-        {
-            <tr>
-                <td>@evento.TipoEvento</td>
-                <td>@evento.DataEvento.ToString("dd/MM/yyyy")</td>
-                <td>@((evento.PrecoSocio / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))</td>
-                <td>@((evento.PrecoCliente / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))</td>
-                <td>
-                    <button class="btn btn-info btn-sm" @onclick="() => ManageParticipants(evento.ID)">
-                        Participantes
-                    </button>
-                    <button class="btn btn-danger btn-sm"
-                            @onclick="() => DeleteEvento(evento.ID)">
-                        Excluir
-                    </button>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+    <MudCollapse Expanded="@showAddForm">
+        <MudPaper Class="pa-4">
+            <EditForm Model="@newEvento" OnValidSubmit="@AddEventoAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
 
-<!-- MODAL STRUCTURE -->
-<div class="modal fade @(showModal ? "show d-block" : "")" tabindex="-1" role="dialog" style="background: rgba(0, 0, 0, 0.5)">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Adicionar Evento</h5>
-                <button type="button" class="close" @onclick="CloseAddModal">&times;</button>
-            </div>
-            <div class="modal-body">
-                <EditForm Model="@newEvento" OnValidSubmit="@AddEventoAsync">
-                    <DataAnnotationsValidator />
-                    <ValidationSummary />
+                <MudTextField @bind-Value="newEvento.TipoEvento" Label="@L["EventType"]" Required="true" />
+                <MudDatePicker @bind-Date="eventoDate" Label="@L["EventDate"]" />
+                <MudNumericField T="decimal?" @bind-Value="precoSocioEuro" Label="@L["MemberPrice"]" Adornment="Adornment.End" AdornmentText="€" />
+                <MudNumericField T="decimal?" @bind-Value="precoClienteEuro" Label="@L["ClientPrice"]" Adornment="Adornment.End" AdornmentText="€" />
 
-                    <div class="mb-2">
-                        <label>Tipo de Evento:</label>
-                        <InputText class="form-control" @bind-Value="newEvento.TipoEvento" />
-                        <ValidationMessage For="@(() => newEvento.TipoEvento)" />
-                    </div>
-
-                    <div class="mb-2">
-                        <label>Data do Evento:</label>
-                        <InputDate class="form-control" @bind-Value="newEvento.DataEvento" />
-                        <ValidationMessage For="@(() => newEvento.DataEvento)" />
-                    </div>
-
-                    <div class="mb-2">
-                        <label>Preço Sócio (€):</label>
-                        <InputNumber class="form-control" @bind-Value="precoSocioEuro" />
-                        <ValidationMessage For="@(() => precoSocioEuro)" />
-                    </div>
-
-                    <div class="mb-2">
-                        <label>Preço Cliente (€):</label>
-                        <InputNumber class="form-control" @bind-Value="precoClienteEuro" />
-                        <ValidationMessage For="@(() => precoClienteEuro)" />
-                    </div>
-
-                    <button type="submit" class="btn btn-success">Salvar</button>
-                    <button type="button" class="btn btn-secondary" @onclick="CloseAddModal">Cancelar</button>
-                </EditForm>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- PARTICIPANTS MODAL -->
-<div class="modal fade @(showParticipantsModal ? "show d-block" : "")" tabindex="-1" role="dialog" style="background: rgba(0, 0, 0, 0.5)">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Gerir Participantes</h5>
-                <button type="button" class="close" @onclick="CloseParticipantsModal">&times;</button>
-            </div>
-            <div class="modal-body">
-
-                <!-- Socios Section -->
-                <h5>Sócios</h5>
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Selecionado</th>
-                            <th>Nome</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var s in ViewModel.SociosList)
+                <MudStack Row="true" Spacing="2" Class="mt-2">
+                    <MudButton ButtonType="ButtonType.Submit" Color="Color.Success" Disabled="@isSubmitting">
+                        @if (isSubmitting)
                         {
-                            <tr>
-                                <td>
-                                    <input type="checkbox" @bind="s.IsSelected" />
-                                </td>
-                                <td>@s.NomeCompleto</td>
-                            </tr>
+                            <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                            <MudText Class="ms-2">@L["Save"]</MudText>
                         }
-                    </tbody>
-                </table>
-
-                <!-- Clientes Section -->
-                <h5>Clientes</h5>
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Selecionado</th>
-                            <th>Nome</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var c in ViewModel.ClientesList)
+                        else
                         {
-                            <tr>
-                                <td>
-                                    <input type="checkbox" @bind="c.IsSelected" />
-                                </td>
-                                <td>@c.NomeCompleto</td>
-                            </tr>
+                            <MudText>@L["Save"]</MudText>
                         }
-                    </tbody>
-                </table>
+                    </MudButton>
+                    <MudButton OnClick="ShowAdd">@L["Cancel"]</MudButton>
+                </MudStack>
+            </EditForm>
+        </MudPaper>
+    </MudCollapse>
 
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-primary" @onclick="SaveParticipants">Salvar</button>
-                <button class="btn btn-secondary" @onclick="CloseParticipantsModal">Fechar</button>
-            </div>
-        </div>
-    </div>
-</div>
+    <MudTable Items="@ViewModel.Eventos" Loading="@isLoading">
+        <HeaderContent>
+            <MudTh>@L["EventType"]</MudTh>
+            <MudTh>@L["EventDate"]</MudTh>
+            <MudTh>@L["MemberPrice"]</MudTh>
+            <MudTh>@L["ClientPrice"]</MudTh>
+            <MudTh>@L["Actions"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.TipoEvento</MudTd>
+            <MudTd>@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
+            <MudTd>@((context.PrecoSocio/100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))</MudTd>
+            <MudTd>@((context.PrecoCliente/100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))</MudTd>
+            <MudTd>
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ManageParticipants(context.ID)">@L["Participants"]</MudButton>
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => DeleteEvento(context.ID)" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudStack>
 
+<MudDialog @bind-Visible="showParticipantsModal">
+    <DialogContent>
+        <MudText Typo="Typo.h6">@L["ManageParticipants"]</MudText>
+        <MudGrid Class="mt-2">
+            <MudItem xs="12" md="6">
+                <MudText Typo="Typo.subtitle1">@L["Members"]</MudText>
+                <MudTable Items="@ViewModel.SociosList" Loading="@isLoadingParticipants">
+                    <HeaderContent>
+                        <MudTh>@L["Selected"]</MudTh>
+                        <MudTh>@L["Name"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd><MudCheckBox @bind-Value="context.IsSelected" /></MudTd>
+                        <MudTd>@context.NomeCompleto</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudText Typo="Typo.subtitle1">@L["Clients"]</MudText>
+                <MudTable Items="@ViewModel.ClientesList" Loading="@isLoadingParticipants">
+                    <HeaderContent>
+                        <MudTh>@L["Selected"]</MudTh>
+                        <MudTh>@L["Name"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd><MudCheckBox @bind-Value="context.IsSelected" /></MudTd>
+                        <MudTd>@context.NomeCompleto</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" OnClick="SaveParticipants" Disabled="@isSavingParticipants">
+            @if (isSavingParticipants)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Save"]</MudText>
+            }
+            else
+            {
+                <MudText>@L["Save"]</MudText>
+            }
+        </MudButton>
+        <MudButton OnClick="CloseParticipantsModal">@L["Close"]</MudButton>
+    </DialogActions>
+</MudDialog>
 
 @code {
     private Evento newEvento = new();
-    private bool showModal = false;
+    private bool showAddForm = false;
     private bool showParticipantsModal = false;
+    private bool isLoading = true;
+    private bool isSubmitting = false;
+    private bool isLoadingParticipants = false;
+    private bool isSavingParticipants = false;
 
     private decimal? precoSocioEuro;
     private decimal? precoClienteEuro;
+    private DateTime? eventoDate;
 
     protected override async Task OnInitializedAsync()
     {
         await ViewModel.LoadEventosAsync();
+        isLoading = false;
+        StateHasChanged();
     }
 
-    private void ShowAddModal()
+    private void ShowAdd()
     {
-        newEvento = new Evento();
-        // Reset local euro prices
-        precoSocioEuro = null;
-        precoClienteEuro = null;
-        showModal = true;
-    }
-
-    private void CloseAddModal()
-    {
-        showModal = false;
+        if (!showAddForm)
+        {
+            newEvento = new Evento();
+            precoSocioEuro = null;
+            precoClienteEuro = null;
+            eventoDate = null;
+        }
+        showAddForm = !showAddForm;
     }
 
     private async Task ManageParticipants(int eventoId)
     {
-        await ViewModel.LoadParticipantsAsync(eventoId);
+        isLoadingParticipants = true;
         showParticipantsModal = true;
+        StateHasChanged();
+
+        await ViewModel.LoadParticipantsAsync(eventoId);
+        isLoadingParticipants = false;
+        StateHasChanged();
     }
 
     private void CloseParticipantsModal()
@@ -188,28 +155,49 @@
 
     private async Task SaveParticipants()
     {
+        isSavingParticipants = true;
+        StateHasChanged();
+
         await ViewModel.SaveParticipantsAsync();
+        isSavingParticipants = false;
         CloseParticipantsModal();
+        StateHasChanged();
     }
 
     private async Task AddEventoAsync()
     {
-        // Convert from € to cents
-        if (precoSocioEuro.HasValue)
-        {
-            newEvento.PrecoSocio = (int)(precoSocioEuro.Value * 100);
-        }
-        if (precoClienteEuro.HasValue)
-        {
-            newEvento.PrecoCliente = (int)(precoClienteEuro.Value * 100);
-        }
+        isSubmitting = true;
+        StateHasChanged();
 
-        await ViewModel.AddEventoAsync(newEvento);
-        CloseAddModal();
+        try
+        {
+            // Convert from € to cents
+            if (precoSocioEuro.HasValue)
+            {
+                newEvento.PrecoSocio = (int)(precoSocioEuro.Value * 100);
+            }
+            if (precoClienteEuro.HasValue)
+            {
+                newEvento.PrecoCliente = (int)(precoClienteEuro.Value * 100);
+            }
+            if (eventoDate.HasValue)
+            {
+                newEvento.DataEvento = eventoDate.Value;
+            }
+
+            await ViewModel.AddEventoAsync(newEvento);
+            showAddForm = false;
+        }
+        finally
+        {
+            isSubmitting = false;
+            StateHasChanged();
+        }
     }
 
     private async Task DeleteEvento(int eventoId)
     {
         await ViewModel.DeleteEventoAsync(eventoId);
+        StateHasChanged();
     }
 }
