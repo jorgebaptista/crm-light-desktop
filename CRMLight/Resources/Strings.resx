@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve"><value>CRMLight</value></data>
+  <data name="Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Balance" xml:space="preserve"><value>Balance</value></data>
+  <data name="Members" xml:space="preserve"><value>Members</value></data>
+  <data name="Clients" xml:space="preserve"><value>Clients</value></data>
+  <data name="Events" xml:space="preserve"><value>Events</value></data>
+  <data name="ClientsManagement" xml:space="preserve"><value>Clients Management</value></data>
+  <data name="AddClient" xml:space="preserve"><value>Add New Client</value></data>
+  <data name="MembersManagement" xml:space="preserve"><value>Members Management</value></data>
+  <data name="AddMember" xml:space="preserve"><value>Add New Member</value></data>
+  <data name="FullName" xml:space="preserve"><value>Full Name</value></data>
+  <data name="CitizenCard" xml:space="preserve"><value>Citizen Card</value></data>
+  <data name="BirthDate" xml:space="preserve"><value>Birth Date</value></data>
+  <data name="Address" xml:space="preserve"><value>Address</value></data>
+  <data name="Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="JoinDate" xml:space="preserve"><value>Join Date</value></data>
+  <data name="FeeDueDate" xml:space="preserve"><value>Fee Due Date</value></data>
+  <data name="FeeAmountEuro" xml:space="preserve"><value>Fee Amount (€)</value></data>
+  <data name="FeeType" xml:space="preserve"><value>Fee Type</value></data>
+  <data name="Actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Annual" xml:space="preserve"><value>Annual</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="EventType" xml:space="preserve"><value>Event Type</value></data>
+  <data name="EventDate" xml:space="preserve"><value>Event Date</value></data>
+  <data name="MemberPrice" xml:space="preserve"><value>Member Price (€)</value></data>
+  <data name="ClientPrice" xml:space="preserve"><value>Client Price (€)</value></data>
+  <data name="Participants" xml:space="preserve"><value>Participants</value></data>
+  <data name="ManageParticipants" xml:space="preserve"><value>Manage Participants</value></data>
+  <data name="Selected" xml:space="preserve"><value>Selected</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="FinancialBalance" xml:space="preserve"><value>Financial Balance</value></data>
+  <data name="Event" xml:space="preserve"><value>Event</value></data>
+  <data name="Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Entries" xml:space="preserve"><value>Entries</value></data>
+  <data name="Expenses" xml:space="preserve"><value>Expenses</value></data>
+  <data name="TotalBalance" xml:space="preserve"><value>Total Balance</value></data>
+  <data name="AnnualBalance" xml:space="preserve"><value>Annual Balance</value></data>
+  <data name="SelectYear" xml:space="preserve"><value>Select Year</value></data>
+  <data name="Load" xml:space="preserve"><value>Load</value></data>
+  <data name="Year" xml:space="preserve"><value>Year</value></data>
+</root>
