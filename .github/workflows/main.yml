@@ -46,6 +46,34 @@ jobs:
       - name: Build Project
         run: dotnet build CRMLight/CRMLight.sln --no-restore --configuration Release
 
+  test:
+    runs-on: windows-latest
+    needs: build
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Install .NET MAUI Windows Workload
+        run: dotnet workload install maui-windows
+
+      - name: Restore Dependencies
+        run: dotnet restore CRMLight/CRMLight.sln --runtime win10-x64
+
+      - name: Run Tests
+        run: dotnet test CRMLight/CRMLight.sln --configuration Release --logger "trx;LogFileName=test_results.trx" --results-directory TestResults
+
+      - name: Publish Test Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+
   lint:
     runs-on: windows-latest
     needs: build
