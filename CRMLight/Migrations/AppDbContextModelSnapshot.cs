@@ -102,7 +102,7 @@ namespace CRMLight.Migrations
                     b.HasIndex("Email")
                         .HasDatabaseName("idx_cliente_email");
 
-                    b.ToTable("Customers");
+                    b.ToTable("Clientes");
                 });
 
             modelBuilder.Entity("CRMLight.Models.Evento", b =>
@@ -164,7 +164,7 @@ namespace CRMLight.Migrations
 
             modelBuilder.Entity("CRMLight.Models.Socio", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<int>("ID")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
@@ -202,7 +202,7 @@ namespace CRMLight.Migrations
                     b.Property<int?>("ValorQuotas")
                         .HasColumnType("INTEGER");
 
-                    b.HasKey("Id");
+                    b.HasKey("ID");
 
                     b.HasIndex("Email")
                         .HasDatabaseName("idx_socio_email");

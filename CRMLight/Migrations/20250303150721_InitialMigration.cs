@@ -1,11 +1,12 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace CRMLight.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class InitialMigration : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -26,7 +27,7 @@ namespace CRMLight.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Customers",
+                name: "Clientes",
                 columns: table => new
                 {
                     ID = table.Column<int>(type: "INTEGER", nullable: false)
@@ -42,7 +43,7 @@ namespace CRMLight.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Customers", x => x.ID);
+                    table.PrimaryKey("PK_Clientes", x => x.ID);
                 });
 
             migrationBuilder.CreateTable(
@@ -65,7 +66,7 @@ namespace CRMLight.Migrations
                 name: "Socios",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                    ID = table.Column<int>(type: "INTEGER", nullable: false)
                         .Annotation("Sqlite:Autoincrement", true),
                     NomeCompleto = table.Column<string>(type: "TEXT", nullable: false),
                     CartaoCidadao = table.Column<string>(type: "TEXT", nullable: true),
@@ -81,7 +82,7 @@ namespace CRMLight.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Socios", x => x.Id);
+                    table.PrimaryKey("PK_Socios", x => x.ID);
                 });
 
             migrationBuilder.CreateTable(
@@ -117,9 +118,9 @@ namespace CRMLight.Migrations
                 {
                     table.PrimaryKey("PK_EventoClientes", x => new { x.EventoId, x.ClienteId });
                     table.ForeignKey(
-                        name: "FK_EventoClientes_Customers_ClienteId",
+                        name: "FK_EventoClientes_Clientes_ClienteId",
                         column: x => x.ClienteId,
-                        principalTable: "Customers",
+                        principalTable: "Clientes",
                         principalColumn: "ID",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
@@ -150,7 +151,7 @@ namespace CRMLight.Migrations
                         name: "FK_EventoSocios_Socios_SocioId",
                         column: x => x.SocioId,
                         principalTable: "Socios",
-                        principalColumn: "Id",
+                        principalColumn: "ID",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -161,7 +162,7 @@ namespace CRMLight.Migrations
 
             migrationBuilder.CreateIndex(
                 name: "idx_cliente_email",
-                table: "Customers",
+                table: "Clientes",
                 column: "Email");
 
             migrationBuilder.CreateIndex(
@@ -201,7 +202,7 @@ namespace CRMLight.Migrations
                 name: "EventoSocios");
 
             migrationBuilder.DropTable(
-                name: "Customers");
+                name: "Clientes");
 
             migrationBuilder.DropTable(
                 name: "Eventos");

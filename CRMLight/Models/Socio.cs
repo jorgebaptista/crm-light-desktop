@@ -5,9 +5,9 @@ namespace CRMLight.Models
     public class Socio
     {
         [Key]
-        public int Id { get; set; }
+        public int ID { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "O campo Nome Completo é obrigatório.")]
         public string NomeCompleto { get; set; } = string.Empty;
 
         public string? CartaoCidadao { get; set; } = string.Empty;
@@ -16,7 +16,7 @@ namespace CRMLight.Models
         public string? Morada { get; set; } = string.Empty;
         public string? Telemovel { get; set; } = string.Empty;
 
-        [EmailAddress]
+        [EmailAddress(ErrorMessage = "O campo Email deve ser um endereço de email válido.")]
         public string? Email { get; set; } = string.Empty;
 
         public string? IBAN { get; set; } = string.Empty;

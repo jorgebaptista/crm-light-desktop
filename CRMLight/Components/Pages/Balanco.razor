@@ -1,0 +1,76 @@
+﻿@page "/balanco"
+
+@inject CRMLight.ViewModels.BalancoViewModel ViewModel
+
+<h1>Balanço Financeiro</h1>
+
+<!-- TABLE FOR EVENT BALANCES -->
+<h3>Eventos</h3>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Evento</th>
+            <th>Data</th>
+            <th>Entradas</th>
+            <th>Despesas</th>
+            <th>Saldo Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var evento in ViewModel.BalancoEventos)
+        {
+            <tr>
+                <td>@evento.Evento.TipoEvento</td>
+                <td>@evento.Evento.DataEvento.ToString("dd/MM/yyyy")</td>
+                <td>@(evento.Entradas / 100.0m).ToString("C2")</td>
+                <td>@(evento.Despesas / 100.0m).ToString("C2")</td>
+                <td>@(evento.SaldoTotal / 100.0m).ToString("C2")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- ANNUAL BALANCE -->
+<h3>Balanço Anual</h3>
+<div class="mb-3">
+    <label for="ano">Selecionar Ano:</label>
+    <InputNumber class="form-control" @bind-Value="selectedYear" />
+    <button class="btn btn-primary mt-2" @onclick="LoadBalancoAnual">Carregar Balanço</button>
+</div>
+
+@if (ViewModel.BalancoAnuais.Any())
+{
+    var anual = ViewModel.BalancoAnuais.First();
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Ano</th>
+                <th>Entradas</th>
+                <th>Despesas</th>
+                <th>Saldo Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>@anual.Ano</td>
+                <td>@(anual.TotalEntradas / 100.0m).ToString("C2")</td>
+                <td>@(anual.TotalDespesas / 100.0m).ToString("C2")</td>
+                <td>@(anual.SaldoTotal / 100.0m).ToString("C2")</td>
+            </tr>
+        </tbody>
+    </table>
+}
+
+@code {
+    private int selectedYear = DateTime.Now.Year;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.LoadBalancoEventosAsync();
+    }
+
+    private async Task LoadBalancoAnual()
+    {
+        await ViewModel.LoadBalancoAnualAsync(selectedYear);
+    }
+}

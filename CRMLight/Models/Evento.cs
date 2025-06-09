@@ -7,16 +7,16 @@ namespace CRMLight.Models
         [Key]
         public int ID { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "O campo Tipo de Evento é obrigatório.")]
         public string TipoEvento { get; set; } = string.Empty;
 
-        [Required]
+        [Required(ErrorMessage = "O campo Data do Evento é obrigatório.")]
         public DateTime DataEvento { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "O campo Preço Sócio é obrigatório.")]
         public int PrecoSocio { get; set; } // Stored in cents
 
-        [Required]
+        [Required(ErrorMessage = "O campo Preço Cliente é obrigatório.")]
         public int PrecoCliente { get; set; } // Stored in cents
 
         public List<EventoSocio> EventoSocios { get; set; } = [];

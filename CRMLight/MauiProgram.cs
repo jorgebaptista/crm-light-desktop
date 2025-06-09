@@ -1,4 +1,6 @@
 ﻿using CRMLight.Data;
+using CRMLight.Repositories;
+using CRMLight.Services;
 using CRMLight.Utils;
 using CRMLight.ViewModels;
 using Microsoft.EntityFrameworkCore;
@@ -23,11 +25,22 @@ public static class MauiProgram
             options.UseSqlite(ConfigManager.GetConnectionString())
         );
 
+        // Register Repositories
+        builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+
         // Register Services
         builder.Services.AddMudServices();
+        builder.Services.AddScoped<SocioService>();
+        builder.Services.AddScoped<ClienteService>();
+        builder.Services.AddScoped<EventoService>();
+        builder.Services.AddScoped<BalancoEventoService>(); // TODO remove
+        builder.Services.AddScoped<BalancoService>();
 
         // Register ViewModels
-        builder.Services.AddSingleton<SociosViewModel>();
+        builder.Services.AddScoped<SociosViewModel>();
+        builder.Services.AddScoped<ClientesViewModel>();
+        builder.Services.AddScoped<EventosViewModel>();
+        builder.Services.AddScoped<BalancoViewModel>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
