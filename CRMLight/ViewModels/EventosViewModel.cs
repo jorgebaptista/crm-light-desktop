@@ -11,7 +11,7 @@ namespace CRMLight.ViewModels
         private readonly ClienteService _clienteService = clienteService;
         public ObservableCollection<Evento> Eventos { get; } = [];
 
-        public List<SocioParticipantViewModel> SociosList { get; private set;  } = [];
+        public List<SocioParticipantViewModel> SociosList { get; private set; } = [];
         public List<ClienteParticipantViewModel> ClientesList { get; private set; } = [];
 
         public int CurrentEventoId { get; private set; }

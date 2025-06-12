@@ -180,6 +180,9 @@ namespace CRMLight.Migrations
                     b.Property<DateTime?>("DataVencimentoQuotas")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TipoQuota")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Email")
                         .HasColumnType("TEXT");
 

@@ -78,6 +78,7 @@ namespace CRMLight.Migrations
                     IBAN = table.Column<string>(type: "TEXT", nullable: true),
                     DataAdesao = table.Column<DateTime>(type: "TEXT", nullable: true),
                     DataVencimentoQuotas = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    TipoQuota = table.Column<int>(type: "INTEGER", nullable: false, defaultValue: 1),
                     ValorQuotas = table.Column<int>(type: "INTEGER", nullable: true)
                 },
                 constraints: table =>
