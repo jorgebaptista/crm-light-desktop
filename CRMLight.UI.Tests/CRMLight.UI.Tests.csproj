@@ -19,11 +19,14 @@
     </PackageReference>
     <PackageReference Include="bunit" Version="1.28.25" />
     <PackageReference Include="MudBlazor" Version="8.3.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.2" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.2" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\CRMLight.Core\CRMLight.Core.csproj" />
     <ProjectReference Include="..\CRMLight\CRMLight.csproj" />
+    <ProjectReference Include="..\CRMLight.Tests\CRMLight.Tests.csproj" />
   </ItemGroup>
 
 </Project>
