@@ -48,9 +48,9 @@
   <data name="Members" xml:space="preserve"><value>Sócios</value></data>
   <data name="Clients" xml:space="preserve"><value>Clientes</value></data>
   <data name="Events" xml:space="preserve"><value>Eventos</value></data>
-  <data name="ClientsManagement" xml:space="preserve"><value>Gestão de Clientes</value></data>
+  <data name="ClientsManagement" xml:space="preserve"><value>Gestão de Cliente</value></data>
   <data name="AddClient" xml:space="preserve"><value>Adicionar Novo Cliente</value></data>
-  <data name="MembersManagement" xml:space="preserve"><value>Gestão de Sócios</value></data>
+  <data name="MembersManagement" xml:space="preserve"><value>Gestão de Sócio</value></data>
   <data name="AddMember" xml:space="preserve"><value>Adicionar Novo Sócio</value></data>
   <data name="FullName" xml:space="preserve"><value>Nome Completo</value></data>
   <data name="CitizenCard" xml:space="preserve"><value>Cartão de Cidadão</value></data>
@@ -65,6 +65,7 @@
   <data name="Save" xml:space="preserve"><value>Salvar</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancelar</value></data>
   <data name="Annual" xml:space="preserve"><value>Anual</value></data>
+  <data name="Semestral" xml:space="preserve"><value>Semestral</value></data>
   <data name="Add" xml:space="preserve"><value>Adicionar</value></data>
   <data name="EventType" xml:space="preserve"><value>Tipo de Evento</value></data>
   <data name="EventDate" xml:space="preserve"><value>Data do Evento</value></data>
@@ -85,4 +86,9 @@
   <data name="SelectYear" xml:space="preserve"><value>Selecionar Ano</value></data>
   <data name="Load" xml:space="preserve"><value>Carregar</value></data>
   <data name="Year" xml:space="preserve"><value>Ano</value></data>
+  <data name="UnexpectedError" xml:space="preserve"><value>Erro Inesperado</value></data>
+  <data name="UnexpectedErrorMessage" xml:space="preserve"><value>Ocorreu um erro inesperado. Tente novamente.</value></data>
+  <data name="Reload" xml:space="preserve"><value>Recarregar</value></data>
+  <data name="RequiredField" xml:space="preserve"><value>O campo {0} é obrigatório.</value></data>
+  <data name="InvalidEmail" xml:space="preserve"><value>O campo {0} deve ser um endereço de email válido.</value></data>
 </root>

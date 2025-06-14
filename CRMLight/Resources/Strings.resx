@@ -48,9 +48,9 @@
   <data name="Members" xml:space="preserve"><value>Members</value></data>
   <data name="Clients" xml:space="preserve"><value>Clients</value></data>
   <data name="Events" xml:space="preserve"><value>Events</value></data>
-  <data name="ClientsManagement" xml:space="preserve"><value>Clients Management</value></data>
+  <data name="ClientsManagement" xml:space="preserve"><value>Client Management</value></data>
   <data name="AddClient" xml:space="preserve"><value>Add New Client</value></data>
-  <data name="MembersManagement" xml:space="preserve"><value>Members Management</value></data>
+  <data name="MembersManagement" xml:space="preserve"><value>Member Management</value></data>
   <data name="AddMember" xml:space="preserve"><value>Add New Member</value></data>
   <data name="FullName" xml:space="preserve"><value>Full Name</value></data>
   <data name="CitizenCard" xml:space="preserve"><value>Citizen Card</value></data>
@@ -65,6 +65,7 @@
   <data name="Save" xml:space="preserve"><value>Save</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Annual" xml:space="preserve"><value>Annual</value></data>
+  <data name="Semestral" xml:space="preserve"><value>Semi-annual</value></data>
   <data name="Add" xml:space="preserve"><value>Add</value></data>
   <data name="EventType" xml:space="preserve"><value>Event Type</value></data>
   <data name="EventDate" xml:space="preserve"><value>Event Date</value></data>
@@ -85,4 +86,9 @@
   <data name="SelectYear" xml:space="preserve"><value>Select Year</value></data>
   <data name="Load" xml:space="preserve"><value>Load</value></data>
   <data name="Year" xml:space="preserve"><value>Year</value></data>
+  <data name="UnexpectedError" xml:space="preserve"><value>Unexpected Error</value></data>
+  <data name="UnexpectedErrorMessage" xml:space="preserve"><value>An unexpected error has occurred. Please try again.</value></data>
+  <data name="Reload" xml:space="preserve"><value>Reload</value></data>
+  <data name="RequiredField" xml:space="preserve"><value>The {0} field is required.</value></data>
+  <data name="InvalidEmail" xml:space="preserve"><value>The {0} field must be a valid email address.</value></data>
 </root>
