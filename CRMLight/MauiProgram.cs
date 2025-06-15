@@ -35,11 +35,12 @@ public static class MauiProgram
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
         builder.Logging.AddDebug();
+        builder.Logging.SetMinimumLevel(LogLevel.Warning); // Reduce debug noise
 #endif
 
         var app = builder.Build();
 
-        // Initialize database
+        // Initialize database with error handling
         InitializeDatabase(app);
 
         return app;
@@ -55,8 +56,8 @@ public static class MauiProgram
         {
             options.UseSqlite($"Data Source={databasePath}");
 #if DEBUG
-            options.EnableSensitiveDataLogging(true);
-            options.LogTo(message => System.Diagnostics.Debug.WriteLine($"EF Core: {message}"));
+            options.EnableSensitiveDataLogging(false); // Disable to reduce noise
+            options.LogTo(message => System.Diagnostics.Debug.WriteLine($"EF Core: {message}"), LogLevel.Warning);
 #endif
         });
     }

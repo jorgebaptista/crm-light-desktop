@@ -1,7 +1,8 @@
 @using System.Diagnostics
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject NavigationManager Navigation
 
-<ErrorBoundary>
+<ErrorBoundary @ref="errorBoundary">
     <ChildContent>
         @ChildContent
     </ChildContent>
@@ -10,9 +11,32 @@
             <MudAlert Severity="Severity.Error" Class="ma-4">
                 <MudText Typo="Typo.h6">@L["UnexpectedError"]</MudText>
                 <MudText>@L["UnexpectedErrorMessage"]</MudText>
-                <MudButton Color="Color.Primary" Variant="Variant.Text" Class="mt-2" OnClick="() => RecoverFromError()">
-                    @L["Reload"]
-                </MudButton>
+                
+                @if (showDetails)
+                {
+                    <MudExpansionPanels Class="mt-2">
+                        <MudExpansionPanel Text="Technical Details">
+                            <div style="font-family: monospace; font-size: 12px; background: #f5f5f5; padding: 10px; border-radius: 4px;">
+                                <strong>Exception Type:</strong> @exception.GetType().Name<br />
+                                <strong>Message:</strong> @exception.Message<br />
+                                @if (!string.IsNullOrEmpty(exception.StackTrace))
+                                {
+                                    <strong>Stack Trace:</strong><br />
+                                    <pre style="white-space: pre-wrap; word-break: break-word;">@exception.StackTrace</pre>
+                                }
+                            </div>
+                        </MudExpansionPanel>
+                    </MudExpansionPanels>
+                }
+
+                <MudStack Row="true" Class="mt-2" Spacing="2">
+                    <MudButton Color="Color.Primary" Variant="Variant.Text" OnClick="RecoverFromError">
+                        @L["Reload"]
+                    </MudButton>
+                    <MudButton Color="Color.Secondary" Variant="Variant.Text" OnClick="ToggleDetails">
+                        @(showDetails ? "Hide Details" : "Show Details")
+                    </MudButton>
+                </MudStack>
             </MudAlert>
         </div>
     </ErrorContent>
@@ -20,12 +44,18 @@
 
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    
+    private ErrorBoundary? errorBoundary;
+    private bool showDetails = false;
 
     private void RecoverFromError()
     {
-        // Reload the current page
-        Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+        errorBoundary?.Recover();
+        Navigation.NavigateTo("/", forceLoad: true);
     }
 
-    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    private void ToggleDetails()
+    {
+        showDetails = !showDetails;
+    }
 }
