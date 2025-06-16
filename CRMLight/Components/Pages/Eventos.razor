@@ -9,30 +9,46 @@
 
     <MudCollapse Expanded="@showAddForm">
         <MudPaper Class="pa-4">
-            <EditForm Model="@newEvento" OnValidSubmit="@AddEventoAsync">
-                <DataAnnotationsValidator />
-                <ValidationSummary />
+            <MudForm @ref="form" @bind-IsValid="@isFormValid">
+                <MudStack Spacing="3">
+                    <MudTextField @bind-Value="newEvento.TipoEvento" 
+                                  Label="@L["EventType"]" 
+                                  Required="true"
+                                  RequiredError="@L["RequiredFieldEventType"]" />
+                    
+                    <MudDatePicker @bind-Date="eventoDate" 
+                                   Label="@L["EventDate"]" />
+                    
+                    <MudNumericField T="decimal?" 
+                                     @bind-Value="precoSocioEuro" 
+                                     Label="@L["MemberPrice"]" 
+                                     Adornment="Adornment.End" 
+                                     AdornmentText="€" />
+                    
+                    <MudNumericField T="decimal?" 
+                                     @bind-Value="precoClienteEuro" 
+                                     Label="@L["ClientPrice"]" 
+                                     Adornment="Adornment.End" 
+                                     AdornmentText="€" />
 
-                <MudTextField @bind-Value="newEvento.TipoEvento" Label="@L["EventType"]" Required="true" />
-                <MudDatePicker @bind-Date="eventoDate" Label="@L["EventDate"]" />
-                <MudNumericField T="decimal?" @bind-Value="precoSocioEuro" Label="@L["MemberPrice"]" Adornment="Adornment.End" AdornmentText="€" />
-                <MudNumericField T="decimal?" @bind-Value="precoClienteEuro" Label="@L["ClientPrice"]" Adornment="Adornment.End" AdornmentText="€" />
-
-                <MudStack Row="true" Spacing="2" Class="mt-2">
-                    <MudButton ButtonType="ButtonType.Submit" Color="Color.Success" Disabled="@isSubmitting">
-                        @if (isSubmitting)
-                        {
-                            <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                            <MudText Class="ms-2">@L["Save"]</MudText>
-                        }
-                        else
-                        {
-                            <MudText>@L["Save"]</MudText>
-                        }
-                    </MudButton>
-                    <MudButton OnClick="ShowAdd">@L["Cancel"]</MudButton>
+                    <MudStack Row="true" Spacing="2" Class="mt-2">
+                        <MudButton Color="Color.Success" 
+                                   Disabled="@(!isFormValid || isSubmitting)"
+                                   OnClick="AddEventoAsync">
+                            @if (isSubmitting)
+                            {
+                                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                <MudText Class="ms-2">@L["Save"]</MudText>
+                            }
+                            else
+                            {
+                                <MudText>@L["Save"]</MudText>
+                            }
+                        </MudButton>
+                        <MudButton OnClick="ShowAdd">@L["Cancel"]</MudButton>
+                    </MudStack>
                 </MudStack>
-            </EditForm>
+            </MudForm>
         </MudPaper>
     </MudCollapse>
 
@@ -113,6 +129,8 @@
     private bool isSubmitting = false;
     private bool isLoadingParticipants = false;
     private bool isSavingParticipants = false;
+    private bool isFormValid = false;
+    private MudForm form = new();
 
     private decimal? precoSocioEuro;
     private decimal? precoClienteEuro;
@@ -133,6 +151,7 @@
             precoSocioEuro = null;
             precoClienteEuro = null;
             eventoDate = null;
+            isFormValid = false;
         }
         showAddForm = !showAddForm;
     }
@@ -166,6 +185,10 @@
 
     private async Task AddEventoAsync()
     {
+        // Validate form first
+        await form.Validate();
+        if (!form.IsValid) return;
+
         isSubmitting = true;
         StateHasChanged();
 

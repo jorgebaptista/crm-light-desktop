@@ -91,4 +91,7 @@
   <data name="Reload" xml:space="preserve"><value>Reload</value></data>
   <data name="RequiredField" xml:space="preserve"><value>The {0} field is required.</value></data>
   <data name="InvalidEmail" xml:space="preserve"><value>The {0} field must be a valid email address.</value></data>
+  <data name="RequiredFieldName" xml:space="preserve"><value>The Full Name field is required.</value></data>
+  <data name="RequiredFieldEventType" xml:space="preserve"><value>The Event Type field is required.</value></data>
+  <data name="InvalidEmailAddress" xml:space="preserve"><value>The Email field must be a valid email address.</value></data>
 </root>

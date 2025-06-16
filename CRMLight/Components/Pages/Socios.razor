@@ -1,6 +1,7 @@
 @page "/socios"
 @inject CRMLight.ViewModels.SociosViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@using System.ComponentModel.DataAnnotations
 
 <MudStack Class="pa-4" Spacing="2">
     <MudText Typo="Typo.h4">@L["MembersManagement"]</MudText>
@@ -10,41 +11,72 @@
     @if (showAdd)
     {
         <MudPaper Class="pa-4">
-            <EditForm Model="@newSocio" OnValidSubmit="@AddSocioAsync">
-                <DataAnnotationsValidator />
-                <ValidationSummary />
+            <MudForm @ref="form" @bind-IsValid="@isFormValid">
+                <MudStack Spacing="3">
+                    <MudTextField @bind-Value="newSocio.NomeCompleto" 
+                                  Label="@L["FullName"]" 
+                                  Required="true"
+                                  RequiredError="@L["RequiredFieldName"]" />
+                    
+                    <MudTextField @bind-Value="newSocio.CartaoCidadao" 
+                                  Label="@L["CitizenCard"]" />
+                    
+                    <MudTextField @bind-Value="newSocio.NIF" 
+                                  Label="NIF" />
+                    
+                    <MudDatePicker @bind-Date="newSocio.DataNascimento" 
+                                   Label="@L["BirthDate"]" />
+                    
+                    <MudTextField @bind-Value="newSocio.Morada" 
+                                  Label="@L["Address"]" />
+                    
+                    <MudTextField @bind-Value="newSocio.Telemovel" 
+                                  Label="@L["Phone"]" />
+                    
+                    <MudTextField @bind-Value="newSocio.Email" 
+                                  Label="Email"
+                                  InputType="InputType.Email"
+                                  Validation="@(new Func<string, string?>(ValidateEmail))" />
+                    
+                    <MudTextField @bind-Value="newSocio.IBAN" 
+                                  Label="IBAN" />
+                    
+                    <MudDatePicker @bind-Date="newSocio.DataAdesao" 
+                                   Label="@L["JoinDate"]" />
+                    
+                    <MudSelect @bind-Value="newSocio.TipoQuota" 
+                               Label="@L["FeeType"]">
+                        <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+                    </MudSelect>
+                    
+                    <MudDatePicker @bind-Date="newSocio.DataVencimentoQuotas" 
+                                   Label="@L["FeeDueDate"]" />
+                    
+                    <MudNumericField T="decimal?" 
+                                     @bind-Value="valorQuotasEuro" 
+                                     Label="@L["FeeAmountEuro"]" 
+                                     Adornment="Adornment.End" 
+                                     AdornmentText="€" />
 
-                <MudTextField @bind-Value="newSocio.NomeCompleto" Label="@L["FullName"]" Required="true" />
-                <MudTextField @bind-Value="newSocio.CartaoCidadao" Label="@L["CitizenCard"]" />
-                <MudTextField @bind-Value="newSocio.NIF" Label="NIF" />
-                <MudDatePicker @bind-Date="newSocio.DataNascimento" Label="@L["BirthDate"]" />
-                <MudTextField @bind-Value="newSocio.Morada" Label="@L["Address"]" />
-                <MudTextField @bind-Value="newSocio.Telemovel" Label="@L["Phone"]" />
-                <MudTextField @bind-Value="newSocio.Email" Label="Email" />
-                <MudTextField @bind-Value="newSocio.IBAN" Label="IBAN" />
-                <MudDatePicker @bind-Date="newSocio.DataAdesao" Label="@L["JoinDate"]" />
-                <MudSelect @bind-Value="newSocio.TipoQuota" Label="@L["FeeType"]">
-                    <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
-                    <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
-                </MudSelect>
-                <MudDatePicker @bind-Date="newSocio.DataVencimentoQuotas" Label="@L["FeeDueDate"]" />
-                <MudNumericField T="decimal?" @bind-Value="valorQuotasEuro" Label="@L["FeeAmountEuro"]" Adornment="Adornment.End" AdornmentText="€" />
-
-                <MudStack Row="true" Spacing="2" Class="mt-2">
-                    <MudButton ButtonType="ButtonType.Submit" Color="Color.Success" Disabled="@isSubmitting">
-                        @if (isSubmitting)
-                        {
-                            <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                            <MudText Class="ms-2">@L["Save"]</MudText>
-                        }
-                        else
-                        {
-                            <MudText>@L["Save"]</MudText>
-                        }
-                    </MudButton>
-                    <MudButton OnClick="ToggleAdd">@L["Cancel"]</MudButton>
+                    <MudStack Row="true" Spacing="2" Class="mt-2">
+                        <MudButton Color="Color.Success" 
+                                   Disabled="@(!isFormValid || isSubmitting)"
+                                   OnClick="AddSocioAsync">
+                            @if (isSubmitting)
+                            {
+                                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                <MudText Class="ms-2">@L["Save"]</MudText>
+                            }
+                            else
+                            {
+                                <MudText>@L["Save"]</MudText>
+                            }
+                        </MudButton>
+                        <MudButton OnClick="ToggleAdd">@L["Cancel"]</MudButton>
+                    </MudStack>
                 </MudStack>
-            </EditForm>
+            </MudForm>
         </MudPaper>
     }
 
@@ -96,6 +128,17 @@
     private bool showAdd = false;
     private bool isLoading = true;
     private bool isSubmitting = false;
+    private bool isFormValid = false;
+    private MudForm form = new();
+
+    private string? ValidateEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return null; // Optional field
+
+        var emailAttribute = new EmailAddressAttribute();
+        return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"];
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -110,12 +153,17 @@
         {
             newSocio = new Socio();
             valorQuotasEuro = null;
+            isFormValid = false;
         }
         showAdd = !showAdd;
     }
 
     private async Task AddSocioAsync()
     {
+        // Validate form first
+        await form.Validate();
+        if (!form.IsValid) return;
+
         isSubmitting = true;
         try
         {

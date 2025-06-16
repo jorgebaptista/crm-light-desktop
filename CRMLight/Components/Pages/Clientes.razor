@@ -1,6 +1,7 @@
 ﻿@page "/clientes"
 @inject CRMLight.ViewModels.ClientesViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@using System.ComponentModel.DataAnnotations
 
 <MudStack Class="pa-4" Spacing="2">
     <MudText Typo="Typo.h4">@L["ClientsManagement"]</MudText>
@@ -9,34 +10,54 @@
 
     <MudCollapse Expanded="@showAdd">
         <MudPaper Class="pa-4">
-            <EditForm Model="@newCliente" OnValidSubmit="@AddClienteAsync">
-                <DataAnnotationsValidator />
-                <ValidationSummary />
+            <MudForm @ref="form" @bind-IsValid="@isFormValid">
+                <MudStack Spacing="3">
+                    <MudTextField @bind-Value="newCliente.NomeCompleto" 
+                                  Label="@L["FullName"]" 
+                                  Required="true"
+                                  RequiredError="@L["RequiredFieldName"]" />
+                    
+                    <MudTextField @bind-Value="newCliente.CartaoCidadao" 
+                                  Label="@L["CitizenCard"]" />
+                    
+                    <MudTextField @bind-Value="newCliente.NIF" 
+                                  Label="NIF" />
+                    
+                    <MudDatePicker @bind-Date="newCliente.DataNascimento" 
+                                   Label="@L["BirthDate"]" />
+                    
+                    <MudTextField @bind-Value="newCliente.Morada" 
+                                  Label="@L["Address"]" />
+                    
+                    <MudTextField @bind-Value="newCliente.Telemovel" 
+                                  Label="@L["Phone"]" />
+                    
+                    <MudTextField @bind-Value="newCliente.Email" 
+                                  Label="Email"
+                                  InputType="InputType.Email"
+                                  Validation="@(new Func<string, string?>(ValidateEmail))" />
+                    
+                    <MudTextField @bind-Value="newCliente.IBAN" 
+                                  Label="IBAN" />
 
-                <MudTextField @bind-Value="newCliente.NomeCompleto" Label="@L["FullName"]" Required="true" />
-                <MudTextField @bind-Value="newCliente.CartaoCidadao" Label="@L["CitizenCard"]" />
-                <MudTextField @bind-Value="newCliente.NIF" Label="NIF" />
-                <MudDatePicker @bind-Date="newCliente.DataNascimento" Label="@L["BirthDate"]" />
-                <MudTextField @bind-Value="newCliente.Morada" Label="@L["Address"]" />
-                <MudTextField @bind-Value="newCliente.Telemovel" Label="@L["Phone"]" />
-                <MudTextField @bind-Value="newCliente.Email" Label="Email" />
-                <MudTextField @bind-Value="newCliente.IBAN" Label="IBAN" />
-
-                <MudStack Row="true" Spacing="2" Class="mt-2">
-                    <MudButton ButtonType="ButtonType.Submit" Color="Color.Success" Disabled="@isSubmitting">
-                        @if (isSubmitting)
-                        {
-                            <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                            <MudText Class="ms-2">@L["Save"]</MudText>
-                        }
-                        else
-                        {
-                            <MudText>@L["Save"]</MudText>
-                        }
-                    </MudButton>
-                    <MudButton OnClick="ToggleAdd">@L["Cancel"]</MudButton>
+                    <MudStack Row="true" Spacing="2" Class="mt-2">
+                        <MudButton Color="Color.Success" 
+                                   Disabled="@(!isFormValid || isSubmitting)"
+                                   OnClick="AddClienteAsync">
+                            @if (isSubmitting)
+                            {
+                                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                <MudText Class="ms-2">@L["Save"]</MudText>
+                            }
+                            else
+                            {
+                                <MudText>@L["Save"]</MudText>
+                            }
+                        </MudButton>
+                        <MudButton OnClick="ToggleAdd">@L["Cancel"]</MudButton>
+                    </MudStack>
                 </MudStack>
-            </EditForm>
+            </MudForm>
         </MudPaper>
     </MudCollapse>
 
@@ -73,6 +94,17 @@
     private bool showAdd = false;
     private bool isLoading = true;
     private bool isSubmitting = false;
+    private bool isFormValid = false;
+    private MudForm form = new();
+
+    private string? ValidateEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return null; // Optional field
+
+        var emailAttribute = new EmailAddressAttribute();
+        return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"];
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -84,12 +116,19 @@
     private void ToggleAdd()
     {
         if (!showAdd)
+        {
             newCliente = new Cliente();
+            isFormValid = false;
+        }
         showAdd = !showAdd;
     }
 
     private async Task AddClienteAsync()
     {
+        // Validate form first
+        await form.Validate();
+        if (!form.IsValid) return;
+
         isSubmitting = true;
         try
         {
