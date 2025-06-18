@@ -16,7 +16,7 @@
                     <MudTextField @bind-Value="newSocio.NomeCompleto" 
                                   Label="@L["FullName"]" 
                                   Required="true"
-                                  RequiredError="@L["RequiredFieldName"]" />
+                                  RequiredError="@L["RequiredFieldName"].Value" />
                     
                     <MudTextField @bind-Value="newSocio.CartaoCidadao" 
                                   Label="@L["CitizenCard"]" />
@@ -137,7 +137,7 @@
             return null; // Optional field
 
         var emailAttribute = new EmailAddressAttribute();
-        return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"];
+        return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
     }
 
     protected override async Task OnInitializedAsync()

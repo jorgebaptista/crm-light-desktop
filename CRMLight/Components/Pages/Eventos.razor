@@ -14,10 +14,11 @@
                     <MudTextField @bind-Value="newEvento.TipoEvento" 
                                   Label="@L["EventType"]" 
                                   Required="true"
-                                  RequiredError="@L["RequiredFieldEventType"]" />
+                                  RequiredError="@L["RequiredFieldEventType"].Value" />
                     
                     <MudDatePicker @bind-Date="eventoDate" 
-                                   Label="@L["EventDate"]" />
+                                   Label="@L["EventDate"]"
+                                   DateFormat="dd/MM/yyyy" />
                     
                     <MudNumericField T="decimal?" 
                                      @bind-Value="precoSocioEuro" 
@@ -150,7 +151,7 @@
             newEvento = new Evento();
             precoSocioEuro = null;
             precoClienteEuro = null;
-            eventoDate = null;
+            eventoDate = DateTime.Today; // Set default date to today for better UX
             isFormValid = false;
         }
         showAddForm = !showAddForm;
@@ -194,6 +195,12 @@
 
         try
         {
+            // Assign the date from the date picker
+            if (eventoDate.HasValue)
+            {
+                newEvento.DataEvento = eventoDate.Value;
+            }
+            
             // Convert from € to cents
             if (precoSocioEuro.HasValue)
             {
@@ -202,10 +209,6 @@
             if (precoClienteEuro.HasValue)
             {
                 newEvento.PrecoCliente = (int)(precoClienteEuro.Value * 100);
-            }
-            if (eventoDate.HasValue)
-            {
-                newEvento.DataEvento = eventoDate.Value;
             }
 
             await ViewModel.AddEventoAsync(newEvento);
