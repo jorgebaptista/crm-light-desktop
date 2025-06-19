@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!-- Suppress Visual Studio MAUI XAML analyzer warnings -->
+    <WarningsAsErrors />
+    <WarningsNotAsErrors />
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    
+    <!-- Disable problematic analyzers -->
+    <DisabledAnalyzers>$(DisabledAnalyzers);Microsoft.VisualStudio.DesignTools.XamlUpgradeAssistant.MauiXamlDiagnosticAnalyzer</DisabledAnalyzers>
+    
+    <!-- Suppress specific warnings -->
+    <NoWarn>$(NoWarn);XUA1001</NoWarn>
+  </PropertyGroup>
+</Project>

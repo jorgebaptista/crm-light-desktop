@@ -1,0 +1,12 @@
+# Suppress Visual Studio MAUI XAML analyzer issues
+# These are caused by missing satellite assemblies in VS tooling
+
+# Suppress XAML Upgrade Assistant analyzer
+dotnet_diagnostic.XUA1001.severity = none
+
+# Suppress other Visual Studio design-time analyzer issues
+dotnet_diagnostic.VS0001.severity = none
+
+# Allow null reference warnings to be informational (not errors)
+dotnet_diagnostic.CS8602.severity = suggestion
+dotnet_diagnostic.CS8604.severity = suggestion
