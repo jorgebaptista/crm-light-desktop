@@ -47,4 +47,3 @@ namespace CRMLight.Repositories
         public async Task<bool> ExistsAsync(Expression<Func<T, bool>> predicate) => await _dbSet.AnyAsync(predicate);
     }
 }
-

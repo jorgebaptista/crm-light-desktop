@@ -15,4 +15,3 @@ namespace CRMLight.Models
         public Cliente Cliente { get; set; } = null!;
     }
 }
-

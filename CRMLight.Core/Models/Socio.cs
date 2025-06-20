@@ -28,4 +28,3 @@ namespace CRMLight.Models
         public int? ValorQuotas { get; set; }
     }
 }
-

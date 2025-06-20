@@ -20,4 +20,3 @@ namespace CRMLight.Services
         public async Task<bool> SocioExistsAsync(string email) => await _repository.ExistsAsync(s => s.Email == email);
     }
 }
-

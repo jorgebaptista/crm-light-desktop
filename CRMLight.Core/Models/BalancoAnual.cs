@@ -18,4 +18,3 @@ namespace CRMLight.Models
         public int SaldoTotal { get; set; }
     }
 }
-

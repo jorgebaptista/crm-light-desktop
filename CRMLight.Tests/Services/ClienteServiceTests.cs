@@ -16,8 +16,8 @@ public class ClienteServiceTests
         var repo = new GenericRepository<Cliente>(db);
         var service = new ClienteService(repo);
 
-        var cliente = new Cliente 
-        { 
+        var cliente = new Cliente
+        {
             NomeCompleto = "Test Cliente",
             Email = "cliente@test.com"
         };
@@ -27,7 +27,7 @@ public class ClienteServiceTests
         // Verify it was saved with an ID
         Assert.NotEqual(0, cliente.ID);
         Assert.Equal("Test Cliente", cliente.NomeCompleto);
-        
+
         var saved = await db.Clientes.FindAsync(cliente.ID);
         Assert.NotNull(saved);
         Assert.Equal("Test Cliente", saved!.NomeCompleto);

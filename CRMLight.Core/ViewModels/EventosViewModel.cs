@@ -71,4 +71,3 @@ namespace CRMLight.ViewModels
         }
     }
 }
-

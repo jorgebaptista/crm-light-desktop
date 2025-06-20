@@ -13,10 +13,15 @@ namespace CRMLight.Services
         private readonly AppDbContext _db = dbContext;
 
         public async Task<List<Evento>> GetAllEventosAsync() => await _repository.GetAllAsync();
+
         public async Task<Evento?> GetEventoByIdAsync(int id) => await _repository.GetByIdAsync(id);
+
         public async Task<Evento> AddEventoAsync(Evento evento) => await _repository.CreateAsync(evento);
+
         public async Task<Evento> UpdateEventoAsync(Evento evento) => await _repository.UpdateAsync(evento);
+
         public async Task<Evento?> DeleteEventoAsync(int id) => await _repository.DeleteAsync(id);
+
         public async Task<bool> EventoExistsAsync(Expression<Func<Evento, bool>> predicate) => await _repository.ExistsAsync(predicate);
 
         public async Task<Evento?> GetEventoWithParticipantsAsync(int id)
@@ -82,4 +87,3 @@ namespace CRMLight.Services
         }
     }
 }
-

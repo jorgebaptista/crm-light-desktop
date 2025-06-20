@@ -14,4 +14,3 @@ namespace CRMLight.ViewModels
         public bool IsSelected { get; set; }
     }
 }
-

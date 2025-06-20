@@ -41,4 +41,3 @@ public class BalancoServiceTests
         Assert.Equal(1700, y2025.SaldoTotal);
     }
 }
-

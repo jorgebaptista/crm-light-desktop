@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace CRMLight.UI.Tests;
 
 public class SimpleUITest
@@ -10,7 +8,7 @@ public class SimpleUITest
         // Just verify the test project works
         Assert.True(true);
     }
-    
+
     [Fact]
     public void CanTestBasicLogic()
     {

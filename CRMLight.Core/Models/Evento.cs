@@ -23,4 +23,3 @@ namespace CRMLight.Models
         public List<EventoCliente> EventoClientes { get; set; } = [];
     }
 }
-

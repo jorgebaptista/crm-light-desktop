@@ -39,4 +39,3 @@ namespace CRMLight.Services
         }
     }
 }
-

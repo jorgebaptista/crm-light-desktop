@@ -47,8 +47,8 @@ public class ModelValidationTests
     [Fact]
     public void Socio_ValidEmail_PassesValidation()
     {
-        var socio = new Socio 
-        { 
+        var socio = new Socio
+        {
             NomeCompleto = "Test",
             Email = "test@example.com"
         };
@@ -63,8 +63,8 @@ public class ModelValidationTests
     [Fact]
     public void Socio_InvalidEmail_FailsValidation()
     {
-        var socio = new Socio 
-        { 
+        var socio = new Socio
+        {
             NomeCompleto = "Test",
             Email = "not-an-email"
         };

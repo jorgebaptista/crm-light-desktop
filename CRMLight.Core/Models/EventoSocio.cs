@@ -15,4 +15,3 @@ namespace CRMLight.Models
         public Socio Socio { get; set; } = null!;
     }
 }
-
