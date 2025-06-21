@@ -1,7 +1,5 @@
 using Bunit;
-using CRMLight.Models;
 using MudBlazor;
-using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Services;
 
 namespace CRMLight.UI.Tests.ComponentTests;
