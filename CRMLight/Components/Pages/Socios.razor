@@ -1,5 +1,5 @@
 @page "/socios"
-@inject CRMLight.ViewModels.SociosViewModel ViewModel
+@inject CRMLight.Core.ViewModels.SociosViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
 
@@ -16,48 +16,72 @@
                     <MudTextField @bind-Value="newSocio.NomeCompleto" 
                                   Label="@L["FullName"]" 
                                   Required="true"
-                                  RequiredError="@L["RequiredFieldName"].Value" />
+                                  RequiredError="@L["RequiredFieldName"].Value"
+                                  id="socio-nome-completo"
+                                  name="nomeCompleto" />
                     
                     <MudTextField @bind-Value="newSocio.CartaoCidadao" 
-                                  Label="@L["CitizenCard"]" />
+                                  Label="@L["CitizenCard"]"
+                                  id="socio-cartao-cidadao"
+                                  name="cartaoCidadao" />
                     
                     <MudTextField @bind-Value="newSocio.NIF" 
-                                  Label="NIF" />
+                                  Label="NIF"
+                                  id="socio-nif"
+                                  name="nif" />
                     
                     <MudDatePicker @bind-Date="newSocio.DataNascimento" 
-                                   Label="@L["BirthDate"]" />
+                                   Label="@L["BirthDate"]"
+                                   id="socio-data-nascimento"
+                                   name="dataNascimento" />
                     
                     <MudTextField @bind-Value="newSocio.Morada" 
-                                  Label="@L["Address"]" />
+                                  Label="@L["Address"]"
+                                  id="socio-morada"
+                                  name="morada" />
                     
                     <MudTextField @bind-Value="newSocio.Telemovel" 
-                                  Label="@L["Phone"]" />
+                                  Label="@L["Phone"]"
+                                  id="socio-telemovel"
+                                  name="telemovel" />
                     
                     <MudTextField @bind-Value="newSocio.Email" 
                                   Label="Email"
                                   InputType="InputType.Email"
-                                  Validation="@(new Func<string, string?>(ValidateEmail))" />
+                                  Validation="@(new Func<string, string?>(ValidateEmail))"
+                                  id="socio-email"
+                                  name="email" />
                     
                     <MudTextField @bind-Value="newSocio.IBAN" 
-                                  Label="IBAN" />
+                                  Label="IBAN"
+                                  id="socio-iban"
+                                  name="iban" />
                     
                     <MudDatePicker @bind-Date="newSocio.DataAdesao" 
-                                   Label="@L["JoinDate"]" />
+                                   Label="@L["JoinDate"]"
+                                   id="socio-data-adesao"
+                                   name="dataAdesao" />
                     
                     <MudSelect @bind-Value="newSocio.TipoQuota" 
-                               Label="@L["FeeType"]">
+                               Label="@L["FeeType"]"
+                               id="socio-tipo-quota"
+                               name="tipoQuota">
                         <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
                         <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
                     </MudSelect>
                     
                     <MudDatePicker @bind-Date="newSocio.DataVencimentoQuotas" 
-                                   Label="@L["FeeDueDate"]" />
+                                   Label="@L["FeeDueDate"]"
+                                   id="socio-data-vencimento"
+                                   name="dataVencimento" />
                     
                     <MudNumericField T="decimal?" 
                                      @bind-Value="valorQuotasEuro" 
                                      Label="@L["FeeAmountEuro"]" 
                                      Adornment="Adornment.End" 
-                                     AdornmentText="€" />
+                                     AdornmentText="€"
+                                     id="socio-valor-quotas"
+                                     name="valorQuotas" />
 
                     <MudStack Row="true" Spacing="2" Class="mt-2">
                         <MudButton Color="Color.Success" 

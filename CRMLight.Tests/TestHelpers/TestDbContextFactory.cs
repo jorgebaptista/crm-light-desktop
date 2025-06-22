@@ -1,4 +1,4 @@
-using CRMLight.Data;
+using CRMLight.Core.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,6 +17,7 @@ public static class TestDbContextFactory
 
         var context = new AppDbContext(options);
         context.Database.EnsureCreated();
+
         return (context, connection);
     }
 }

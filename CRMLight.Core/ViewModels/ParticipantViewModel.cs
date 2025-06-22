@@ -1,4 +1,4 @@
-namespace CRMLight.ViewModels
+namespace CRMLight.Core.ViewModels
 {
     public class SocioParticipantViewModel
     {

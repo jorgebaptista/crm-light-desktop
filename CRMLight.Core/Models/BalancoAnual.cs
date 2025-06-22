@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
-namespace CRMLight.Models
+namespace CRMLight.Core.Models
 {
     public class BalancoAnual
     {
@@ -14,7 +13,6 @@ namespace CRMLight.Models
         [Required]
         public int TotalDespesas { get; set; }
 
-        [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
-        public int SaldoTotal { get; set; }
+        public int SaldoTotal => TotalEntradas - TotalDespesas;
     }
 }

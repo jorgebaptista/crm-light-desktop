@@ -1,41 +1,17 @@
-using CRMLight.Models;
-using CRMLight.Repositories;
-using System.Linq.Expressions;
+using CRMLight.Core.Models;
+using CRMLight.Core.Repositories;
 
-namespace CRMLight.Services
+namespace CRMLight.Core.Services;
+
+public class ClienteService(IGenericRepository<Cliente> repository)
 {
-    public class ClienteService(IGenericRepository<Cliente> repository)
-    {
-        private readonly IGenericRepository<Cliente> _repository = repository;
+    public async Task<List<Cliente>> GetAllClientesAsync() => await repository.GetAllAsync();
 
-        public async Task<List<Cliente>> GetAllClientesAsync()
-        {
-            return await _repository.GetAllAsync();
-        }
+    public async Task<Cliente?> GetClienteByIdAsync(int id) => await repository.GetByIdAsync(id);
 
-        public async Task<Cliente?> GetClienteByIdAsync(int id)
-        {
-            return await _repository.GetByIdAsync(id);
-        }
+    public async Task<Cliente> AddClienteAsync(Cliente cliente) => await repository.CreateAsync(cliente);
 
-        public async Task<Cliente> AddClienteAsync(Cliente cliente)
-        {
-            return await _repository.CreateAsync(cliente);
-        }
+    public async Task<Cliente> UpdateClienteAsync(Cliente cliente) => await repository.UpdateAsync(cliente);
 
-        public async Task<Cliente> UpdateClienteAsync(Cliente cliente)
-        {
-            return await _repository.UpdateAsync(cliente);
-        }
-
-        public async Task<Cliente?> DeleteClienteAsync(int id)
-        {
-            return await _repository.DeleteAsync(id);
-        }
-
-        public async Task<bool> ClienteExistsAsync(Expression<Func<Cliente, bool>> predicate)
-        {
-            return await _repository.ExistsAsync(predicate);
-        }
-    }
+    public async Task<Cliente?> DeleteClienteAsync(int id) => await repository.DeleteAsync(id);
 }

@@ -1,4 +1,4 @@
-namespace CRMLight.Models
+namespace CRMLight.Core.Models
 {
     public enum TipoQuota
     {

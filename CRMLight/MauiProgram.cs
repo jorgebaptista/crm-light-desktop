@@ -1,7 +1,7 @@
-﻿using CRMLight.Data;
-using CRMLight.Repositories;
-using CRMLight.Services;
-using CRMLight.ViewModels;
+﻿using CRMLight.Core.Data;
+using CRMLight.Core.Repositories;
+using CRMLight.Core.Services;
+using CRMLight.Core.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;

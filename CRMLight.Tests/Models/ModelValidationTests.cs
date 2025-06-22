@@ -1,4 +1,4 @@
-using CRMLight.Models;
+using CRMLight.Core.Models;
 using System.ComponentModel.DataAnnotations;
 
 namespace CRMLight.Tests.Models;
@@ -10,7 +10,7 @@ public class ModelValidationTests
     {
         var socio = new Socio(); // Missing NomeCompleto
         var context = new ValidationContext(socio);
-        var results = new List<ValidationResult>();
+        List<ValidationResult> results = [];
 
         var isValid = Validator.TryValidateObject(socio, context, results, true);
 
@@ -23,7 +23,7 @@ public class ModelValidationTests
     {
         var cliente = new Cliente(); // Missing NomeCompleto
         var context = new ValidationContext(cliente);
-        var results = new List<ValidationResult>();
+        List<ValidationResult> results = [];
 
         var isValid = Validator.TryValidateObject(cliente, context, results, true);
 
@@ -36,7 +36,7 @@ public class ModelValidationTests
     {
         var evento = new Evento(); // Missing required fields
         var context = new ValidationContext(evento);
-        var results = new List<ValidationResult>();
+        List<ValidationResult> results = [];
 
         var isValid = Validator.TryValidateObject(evento, context, results, true);
 
@@ -53,7 +53,7 @@ public class ModelValidationTests
             Email = "test@example.com"
         };
         var context = new ValidationContext(socio);
-        var results = new List<ValidationResult>();
+        List<ValidationResult> results = [];
 
         var isValid = Validator.TryValidateObject(socio, context, results, true);
 
@@ -69,7 +69,7 @@ public class ModelValidationTests
             Email = "not-an-email"
         };
         var context = new ValidationContext(socio);
-        var results = new List<ValidationResult>();
+        List<ValidationResult> results = [];
 
         var isValid = Validator.TryValidateObject(socio, context, results, true);
 

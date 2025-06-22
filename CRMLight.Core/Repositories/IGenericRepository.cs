@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 
-namespace CRMLight.Repositories
+namespace CRMLight.Core.Repositories
 {
     public interface IGenericRepository<T> where T : class
     {

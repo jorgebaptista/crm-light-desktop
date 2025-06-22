@@ -1,5 +1,5 @@
 ﻿@page "/eventos"
-@inject CRMLight.ViewModels.EventosViewModel ViewModel
+@inject CRMLight.Core.ViewModels.EventosViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 
 <MudStack Class="pa-4" Spacing="2">
@@ -14,23 +14,31 @@
                     <MudTextField @bind-Value="newEvento.TipoEvento" 
                                   Label="@L["EventType"]" 
                                   Required="true"
-                                  RequiredError="@L["RequiredFieldEventType"].Value" />
+                                  RequiredError="@L["RequiredFieldEventType"].Value"
+                                  id="evento-tipo"
+                                  name="tipoEvento" />
                     
                     <MudDatePicker @bind-Date="eventoDate" 
                                    Label="@L["EventDate"]"
-                                   DateFormat="dd/MM/yyyy" />
+                                   DateFormat="dd/MM/yyyy"
+                                   id="evento-data"
+                                   name="dataEvento" />
                     
                     <MudNumericField T="decimal?" 
                                      @bind-Value="precoSocioEuro" 
                                      Label="@L["MemberPrice"]" 
                                      Adornment="Adornment.End" 
-                                     AdornmentText="€" />
+                                     AdornmentText="€"
+                                     id="evento-preco-socio"
+                                     name="precoSocio" />
                     
                     <MudNumericField T="decimal?" 
                                      @bind-Value="precoClienteEuro" 
                                      Label="@L["ClientPrice"]" 
                                      Adornment="Adornment.End" 
-                                     AdornmentText="€" />
+                                     AdornmentText="€"
+                                     id="evento-preco-cliente"
+                                     name="precoCliente" />
 
                     <MudStack Row="true" Spacing="2" Class="mt-2">
                         <MudButton Color="Color.Success" 

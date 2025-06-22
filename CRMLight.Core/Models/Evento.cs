@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace CRMLight.Models
+namespace CRMLight.Core.Models
 {
     public class Evento
     {

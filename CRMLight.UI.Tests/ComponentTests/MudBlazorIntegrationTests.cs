@@ -4,7 +4,7 @@ using MudBlazor.Services;
 
 namespace CRMLight.UI.Tests.ComponentTests;
 
-public class MudBlazorIntegrationTests : TestContext
+public partial class MudBlazorIntegrationTests : TestContext
 {
     public MudBlazorIntegrationTests()
     {

@@ -1,89 +1,73 @@
-using CRMLight.Data;
-using CRMLight.Models;
-using CRMLight.Repositories;
-using CRMLight.ViewModels;
+using CRMLight.Core.Data;
+using CRMLight.Core.Models;
+using CRMLight.Core.Repositories;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
-namespace CRMLight.Services
+namespace CRMLight.Core.Services;
+
+public class EventoService(IGenericRepository<Evento> eventoRepository, IGenericRepository<EventoSocio> eventoSocioRepository, IGenericRepository<EventoCliente> eventoClienteRepository, AppDbContext context)
 {
-    public class EventoService(IGenericRepository<Evento> repository, AppDbContext dbContext)
+    public async Task<List<Evento>> GetAllEventosAsync() => await eventoRepository.GetAllAsync();
+
+    public async Task<Evento?> GetEventoByIdAsync(int id) => await eventoRepository.GetByIdAsync(id);
+
+    public async Task<Evento> AddEventoAsync(Evento evento) => await eventoRepository.CreateAsync(evento);
+
+    public async Task<Evento> UpdateEventoAsync(Evento evento) => await eventoRepository.UpdateAsync(evento);
+
+    public async Task<Evento?> DeleteEventoAsync(int id) => await eventoRepository.DeleteAsync(id);
+
+    public async Task<List<Socio>> GetSociosForEventoAsync(int eventoId)
     {
-        private readonly IGenericRepository<Evento> _repository = repository;
-        private readonly AppDbContext _db = dbContext;
+        return await context.Set<EventoSocio>()
+            .Where(es => es.EventoId == eventoId)
+            .Include(es => es.Socio)
+            .Select(es => es.Socio)
+            .ToListAsync();
+    }
 
-        public async Task<List<Evento>> GetAllEventosAsync() => await _repository.GetAllAsync();
+    public async Task<List<Cliente>> GetClientesForEventoAsync(int eventoId)
+    {
+        return await context.Set<EventoCliente>()
+            .Where(ec => ec.EventoId == eventoId)
+            .Include(ec => ec.Cliente)
+            .Select(ec => ec.Cliente)
+            .ToListAsync();
+    }
 
-        public async Task<Evento?> GetEventoByIdAsync(int id) => await _repository.GetByIdAsync(id);
+    public async Task AddSocioToEventoAsync(int eventoId, int socioId)
+    {
+        var eventoSocio = new EventoSocio { EventoId = eventoId, SocioId = socioId };
+        await eventoSocioRepository.CreateAsync(eventoSocio);
+    }
 
-        public async Task<Evento> AddEventoAsync(Evento evento) => await _repository.CreateAsync(evento);
+    public async Task AddClienteToEventoAsync(int eventoId, int clienteId)
+    {
+        var eventoCliente = new EventoCliente { EventoId = eventoId, ClienteId = clienteId };
+        await eventoClienteRepository.CreateAsync(eventoCliente);
+    }
 
-        public async Task<Evento> UpdateEventoAsync(Evento evento) => await _repository.UpdateAsync(evento);
+    public async Task RemoveSocioFromEventoAsync(int eventoId, int socioId)
+    {
+        var eventoSocio = await context.Set<EventoSocio>()
+            .FirstOrDefaultAsync(es => es.EventoId == eventoId && es.SocioId == socioId);
 
-        public async Task<Evento?> DeleteEventoAsync(int id) => await _repository.DeleteAsync(id);
-
-        public async Task<bool> EventoExistsAsync(Expression<Func<Evento, bool>> predicate) => await _repository.ExistsAsync(predicate);
-
-        public async Task<Evento?> GetEventoWithParticipantsAsync(int id)
+        if (eventoSocio != null)
         {
-            return await _db.Eventos
-                .Include(e => e.EventoSocios)
-                .Include(e => e.EventoClientes)
-                .FirstOrDefaultAsync(e => e.ID == id);
+            context.Set<EventoSocio>().Remove(eventoSocio);
+            await context.SaveChangesAsync();
         }
+    }
 
-        public async Task UpdateParticipantsAsync(
-            int eventoId,
-            List<SocioParticipantViewModel> socioVMs,
-            List<ClienteParticipantViewModel> clienteVMs)
+    public async Task RemoveClienteFromEventoAsync(int eventoId, int clienteId)
+    {
+        var eventoCliente = await context.Set<EventoCliente>()
+            .FirstOrDefaultAsync(ec => ec.EventoId == eventoId && ec.ClienteId == clienteId);
+
+        if (eventoCliente != null)
         {
-            var evento = await GetEventoWithParticipantsAsync(eventoId);
-
-            if (evento == null) return;
-
-            foreach (var es in evento.EventoSocios.ToList())
-            {
-                var match = socioVMs.FirstOrDefault(vm => vm.SocioId == es.SocioId);
-                if (match?.IsSelected != true)
-                {
-                    _db.EventoSocios.Remove(es);
-                }
-            }
-            foreach (var vm in socioVMs.Where(vm => vm.IsSelected))
-            {
-                var alreadyInList = evento.EventoSocios.Any(es => es.SocioId == vm.SocioId);
-                if (!alreadyInList)
-                {
-                    _db.EventoSocios.Add(new EventoSocio
-                    {
-                        EventoId = eventoId,
-                        SocioId = vm.SocioId
-                    });
-                }
-            }
-
-            foreach (var ec in evento.EventoClientes.ToList())
-            {
-                var match = clienteVMs.FirstOrDefault(vm => vm.ClienteId == ec.ClienteId);
-                if (match?.IsSelected != true)
-                {
-                    _db.EventoClientes.Remove(ec);
-                }
-            }
-            foreach (var vm in clienteVMs.Where(vm => vm.IsSelected))
-            {
-                var alreadyInList = evento.EventoClientes.Any(ec => ec.ClienteId == vm.ClienteId);
-                if (!alreadyInList)
-                {
-                    _db.EventoClientes.Add(new EventoCliente
-                    {
-                        EventoId = eventoId,
-                        ClienteId = vm.ClienteId
-                    });
-                }
-            }
-
-            await _db.SaveChangesAsync();
+            context.Set<EventoCliente>().Remove(eventoCliente);
+            await context.SaveChangesAsync();
         }
     }
 }

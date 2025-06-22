@@ -1,5 +1,5 @@
 ﻿@page "/clientes"
-@inject CRMLight.ViewModels.ClientesViewModel ViewModel
+@inject CRMLight.Core.ViewModels.ClientesViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
 
@@ -15,30 +15,46 @@
                     <MudTextField @bind-Value="newCliente.NomeCompleto" 
                                   Label="@L["FullName"]" 
                                   Required="true"
-                                  RequiredError="@L["RequiredFieldName"].Value" />
+                                  RequiredError="@L["RequiredFieldName"].Value"
+                                  id="cliente-nome-completo"
+                                  name="nomeCompleto" />
                     
                     <MudTextField @bind-Value="newCliente.CartaoCidadao" 
-                                  Label="@L["CitizenCard"]" />
+                                  Label="@L["CitizenCard"]"
+                                  id="cliente-cartao-cidadao"
+                                  name="cartaoCidadao" />
                     
                     <MudTextField @bind-Value="newCliente.NIF" 
-                                  Label="NIF" />
+                                  Label="NIF"
+                                  id="cliente-nif"
+                                  name="nif" />
                     
                     <MudDatePicker @bind-Date="newCliente.DataNascimento" 
-                                   Label="@L["BirthDate"]" />
+                                   Label="@L["BirthDate"]"
+                                   id="cliente-data-nascimento"
+                                   name="dataNascimento" />
                     
                     <MudTextField @bind-Value="newCliente.Morada" 
-                                  Label="@L["Address"]" />
+                                  Label="@L["Address"]"
+                                  id="cliente-morada"
+                                  name="morada" />
                     
                     <MudTextField @bind-Value="newCliente.Telemovel" 
-                                  Label="@L["Phone"]" />
+                                  Label="@L["Phone"]"
+                                  id="cliente-telemovel"
+                                  name="telemovel" />
                     
                     <MudTextField @bind-Value="newCliente.Email" 
                                   Label="Email"
                                   InputType="InputType.Email"
-                                  Validation="@(new Func<string, string?>(ValidateEmail))" />
+                                  Validation="@(new Func<string, string?>(ValidateEmail))"
+                                  id="cliente-email"
+                                  name="email" />
                     
                     <MudTextField @bind-Value="newCliente.IBAN" 
-                                  Label="IBAN" />
+                                  Label="IBAN"
+                                  id="cliente-iban"
+                                  name="iban" />
 
                     <MudStack Row="true" Spacing="2" Class="mt-2">
                         <MudButton Color="Color.Success" 

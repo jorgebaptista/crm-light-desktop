@@ -1,61 +1,70 @@
-using CRMLight.Data;
-using CRMLight.Models;
+using CRMLight.Core.Data;
+using CRMLight.Core.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace CRMLight.Services
+namespace CRMLight.Core.Services;
+
+public class BalancoService(AppDbContext context)
 {
-    public class BalancoService
+    public async Task<List<BalancoItem>> GetBalancoAnualAsync(int year)
     {
-        private readonly AppDbContext _dbContext;
+        var startDate = new DateTime(year, 1, 1);
+        var endDate = new DateTime(year, 12, 31, 23, 59, 59);
 
-        public BalancoService(AppDbContext dbContext)
+        var socios = await context.Set<Socio>()
+            .Where(s => s.DataAdesao.HasValue && s.DataAdesao.Value >= startDate && s.DataAdesao.Value <= endDate)
+            .ToListAsync();
+
+        var eventos = await context.Set<Evento>()
+            .Include(e => e.EventoSocios)
+                .ThenInclude(es => es.Socio)
+            .Include(e => e.EventoClientes)
+                .ThenInclude(ec => ec.Cliente)
+            .Where(e => e.DataEvento >= startDate && e.DataEvento <= endDate)
+            .ToListAsync();
+
+        var balancoItems = new List<BalancoItem>();
+
+        // Add member fee entries
+        foreach (var socio in socios)
         {
-            _dbContext = dbContext;
-        }
-
-        public async Task<List<BalancoEvento>> GetBalancoEventosAsync()
-        {
-            return await _dbContext.BalancoEventos
-                .Include(b => b.Evento)
-                .ToListAsync();
-        }
-
-        public async Task<BalancoAnual?> GetBalancoAnualAsync(int ano)
-        {
-            return await _dbContext.BalancoAnuais
-                .FirstOrDefaultAsync(b => b.Ano == ano);
-        }
-
-        public async Task UpdateBalancoAnualAsync()
-        {
-            var groupedByYear = await _dbContext.BalancoEventos
-                .Include(b => b.Evento)
-                .GroupBy(b => b.Evento.DataEvento.Year)
-                .Select(g => new BalancoAnual
-                {
-                    Ano = g.Key,
-                    TotalEntradas = g.Sum(e => e.Entradas),
-                    TotalDespesas = g.Sum(e => e.Despesas),
-                })
-                .ToListAsync();
-
-            foreach (var yearlyBalance in groupedByYear)
+            if (socio.ValorQuotas.HasValue)
             {
-                var existingBalance = await _dbContext.BalancoAnuais
-                    .FindAsync(yearlyBalance.Ano);
-
-                if (existingBalance != null)
+                balancoItems.Add(new BalancoItem
                 {
-                    existingBalance.TotalEntradas = yearlyBalance.TotalEntradas;
-                    existingBalance.TotalDespesas = yearlyBalance.TotalDespesas;
-                }
-                else
-                {
-                    _dbContext.BalancoAnuais.Add(yearlyBalance);
-                }
+                    DataEvento = socio.DataAdesao!.Value,
+                    TipoEvento = $"Quota - {socio.NomeCompleto}",
+                    Receitas = socio.ValorQuotas.Value,
+                    Despesas = 0
+                });
             }
-
-            await _dbContext.SaveChangesAsync();
         }
+
+        // Add event entries
+        foreach (var evento in eventos)
+        {
+            var totalReceitas =
+                (evento.EventoSocios.Count * evento.PrecoSocio) +
+                (evento.EventoClientes.Count * evento.PrecoCliente);
+
+            balancoItems.Add(new BalancoItem
+            {
+                DataEvento = evento.DataEvento,
+                TipoEvento = evento.TipoEvento,
+                Receitas = totalReceitas,
+                Despesas = 0 // For now, no expenses tracking
+            });
+        }
+
+        return [.. balancoItems.OrderBy(b => b.DataEvento)];
     }
+}
+
+public class BalancoItem
+{
+    public DateTime DataEvento { get; set; }
+    public string TipoEvento { get; set; } = string.Empty;
+    public int Receitas { get; set; }
+    public int Despesas { get; set; }
+    public int Saldo => Receitas - Despesas;
 }

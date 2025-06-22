@@ -1,5 +1,5 @@
-using CRMLight.Models;
-using CRMLight.Repositories;
+using CRMLight.Core.Models;
+using CRMLight.Core.Repositories;
 using CRMLight.Tests.TestHelpers;
 
 namespace CRMLight.Tests.Repositories;
@@ -45,11 +45,11 @@ public class GenericRepositoryTests
         await using var _ = conn;
 
         var repository = new GenericRepository<Cliente>(db);
-        db.Clientes.AddRange(
+        db.Clientes.AddRange([
             new Cliente { NomeCompleto = "Cliente 1" },
             new Cliente { NomeCompleto = "Cliente 2" },
             new Cliente { NomeCompleto = "Cliente 3" }
-        );
+        ]);
         await db.SaveChangesAsync();
 
         var result = await repository.GetAllAsync();

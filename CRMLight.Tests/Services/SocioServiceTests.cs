@@ -1,6 +1,6 @@
-using CRMLight.Models;
-using CRMLight.Repositories;
-using CRMLight.Services;
+using CRMLight.Core.Models;
+using CRMLight.Core.Repositories;
+using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
 
 namespace CRMLight.Tests.Services;

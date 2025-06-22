@@ -1,3 +1,18 @@
+# EditorConfig is awesome: https://EditorConfig.org
+
+# top-most EditorConfig file
+root = true
+
+# All files
+[*]
+indent_style = space
+
+# Code files
+[*.{cs,csx,vb,vbx}]
+indent_size = 4
+insert_final_newline = true
+charset = utf-8-bom
+
 # Suppress Visual Studio MAUI XAML analyzer issues
 # These are caused by missing satellite assemblies in VS tooling
 

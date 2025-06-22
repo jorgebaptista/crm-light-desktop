@@ -1,35 +1,44 @@
-using CRMLight.Models;
-using CRMLight.Services;
-using System.Collections.ObjectModel;
+using CRMLight.Core.Models;
+using CRMLight.Core.Services;
+using System.ComponentModel;
 
-namespace CRMLight.ViewModels
+namespace CRMLight.Core.ViewModels;
+
+public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
 {
-    public class SociosViewModel(SocioService socioService)
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private List<Socio> _socios = [];
+
+    public List<Socio> Socios
     {
-        private readonly SocioService _socioService = socioService;
-        public ObservableCollection<Socio> Socios { get; } = [];
-
-        public async Task LoadSociosAsync()
+        get => _socios;
+        private set
         {
-            Socios.Clear();
-            var sociosList = await _socioService.GetAllSociosAsync();
-            foreach (var socio in sociosList)
-            {
-                Socios.Add(socio);
-            }
+            _socios = value;
+            OnPropertyChanged();
         }
+    }
 
-        public async Task AddSocioAsync(Socio newSocio)
-        {
-            await _socioService.AddSocioAsync(newSocio);
-            Socios.Add(newSocio);
-        }
+    public async Task LoadSociosAsync()
+    {
+        Socios = await socioService.GetAllSociosAsync();
+    }
 
-        public async Task DeleteSocioAsync(int id)
-        {
-            await _socioService.DeleteSocioAsync(id);
-            var toRemove = Socios.FirstOrDefault(s => s.ID == id);
-            if (toRemove != null) Socios.Remove(toRemove);
-        }
+    public async Task AddSocioAsync(Socio socio)
+    {
+        await socioService.AddSocioAsync(socio);
+        await LoadSociosAsync();
+    }
+
+    public async Task DeleteSocioAsync(int socioId)
+    {
+        await socioService.DeleteSocioAsync(socioId);
+        await LoadSociosAsync();
+    }
+
+    protected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }

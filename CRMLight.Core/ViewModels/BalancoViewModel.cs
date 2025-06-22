@@ -1,39 +1,38 @@
-using CRMLight.Models;
-using CRMLight.Services;
-using System.Collections.ObjectModel;
+using CRMLight.Core.Services;
+using System.ComponentModel;
 
-namespace CRMLight.ViewModels
+namespace CRMLight.Core.ViewModels;
+
+public class BalancoViewModel(BalancoService balancoService) : INotifyPropertyChanged
 {
-    public class BalancoViewModel
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private List<BalancoItem> _balancoItems = [];
+
+    public List<BalancoItem> BalancoItems
     {
-        private readonly BalancoService _balancoService;
-
-        public ObservableCollection<BalancoEvento> BalancoEventos { get; } = new();
-        public ObservableCollection<BalancoAnual> BalancoAnuais { get; } = new();
-
-        public BalancoViewModel(BalancoService balancoService)
+        get => _balancoItems;
+        private set
         {
-            _balancoService = balancoService;
+            _balancoItems = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(TotalReceitas));
+            OnPropertyChanged(nameof(TotalDespesas));
+            OnPropertyChanged(nameof(SaldoTotal));
         }
+    }
 
-        public async Task LoadBalancoEventosAsync()
-        {
-            BalancoEventos.Clear();
-            var eventosList = await _balancoService.GetBalancoEventosAsync();
-            foreach (var evento in eventosList)
-            {
-                BalancoEventos.Add(evento);
-            }
-        }
+    public int TotalReceitas => BalancoItems.Sum(b => b.Receitas);
+    public int TotalDespesas => BalancoItems.Sum(b => b.Despesas);
+    public int SaldoTotal => TotalReceitas - TotalDespesas;
 
-        public async Task LoadBalancoAnualAsync(int ano)
-        {
-            var balancoAnual = await _balancoService.GetBalancoAnualAsync(ano);
-            if (balancoAnual != null)
-            {
-                BalancoAnuais.Clear();
-                BalancoAnuais.Add(balancoAnual);
-            }
-        }
+    public async Task LoadBalancoAsync(int year)
+    {
+        BalancoItems = await balancoService.GetBalancoAnualAsync(year);
+    }
+
+    protected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }

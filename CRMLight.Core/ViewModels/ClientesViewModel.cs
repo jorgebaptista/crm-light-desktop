@@ -1,35 +1,44 @@
-using CRMLight.Models;
-using CRMLight.Services;
-using System.Collections.ObjectModel;
+using CRMLight.Core.Models;
+using CRMLight.Core.Services;
+using System.ComponentModel;
 
-namespace CRMLight.ViewModels
+namespace CRMLight.Core.ViewModels;
+
+public class ClientesViewModel(ClienteService clienteService) : INotifyPropertyChanged
 {
-    public class ClientesViewModel(ClienteService clienteService)
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private List<Cliente> _clientes = [];
+
+    public List<Cliente> Clientes
     {
-        private readonly ClienteService _clienteService = clienteService;
-        public ObservableCollection<Cliente> Clientes { get; } = [];
-
-        public async Task LoadClientesAsync()
+        get => _clientes;
+        private set
         {
-            Clientes.Clear();
-            var clientesList = await _clienteService.GetAllClientesAsync();
-            foreach (var cliente in clientesList)
-            {
-                Clientes.Add(cliente);
-            }
+            _clientes = value;
+            OnPropertyChanged();
         }
+    }
 
-        public async Task AddClienteAsync(Cliente newCliente)
-        {
-            await _clienteService.AddClienteAsync(newCliente);
-            Clientes.Add(newCliente);
-        }
+    public async Task LoadClientesAsync()
+    {
+        Clientes = await clienteService.GetAllClientesAsync();
+    }
 
-        public async Task DeleteClienteAsync(int id)
-        {
-            await _clienteService.DeleteClienteAsync(id);
-            var toRemove = Clientes.FirstOrDefault(s => s.ID == id);
-            if (toRemove != null) Clientes.Remove(toRemove);
-        }
+    public async Task AddClienteAsync(Cliente cliente)
+    {
+        await clienteService.AddClienteAsync(cliente);
+        await LoadClientesAsync();
+    }
+
+    public async Task DeleteClienteAsync(int clienteId)
+    {
+        await clienteService.DeleteClienteAsync(clienteId);
+        await LoadClientesAsync();
+    }
+
+    protected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }
