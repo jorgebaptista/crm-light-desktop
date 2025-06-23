@@ -41,7 +41,7 @@ jobs:
         run: dotnet workload install maui-windows
 
       - name: Restore Dependencies
-        run: dotnet restore CRMLight/CRMLight.sln --runtime win10-x64
+        run: dotnet restore CRMLight/CRMLight.sln --runtime win-x64
 
       - name: Build Project
         run: dotnet build CRMLight/CRMLight.sln --no-restore --configuration Release
@@ -63,7 +63,7 @@ jobs:
         run: dotnet workload install maui-windows
 
       - name: Restore Dependencies
-        run: dotnet restore CRMLight/CRMLight.sln --runtime win10-x64
+        run: dotnet restore CRMLight/CRMLight.sln --runtime win-x64
 
       - name: Run Tests
         run: dotnet test CRMLight/CRMLight.sln --configuration Release --logger "trx;LogFileName=test_results.trx" --results-directory TestResults
@@ -96,7 +96,7 @@ jobs:
           dotnet-version: '9.0.x'
 
       - name: Restore Dependencies
-        run: dotnet restore CRMLight/CRMLight.sln --runtime win10-x64
+        run: dotnet restore CRMLight/CRMLight.sln --runtime win-x64
 
       - name: Run Code Formatter (Linter)
         run: dotnet format CRMLight/CRMLight.sln --verify-no-changes
@@ -123,7 +123,7 @@ jobs:
           dotnet-version: '9.0.x'
 
       - name: Restore Dependencies
-        run: dotnet restore CRMLight/CRMLight.sln --runtime win10-x64
+        run: dotnet restore CRMLight/CRMLight.sln --runtime win-x64
 
       - name: Check for Vulnerable Packages
         run: dotnet list package --vulnerable
