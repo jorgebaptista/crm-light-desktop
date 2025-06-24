@@ -1,130 +1,121 @@
-name: .NET MAUI Blazor CI
+name: .NET MAUI CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
   pull_request:
-    branches:
-      - main
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+    - name: Checkout
+      uses: actions/checkout@v4
 
-      - name: Cache NuGet packages
-        uses: actions/cache@v3
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
+    - name: Cache NuGet packages
+      uses: actions/cache@v3
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-
 
-      - name: Cache .NET MAUI Workload
-        uses: actions/cache@v3
-        with:
-          path: ~/.dotnet
-          key: ${{ runner.os }}-maui-${{ hashFiles('**/*.csproj') }}
-          restore-keys: |
-            ${{ runner.os }}-maui-
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '9.0.x'
 
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: '9.0.x'
+    - name: Install MAUI Workload
+      run: dotnet workload install maui-windows
 
-      - name: Install .NET MAUI Windows Workload
-        run: dotnet workload install maui-windows
+    - name: Restore
+      run: dotnet restore CRMLight/CRMLight.sln
 
-      - name: Restore Dependencies
-        run: dotnet restore CRMLight/CRMLight.sln --runtime win-x64
-
-      - name: Build Project
-        run: dotnet build CRMLight/CRMLight.sln --no-restore --configuration Release
+    - name: Build
+      run: dotnet build CRMLight/CRMLight.sln --no-restore --configuration Debug
 
   test:
     runs-on: windows-latest
     needs: build
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+    - name: Checkout
+      uses: actions/checkout@v4
 
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: '9.0.x'
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '9.0.x'
 
-      - name: Install .NET MAUI Windows Workload
-        run: dotnet workload install maui-windows
+    - name: Install MAUI Workload
+      run: dotnet workload install maui-windows
 
-      - name: Restore Dependencies
-        run: dotnet restore CRMLight/CRMLight.sln --runtime win-x64
+    - name: Restore
+      run: dotnet restore CRMLight/CRMLight.sln
 
-      - name: Run Tests
-        run: dotnet test CRMLight/CRMLight.sln --configuration Release --logger "trx;LogFileName=test_results.trx" --results-directory TestResults
+    - name: Test
+      run: dotnet test CRMLight/CRMLight.sln --configuration Debug --logger trx --results-directory TestResults
 
-      - name: Publish Test Results
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results
-          path: TestResults
+    - name: Upload Test Results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results
+        path: TestResults/*.trx
 
   lint:
     runs-on: windows-latest
     needs: build
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+    - name: Checkout
+      uses: actions/checkout@v4
 
-      - name: Cache NuGet packages
-        uses: actions/cache@v3
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
+    - name: Cache NuGet packages
+      uses: actions/cache@v3
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-
 
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: '9.0.x'
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '9.0.x'
 
-      - name: Restore Dependencies
-        run: dotnet restore CRMLight/CRMLight.sln --runtime win-x64
+    - name: Restore
+      run: dotnet restore CRMLight/CRMLight.sln
 
-      - name: Run Code Formatter (Linter)
-        run: dotnet format CRMLight/CRMLight.sln --verify-no-changes
+    - name: Format Check
+      run: dotnet format CRMLight/CRMLight.sln --verify-no-changes --verbosity diagnostic
 
   security:
     runs-on: windows-latest
     needs: build
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+    - name: Checkout
+      uses: actions/checkout@v4
 
-      - name: Cache NuGet packages
-        uses: actions/cache@v3
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
+    - name: Cache NuGet packages
+      uses: actions/cache@v3
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-
 
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: '9.0.x'
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '9.0.x'
 
-      - name: Restore Dependencies
-        run: dotnet restore CRMLight/CRMLight.sln --runtime win-x64
+    - name: Restore
+      run: dotnet restore CRMLight/CRMLight.sln
 
-      - name: Check for Vulnerable Packages
-        run: dotnet list package --vulnerable
-        working-directory: CRMLight
+    - name: Security Audit
+      run: dotnet list package --vulnerable --include-transitive
+      working-directory: CRMLight
