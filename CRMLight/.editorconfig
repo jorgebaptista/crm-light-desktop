@@ -14,9 +14,6 @@ insert_final_newline = true
 charset = utf-8-bom
 
 # Suppress Visual Studio MAUI XAML analyzer issues
-# These are caused by missing satellite assemblies in VS tooling
-
-# Suppress XAML Upgrade Assistant analyzer
 dotnet_diagnostic.XUA1001.severity = none
 
 # Suppress other Visual Studio design-time analyzer issues

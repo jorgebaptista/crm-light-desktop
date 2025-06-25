@@ -12,6 +12,7 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+#if WINDOWS
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
@@ -35,7 +36,7 @@ public static class MauiProgram
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
         builder.Logging.AddDebug();
-        builder.Logging.SetMinimumLevel(LogLevel.Warning); // Reduce debug noise
+        builder.Logging.SetMinimumLevel(LogLevel.Warning);
 #endif
 
         var app = builder.Build();
@@ -44,6 +45,9 @@ public static class MauiProgram
         InitializeDatabase(app);
 
         return app;
+#else
+        throw new PlatformNotSupportedException("This application only supports Windows platform.");
+#endif
     }
 
     private static void ConfigureDatabase(IServiceCollection services)
@@ -56,7 +60,7 @@ public static class MauiProgram
         {
             options.UseSqlite($"Data Source={databasePath}");
 #if DEBUG
-            options.EnableSensitiveDataLogging(false); // Disable to reduce noise
+            options.EnableSensitiveDataLogging(false);
             options.LogTo(message => System.Diagnostics.Debug.WriteLine($"EF Core: {message}"), LogLevel.Warning);
 #endif
         });
