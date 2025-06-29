@@ -1,55 +1,225 @@
 ﻿@page "/"
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 
-<MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
-    <MudText Typo="Typo.h3" Align="Align.Center" Class="mb-4">
-        Bem-vindo ao CRMLight
+<PageTitle>CRMLight - Cool Runners Loulé</PageTitle>
+
+<!-- Welcome Section with Club Logo Integration -->
+<MudPaper Class="pa-6 mb-4" Elevation="1" Style="background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);">
+    <div class="d-flex align-items-center mb-3">
+        <img src="coolrunners_logo.png" 
+             alt="Cool Runners Loulé" 
+             style="width: 64px; height: 64px; object-fit: contain; margin-right: 16px;" 
+             class="gentle-pulse" />
+        <div>
+            <MudText Typo="Typo.h4" Class="mb-1 text-primary fw-bold">
+                Bem-vindo ao CRMLight
+            </MudText>
+            <MudText Typo="Typo.subtitle1" Color="Color.Secondary">
+                Sistema de Gestão de Clientes e Sócios • Cool Runners Loulé
+            </MudText>
+        </div>
+    </div>
+    
+    <MudText Typo="Typo.body1" Class="text-muted mb-3">
+        Gerir a sua comunidade de corredores nunca foi tão simples. 
+        Acompanhe membros, organize eventos e mantenha as finanças em dia.
     </MudText>
     
-    <MudText Typo="Typo.h6" Align="Align.Center" Class="mb-6">
-        Sistema de Gestão de Clientes e Sócios
-    </MudText>
+    <MudButton Variant="Variant.Filled" 
+               Color="Color.Primary" 
+               StartIcon="@Icons.Material.Filled.TrendingUp">
+        Ver Estatísticas
+    </MudButton>
+</MudPaper>
 
-    <MudGrid Justify="Justify.Center">
-        <MudItem xs="12" sm="6" md="4">
-            <MudCard Class="pa-4">
-                <MudCardContent>
-                    <MudText Typo="Typo.h6">Sócios</MudText>
-                    <MudText Typo="Typo.body2">
-                        Gerir informações de sócios e quotas
-                    </MudText>
-                </MudCardContent>
-                <MudCardActions>
-                    <MudButton Color="Color.Primary" Href="/socios">Ver Sócios</MudButton>
-                </MudCardActions>
-            </MudCard>
-        </MudItem>
-        
-        <MudItem xs="12" sm="6" md="4">
-            <MudCard Class="pa-4">
-                <MudCardContent>
-                    <MudText Typo="Typo.h6">Clientes</MudText>
-                    <MudText Typo="Typo.body2">
-                        Gerir informações de clientes
-                    </MudText>
-                </MudCardContent>
-                <MudCardActions>
-                    <MudButton Color="Color.Primary" Href="/clientes">Ver Clientes</MudButton>
-                </MudCardActions>
-            </MudCard>
-        </MudItem>
-        
-        <MudItem xs="12" sm="6" md="4">
-            <MudCard Class="pa-4">
-                <MudCardContent>
-                    <MudText Typo="Typo.h6">Eventos</MudText>
-                    <MudText Typo="Typo.body2">
-                        Gerir eventos e participantes
-                    </MudText>
-                </MudCardContent>
-                <MudCardActions>
-                    <MudButton Color="Color.Primary" Href="/eventos">Ver Eventos</MudButton>
-                </MudCardActions>
-            </MudCard>
-        </MudItem>
-    </MudGrid>
-</MudContainer>
+<!-- Clean Stats Grid -->
+<MudGrid Class="mb-4">
+    <MudItem xs="12" md="3">
+        <MudPaper Class="pa-4 text-center" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.Group" 
+                     Color="Color.Success" 
+                     Size="Size.Large" 
+                     Class="mb-2" />
+            <MudText Typo="Typo.h4" Class="fw-bold mb-1">127</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Membros Ativos</MudText>
+            <MudProgressLinear Color="Color.Success" Value="85" Class="mt-2" />
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="12" md="3">
+        <MudPaper Class="pa-4 text-center" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.Event" 
+                     Color="Color.Warning" 
+                     Size="Size.Large" 
+                     Class="mb-2" />
+            <MudText Typo="Typo.h4" Class="fw-bold mb-1">8</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Eventos Este Mês</MudText>
+            <MudProgressLinear Color="Color.Warning" Value="60" Class="mt-2" />
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="12" md="3">
+        <MudPaper Class="pa-4 text-center" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" 
+                     Color="Color.Primary" 
+                     Size="Size.Large" 
+                     Class="mb-2" />
+            <MudText Typo="Typo.h4" Class="fw-bold mb-1">€2.450</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Saldo Atual</MudText>
+            <MudProgressLinear Color="Color.Primary" Value="70" Class="mt-2" />
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="12" md="3">
+        <MudPaper Class="pa-4 text-center" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.TrendingUp" 
+                     Color="Color.Info" 
+                     Size="Size.Large" 
+                     Class="mb-2" />
+            <MudText Typo="Typo.h4" Class="fw-bold mb-1">+15%</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Crescimento</MudText>
+            <MudProgressLinear Color="Color.Info" Value="90" Class="mt-2" />
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<!-- Quick Actions -->
+<MudGrid Class="mb-4">
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4 text-center h-100" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.PersonAdd" 
+                     Color="Color.Primary" 
+                     Size="Size.Large" 
+                     Class="mb-3" />
+            <MudText Typo="Typo.h6" Class="mb-2 fw-bold">@L["MembersManagement"]</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                Gerir informações de sócios e quotas
+            </MudText>
+            <MudButton Href="/socios" 
+                       Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       FullWidth="true"
+                       StartIcon="@Icons.Material.Filled.Group">
+                Ver Sócios
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4 text-center h-100" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.People" 
+                     Color="Color.Primary" 
+                     Size="Size.Large" 
+                     Class="mb-3" />
+            <MudText Typo="Typo.h6" Class="mb-2 fw-bold">@L["ClientsManagement"]</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                Gerir informações de clientes
+            </MudText>
+            <MudButton Href="/clientes" 
+                       Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       FullWidth="true"
+                       StartIcon="@Icons.Material.Filled.Person">
+                Ver Clientes
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4 text-center h-100" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.Event" 
+                     Color="Color.Primary" 
+                     Size="Size.Large" 
+                     Class="mb-3" />
+            <MudText Typo="Typo.h6" Class="mb-2 fw-bold">@L["Events"]</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                Gerir eventos e participantes
+            </MudText>
+            <MudButton Href="/eventos" 
+                       Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       FullWidth="true"
+                       StartIcon="@Icons.Material.Filled.Event">
+                Ver Eventos
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<!-- Activity & Finance Summary -->
+<MudGrid>
+    <MudItem xs="12" md="8">
+        <MudPaper Class="pa-4" Elevation="2">
+            <div class="d-flex align-items-center mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.History" Color="Color.Primary" Class="me-2" />
+                <MudText Typo="Typo.h6" Class="fw-bold">Atividade Recente</MudText>
+            </div>
+            
+            <MudList T="string">
+                <MudListItem T="string" Icon="@Icons.Material.Filled.PersonAdd">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <MudText Typo="Typo.body2" Class="fw-bold">Novo membro registado</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">João Silva juntou-se ao clube</MudText>
+                        </div>
+                        <MudChip T="string" Size="Size.Small" Color="Color.Success">2h</MudChip>
+                    </div>
+                </MudListItem>
+                <MudDivider />
+                <MudListItem T="string" Icon="@Icons.Material.Filled.Event">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <MudText Typo="Typo.body2" Class="fw-bold">Evento criado</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Corrida de Primavera 2025</MudText>
+                        </div>
+                        <MudChip T="string" Size="Size.Small" Color="Color.Primary">5h</MudChip>
+                    </div>
+                </MudListItem>
+                <MudDivider />
+                <MudListItem T="string" Icon="@Icons.Material.Filled.Warning">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <MudText Typo="Typo.body2" Class="fw-bold">Quota em atraso</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Maria Santos - quota anual</MudText>
+                        </div>
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning">1d</MudChip>
+                    </div>
+                </MudListItem>
+            </MudList>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4 h-100" Elevation="2">
+            <div class="d-flex align-items-center mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Color="Color.Primary" Class="me-2" />
+                <MudText Typo="Typo.h6" Class="fw-bold">Resumo Financeiro</MudText>
+            </div>
+            
+            <div class="mb-3">
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-1">Entradas este mês</MudText>
+                <MudText Typo="Typo.h5" Color="Color.Success" Class="fw-bold">€1.240,00</MudText>
+            </div>
+            
+            <div class="mb-3">
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-1">Despesas este mês</MudText>
+                <MudText Typo="Typo.h5" Color="Color.Warning" Class="fw-bold">€890,00</MudText>
+            </div>
+            
+            <MudDivider Class="my-3" />
+            
+            <div class="mb-3">
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-1">Saldo total</MudText>
+                <MudText Typo="Typo.h4" Color="Color.Primary" Class="fw-bold">€2.450,00</MudText>
+            </div>
+            
+            <MudButton Href="/balanco" 
+                       Variant="Variant.Filled" 
+                       Color="Color.Primary" 
+                       FullWidth="true"
+                       StartIcon="@Icons.Material.Filled.Assessment">
+                Ver Detalhes
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
