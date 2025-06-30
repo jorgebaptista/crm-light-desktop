@@ -11,6 +11,9 @@
         <Nullable>enable</Nullable>
         <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
 
+        <!-- Suppress false positive platform analyzer warnings for Windows-targeted MAUI apps -->
+        <NoWarn>$(NoWarn);CA1416</NoWarn>
+
         <!-- Display name -->
         <ApplicationTitle>CRMLight</ApplicationTitle>
 
