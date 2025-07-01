@@ -175,7 +175,10 @@
     {
         if (!showAdd)
         {
-            newSocio = new Socio();
+            newSocio = new Socio
+            {
+                DataAdesao = DateTime.Today // Default to today for better UX
+            };
             valorQuotasEuro = null;
             isFormValid = false;
         }

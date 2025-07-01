@@ -68,7 +68,7 @@
 </MudStack>
 
 @code {
-    private int selectedYear = DateTime.Now.Year;
+    private int selectedYear = DateTime.Today.Year; // Use DateTime.Today for consistency
     private bool isLoading = false;
 
     protected override async Task OnInitializedAsync()
