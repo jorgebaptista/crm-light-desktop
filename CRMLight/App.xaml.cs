@@ -11,11 +11,11 @@
         {
             var window = new Window(new MainPage())
             {
-                Title = "Cool Runners Loulé - CRM System"
+                Title = "Cool Runners Loulé - CRMLight"
             };
 
 #if WINDOWS
-            // Set window icon for Windows
+            // Set window properties for Windows
             window.Width = 1200;
             window.Height = 800;
             window.MinimumWidth = 800;

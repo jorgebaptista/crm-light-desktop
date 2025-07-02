@@ -1,5 +1,4 @@
-﻿@import url('open-iconic/font/css/open-iconic-bootstrap.min.css');
-@import url('runners-theme.css');
+﻿@import url('runners-theme.css');
 
 html, body {
     font-family: 'Inter', 'Roboto', 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -145,4 +144,4 @@ code {
         padding-left: 2rem !important;
         padding-right: 1.5rem !important;
     }
-}
+}}
