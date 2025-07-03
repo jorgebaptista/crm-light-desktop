@@ -80,12 +80,12 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
             IsSelected = eventoSocios.Any(es => es.ID == s.ID)
         })];
 
-        ClientesList = allClientes.Select(c => new ClienteSelection
+        ClientesList = [.. allClientes.Select(c => new ClienteSelection
         {
             ID = c.ID,
             NomeCompleto = c.NomeCompleto,
             IsSelected = eventoClientes.Any(ec => ec.ID == c.ID)
-        }).ToList();
+        })];
     }
 
     public async Task SaveParticipantsAsync()
