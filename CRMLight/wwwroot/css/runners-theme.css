@@ -8,13 +8,7 @@
 
 /* Perfect Logo-Matched Sidebar Gradient - FIXED STATIC POSITIONING */
 .sidebar {
-    background: linear-gradient(180deg, 
-        var(--runners-coral) 0%, 
-        var(--runners-coral-hover) 25%, 
-        var(--runners-rose) 50%, 
-        #8B5A5F 75%, 
-        #4A4A4A 100%
-    ) !important;
+    background: linear-gradient(180deg, var(--runners-coral) 0%, var(--runners-coral-hover) 25%, var(--runners-rose) 50%, #8B5A5F 75%, #4A4A4A 100% ) !important;
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
@@ -41,10 +35,10 @@
     width: 100% !important;
 }
 
-.crmlight-header-coral:hover {
-    background: linear-gradient(135deg, #F1F5F9 0%, #E2E8F0 100%) !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
-}
+    .crmlight-header-coral:hover {
+        background: linear-gradient(135deg, #F1F5F9 0%, #E2E8F0 100%) !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
+    }
 
 .crmlight-brand {
     color: #1F2937;
@@ -55,9 +49,9 @@
     /* Remove any margin that might offset centering */
 }
 
-.crmlight-brand:hover {
-    transform: translateY(-1px);
-}
+    .crmlight-brand:hover {
+        transform: translateY(-1px);
+    }
 
 .crmlight-icon {
     width: 48px;
@@ -67,10 +61,10 @@
     transition: all 0.3s ease;
 }
 
-.crmlight-icon:hover {
-    transform: scale(1.05);
-    filter: drop-shadow(0 4px 16px rgba(99, 102, 241, 0.25));
-}
+    .crmlight-icon:hover {
+        transform: scale(1.05);
+        filter: drop-shadow(0 4px 16px rgba(99, 102, 241, 0.25));
+    }
 
 .brand-text {
     display: flex !important;
@@ -119,20 +113,20 @@
     width: calc(100% - 24px) !important;
 }
 
-.nav-link:hover {
-    background-color: rgba(255, 255, 255, 0.15) !important;
-    color: white !important;
-    transform: translateX(6px) !important;
-    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.2) !important;
-}
+    .nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.15) !important;
+        color: white !important;
+        transform: translateX(6px) !important;
+        box-shadow: 0 2px 8px rgba(255, 255, 255, 0.2) !important;
+    }
 
-.nav-link.active {
-    background-color: rgba(255, 255, 255, 0.25) !important;
-    color: white !important;
-    border-left: 4px solid white !important;
-    padding-left: 1.5rem !important;
-    box-shadow: 0 2px 12px rgba(255, 255, 255, 0.3) !important;
-}
+    .nav-link.active {
+        background-color: rgba(255, 255, 255, 0.25) !important;
+        color: white !important;
+        border-left: 4px solid white !important;
+        padding-left: 1.5rem !important;
+        box-shadow: 0 2px 12px rgba(255, 255, 255, 0.3) !important;
+    }
 
 /* Club Logo at Bottom - Perfect Readability */
 .club-logo-bottom {
@@ -143,9 +137,7 @@
     text-align: center;
     padding: 20px;
     border-top: 1px solid rgba(255, 255, 255, 0.3);
-    background: linear-gradient(135deg, 
-        rgba(255, 255, 255, 0.97) 0%, 
-        rgba(255, 245, 247, 0.95) 100%) !important;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 245, 247, 0.95) 100%) !important;
     border-radius: 12px;
     backdrop-filter: blur(10px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
@@ -159,9 +151,9 @@
     transition: transform 0.3s ease;
 }
 
-.club-logo-small:hover {
-    transform: scale(1.05);
-}
+    .club-logo-small:hover {
+        transform: scale(1.05);
+    }
 
 .club-name {
     color: #4A4A4A !important;
@@ -202,10 +194,10 @@ main {
     transition: all 0.3s ease !important;
 }
 
-.mud-button-filled-primary:hover {
-    transform: translateY(-2px) !important;
-    box-shadow: 0 4px 16px rgba(255, 107, 125, 0.35) !important;
-}
+    .mud-button-filled-primary:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 4px 16px rgba(255, 107, 125, 0.35) !important;
+    }
 
 /* Enhanced Cards */
 .mud-paper {
@@ -214,10 +206,10 @@ main {
     transition: all 0.3s ease !important;
 }
 
-.mud-paper:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
-    transform: translateY(-1px);
-}
+    .mud-paper:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+        transform: translateY(-1px);
+    }
 
 /* Logo Animation */
 .gentle-pulse {
@@ -225,8 +217,15 @@ main {
 }
 
 @keyframes gentle-pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.9; transform: scale(1.02); }
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 0.9;
+        transform: scale(1.02);
+    }
 }
 
 /* Progress Bars */
@@ -260,45 +259,45 @@ main {
         transform: translateX(-100%);
         transition: transform 0.3s ease;
     }
-    
-    .sidebar.open {
-        transform: translateX(0);
-    }
-    
+
+        .sidebar.open {
+            transform: translateX(0);
+        }
+
     main {
         margin-left: 0 !important;
         width: 100% !important;
     }
-    
+
     .crmlight-icon {
         width: 40px;
         height: 40px;
     }
-    
+
     .brand-title {
         font-size: 1.3rem;
     }
-    
+
     .brand-subtitle {
         font-size: 0.7rem;
     }
-    
+
     .club-logo-bottom {
         bottom: 10px;
         left: 10px;
         right: 10px;
         padding: 16px;
     }
-    
+
     .club-logo-small {
         width: 52px;
         height: 52px;
     }
-    
+
     .club-name {
         font-size: 0.8em;
     }
-    
+
     .nav-link {
         margin: 4px 8px !important;
         width: calc(100% - 16px) !important;

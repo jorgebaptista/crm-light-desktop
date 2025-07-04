@@ -13,10 +13,10 @@ a, .btn-link {
     text-decoration: none;
 }
 
-a:hover, .btn-link:hover {
-    color: #E85A6D;
-    text-decoration: underline;
-}
+    a:hover, .btn-link:hover {
+        color: #E85A6D;
+        text-decoration: underline;
+    }
 
 .valid.modified:not([type=checkbox]) {
     outline: 1px solid #10B981;
@@ -46,12 +46,12 @@ a:hover, .btn-link:hover {
     z-index: 1000;
 }
 
-#blazor-error-ui .dismiss {
-    cursor: pointer;
-    position: absolute;
-    right: 0.75rem;
-    top: 0.5rem;
-}
+    #blazor-error-ui .dismiss {
+        cursor: pointer;
+        position: absolute;
+        right: 0.75rem;
+        top: 0.5rem;
+    }
 
 .blazor-error-boundary {
     background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHZpZXdCb3g9IjAgMCA1NiA0OSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEzLjUgNkgxNkMxNy4xIDYgMTggNi45IDE4IDhIMzcuNUMzOC45IDggNDAgOS4xIDQwIDEwLjVWMzMuNUM0MCAzNC45IDM4LjkgMzYgMzcuNSAzNkgxNi41QzE1IDM2IDE0IDM1IDE0IDMzLjVWOEM0IDYuOSAzLjEgNiAyIDZIMTEiIGZpbGw9IiNGMEY5RkYiIGZpbGwtb3BhY2l0eT0iMC43OSIvPgo8cGF0aCBkPSJNMzggMzlIMTYuNUM5LjEgMzkgMyAzMi45IDMgMjUuNVYxM0MzIDkuMSA2LjEgNiAxMCA2SDI4LjVDMzUuOSA2IDQyIDEyLjEgNDIgMTkuNVYzMi41QzQyIDM2IDM5IDM5IDM1IDM5SDM4WiIgZmlsbD0iI0ZGRkZGRiIvPgo8L3N2Zz4K) no-repeat 1rem/1.8rem, #b32121;
@@ -59,9 +59,9 @@ a:hover, .btn-link:hover {
     color: white;
 }
 
-.blazor-error-boundary::after {
-    content: "An error has occurred."
-}
+    .blazor-error-boundary::after {
+        content: "An error has occurred."
+    }
 
 .loading-progress {
     position: relative;
@@ -71,19 +71,19 @@ a:hover, .btn-link:hover {
     margin: 20vh auto 1rem auto;
 }
 
-.loading-progress circle {
-    fill: none;
-    stroke: #e0e0e0;
-    stroke-width: 0.6rem;
-    transform-origin: 50% 50%;
-    transform: rotate(-90deg);
-}
+    .loading-progress circle {
+        fill: none;
+        stroke: #e0e0e0;
+        stroke-width: 0.6rem;
+        transform-origin: 50% 50%;
+        transform: rotate(-90deg);
+    }
 
-.loading-progress circle:last-child {
-    stroke: #FF6B7D;
-    stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
-    transition: stroke-dasharray 0.05s ease-in-out;
-}
+        .loading-progress circle:last-child {
+            stroke: #FF6B7D;
+            stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
+            transition: stroke-dasharray 0.05s ease-in-out;
+        }
 
 .loading-progress-text {
     position: absolute;
@@ -93,9 +93,9 @@ a:hover, .btn-link:hover {
     color: #FF6B7D;
 }
 
-.loading-progress-text:after {
-    content: var(--blazor-load-percentage-text, "Loading");
-}
+    .loading-progress-text:after {
+        content: var(--blazor-load-percentage-text, "Loading");
+    }
 
 code {
     color: #FF6B7D;
@@ -134,11 +134,11 @@ code {
         z-index: 1;
     }
 
-    .top-row.auth a:first-child {
-        flex: 1;
-        text-align: right;
-        width: 0;
-    }
+        .top-row.auth a:first-child {
+            flex: 1;
+            text-align: right;
+            width: 0;
+        }
 
     .top-row, article {
         padding-left: 2rem !important;
