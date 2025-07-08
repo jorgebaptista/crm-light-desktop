@@ -2,7 +2,7 @@
 @inject CRMLight.Core.ViewModels.BalancoViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 
-<PageTitle>@L["FinancialBalance"] - Cool Runners Loulé</PageTitle>
+<PageTitle>@L["FinancialBalance"] - @L["BrandName"]</PageTitle>
 
 <div class="runners-dashboard">
     <!-- Athletic Header -->
@@ -17,9 +17,7 @@
                         <MudText Typo="Typo.h3" Class="mb-1 fw-bold">
                             @L["FinancialBalance"]
                         </MudText>
-                        <MudText Typo="Typo.h6" Class="opacity-90">
-                            Controlo Financeiro • Transparência • Performance Atlética
-                        </MudText>
+                        <MudText Typo="Typo.h6" Class="opacity-90">@L["FinancialTagline"]</MudText>
                     </div>
                 </div>
             </div>
@@ -42,8 +40,8 @@
                                  Class="me-3" 
                                  Size="Size.Large" />
                         <div>
-                            <MudText Typo="Typo.h6" Class="mb-1 text-primary fw-bold">Seleção de Ano</MudText>
-                            <MudText Typo="Typo.body2" Class="text-muted">Escolha o ano para análise financeira</MudText>
+                            <MudText Typo="Typo.h6" Class="mb-1 text-primary fw-bold">@L["YearSelection"]</MudText>
+                            <MudText Typo="Typo.body2" Class="text-muted">@L["ChooseYearForFinancialAnalysis"]</MudText>
                         </div>
                     </div>
                 </div>
@@ -51,7 +49,7 @@
                     <div class="d-flex align-items-center">
                         <MudNumericField T="int" 
                                          @bind-Value="selectedYear" 
-                                         Label="Ano"
+                                         Label="@L["Year"]"
                                          Variant="Variant.Outlined"
                                          Class="me-3" 
                                          id="balanco-ano" 
@@ -144,7 +142,7 @@
                             <MudTh>@L["TotalBalance"]</MudTh>
                         </HeaderContent>
                         <RowTemplate>
-                            <MudTd DataLabel="Data">
+                            <MudTd DataLabel="@L["Date"]">
                                 <div class="d-flex align-items-center">
                                     <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" 
                                              Size="Size.Small" 
@@ -153,14 +151,14 @@
                                     @context.DataEvento.ToString("dd/MM/yyyy")
                                 </div>
                             </MudTd>
-                            <MudTd DataLabel="Evento">
+                            <MudTd DataLabel="@L["Event"]">
                                 <MudChip T="string" 
                                          Size="Size.Small" 
                                          Color="@(context.TipoEvento.Contains("Quota") ? Color.Secondary : Color.Primary)">
                                     @context.TipoEvento
                                 </MudChip>
                             </MudTd>
-                            <MudTd DataLabel="Receitas">
+                            <MudTd DataLabel="@L["Entries"]">
                                 @if (context.Receitas > 0)
                                 {
                                     <MudText Color="Color.Success" Class="fw-bold">
@@ -172,7 +170,7 @@
                                     <MudText Class="text-muted">-</MudText>
                                 }
                             </MudTd>
-                            <MudTd DataLabel="Despesas">
+                            <MudTd DataLabel="@L["Expenses"]">
                                 @if (context.Despesas > 0)
                                 {
                                     <MudText Color="Color.Warning" Class="fw-bold">
@@ -184,7 +182,7 @@
                                     <MudText Class="text-muted">-</MudText>
                                 }
                             </MudTd>
-                            <MudTd DataLabel="Saldo">
+                            <MudTd DataLabel="@L["TotalBalance"]">
                                 <div class="d-flex align-items-center">
                                     <MudIcon Icon="@(context.Saldo >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)" 
                                              Size="Size.Small" 
@@ -211,16 +209,16 @@
                          Size="Size.Large" 
                          Color="Color.Primary" 
                          Class="mb-3" />
-                <MudText Typo="Typo.h6" Class="mb-2 text-primary">Nenhum movimento encontrado</MudText>
+                <MudText Typo="Typo.h6" Class="mb-2 text-primary">@L["NoMovementsFound"]</MudText>
                 <MudText Typo="Typo.body1" Class="text-muted">
-                    Não foram encontrados dados financeiros para o ano @selectedYear.<br/>
-                    Tente selecionar um ano diferente ou adicione novos movimentos.
+                    @string.Format(L["NoFinancialDataForYear"], selectedYear)<br/>
+                    @L["TryAnotherYearOrAddMovements"]
                 </MudText>
                 <MudButton Color="Color.Primary" 
                            Variant="Variant.Outlined" 
                            Class="mt-3"
                            StartIcon="@Icons.Material.Filled.Add">
-                    Adicionar Movimento
+                    @L["AddMovement"]
                 </MudButton>
             </div>
         </div>

@@ -36,6 +36,17 @@ CRMLight is a modern .NET MAUI Blazor application designed to streamline member 
 
 The application will automatically create the SQLite database on first run.
 
+## Localization
+
+- Uses `.resx` resources with `IStringLocalizer<CRMLight.Resources.Strings>`.
+- Default language: English (`Resources/Strings.resx`). Portuguese (Portugal) in `Resources/Strings.pt-PT.resx`.
+- All UI strings in Razor views (pages, layout, dialogs) now use `L["Key"]`.
+- To add or change text:
+  - Add the key/value to both `CRMLight/Resources/Strings.resx` and `CRMLight/Resources/Strings.pt-PT.resx`.
+  - Reference it in Razor with `@L["YourKey"]`.
+- Window title is localized via `AppWindowTitle` using `ResourceManager`.
+- The static loader in `wwwroot/index.html` shows a neutral English message; Blazor UI is fully localized after load.
+
 ## Architecture
 
 - **CRMLight.Core** - Business logic, models, and services
