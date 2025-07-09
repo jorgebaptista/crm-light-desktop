@@ -119,7 +119,7 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
             // Simple growth calculation (compare to last month)
             var lastMonthEvents = allEventos.Count(e => e.DataEvento.Month == (currentMonth == 1 ? 12 : currentMonth - 1));
             CrescimentoPercentual = lastMonthEvents > 0
-                ? ((EventosEsteMes - lastMonthEvents) / (decimal)lastMonthEvents) * 100
+                ? (EventosEsteMes - lastMonthEvents) / (decimal)lastMonthEvents * 100
                 : 0;
         }
         catch (Exception)
