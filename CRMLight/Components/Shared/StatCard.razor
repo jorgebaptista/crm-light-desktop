@@ -1,0 +1,32 @@
+@using MudBlazor
+
+<MudPaper Class="pa-4 text-center" Elevation="2">
+    <MudIcon Icon="@Icon" 
+             Color="@IconColor" 
+             Size="Size.Large" 
+             Class="mb-2" />
+    @if (IsLoading)
+    {
+        <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+    }
+    else
+    {
+        <MudText Typo="Typo.h4" Class="fw-bold mb-1">@Value</MudText>
+    }
+    <MudText Typo="Typo.body2" Color="Color.Secondary">@Label</MudText>
+    @if (!IsLoading && ShowProgress)
+    {
+        <MudProgressLinear Color="@ProgressColor" Value="@ProgressValue" Class="mt-2" />
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public string Icon { get; set; } = string.Empty;
+    [Parameter] public Color IconColor { get; set; } = Color.Primary;
+    [Parameter] public string Value { get; set; } = string.Empty;
+    [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public bool ShowProgress { get; set; } = true;
+    [Parameter] public Color ProgressColor { get; set; } = Color.Primary;
+    [Parameter] public double ProgressValue { get; set; }
+}

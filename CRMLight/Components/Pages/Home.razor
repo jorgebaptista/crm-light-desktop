@@ -23,94 +23,46 @@
     </div>
 </MudPaper>
 
-<!-- Real Stats Grid -->
+<!-- Real Stats Grid - Using Reusable Components -->
 <MudGrid Class="mb-4">
     <MudItem xs="12" md="3">
-        <MudPaper Class="pa-4 text-center" Elevation="2">
-            <MudIcon Icon="@Icons.Material.Filled.Group" 
-                     Color="Color.Success" 
-                     Size="Size.Large" 
-                     Class="mb-2" />
-            @if (ViewModel.IsLoading)
-            {
-                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
-            }
-            else
-            {
-                <MudText Typo="Typo.h4" Class="fw-bold mb-1">@ViewModel.MembrosAtivos</MudText>
-            }
-            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["ActiveMembers"]</MudText>
-            @if (!ViewModel.IsLoading)
-            {
-                <MudProgressLinear Color="Color.Success" Value="@((ViewModel.MembrosAtivos / 150.0) * 100)" Class="mt-2" />
-            }
-        </MudPaper>
+        <StatCard Icon="@Icons.Material.Filled.Group"
+                  IconColor="Color.Success"
+                  Value="@ViewModel.MembrosAtivos.ToString()"
+                  Label="@L["ActiveMembers"]"
+                  IsLoading="@ViewModel.IsLoading"
+                  ProgressColor="Color.Success"
+                  ProgressValue="@((ViewModel.MembrosAtivos / 150.0) * 100)" />
     </MudItem>
     
     <MudItem xs="12" md="3">
-        <MudPaper Class="pa-4 text-center" Elevation="2">
-            <MudIcon Icon="@Icons.Material.Filled.Event" 
-                     Color="Color.Warning" 
-                     Size="Size.Large" 
-                     Class="mb-2" />
-            @if (ViewModel.IsLoading)
-            {
-                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
-            }
-            else
-            {
-                <MudText Typo="Typo.h4" Class="fw-bold mb-1">@ViewModel.EventosEsteMes</MudText>
-            }
-            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["EventsThisMonth"]</MudText>
-            @if (!ViewModel.IsLoading)
-            {
-                <MudProgressLinear Color="Color.Warning" Value="@((ViewModel.EventosEsteMes / 10.0) * 100)" Class="mt-2" />
-            }
-        </MudPaper>
+        <StatCard Icon="@Icons.Material.Filled.Event"
+                  IconColor="Color.Warning"
+                  Value="@ViewModel.EventosEsteMes.ToString()"
+                  Label="@L["EventsThisMonth"]"
+                  IsLoading="@ViewModel.IsLoading"
+                  ProgressColor="Color.Warning"
+                  ProgressValue="@((ViewModel.EventosEsteMes / 10.0) * 100)" />
     </MudItem>
     
     <MudItem xs="12" md="3">
-        <MudPaper Class="pa-4 text-center" Elevation="2">
-            <MudIcon Icon="@Icons.Material.Filled.Euro" 
-                     Color="Color.Primary" 
-                     Size="Size.Large" 
-                     Class="mb-2" />
-            @if (ViewModel.IsLoading)
-            {
-                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
-            }
-            else
-            {
-                <MudText Typo="Typo.h4" Class="fw-bold mb-1">€@ViewModel.SaldoAtual.ToString("F2")</MudText>
-            }
-            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["CurrentBalance"]</MudText>
-            @if (!ViewModel.IsLoading)
-            {
-                <MudProgressLinear Color="Color.Primary" Value="75" Class="mt-2" />
-            }
-        </MudPaper>
+        <StatCard Icon="@Icons.Material.Filled.Euro"
+                  IconColor="Color.Primary"
+                  Value="@($"€{ViewModel.SaldoAtual:F2}")"
+                  Label="@L["CurrentBalance"]"
+                  IsLoading="@ViewModel.IsLoading"
+                  ProgressColor="Color.Primary"
+                  ProgressValue="75" />
     </MudItem>
     
     <MudItem xs="12" md="3">
-        <MudPaper Class="pa-4 text-center" Elevation="2">
-            <MudIcon Icon="@Icons.Material.Filled.TrendingUp" 
-                     Color="Color.Info" 
-                     Size="Size.Large" 
-                     Class="mb-2" />
-            @if (ViewModel.IsLoading)
-            {
-                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
-            }
-            else
-            {
-                <MudText Typo="Typo.h4" Class="fw-bold mb-1">@ViewModel.CrescimentoPercentual.ToString("+0.#;-0.#;0")%</MudText>
-            }
-            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["Growth"]</MudText>
-            @if (!ViewModel.IsLoading)
-            {
-                <MudProgressLinear Color="Color.Info" Value="@Math.Max(0, Math.Min(100, (double)(ViewModel.CrescimentoPercentual + 50)))" Class="mt-2" />
-            }
-        </MudPaper>
+        <StatCard Icon="@Icons.Material.Filled.TrendingUp"
+                  IconColor="Color.Info"
+                  Value="@($"{ViewModel.CrescimentoPercentual:+0.#;-0.#;0}%")"
+                  Label="@L["Growth"]"
+                  IsLoading="@ViewModel.IsLoading"
+                  ProgressColor="Color.Info"
+                  ProgressValue="@Math.Max(0, Math.Min(100, (double)(ViewModel.CrescimentoPercentual + 50)))" />
     </MudItem>
 </MudGrid>
 
@@ -125,7 +77,9 @@
                          Class="me-2" />
                 <MudText Typo="Typo.h6">@L["MembersManagement"]</MudText>
             </div>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">@L["ManageMembersAndFees"]</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                @L["ManageMembersAndFees"]
+            </MudText>
             <MudButton Variant="Variant.Outlined" 
                        Color="Color.Primary" 
                        StartIcon="@Icons.Material.Filled.Group"
@@ -145,7 +99,9 @@
                          Class="me-2" />
                 <MudText Typo="Typo.h6">@L["ClientsManagement"]</MudText>
             </div>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">@L["ManageClients"]</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                @L["ManageClients"]
+            </MudText>
             <MudButton Variant="Variant.Outlined" 
                        Color="Color.Primary" 
                        StartIcon="@Icons.Material.Filled.PersonAdd"
@@ -165,7 +121,9 @@
                          Class="me-2" />
                 <MudText Typo="Typo.h6">@L["Events"]</MudText>
             </div>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">@L["ManageEventsAndParticipants"]</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                @L["ManageEventsAndParticipants"]
+            </MudText>
             <MudButton Variant="Variant.Outlined" 
                        Color="Color.Primary" 
                        StartIcon="@Icons.Material.Filled.EventNote"
@@ -198,7 +156,9 @@
             }
             else
             {
-                <MudText Typo="Typo.body2" Color="Color.Secondary">@string.Format(L["SystemLoadedStats"], ViewModel.MembrosAtivos, ViewModel.EventosEsteMes)</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    @string.Format(L["SystemLoadedStats"], ViewModel.MembrosAtivos, ViewModel.EventosEsteMes)
+                </MudText>
             }
         </MudPaper>
     </MudItem>
