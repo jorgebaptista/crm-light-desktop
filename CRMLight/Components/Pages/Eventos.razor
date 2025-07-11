@@ -1,6 +1,7 @@
 ﻿@page "/eventos"
 @inject CRMLight.Core.ViewModels.EventosViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@using System.Globalization
 
 <MudStack Class="pa-4" Spacing="2">
     <MudText Typo="Typo.h4">@L["Events"]</MudText>
@@ -72,8 +73,8 @@
         <RowTemplate>
             <MudTd>@context.TipoEvento</MudTd>
             <MudTd>@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
-            <MudTd>@((context.PrecoSocio/100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))</MudTd>
-            <MudTd>@((context.PrecoCliente/100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))</MudTd>
+            <MudTd>@((context.PrecoSocio/100.0M).ToString("C2", CultureInfo.CurrentCulture))</MudTd>
+            <MudTd>@((context.PrecoCliente/100.0M).ToString("C2", CultureInfo.CurrentCulture))</MudTd>
             <MudTd>
                 <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ManageParticipants(context.ID)">@L["Participants"]</MudButton>
                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => DeleteEvento(context.ID)" />

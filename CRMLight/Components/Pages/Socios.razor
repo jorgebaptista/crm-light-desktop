@@ -2,6 +2,7 @@
 @inject CRMLight.Core.ViewModels.SociosViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
+@using System.Globalization
 
 <MudStack Class="pa-4" Spacing="2">
     <MudText Typo="Typo.h4">@L["MembersManagement"]</MudText>
@@ -135,9 +136,9 @@
                     @(context.DataVencimentoQuotas?.ToString("dd/MM/yyyy"))
                 </MudChip>
             </MudTd>
-            <MudTd DataLabel="@L["FeeAmountEuro"]">
-                @(context.ValorQuotas.HasValue ? (context.ValorQuotas.Value / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")) : L["NotAvailableShort"].Value)
-            </MudTd>
+                <MudTd DataLabel="@L["FeeAmountEuro"]">
+                    @(context.ValorQuotas.HasValue ? (context.ValorQuotas.Value / 100.0M).ToString("C2", CultureInfo.CurrentCulture) : L["NotAvailableShort"].Value)
+                </MudTd>
             <MudTd DataLabel="@L["FeeType"]">@context.TipoQuota</MudTd>
             <MudTd>
                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => DeleteSocio(context.ID)" />

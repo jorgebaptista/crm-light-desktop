@@ -1,6 +1,7 @@
 ﻿@page "/balanco"
 @inject CRMLight.Core.ViewModels.BalancoViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@using System.Globalization
 
 <PageTitle>@L["FinancialBalance"] - @L["BrandName"]</PageTitle>
 
@@ -78,7 +79,7 @@
                     </div>
                     <MudText Typo="Typo.body2" Class="opacity-90 mb-1">@L["Entries"]</MudText>
                     <MudText Typo="Typo.h4" Class="fw-bold">
-                        @((ViewModel.TotalReceitas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                        @((ViewModel.TotalReceitas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
                     </MudText>
                     <div class="runners-progress mt-2">
                         <div class="runners-progress-bar" style="width: 85%;"></div>
@@ -92,7 +93,7 @@
                     </div>
                     <MudText Typo="Typo.body2" Class="opacity-90 mb-1">@L["Expenses"]</MudText>
                     <MudText Typo="Typo.h4" Class="fw-bold">
-                        @((ViewModel.TotalDespesas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                        @((ViewModel.TotalDespesas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
                     </MudText>
                     <div class="runners-progress mt-2">
                         <div class="runners-progress-bar" style="width: 60%;"></div>
@@ -108,7 +109,7 @@
                     </div>
                     <MudText Typo="Typo.body2" Class="opacity-90 mb-1">@L["TotalBalance"]</MudText>
                     <MudText Typo="Typo.h4" Class="fw-bold">
-                        @((ViewModel.SaldoTotal / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                        @((ViewModel.SaldoTotal / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
                     </MudText>
                     <div class="runners-progress mt-2">
                         <div class="runners-progress-bar" style="width: @(Math.Abs(ViewModel.SaldoTotal) > 0 ? "75" : "0")%;"></div>
@@ -162,7 +163,7 @@
                                 @if (context.Receitas > 0)
                                 {
                                     <MudText Color="Color.Success" Class="fw-bold">
-                                        @((context.Receitas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                                        @((context.Receitas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
                                     </MudText>
                                 }
                                 else
@@ -174,7 +175,7 @@
                                 @if (context.Despesas > 0)
                                 {
                                     <MudText Color="Color.Warning" Class="fw-bold">
-                                        @((context.Despesas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                                        @((context.Despesas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
                                     </MudText>
                                 }
                                 else
@@ -190,7 +191,7 @@
                                              Class="me-1" />
                                     <MudText Color="@(context.Saldo >= 0 ? Color.Success : Color.Error)" 
                                              Class="fw-bold">
-                                        @((context.Saldo / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                                        @((context.Saldo / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
                                     </MudText>
                                 </div>
                             </MudTd>

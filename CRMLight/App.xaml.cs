@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using Microsoft.Maui.Storage;
+using System.Globalization;
 using System.Resources;
 
 namespace CRMLight
@@ -7,6 +8,10 @@ namespace CRMLight
     {
         public App()
         {
+            var cultureName = Preferences.Default.Get("Culture", "en-US");
+            var culture = CultureInfo.GetCultureInfo(cultureName);
+            CultureInfo.DefaultThreadCurrentCulture = culture;
+            CultureInfo.DefaultThreadCurrentUICulture = culture;
             InitializeComponent();
         }
 
