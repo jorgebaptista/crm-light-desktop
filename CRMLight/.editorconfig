@@ -22,3 +22,7 @@ dotnet_diagnostic.VS0001.severity = none
 # Allow null reference warnings to be informational (not errors)
 dotnet_diagnostic.CS8602.severity = suggestion
 dotnet_diagnostic.CS8604.severity = suggestion
+
+# Razor component analyzer adjustments
+[*.razor]
+dotnet_diagnostic.MUD0002.severity = none
