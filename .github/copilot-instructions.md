@@ -74,7 +74,7 @@ CRMLight is a professional small-scale CRM system built with .NET MAUI Blazor fo
 ### Running the Application
 ```bash
 # Build and run main app
-dotnet run --project CRMLight/CRMLight.csproj
+dotenv run --project CRMLight/CRMLight.csproj
 
 # Run all tests (should always pass!)
 dotnet test
@@ -84,10 +84,11 @@ dotnet format CRMLight.sln
 ```
 
 ### Database Management
-- Database auto-created on first run via `Database.EnsureCreated()`
-- Schema defined by Code First models
+- Database auto-created on first run via `Database.EnsureCreated()` (simple approach)
+- Schema defined by Code First models in EF Core
 - Location: `%LocalAppData%/CRMLight/CRMLight.db`
-- No migrations - using EnsureCreated for simplicity
+- **No migrations** - using EnsureCreated for simplicity and rapid development
+- **Pure EF Core** - no manual SQL, all through DbContext and models
 
 ### Adding New Features (User's Preferred Workflow)
 1. **Plan thoroughly** - Understand requirements completely
