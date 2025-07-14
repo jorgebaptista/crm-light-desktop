@@ -103,7 +103,7 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
             // Calculate financial data based on member quotas
             var totalQuotas = allSocios
                 .Where(s => s.ValorQuotas.HasValue)
-                .Sum(s => s.ValorQuotas.Value);
+                .Sum(s => s.ValorQuotas!.Value);
 
             // Convert from cents to euros
             SaldoAtual = totalQuotas / 100.0m;
@@ -111,7 +111,7 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
             // Calculate this month's income (simplified - quotas for active members)
             EntradasEsteMes = allSocios
                 .Where(s => s.ValorQuotas.HasValue && s.DataVencimentoQuotas >= DateTime.Now.AddDays(-30))
-                .Sum(s => s.ValorQuotas.Value) / 100.0m;
+                .Sum(s => s.ValorQuotas!.Value) / 100.0m;
 
             // Mock expenses (you can connect to real expense tracking later)
             DespesasEsteMes = EntradasEsteMes * 0.35m; // 35% of income as expenses
