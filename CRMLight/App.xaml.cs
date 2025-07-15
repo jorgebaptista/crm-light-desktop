@@ -1,5 +1,4 @@
-﻿using Microsoft.Maui.Storage;
-using System.Globalization;
+﻿using System.Globalization;
 using System.Resources;
 
 namespace CRMLight

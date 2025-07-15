@@ -1,8 +1,7 @@
 using Bunit;
-using Microsoft.Extensions.DependencyInjection;
+using CRMLight.Components.Shared;
 using MudBlazor;
 using MudBlazor.Services;
-using CRMLight.Components.Shared;
 
 namespace CRMLight.UI.Tests.Components.Shared;
 
