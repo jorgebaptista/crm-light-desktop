@@ -17,7 +17,7 @@ namespace CRMLight.Core.Repositories
 
         public async Task<List<T>> GetAllAsync()
         {
-            return await _dbSet.ToListAsync();
+            return await _dbSet.AsNoTracking().ToListAsync();
         }
 
         public async Task<T?> GetByIdAsync(int id)
@@ -34,6 +34,21 @@ namespace CRMLight.Core.Repositories
 
         public async Task<T> UpdateAsync(T entity)
         {
+            // Clear any existing tracked entities to avoid conflicts
+            _context.ChangeTracker.Clear();
+            
+            // Check if entity actually needs updating by comparing with DB version
+            var existingEntity = await _dbSet.FindAsync(GetEntityId(entity));
+            if (existingEntity != null && !HasChanges(existingEntity, entity))
+            {
+                // No changes detected, return existing entity without DB call
+                return entity;
+            }
+            
+            // Clear tracker again after the Find operation
+            _context.ChangeTracker.Clear();
+            
+            // Now safely update
             _dbSet.Update(entity);
             await _context.SaveChangesAsync();
             return entity;
@@ -53,6 +68,33 @@ namespace CRMLight.Core.Repositories
         public async Task<bool> ExistsAsync(Expression<Func<T, bool>> predicate)
         {
             return await _dbSet.AnyAsync(predicate);
+        }
+
+        private object? GetEntityId(T entity)
+        {
+            var idProperty = typeof(T).GetProperty("ID");
+            return idProperty?.GetValue(entity);
+        }
+
+        private bool HasChanges(T existing, T updated)
+        {
+            // Simple property comparison - can be enhanced for specific types
+            var properties = typeof(T).GetProperties()
+                .Where(p => p.CanRead && p.Name != "ID") // Skip ID property
+                .ToList();
+
+            foreach (var property in properties)
+            {
+                var existingValue = property.GetValue(existing);
+                var updatedValue = property.GetValue(updated);
+                
+                if (!Equals(existingValue, updatedValue))
+                {
+                    return true;
+                }
+            }
+            
+            return false;
         }
     }
 }
