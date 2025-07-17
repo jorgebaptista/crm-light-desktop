@@ -152,4 +152,6 @@
   <data name="SearchClients" xml:space="preserve"><value>Pesquisar Clientes</value></data>
   <data name="SearchByNameEmailPhone" xml:space="preserve"><value>Pesquisar por nome, email ou telefone...</value></data>
   <data name="ShowingClientsCount" xml:space="preserve"><value>A mostrar {0} de {1} clientes</value></data>
+  <data name="RowsPerPage" xml:space="preserve"><value>Linhas por página</value></data>
+  <data name="PageXOfY" xml:space="preserve"><value>Página {0} de {1}</value></data>
 </root>

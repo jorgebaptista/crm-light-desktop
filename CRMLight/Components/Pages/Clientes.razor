@@ -35,11 +35,13 @@
 
     <!-- Enhanced Table with Better Spacing -->
     <MudPaper Class="pa-0" Elevation="2">
-        <MudTable Items="@filteredClientes" 
+        <MudTable @ref="mudTable"
+                  Items="@filteredClientes" 
                   Loading="@isLoading"
                   Hover="true"
                   Dense="false"
-                  RowsPerPage="15"
+                  RowsPerPage="@rowsPerPage"
+                  CurrentPage="@currentPage"
                   Breakpoint="Breakpoint.Sm">
             <HeaderContent>
                 <MudTh>
@@ -89,7 +91,43 @@
                     <MudText Typo="Typo.body2">
                         @string.Format(L["ShowingClientsCount"], filteredClientes.Count(), ViewModel.Clientes.Count)
                     </MudText>
-                    <MudTablePager />
+                    
+                    <!-- Custom Pagination -->
+                    <div class="d-flex align-center">
+                        <MudText Typo="Typo.body2" Class="me-3">@L["RowsPerPage"]:</MudText>
+                        <MudSelect T="int" 
+                                   Value="@rowsPerPage" 
+                                   ValueChanged="@OnRowsPerPageChanged"
+                                   Dense="true" 
+                                   Class="me-4"
+                                   Style="min-width: 70px;">
+                            <MudSelectItem Value="10">10</MudSelectItem>
+                            <MudSelectItem Value="15">15</MudSelectItem>
+                            <MudSelectItem Value="25">25</MudSelectItem>
+                            <MudSelectItem Value="50">50</MudSelectItem>
+                        </MudSelect>
+                        
+                        <MudText Typo="Typo.body2" Class="me-3">
+                            @string.Format(L["PageXOfY"], currentPage + 1, totalPages)
+                        </MudText>
+                        
+                        <MudIconButton Icon="@Icons.Material.Filled.FirstPage"
+                                      OnClick="() => GoToPage(0)"
+                                      Disabled="@(currentPage == 0)"
+                                      Size="Size.Small" />
+                        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft"
+                                      OnClick="() => GoToPage(currentPage - 1)"
+                                      Disabled="@(currentPage == 0)"
+                                      Size="Size.Small" />
+                        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight"
+                                      OnClick="() => GoToPage(currentPage + 1)"
+                                      Disabled="@(currentPage >= totalPages - 1)"
+                                      Size="Size.Small" />
+                        <MudIconButton Icon="@Icons.Material.Filled.LastPage"
+                                      OnClick="() => GoToPage(totalPages - 1)"
+                                      Disabled="@(currentPage >= totalPages - 1)"
+                                      Size="Size.Small" />
+                    </div>
                 </div>
             </PagerContent>
         </MudTable>
@@ -224,6 +262,10 @@
     private Cliente? clienteToDelete;
     private MudForm form = new();
     private string searchText = "";
+    private MudTable<Cliente> mudTable = new();
+    
+    private int rowsPerPage = 15;
+    private int currentPage = 0;
     
     private DialogOptions dialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium };
 
@@ -241,6 +283,9 @@
             (c.Telemovel?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
             (c.NIF?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false));
 
+    // Pagination calculations
+    private int totalPages => filteredClientes.Any() ? (int)Math.Ceiling((double)filteredClientes.Count() / rowsPerPage) : 1;
+
     protected override async Task OnInitializedAsync()
     {
         await LoadClientesAsync();
@@ -257,7 +302,24 @@
     private void OnSearchChanged(ChangeEventArgs e)
     {
         searchText = e.Value?.ToString() ?? "";
+        currentPage = 0; // Reset to first page when searching
         StateHasChanged();
+    }
+
+    private void OnRowsPerPageChanged(int newRowsPerPage)
+    {
+        rowsPerPage = newRowsPerPage;
+        currentPage = 0; // Reset to first page when changing rows per page
+        StateHasChanged();
+    }
+
+    private void GoToPage(int page)
+    {
+        if (page >= 0 && page < totalPages)
+        {
+            currentPage = page;
+            StateHasChanged();
+        }
     }
 
     private void OpenAddDialog()
