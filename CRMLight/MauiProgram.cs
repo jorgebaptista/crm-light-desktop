@@ -5,6 +5,7 @@ using CRMLight.Core.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
+using System.Globalization;
 
 namespace CRMLight;
 
@@ -40,6 +41,11 @@ public static class MauiProgram
 #endif
 
         var app = builder.Build();
+
+        // Set Portuguese culture as default
+        var culture = new CultureInfo("pt-PT");
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
 
         // Initialize database with error handling
         InitializeDatabase(app);
