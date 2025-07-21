@@ -36,18 +36,18 @@ namespace CRMLight.Core.Repositories
         {
             // Clear any existing tracked entities to avoid conflicts
             _context.ChangeTracker.Clear();
-            
+
             // Check if entity actually needs updating by comparing with DB version
-            var existingEntity = await _dbSet.FindAsync(GetEntityId(entity));
-            if (existingEntity != null && !HasChanges(existingEntity, entity))
+            var existingEntity = await _dbSet.FindAsync(GenericRepository<T>.GetEntityId(entity));
+            if (existingEntity != null && !GenericRepository<T>.HasChanges(existingEntity, entity))
             {
                 // No changes detected, return existing entity without DB call
                 return entity;
             }
-            
+
             // Clear tracker again after the Find operation
             _context.ChangeTracker.Clear();
-            
+
             // Now safely update
             _dbSet.Update(entity);
             await _context.SaveChangesAsync();
@@ -70,13 +70,13 @@ namespace CRMLight.Core.Repositories
             return await _dbSet.AnyAsync(predicate);
         }
 
-        private object? GetEntityId(T entity)
+        private static object? GetEntityId(T entity)
         {
             var idProperty = typeof(T).GetProperty("ID");
             return idProperty?.GetValue(entity);
         }
 
-        private bool HasChanges(T existing, T updated)
+        private static bool HasChanges(T existing, T updated)
         {
             // Simple property comparison - can be enhanced for specific types
             var properties = typeof(T).GetProperties()
@@ -87,13 +87,13 @@ namespace CRMLight.Core.Repositories
             {
                 var existingValue = property.GetValue(existing);
                 var updatedValue = property.GetValue(updated);
-                
+
                 if (!Equals(existingValue, updatedValue))
                 {
                     return true;
                 }
             }
-            
+
             return false;
         }
     }

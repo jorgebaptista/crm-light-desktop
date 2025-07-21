@@ -17,8 +17,8 @@ public class ClienteUpdateTests
         var service = new ClienteService(repo);
 
         // Create a client
-        var originalCliente = new Cliente 
-        { 
+        var originalCliente = new Cliente
+        {
             NomeCompleto = "Original Name",
             Email = "original@test.com"
         };
