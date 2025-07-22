@@ -1,0 +1,360 @@
+@typeparam TEntity where TEntity : class, new()
+@inject ISnackbar Snackbar
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@using System.ComponentModel.DataAnnotations
+
+<MudStack Class="pa-6" Spacing="4">
+    <!-- Modern Header with Action -->
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-2">
+        <MudStack>
+            <MudText Typo="Typo.h4" Class="fw-bold text-dark">@Title</MudText>
+            <MudText Typo="Typo.body2" Class="text-muted">@Subtitle</MudText>
+        </MudStack>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   StartIcon="@AddIcon"
+                   OnClick="OpenAddDialog"
+                   Class="px-6 py-3">
+            @AddButtonText
+        </MudButton>
+    </MudStack>
+
+    <!-- Simple Search Bar -->
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudTextField @bind-Value="searchText"
+                      @oninput="OnSearchChanged"
+                      Label="@SearchLabel"
+                      Placeholder="@SearchPlaceholder"
+                      Variant="Variant.Outlined"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Class="mb-2"
+                      Clearable="true" />
+    </MudPaper>
+
+    <!-- Enhanced Table with Better Spacing -->
+    <MudPaper Class="pa-0" Elevation="2">
+        <MudTable @ref="mudTable"
+                  Items="@FilteredItems" 
+                  Loading="@isLoading"
+                  Hover="true"
+                  Dense="false"
+                  RowsPerPage="@rowsPerPage"
+                  CurrentPage="@currentPage"
+                  Breakpoint="Breakpoint.Sm">
+            <HeaderContent>
+                @TableHeaders
+            </HeaderContent>
+            <RowTemplate>
+                @TableRow(context)
+                <MudTd Class="text-center">
+                    <MudStack Row="true" Spacing="1" Justify="Justify.Center">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" 
+                                     Color="Color.Primary" 
+                                     Size="Size.Small"
+                                     OnClick="() => OpenEditDialog(context)"
+                                     title="@L["Edit"]" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                     Color="Color.Error" 
+                                     Size="Size.Small"
+                                     OnClick="() => ConfirmDelete(context)"
+                                     title="@L["Delete"]" />
+                        @if (ExtraActions != null)
+                        {
+                            @ExtraActions(context)
+                        }
+                    </MudStack>
+                </MudTd>
+            </RowTemplate>
+            <PagerContent>
+                <div class="d-flex align-center justify-space-between pa-4">
+                    <MudText Typo="Typo.body2">
+                        @string.Format(CountFormat, FilteredItems.Count(), Items.Count())
+                    </MudText>
+                    
+                    <!-- Custom Pagination -->
+                    <div class="d-flex align-center">
+                        <MudText Typo="Typo.body2" Class="me-3">@L["RowsPerPage"]:</MudText>
+                        <MudSelect T="int" 
+                                   Value="@rowsPerPage" 
+                                   ValueChanged="@OnRowsPerPageChanged"
+                                   Dense="true" 
+                                   Class="me-4"
+                                   Style="min-width: 70px;">
+                            <MudSelectItem Value="10">10</MudSelectItem>
+                            <MudSelectItem Value="15">15</MudSelectItem>
+                            <MudSelectItem Value="25">25</MudSelectItem>
+                            <MudSelectItem Value="50">50</MudSelectItem>
+                        </MudSelect>
+                        
+                        <MudText Typo="Typo.body2" Class="me-3">
+                            @string.Format(L["PageXOfY"], currentPage + 1, totalPages)
+                        </MudText>
+                        
+                        <MudIconButton Icon="@Icons.Material.Filled.FirstPage"
+                                      OnClick="() => GoToPage(0)"
+                                      Disabled="@(currentPage == 0)"
+                                      Size="Size.Small" />
+                        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft"
+                                      OnClick="() => GoToPage(currentPage - 1)"
+                                      Disabled="@(currentPage == 0)"
+                                      Size="Size.Small" />
+                        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight"
+                                      OnClick="() => GoToPage(currentPage + 1)"
+                                      Disabled="@(currentPage >= totalPages - 1)"
+                                      Size="Size.Small" />
+                        <MudIconButton Icon="@Icons.Material.Filled.LastPage"
+                                      OnClick="() => GoToPage(totalPages - 1)"
+                                      Disabled="@(currentPage >= totalPages - 1)"
+                                      Size="Size.Small" />
+                    </div>
+                </div>
+            </PagerContent>
+        </MudTable>
+    </MudPaper>
+</MudStack>
+
+<!-- Add/Edit Dialog -->
+<MudDialog @bind-Visible="showFormDialog" Options="dialogOptions">
+    <DialogContent>
+        <MudText Typo="Typo.h6" Class="mb-4">@(isEdit ? EditTitle : AddTitle)</MudText>
+        <MudForm @ref="form" @bind-IsValid="@isFormValid" ValidationDelay="0">
+            @FormContent
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CloseFormDialog" Class="px-6">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled"
+                   OnClick="SubmitForm" 
+                   Disabled="@(!isFormValid || isSubmitting)"
+                   Class="px-6">
+            @if (isSubmitting)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@(isEdit ? L["Updating"] : L["Adding"])</MudText>
+            }
+            else
+            {
+                <MudText>@(isEdit ? L["Update"] : L["Add"])</MudText>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<!-- Delete Confirmation Dialog -->
+<MudDialog @bind-Visible="showDeleteDialog" Options="dialogOptions">
+    <DialogContent>
+        <div class="d-flex align-center mb-4">
+            <MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Error" Class="me-3" Style="font-size: 3rem;" />
+            <div>
+                <MudText Typo="Typo.h6">@L["ConfirmDelete"]</MudText>
+                <MudText Typo="Typo.body1">@DeleteConfirmationText</MudText>
+            </div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CloseDeleteDialog" Class="px-6">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Error" 
+                   Variant="Variant.Filled" 
+                   OnClick="ConfirmDeleteAsync"
+                   Disabled="@isDeleting"
+                   Class="px-6">
+            @if (isDeleting)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Delete"]</MudText>
+            }
+            else
+            {
+                <MudText>@L["Delete"]</MudText>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    // Parameters
+    [Parameter] public required List<TEntity> Items { get; set; }
+    [Parameter] public required Func<List<TEntity>, Task> OnLoad { get; set; }
+    [Parameter] public required Func<TEntity, Task> OnAdd { get; set; }
+    [Parameter] public required Func<TEntity, Task> OnUpdate { get; set; }
+    [Parameter] public required Func<int, Task> OnDelete { get; set; }
+    [Parameter] public required Func<TEntity, int> GetId { get; set; }
+    [Parameter] public required Func<TEntity, string> GetDisplayName { get; set; }
+    [Parameter] public required Func<TEntity, IEnumerable<string>> GetSearchableFields { get; set; }
+
+    // UI Content Parameters
+    [Parameter] public required RenderFragment TableHeaders { get; set; }
+    [Parameter] public required RenderFragment<TEntity> TableRow { get; set; }
+    [Parameter] public required RenderFragment FormContent { get; set; }
+    [Parameter] public RenderFragment<TEntity>? ExtraActions { get; set; }
+
+    // Labels and Texts
+    [Parameter] public required string Title { get; set; }
+    [Parameter] public required string Subtitle { get; set; }
+    [Parameter] public required string AddButtonText { get; set; }
+    [Parameter] public required string AddTitle { get; set; }
+    [Parameter] public required string EditTitle { get; set; }
+    [Parameter] public required string SearchLabel { get; set; }
+    [Parameter] public required string SearchPlaceholder { get; set; }
+    [Parameter] public required string CountFormat { get; set; }
+    [Parameter] public required string DeleteConfirmationText { get; set; }
+    [Parameter] public required string AddIcon { get; set; }
+
+    // Success Messages
+    [Parameter] public required string AddSuccessMessage { get; set; }
+    [Parameter] public required string UpdateSuccessMessage { get; set; }
+    [Parameter] public required string DeleteSuccessMessage { get; set; }
+
+    // Current entity for form
+    [Parameter] public required TEntity CurrentEntity { get; set; }
+    [Parameter] public EventCallback<TEntity> CurrentEntityChanged { get; set; }
+
+    // Component state
+    private bool isLoading = true;
+    private bool showFormDialog = false;
+    private bool showDeleteDialog = false;
+    private bool isEdit = false;
+    private bool isSubmitting = false;
+    private bool isDeleting = false;
+    private bool isFormValid = false;
+
+    private TEntity? entityToDelete;
+    private MudForm form = new();
+    private MudTable<TEntity> mudTable = new();
+    private string searchText = "";
+    
+    private int rowsPerPage = 15;
+    private int currentPage = 0;
+    
+    private DialogOptions dialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium };
+
+    // Filtering and pagination
+    private IEnumerable<TEntity> FilteredItems => string.IsNullOrWhiteSpace(searchText)
+        ? Items
+        : Items.Where(item => 
+            GetSearchableFields(item).Any(field => 
+                field?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true));
+
+    private int totalPages => FilteredItems.Any() ? (int)Math.Ceiling((double)FilteredItems.Count() / rowsPerPage) : 1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadItemsAsync();
+    }
+
+    private async Task LoadItemsAsync()
+    {
+        isLoading = true;
+        await OnLoad(Items);
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    private void OnSearchChanged(ChangeEventArgs e)
+    {
+        searchText = e.Value?.ToString() ?? "";
+        currentPage = 0; // Reset to first page when searching
+        StateHasChanged();
+    }
+
+    private void OnRowsPerPageChanged(int newRowsPerPage)
+    {
+        rowsPerPage = newRowsPerPage;
+        currentPage = 0; // Reset to first page when changing rows per page
+        StateHasChanged();
+    }
+
+    private void GoToPage(int page)
+    {
+        if (page >= 0 && page < totalPages)
+        {
+            currentPage = page;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenAddDialog()
+    {
+        CurrentEntity = new TEntity();
+        await CurrentEntityChanged.InvokeAsync(CurrentEntity);
+        isEdit = false;
+        isFormValid = false;
+        showFormDialog = true;
+    }
+
+    private async Task OpenEditDialog(TEntity entity)
+    {
+        CurrentEntity = entity;
+        await CurrentEntityChanged.InvokeAsync(CurrentEntity);
+        isEdit = true;
+        isFormValid = true; // Start as valid since we have existing data
+        showFormDialog = true;
+    }
+
+    private void ConfirmDelete(TEntity entity)
+    {
+        entityToDelete = entity;
+        DeleteConfirmationText = $"{L["ConfirmDeleteGeneric"]} {GetDisplayName(entity)}?";
+        showDeleteDialog = true;
+    }
+
+    private void CloseFormDialog()
+    {
+        showFormDialog = false;
+    }
+
+    private void CloseDeleteDialog()
+    {
+        showDeleteDialog = false;
+        entityToDelete = default;
+    }
+
+    private async Task SubmitForm()
+    {
+        await form.Validate();
+        if (!form.IsValid) return;
+
+        isSubmitting = true;
+        try
+        {
+            if (isEdit)
+            {
+                await OnUpdate(CurrentEntity);
+                Snackbar.Add(UpdateSuccessMessage, Severity.Success);
+            }
+            else
+            {
+                await OnAdd(CurrentEntity);
+                Snackbar.Add(AddSuccessMessage, Severity.Success);
+            }
+            CloseFormDialog();
+            await LoadItemsAsync(); // This will reload the data
+        }
+        finally
+        {
+            isSubmitting = false;
+            StateHasChanged(); // Force UI update
+        }
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (entityToDelete == null) return;
+
+        isDeleting = true;
+        try
+        {
+            await OnDelete(GetId(entityToDelete));
+            Snackbar.Add(DeleteSuccessMessage, Severity.Success);
+            CloseDeleteDialog();
+            await LoadItemsAsync(); // This will reload the data
+        }
+        finally
+        {
+            isDeleting = false;
+            StateHasChanged(); // Force UI update
+        }
+    }
+}

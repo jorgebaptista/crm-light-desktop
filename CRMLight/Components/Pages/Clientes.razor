@@ -1,417 +1,150 @@
 ﻿@page "/clientes"
 @inject CRMLight.Core.ViewModels.ClientesViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
-@inject ISnackbar Snackbar
 @using System.ComponentModel.DataAnnotations
 
-<MudStack Class="pa-6" Spacing="4">
-    <!-- Modern Header with Action -->
-    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-2">
-        <MudStack>
-            <MudText Typo="Typo.h4" Class="fw-bold text-dark">@L["ClientsManagement"]</MudText>
-            <MudText Typo="Typo.body2" Class="text-muted">@L["ManageClientInformation"]</MudText>
+<CrudPage TEntity="Cliente"
+          Items="@ViewModel.Clientes"
+          OnLoad="@LoadClientes"
+          OnAdd="@AddCliente"
+          OnUpdate="@UpdateCliente"
+          OnDelete="@DeleteCliente"
+          GetId="@(c => c.ID)"
+          GetDisplayName="@(c => c.NomeCompleto)"
+          GetSearchableFields="@GetClienteSearchFields"
+          Title="@L["ClientsManagement"]"
+          Subtitle="@L["ManageClientInformation"]"
+          AddButtonText="@L["AddNewClient"]"
+          AddTitle="@L["AddNewClient"]"
+          EditTitle="@L["EditClient"]"
+          SearchLabel="@L["SearchClients"]"
+          SearchPlaceholder="@L["SearchByNameEmailPhone"]"
+          CountFormat="@L["ShowingClientsCount"]"
+          AddIcon="@Icons.Material.Filled.PersonAdd"
+          AddSuccessMessage="@L["ClientAddedSuccessfully"]"
+          UpdateSuccessMessage="@L["ClientUpdatedSuccessfully"]"
+          DeleteSuccessMessage="@L["ClientDeletedSuccessfully"]"
+          @bind-CurrentEntity="currentCliente">
+    <TableHeaders>
+        <MudTh>ID</MudTh>
+        <MudTh>@L["FullName"]</MudTh>
+        <MudTh>@L["CitizenCard"]</MudTh>
+        <MudTh>NIF</MudTh>
+        <MudTh>@L["BirthDate"]</MudTh>
+        <MudTh>@L["Phone"]</MudTh>
+        <MudTh>Email</MudTh>
+        <MudTh Class="text-center">@L["Actions"]</MudTh>
+    </TableHeaders>
+    <TableRow>
+        <MudTd DataLabel="ID">
+            <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
+        </MudTd>
+        <MudTd DataLabel="@L["FullName"]">
+            <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
+        </MudTd>
+        <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
+        <MudTd DataLabel="NIF">@context.NIF</MudTd>
+        <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
+        <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
+        <MudTd DataLabel="Email">@context.Email</MudTd>
+    </TableRow>
+    <FormContent>
+        <MudStack Spacing="3">
+            <MudTextField @bind-Value="currentCliente.NomeCompleto" 
+                          Label="@L["FullName"]" 
+                          Required="true"
+                          RequiredError="@L["RequiredFieldName"].Value"
+                          Variant="Variant.Outlined"
+                          Immediate="true" />
+            
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentCliente.CartaoCidadao" 
+                                  Label="@L["CitizenCard"]"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentCliente.NIF" 
+                                  Label="NIF"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+            
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudDatePicker @bind-Date="currentCliente.DataNascimento" 
+                                   Label="@L["BirthDate"]"
+                                   Variant="Variant.Outlined"
+                                   DateFormat="dd/MM/yyyy"
+                                   Editable="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentCliente.Telemovel" 
+                                  Label="@L["Phone"]"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+            
+            <MudTextField @bind-Value="currentCliente.Morada" 
+                          Label="@L["Address"]"
+                          Variant="Variant.Outlined"
+                          Lines="2" />
+            
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentCliente.Email" 
+                                  Label="Email"
+                                  InputType="InputType.Email"
+                                  Validation="@(new Func<string, string?>(ValidateEmail))"
+                                  Variant="Variant.Outlined"
+                                  Immediate="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentCliente.IBAN" 
+                                  Label="IBAN"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
         </MudStack>
-        <MudButton Color="Color.Primary" 
-                   Variant="Variant.Filled" 
-                   StartIcon="@Icons.Material.Filled.PersonAdd"
-                   OnClick="OpenAddDialog"
-                   Class="px-6 py-3">
-            @L["AddNewClient"]
-        </MudButton>
-    </MudStack>
-
-    <!-- Simple Search Bar -->
-    <MudPaper Class="pa-4" Elevation="1">
-        <MudTextField @bind-Value="searchText"
-                      @oninput="OnSearchChanged"
-                      Label="@L["SearchClients"]"
-                      Placeholder="@L["SearchByNameEmailPhone"]"
-                      Variant="Variant.Outlined"
-                      Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Filled.Search"
-                      Class="mb-2"
-                      Clearable="true" />
-    </MudPaper>
-
-    <!-- Enhanced Table with Better Spacing -->
-    <MudPaper Class="pa-0" Elevation="2">
-        <MudTable @ref="mudTable"
-                  Items="@filteredClientes" 
-                  Loading="@isLoading"
-                  Hover="true"
-                  Dense="false"
-                  RowsPerPage="@rowsPerPage"
-                  CurrentPage="@currentPage"
-                  Breakpoint="Breakpoint.Sm">
-            <HeaderContent>
-                <MudTh>
-                    <MudTableSortLabel SortBy="@sortById">ID</MudTableSortLabel>
-                </MudTh>
-                <MudTh>
-                    <MudTableSortLabel SortBy="@sortByName">@L["FullName"]</MudTableSortLabel>
-                </MudTh>
-                <MudTh>@L["CitizenCard"]</MudTh>
-                <MudTh>NIF</MudTh>
-                <MudTh>
-                    <MudTableSortLabel SortBy="@sortByBirthDate">@L["BirthDate"]</MudTableSortLabel>
-                </MudTh>
-                <MudTh>@L["Phone"]</MudTh>
-                <MudTh>Email</MudTh>
-                <MudTh Class="text-center">@L["Actions"]</MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd DataLabel="ID">
-                    <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
-                </MudTd>
-                <MudTd DataLabel="@L["FullName"]">
-                    <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
-                </MudTd>
-                <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
-                <MudTd DataLabel="NIF">@context.NIF</MudTd>
-                <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
-                <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
-                <MudTd DataLabel="Email">@context.Email</MudTd>
-                <MudTd Class="text-center">
-                    <MudStack Row="true" Spacing="1" Justify="Justify.Center">
-                        <MudIconButton Icon="@Icons.Material.Filled.Edit" 
-                                     Color="Color.Primary" 
-                                     Size="Size.Small"
-                                     OnClick="() => OpenEditDialog(context)"
-                                     title="@L["Edit"]" />
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete" 
-                                     Color="Color.Error" 
-                                     Size="Size.Small"
-                                     OnClick="() => ConfirmDelete(context)"
-                                     title="@L["Delete"]" />
-                    </MudStack>
-                </MudTd>
-            </RowTemplate>
-            <PagerContent>
-                <div class="d-flex align-center justify-space-between pa-4">
-                    <MudText Typo="Typo.body2">
-                        @string.Format(L["ShowingClientsCount"], filteredClientes.Count(), ViewModel.Clientes.Count)
-                    </MudText>
-                    
-                    <!-- Custom Pagination -->
-                    <div class="d-flex align-center">
-                        <MudText Typo="Typo.body2" Class="me-3">@L["RowsPerPage"]:</MudText>
-                        <MudSelect T="int" 
-                                   Value="@rowsPerPage" 
-                                   ValueChanged="@OnRowsPerPageChanged"
-                                   Dense="true" 
-                                   Class="me-4"
-                                   Style="min-width: 70px;">
-                            <MudSelectItem Value="10">10</MudSelectItem>
-                            <MudSelectItem Value="15">15</MudSelectItem>
-                            <MudSelectItem Value="25">25</MudSelectItem>
-                            <MudSelectItem Value="50">50</MudSelectItem>
-                        </MudSelect>
-                        
-                        <MudText Typo="Typo.body2" Class="me-3">
-                            @string.Format(L["PageXOfY"], currentPage + 1, totalPages)
-                        </MudText>
-                        
-                        <MudIconButton Icon="@Icons.Material.Filled.FirstPage"
-                                      OnClick="() => GoToPage(0)"
-                                      Disabled="@(currentPage == 0)"
-                                      Size="Size.Small" />
-                        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft"
-                                      OnClick="() => GoToPage(currentPage - 1)"
-                                      Disabled="@(currentPage == 0)"
-                                      Size="Size.Small" />
-                        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight"
-                                      OnClick="() => GoToPage(currentPage + 1)"
-                                      Disabled="@(currentPage >= totalPages - 1)"
-                                      Size="Size.Small" />
-                        <MudIconButton Icon="@Icons.Material.Filled.LastPage"
-                                      OnClick="() => GoToPage(totalPages - 1)"
-                                      Disabled="@(currentPage >= totalPages - 1)"
-                                      Size="Size.Small" />
-                    </div>
-                </div>
-            </PagerContent>
-        </MudTable>
-    </MudPaper>
-</MudStack>
-
-<!-- Add/Edit Dialog -->
-<MudDialog @bind-Visible="showFormDialog" Options="dialogOptions">
-    <DialogContent>
-        <MudText Typo="Typo.h6" Class="mb-4">@(isEdit ? L["EditClient"] : L["AddNewClient"])</MudText>
-        <MudForm @ref="form" @bind-IsValid="@isFormValid" ValidationDelay="0">
-            <MudStack Spacing="3">
-                <MudTextField @bind-Value="currentCliente.NomeCompleto" 
-                              Label="@L["FullName"]" 
-                              Required="true"
-                              RequiredError="@L["RequiredFieldName"].Value"
-                              Variant="Variant.Outlined"
-                              Immediate="true" />
-                
-                <MudGrid>
-                    <MudItem xs="12" md="6">
-                        <MudTextField @bind-Value="currentCliente.CartaoCidadao" 
-                                      Label="@L["CitizenCard"]"
-                                      Variant="Variant.Outlined" />
-                    </MudItem>
-                    <MudItem xs="12" md="6">
-                        <MudTextField @bind-Value="currentCliente.NIF" 
-                                      Label="NIF"
-                                      Variant="Variant.Outlined" />
-                    </MudItem>
-                </MudGrid>
-                
-                <MudGrid>
-                    <MudItem xs="12" md="6">
-                        <MudDatePicker @bind-Date="currentCliente.DataNascimento" 
-                                       Label="@L["BirthDate"]"
-                                       Variant="Variant.Outlined"
-                                       DateFormat="dd/MM/yyyy"
-                                       Editable="true" />
-                    </MudItem>
-                    <MudItem xs="12" md="6">
-                        <MudTextField @bind-Value="currentCliente.Telemovel" 
-                                      Label="@L["Phone"]"
-                                      Variant="Variant.Outlined" />
-                    </MudItem>
-                </MudGrid>
-                
-                <MudTextField @bind-Value="currentCliente.Morada" 
-                              Label="@L["Address"]"
-                              Variant="Variant.Outlined"
-                              Lines="2" />
-                
-                <MudGrid>
-                    <MudItem xs="12" md="6">
-                        <MudTextField @bind-Value="currentCliente.Email" 
-                                      Label="Email"
-                                      InputType="InputType.Email"
-                                      Validation="@(new Func<string, string?>(ValidateEmail))"
-                                      Variant="Variant.Outlined"
-                                      Immediate="true" />
-                    </MudItem>
-                    <MudItem xs="12" md="6">
-                        <MudTextField @bind-Value="currentCliente.IBAN" 
-                                      Label="IBAN"
-                                      Variant="Variant.Outlined" />
-                    </MudItem>
-                </MudGrid>
-            </MudStack>
-        </MudForm>
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="CloseFormDialog" Class="px-6">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" 
-                   Variant="Variant.Filled"
-                   OnClick="SubmitForm" 
-                   Disabled="@(!isFormValid || isSubmitting)"
-                   Class="px-6">
-            @if (isSubmitting)
-            {
-                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                <MudText Class="ms-2">@(isEdit ? L["Updating"] : L["Adding"])</MudText>
-            }
-            else
-            {
-                <MudText>@(isEdit ? L["Update"] : L["Add"])</MudText>
-            }
-        </MudButton>
-    </DialogActions>
-</MudDialog>
-
-<!-- Delete Confirmation Dialog -->
-<MudDialog @bind-Visible="showDeleteDialog" Options="dialogOptions">
-    <DialogContent>
-        <div class="d-flex align-center mb-4">
-            <MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Error" Class="me-3" Style="font-size: 3rem;" />
-            <div>
-                <MudText Typo="Typo.h6">@L["ConfirmDelete"]</MudText>
-                <MudText Typo="Typo.body1">@L["ConfirmDeleteClient"] @clienteToDelete?.NomeCompleto?</MudText>
-            </div>
-        </div>
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="CloseDeleteDialog" Class="px-6">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Error" 
-                   Variant="Variant.Filled" 
-                   OnClick="ConfirmDeleteAsync"
-                   Disabled="@isDeleting"
-                   Class="px-6">
-            @if (isDeleting)
-            {
-                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                <MudText Class="ms-2">@L["Delete"]</MudText>
-            }
-            else
-            {
-                <MudText>@L["Delete"]</MudText>
-            }
-        </MudButton>
-    </DialogActions>
-</MudDialog>
+    </FormContent>
+</CrudPage>
 
 @code {
-    private bool isLoading = true;
-    private bool showFormDialog = false;
-    private bool showDeleteDialog = false;
-    private bool isEdit = false;
-    private bool isSubmitting = false;
-    private bool isDeleting = false;
-    private bool isFormValid = false;
-    
     private Cliente currentCliente = new();
-    private Cliente? clienteToDelete;
-    private MudForm form = new();
-    private string searchText = "";
-    private MudTable<Cliente> mudTable = new();
-    
-    private int rowsPerPage = 15;
-    private int currentPage = 0;
-    
-    private DialogOptions dialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium };
 
-    // Sort functions
-    private Func<Cliente, object> sortById = x => x.ID;
-    private Func<Cliente, object> sortByName = x => x.NomeCompleto;
-    private Func<Cliente, object> sortByBirthDate = x => x.DataNascimento ?? DateTime.MinValue;
-
-    // Simple client-side filtering
-    private IEnumerable<Cliente> filteredClientes => string.IsNullOrWhiteSpace(searchText)
-        ? ViewModel.Clientes
-        : ViewModel.Clientes.Where(c => 
-            c.NomeCompleto.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-            (c.Email?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
-            (c.Telemovel?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
-            (c.NIF?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false));
-
-    // Pagination calculations
-    private int totalPages => filteredClientes.Any() ? (int)Math.Ceiling((double)filteredClientes.Count() / rowsPerPage) : 1;
-
-    protected override async Task OnInitializedAsync()
+    private async Task LoadClientes(List<Cliente> items)
     {
-        await LoadClientesAsync();
-    }
-
-    private async Task LoadClientesAsync()
-    {
-        isLoading = true;
         await ViewModel.LoadClientesAsync();
-        isLoading = false;
-        StateHasChanged();
+        StateHasChanged(); // Force UI update after loading
     }
 
-    private void OnSearchChanged(ChangeEventArgs e)
+    private async Task AddCliente(Cliente cliente)
     {
-        searchText = e.Value?.ToString() ?? "";
-        currentPage = 0; // Reset to first page when searching
-        StateHasChanged();
+        await ViewModel.AddClienteAsync(cliente);
+        StateHasChanged(); // Force UI update
     }
 
-    private void OnRowsPerPageChanged(int newRowsPerPage)
+    private async Task UpdateCliente(Cliente cliente)
     {
-        rowsPerPage = newRowsPerPage;
-        currentPage = 0; // Reset to first page when changing rows per page
-        StateHasChanged();
+        await ViewModel.UpdateClienteAsync(cliente);
+        StateHasChanged(); // Force UI update
     }
 
-    private void GoToPage(int page)
+    private async Task DeleteCliente(int id)
     {
-        if (page >= 0 && page < totalPages)
+        await ViewModel.DeleteClienteAsync(id);
+        StateHasChanged(); // Force UI update
+    }
+
+    private IEnumerable<string> GetClienteSearchFields(Cliente cliente)
+    {
+        return new[]
         {
-            currentPage = page;
-            StateHasChanged();
-        }
-    }
-
-    private void OpenAddDialog()
-    {
-        currentCliente = new Cliente();
-        isEdit = false;
-        isFormValid = false;
-        showFormDialog = true;
-    }
-
-    private void OpenEditDialog(Cliente cliente)
-    {
-        currentCliente = new Cliente
-        {
-            ID = cliente.ID,
-            NomeCompleto = cliente.NomeCompleto,
-            CartaoCidadao = cliente.CartaoCidadao,
-            NIF = cliente.NIF,
-            DataNascimento = cliente.DataNascimento,
-            Morada = cliente.Morada,
-            Telemovel = cliente.Telemovel,
-            Email = cliente.Email,
-            IBAN = cliente.IBAN
+            cliente.NomeCompleto ?? "",
+            cliente.Email ?? "",
+            cliente.Telemovel ?? "",
+            cliente.NIF ?? ""
         };
-        isEdit = true;
-        isFormValid = true; // Start as valid since we have existing data
-        showFormDialog = true;
-    }
-
-    private void ConfirmDelete(Cliente cliente)
-    {
-        clienteToDelete = cliente;
-        showDeleteDialog = true;
-    }
-
-    private void CloseFormDialog()
-    {
-        showFormDialog = false;
-        currentCliente = new Cliente();
-    }
-
-    private void CloseDeleteDialog()
-    {
-        showDeleteDialog = false;
-        clienteToDelete = null;
-    }
-
-    private async Task SubmitForm()
-    {
-        await form.Validate();
-        if (!form.IsValid) return;
-
-        isSubmitting = true;
-        try
-        {
-            if (isEdit)
-            {
-                await ViewModel.UpdateClienteAsync(currentCliente);
-                Snackbar.Add(L["ClientUpdatedSuccessfully"], Severity.Success);
-            }
-            else
-            {
-                await ViewModel.AddClienteAsync(currentCliente);
-                Snackbar.Add(L["ClientAddedSuccessfully"], Severity.Success);
-            }
-            CloseFormDialog();
-            await LoadClientesAsync();
-        }
-        finally
-        {
-            isSubmitting = false;
-            StateHasChanged();
-        }
-    }
-
-    private async Task ConfirmDeleteAsync()
-    {
-        if (clienteToDelete == null) return;
-
-        isDeleting = true;
-        try
-        {
-            await ViewModel.DeleteClienteAsync(clienteToDelete.ID);
-            Snackbar.Add(L["ClientDeletedSuccessfully"], Severity.Success);
-            CloseDeleteDialog();
-            await LoadClientesAsync();
-        }
-        finally
-        {
-            isDeleting = false;
-            StateHasChanged();
-        }
     }
 
     private string? ValidateEmail(string email)

@@ -154,4 +154,22 @@
   <data name="ShowingClientsCount" xml:space="preserve"><value>Showing {0} of {1} clients</value></data>
   <data name="RowsPerPage" xml:space="preserve"><value>Rows per page</value></data>
   <data name="PageXOfY" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="ConfirmDeleteGeneric" xml:space="preserve"><value>Are you sure you want to delete</value></data>
+  <data name="SearchMembers" xml:space="preserve"><value>Search Members</value></data>
+  <data name="SearchByNameEmailPhoneNIF" xml:space="preserve"><value>Search by name, email, phone, or NIF...</value></data>
+  <data name="ShowingMembersCount" xml:space="preserve"><value>Showing {0} of {1} members</value></data>
+  <data name="MemberAddedSuccessfully" xml:space="preserve"><value>Member added successfully</value></data>
+  <data name="MemberUpdatedSuccessfully" xml:space="preserve"><value>Member updated successfully</value></data>
+  <data name="MemberDeletedSuccessfully" xml:space="preserve"><value>Member deleted successfully</value></data>
+  <data name="EditMember" xml:space="preserve"><value>Edit Member</value></data>
+  <data name="ManageMemberInformation" xml:space="preserve"><value>Manage member information</value></data>
+  <data name="SearchEvents" xml:space="preserve"><value>Search Events</value></data>
+  <data name="SearchByTypeOrDate" xml:space="preserve"><value>Search by event type or date...</value></data>
+  <data name="ShowingEventsCount" xml:space="preserve"><value>Showing {0} of {1} events</value></data>
+  <data name="EventAddedSuccessfully" xml:space="preserve"><value>Event added successfully</value></data>
+  <data name="EventUpdatedSuccessfully" xml:space="preserve"><value>Event updated successfully</value></data>
+  <data name="EventDeletedSuccessfully" xml:space="preserve"><value>Event deleted successfully</value></data>
+  <data name="EditEvent" xml:space="preserve"><value>Edit Event</value></data>
+  <data name="AddNewEvent" xml:space="preserve"><value>Add New Event</value></data>
+  <data name="ManageEventInformation" xml:space="preserve"><value>Manage event information</value></data>
 </root>
