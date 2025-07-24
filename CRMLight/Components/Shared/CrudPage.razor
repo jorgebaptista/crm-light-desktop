@@ -149,7 +149,7 @@
             <MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Error" Class="me-3" Style="font-size: 3rem;" />
             <div>
                 <MudText Typo="Typo.h6">@L["ConfirmDelete"]</MudText>
-                <MudText Typo="Typo.body1">@DeleteConfirmationText</MudText>
+                <MudText Typo="Typo.body1">@deleteConfirmationTextLocal</MudText>
             </div>
         </div>
     </DialogContent>
@@ -199,7 +199,6 @@
     [Parameter] public required string SearchLabel { get; set; }
     [Parameter] public required string SearchPlaceholder { get; set; }
     [Parameter] public required string CountFormat { get; set; }
-    [Parameter] public required string DeleteConfirmationText { get; set; }
     [Parameter] public required string AddIcon { get; set; }
 
     // Success Messages
@@ -221,6 +220,7 @@
     private bool isFormValid = false;
 
     private TEntity? entityToDelete;
+    private string? deleteConfirmationTextLocal;
     private MudForm form = new();
     private MudTable<TEntity> mudTable = new();
     private string searchText = "";
@@ -296,7 +296,7 @@
     private void ConfirmDelete(TEntity entity)
     {
         entityToDelete = entity;
-        DeleteConfirmationText = $"{L["ConfirmDeleteGeneric"]} {GetDisplayName(entity)}?";
+        deleteConfirmationTextLocal = $"{L["ConfirmDeleteGeneric"]} {GetDisplayName(entity)}?";
         showDeleteDialog = true;
     }
 
@@ -357,4 +357,4 @@
             StateHasChanged(); // Force UI update
         }
     }
-}
+}}

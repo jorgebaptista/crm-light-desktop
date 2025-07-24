@@ -42,7 +42,7 @@ namespace CRMLight.Core.Repositories
             if (existingEntity != null && !GenericRepository<T>.HasChanges(existingEntity, entity))
             {
                 // No changes detected, return existing entity without DB call
-                return entity;
+                return existingEntity;
             }
 
             // Clear tracker again after the Find operation
