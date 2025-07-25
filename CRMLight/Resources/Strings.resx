@@ -172,4 +172,5 @@
   <data name="EditEvent" xml:space="preserve"><value>Edit Event</value></data>
   <data name="AddNewEvent" xml:space="preserve"><value>Add New Event</value></data>
   <data name="ManageEventInformation" xml:space="preserve"><value>Manage event information</value></data>
+  <data name="NoChangesDetected" xml:space="preserve"><value>No changes detected</value></data>
 </root>

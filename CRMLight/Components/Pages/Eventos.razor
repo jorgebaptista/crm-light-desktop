@@ -179,13 +179,12 @@
         StateHasChanged(); // Force UI update
     }
 
-    private async Task UpdateEvento(Evento evento)
+    private async Task<(Evento, bool)> UpdateEvento(Evento evento)
     {
         // Convert values before saving
         ConvertFormValuesToEntity(evento);
         
-        await ViewModel.UpdateEventoAsync(evento);
-        StateHasChanged(); // Force UI update
+        return await ViewModel.UpdateEventoAsync(evento);
     }
 
     private async Task DeleteEvento(int id)

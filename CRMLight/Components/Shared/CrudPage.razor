@@ -149,7 +149,7 @@
             <MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Error" Class="me-3" Style="font-size: 3rem;" />
             <div>
                 <MudText Typo="Typo.h6">@L["ConfirmDelete"]</MudText>
-                <MudText Typo="Typo.body1">@deleteConfirmationTextLocal</MudText>
+                <MudText Typo="Typo.body1">@deleteConfirmationText</MudText>
             </div>
         </div>
     </DialogContent>
@@ -178,7 +178,7 @@
     [Parameter] public required List<TEntity> Items { get; set; }
     [Parameter] public required Func<List<TEntity>, Task> OnLoad { get; set; }
     [Parameter] public required Func<TEntity, Task> OnAdd { get; set; }
-    [Parameter] public required Func<TEntity, Task> OnUpdate { get; set; }
+    [Parameter] public required Func<TEntity, Task<(TEntity entity, bool wasUpdated)>> OnUpdate { get; set; }
     [Parameter] public required Func<int, Task> OnDelete { get; set; }
     [Parameter] public required Func<TEntity, int> GetId { get; set; }
     [Parameter] public required Func<TEntity, string> GetDisplayName { get; set; }
@@ -220,10 +220,10 @@
     private bool isFormValid = false;
 
     private TEntity? entityToDelete;
-    private string? deleteConfirmationTextLocal;
     private MudForm form = new();
     private MudTable<TEntity> mudTable = new();
     private string searchText = "";
+    private string deleteConfirmationText = "";
     
     private int rowsPerPage = 15;
     private int currentPage = 0;
@@ -296,7 +296,7 @@
     private void ConfirmDelete(TEntity entity)
     {
         entityToDelete = entity;
-        deleteConfirmationTextLocal = $"{L["ConfirmDeleteGeneric"]} {GetDisplayName(entity)}?";
+        deleteConfirmationText = $"{L["ConfirmDeleteGeneric"]} {GetDisplayName(entity)}?";
         showDeleteDialog = true;
     }
 
@@ -321,8 +321,17 @@
         {
             if (isEdit)
             {
-                await OnUpdate(CurrentEntity);
-                Snackbar.Add(UpdateSuccessMessage, Severity.Success);
+                var (updatedEntity, wasUpdated) = await OnUpdate(CurrentEntity);
+                CurrentEntity = updatedEntity;
+                
+                if (wasUpdated)
+                {
+                    Snackbar.Add(UpdateSuccessMessage, Severity.Success);
+                }
+                else
+                {
+                    Snackbar.Add(L["NoChangesDetected"], Severity.Info);
+                }
             }
             else
             {
@@ -341,20 +350,21 @@
 
     private async Task ConfirmDeleteAsync()
     {
-        if (entityToDelete == null) return;
-
-        isDeleting = true;
-        try
+        if (entityToDelete != null)
         {
-            await OnDelete(GetId(entityToDelete));
-            Snackbar.Add(DeleteSuccessMessage, Severity.Success);
-            CloseDeleteDialog();
-            await LoadItemsAsync(); // This will reload the data
-        }
-        finally
-        {
-            isDeleting = false;
-            StateHasChanged(); // Force UI update
+            isDeleting = true;
+            try
+            {
+                await OnDelete(GetId(entityToDelete));
+                Snackbar.Add(DeleteSuccessMessage, Severity.Success);
+                CloseDeleteDialog();
+                await LoadItemsAsync(); // Reload items after deletion
+            }
+            finally
+            {
+                isDeleting = false;
+                StateHasChanged();
+            }
         }
     }
-}}
+}

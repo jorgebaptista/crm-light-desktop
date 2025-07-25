@@ -32,17 +32,17 @@ namespace CRMLight.Core.Repositories
             return entity;
         }
 
-        public async Task<T> UpdateAsync(T entity)
+        public async Task<(T entity, bool wasUpdated)> UpdateAsync(T entity)
         {
             // Clear any existing tracked entities to avoid conflicts
             _context.ChangeTracker.Clear();
 
             // Check if entity actually needs updating by comparing with DB version
-            var existingEntity = await _dbSet.FindAsync(GenericRepository<T>.GetEntityId(entity));
-            if (existingEntity != null && !GenericRepository<T>.HasChanges(existingEntity, entity))
+            var existingEntity = await _dbSet.FindAsync(GetEntityId(entity));
+            if (existingEntity != null && !HasChanges(existingEntity, entity))
             {
                 // No changes detected, return existing entity without DB call
-                return existingEntity;
+                return (existingEntity, false);
             }
 
             // Clear tracker again after the Find operation
@@ -51,7 +51,7 @@ namespace CRMLight.Core.Repositories
             // Now safely update
             _dbSet.Update(entity);
             await _context.SaveChangesAsync();
-            return entity;
+            return (entity, true);
         }
 
         public async Task<T?> DeleteAsync(int id)
@@ -80,7 +80,9 @@ namespace CRMLight.Core.Repositories
         {
             // Simple property comparison - can be enhanced for specific types
             var properties = typeof(T).GetProperties()
-                .Where(p => p.CanRead && p.Name != "ID") // Skip ID property
+                .Where(p => p.CanRead && p.Name != "ID" && 
+                           !typeof(System.Collections.IEnumerable).IsAssignableFrom(p.PropertyType) ||
+                           p.PropertyType == typeof(string)) // Include strings but exclude other collections
                 .ToList();
 
             foreach (var property in properties)

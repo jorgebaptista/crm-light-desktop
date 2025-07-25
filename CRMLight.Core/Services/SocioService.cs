@@ -11,7 +11,7 @@ public class SocioService(IGenericRepository<Socio> repository)
 
     public async Task<Socio> AddSocioAsync(Socio socio) => await repository.CreateAsync(socio);
 
-    public async Task<Socio> UpdateSocioAsync(Socio socio) => await repository.UpdateAsync(socio);
+    public async Task<(Socio socio, bool wasUpdated)> UpdateSocioAsync(Socio socio) => await repository.UpdateAsync(socio);
 
     public async Task<Socio?> DeleteSocioAsync(int id) => await repository.DeleteAsync(id);
 }

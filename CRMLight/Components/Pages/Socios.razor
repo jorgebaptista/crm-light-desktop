@@ -183,7 +183,7 @@
         StateHasChanged(); // Force UI update
     }
 
-    private async Task UpdateSocio(Socio socio)
+    private async Task<(Socio, bool)> UpdateSocio(Socio socio)
     {
         // Convert euro to cents before saving
         if (valorQuotasEuro.HasValue)
@@ -192,8 +192,7 @@
         }
         UpdateVencimento(socio);
         
-        await ViewModel.UpdateSocioAsync(socio);
-        StateHasChanged(); // Force UI update
+        return await ViewModel.UpdateSocioAsync(socio);
     }
 
     private async Task DeleteSocio(int id)

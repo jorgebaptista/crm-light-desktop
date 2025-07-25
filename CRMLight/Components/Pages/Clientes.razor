@@ -124,10 +124,9 @@
         StateHasChanged(); // Force UI update
     }
 
-    private async Task UpdateCliente(Cliente cliente)
+    private async Task<(Cliente, bool)> UpdateCliente(Cliente cliente)
     {
-        await ViewModel.UpdateClienteAsync(cliente);
-        StateHasChanged(); // Force UI update
+        return await ViewModel.UpdateClienteAsync(cliente);
     }
 
     private async Task DeleteCliente(int id)

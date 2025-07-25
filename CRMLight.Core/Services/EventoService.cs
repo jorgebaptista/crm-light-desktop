@@ -13,7 +13,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
 
     public async Task<Evento> AddEventoAsync(Evento evento) => await eventoRepository.CreateAsync(evento);
 
-    public async Task<Evento> UpdateEventoAsync(Evento evento) => await eventoRepository.UpdateAsync(evento);
+    public async Task<(Evento evento, bool wasUpdated)> UpdateEventoAsync(Evento evento) => await eventoRepository.UpdateAsync(evento);
 
     public async Task<Evento?> DeleteEventoAsync(int id) => await eventoRepository.DeleteAsync(id);
 

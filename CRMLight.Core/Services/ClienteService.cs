@@ -11,7 +11,7 @@ public class ClienteService(IGenericRepository<Cliente> repository)
 
     public async Task<Cliente> AddClienteAsync(Cliente cliente) => await repository.CreateAsync(cliente);
 
-    public async Task<Cliente> UpdateClienteAsync(Cliente cliente) => await repository.UpdateAsync(cliente);
+    public async Task<(Cliente cliente, bool wasUpdated)> UpdateClienteAsync(Cliente cliente) => await repository.UpdateAsync(cliente);
 
     public async Task<Cliente?> DeleteClienteAsync(int id) => await repository.DeleteAsync(id);
 }

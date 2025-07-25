@@ -57,10 +57,11 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
         await LoadEventosAsync();
     }
 
-    public async Task UpdateEventoAsync(Evento evento)
+    public async Task<(Evento evento, bool wasUpdated)> UpdateEventoAsync(Evento evento)
     {
-        await eventoService.UpdateEventoAsync(evento);
+        var result = await eventoService.UpdateEventoAsync(evento);
         await LoadEventosAsync();
+        return result;
     }
 
     public async Task DeleteEventoAsync(int eventoId)

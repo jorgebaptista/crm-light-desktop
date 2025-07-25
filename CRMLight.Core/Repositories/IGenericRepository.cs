@@ -10,7 +10,7 @@ namespace CRMLight.Core.Repositories
 
         Task<T> CreateAsync(T entity);
 
-        Task<T> UpdateAsync(T entity);
+        Task<(T entity, bool wasUpdated)> UpdateAsync(T entity);
 
         Task<T?> DeleteAsync(int id);
 

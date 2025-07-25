@@ -31,10 +31,11 @@ public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
         await LoadSociosAsync();
     }
 
-    public async Task UpdateSocioAsync(Socio socio)
+    public async Task<(Socio socio, bool wasUpdated)> UpdateSocioAsync(Socio socio)
     {
-        await socioService.UpdateSocioAsync(socio);
+        var result = await socioService.UpdateSocioAsync(socio);
         await LoadSociosAsync();
+        return result;
     }
 
     public async Task DeleteSocioAsync(int socioId)
