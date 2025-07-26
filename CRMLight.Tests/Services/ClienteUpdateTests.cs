@@ -42,16 +42,57 @@ public class ClienteUpdateTests
         };
 
         // This should not throw tracking exception anymore
-        var result = await service.UpdateClienteAsync(updatedCliente);
+        var (resultCliente, wasUpdated) = await service.UpdateClienteAsync(updatedCliente);
 
         // Verify the update worked
-        Assert.Equal("Updated Name", result.NomeCompleto);
-        Assert.Equal("updated@test.com", result.Email);
+        Assert.True(wasUpdated, "Expected the client to be updated");
+        Assert.Equal("Updated Name", resultCliente.NomeCompleto);
+        Assert.Equal("updated@test.com", resultCliente.Email);
 
         // Verify in database
         var fromDb = await service.GetClienteByIdAsync(created.ID);
         Assert.NotNull(fromDb);
         Assert.Equal("Updated Name", fromDb!.NomeCompleto);
         Assert.Equal("updated@test.com", fromDb.Email);
+    }
+
+    [Fact]
+    public async Task UpdateClienteAsync_WithNoChanges_ReturnsNotUpdated()
+    {
+        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
+        await using var _ = conn;
+
+        var repo = new GenericRepository<Cliente>(db);
+        var service = new ClienteService(repo);
+
+        // Create a client
+        var originalCliente = new Cliente
+        {
+            NomeCompleto = "Test Name",
+            Email = "test@example.com"
+        };
+        var created = await service.AddClienteAsync(originalCliente);
+
+        // Create an identical "copy" (no changes)
+        var unchangedCliente = new Cliente
+        {
+            ID = created.ID,
+            NomeCompleto = "Test Name",
+            Email = "test@example.com",
+            CartaoCidadao = created.CartaoCidadao,
+            NIF = created.NIF,
+            DataNascimento = created.DataNascimento,
+            Morada = created.Morada,
+            Telemovel = created.Telemovel,
+            IBAN = created.IBAN
+        };
+
+        // Update with no changes
+        var (resultCliente, wasUpdated) = await service.UpdateClienteAsync(unchangedCliente);
+
+        // Verify no update occurred
+        Assert.False(wasUpdated, "Expected no update when no changes are detected");
+        Assert.Equal("Test Name", resultCliente.NomeCompleto);
+        Assert.Equal("test@example.com", resultCliente.Email);
     }
 }
