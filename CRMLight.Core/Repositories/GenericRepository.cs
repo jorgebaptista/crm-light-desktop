@@ -80,9 +80,9 @@ namespace CRMLight.Core.Repositories
         {
             // Simple property comparison - can be enhanced for specific types
             var properties = typeof(T).GetProperties()
-                .Where(p => p.CanRead && p.Name != "ID" && 
-                           !typeof(System.Collections.IEnumerable).IsAssignableFrom(p.PropertyType) ||
-                           p.PropertyType == typeof(string)) // Include strings but exclude other collections
+                .Where(p => p.CanRead && p.Name != "ID" &&
+                            (!typeof(System.Collections.IEnumerable).IsAssignableFrom(p.PropertyType) ||
+                             p.PropertyType == typeof(string))) // Exclude collections except string
                 .ToList();
 
             foreach (var property in properties)
