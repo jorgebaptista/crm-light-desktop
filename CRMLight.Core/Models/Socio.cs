@@ -23,7 +23,7 @@ namespace CRMLight.Core.Models
         public DateTime? DataAdesao { get; set; }
         public DateTime? DataVencimentoQuotas { get; set; }
 
-        public TipoQuota TipoQuota { get; set; } = TipoQuota.Anual;
+        public TipoQuota TipoQuota { get; set; } = TipoQuota.Semestral;
 
         public int? ValorQuotas { get; set; }
     }

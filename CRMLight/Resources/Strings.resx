@@ -90,6 +90,7 @@
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Annual" xml:space="preserve"><value>Annual</value></data>
   <data name="Semestral" xml:space="preserve"><value>Semi-annual</value></data>
+  <data name="Bianual" xml:space="preserve"><value>Biennial</value></data>
   <data name="Add" xml:space="preserve"><value>Add</value></data>
   <data name="EventType" xml:space="preserve"><value>Event Type</value></data>
   <data name="EventDate" xml:space="preserve"><value>Event Date</value></data>
