@@ -174,4 +174,8 @@
   <data name="AddNewEvent" xml:space="preserve"><value>Adicionar Novo Evento</value></data>
   <data name="ManageEventInformation" xml:space="preserve"><value>Gerir informações de eventos</value></data>
   <data name="NoChangesDetected" xml:space="preserve"><value>Nenhuma alteração detetada</value></data>
+  <data name="CustomizeDueDate" xml:space="preserve"><value>Personalizar data de vencimento</value></data>
+  <data name="AutoCalculated" xml:space="preserve"><value>Calculado automaticamente</value></data>
+  <data name="ManualOverride" xml:space="preserve"><value>Definido manualmente</value></data>
+  <data name="DueDateWillBeCalculated" xml:space="preserve"><value>A data de vencimento será calculada automaticamente com base na data de adesão e tipo de quota</value></data>
 </root>

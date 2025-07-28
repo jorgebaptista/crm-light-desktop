@@ -61,7 +61,7 @@
         <MudTd DataLabel="@L["FeeAmountEuro"]">
             @(context.ValorQuotas.HasValue ? (context.ValorQuotas.Value / 100.0M).ToString("C2", CultureInfo.CurrentCulture) : L["NotAvailableShort"].Value)
         </MudTd>
-        <MudTd DataLabel="@L["FeeType"]">@context.TipoQuota</MudTd>
+        <MudTd DataLabel="@L["FeeType"]">@GetQuotaTypeDisplayName(context.TipoQuota)</MudTd>
     </TableRow>
     <FormContent>
         <MudStack Spacing="3">
@@ -123,14 +123,15 @@
 
             <MudGrid>
                 <MudItem xs="12" md="6">
-                    <MudDatePicker @bind-Date="currentSocio.DataAdesao" 
+                    <MudDatePicker @bind-Date="currentSocio.DataAdesao"
                                    Label="@L["JoinDate"]"
                                    Variant="Variant.Outlined"
                                    DateFormat="dd/MM/yyyy"
                                    Editable="true" />
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudSelect @bind-Value="currentSocio.TipoQuota" 
+                    <MudSelect Value="currentSocio.TipoQuota" 
+                               ValueChanged="@((TipoQuota type) => OnQuotaTypeChanged(type))"
                                Label="@L["FeeType"]"
                                Variant="Variant.Outlined">
                         <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
@@ -141,12 +142,35 @@
             </MudGrid>
 
             <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudDatePicker @bind-Date="currentSocio.DataVencimentoQuotas" 
-                                   Label="@L["FeeDueDate"]"
-                                   Variant="Variant.Outlined"
-                                   DateFormat="dd/MM/yyyy"
-                                   Editable="true" />
+                <MudItem xs="12">
+                    <MudStack Spacing="2">
+                        <MudSwitch Value="isCustomDueDateEnabled"
+                                   ValueChanged="@((bool isCustom) => OnCustomDueDateToggled(isCustom))"
+                                   Label="@L["CustomizeDueDate"]"
+                                   Color="Color.Primary"
+                                   ThumbIcon="@(isCustomDueDateEnabled ? Icons.Material.Filled.Edit : Icons.Material.Filled.AutoMode)" />
+                        
+                        @if (!isCustomDueDateEnabled)
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="my-2" Variant="Variant.Text">
+                                <MudText Typo="Typo.body2">
+                                    <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="me-1" />
+                                    @L["DueDateWillBeCalculated"]
+                                </MudText>
+                            </MudAlert>
+                        }
+                        
+                        <MudDatePicker @bind-Date="currentSocio.DataVencimentoQuotas"
+                                       Label="@L["FeeDueDate"]"
+                                       Variant="Variant.Outlined"
+                                       DateFormat="dd/MM/yyyy"
+                                       ReadOnly="@(!isCustomDueDateEnabled)"
+                                       HelperText="@GetDueDateHelperText()"
+                                       Adornment="Adornment.End"
+                                       AdornmentIcon="@(isCustomDueDateEnabled ? Icons.Material.Filled.Edit : Icons.Material.Filled.Calculate)"
+                                       AdornmentColor="@(isCustomDueDateEnabled ? Color.Primary : Color.Info)"
+                                       Editable="true" />
+                    </MudStack>
                 </MudItem>
                 <MudItem xs="12" md="6">
                     <MudNumericField T="decimal?" 
@@ -162,44 +186,185 @@
 </CrudPage>
 
 @code {
-    private Socio currentSocio = new() { DataAdesao = DateTime.Today };
+    private Socio currentSocio = new() { DataAdesao = DateTime.Today, TipoQuota = TipoQuota.Semestral };
     private decimal? valorQuotasEuro;
+    private bool isCustomDueDateEnabled = false;
+    private DateTime? _previousJoinDate;
+    private TipoQuota _previousQuotaType = TipoQuota.Semestral;
 
     private async Task LoadSocios(List<Socio> items)
     {
         await ViewModel.LoadSociosAsync();
-        StateHasChanged(); // Force UI update after loading
+        StateHasChanged();
     }
 
     private async Task AddSocio(Socio socio)
     {
-        // Convert euro to cents before saving
-        if (valorQuotasEuro.HasValue)
-        {
-            socio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
-        }
-        UpdateVencimento(socio);
-        
+        PrepareSocioForSave(socio);
         await ViewModel.AddSocioAsync(socio);
-        StateHasChanged(); // Force UI update
+        StateHasChanged();
     }
 
     private async Task<(Socio, bool)> UpdateSocio(Socio socio)
     {
-        // Convert euro to cents before saving
-        if (valorQuotasEuro.HasValue)
-        {
-            socio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
-        }
-        UpdateVencimento(socio);
-        
+        PrepareSocioForSave(socio);
         return await ViewModel.UpdateSocioAsync(socio);
     }
 
     private async Task DeleteSocio(int id)
     {
         await ViewModel.DeleteSocioAsync(id);
-        StateHasChanged(); // Force UI update
+        StateHasChanged();
+    }
+
+    private void PrepareSocioForSave(Socio socio)
+    {
+        // Convert euro to cents
+        if (valorQuotasEuro.HasValue)
+        {
+            socio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
+        }
+        
+        // Apply auto-calculated due date if not custom
+        if (!isCustomDueDateEnabled)
+        {
+            socio.DataVencimentoQuotas = CalculateDueDate(socio.DataAdesao, socio.TipoQuota);
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        InitializeFromCurrentSocio();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        
+        if (!firstRender)
+        {
+            // Check for changes that require due date recalculation
+            if (!isCustomDueDateEnabled && 
+                (_previousJoinDate != currentSocio.DataAdesao || _previousQuotaType != currentSocio.TipoQuota))
+            {
+                currentSocio.DataVencimentoQuotas = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+                StateHasChanged();
+            }
+            
+            // Update previous values for next comparison
+            _previousJoinDate = currentSocio.DataAdesao;
+            _previousQuotaType = currentSocio.TipoQuota;
+        }
+    }
+
+    private void InitializeFromCurrentSocio()
+    {
+        // Update euro value when entity changes
+        valorQuotasEuro = currentSocio.ValorQuotas.HasValue ? currentSocio.ValorQuotas.Value / 100.0M : null;
+        
+        // Determine if current due date is custom or auto-calculated
+        UpdateCustomDueDateState();
+        
+        // Ensure due date is set if in auto mode
+        EnsureAutoDueDateIsSet();
+        
+        // Initialize tracking values
+        _previousJoinDate = currentSocio.DataAdesao;
+        _previousQuotaType = currentSocio.TipoQuota;
+    }
+
+    private void OnQuotaTypeChanged(TipoQuota newType)
+    {
+        currentSocio.TipoQuota = newType;
+        
+        if (!isCustomDueDateEnabled)
+        {
+            currentSocio.DataVencimentoQuotas = CalculateDueDate(currentSocio.DataAdesao, newType);
+        }
+        
+        StateHasChanged();
+    }
+
+    private void OnCustomDueDateToggled(bool isCustom)
+    {
+        isCustomDueDateEnabled = isCustom;
+        
+        if (!isCustom)
+        {
+            // Switching to auto mode - calculate the due date
+            currentSocio.DataVencimentoQuotas = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+        }
+        
+        StateHasChanged();
+    }
+
+    private DateTime? CalculateDueDate(DateTime? joinDate, TipoQuota quotaType)
+    {
+        if (!joinDate.HasValue) return null;
+        
+        return quotaType switch
+        {
+            TipoQuota.Semestral => joinDate.Value.AddMonths(6),
+            TipoQuota.Anual => joinDate.Value.AddYears(1),
+            TipoQuota.Bianual => joinDate.Value.AddYears(2),
+            _ => joinDate.Value.AddMonths(6)
+        };
+    }
+
+    private void UpdateCustomDueDateState()
+    {
+        if (currentSocio.DataAdesao.HasValue && currentSocio.DataVencimentoQuotas.HasValue)
+        {
+            var expectedDueDate = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+            
+            // If dates don't match (within 1 day tolerance), it's a custom date
+            isCustomDueDateEnabled = expectedDueDate.HasValue && 
+                Math.Abs((currentSocio.DataVencimentoQuotas.Value - expectedDueDate.Value).Days) > 1;
+        }
+        else
+        {
+            isCustomDueDateEnabled = false;
+        }
+    }
+
+    private void EnsureAutoDueDateIsSet()
+    {
+        if (!isCustomDueDateEnabled && currentSocio.DataAdesao.HasValue && !currentSocio.DataVencimentoQuotas.HasValue)
+        {
+            currentSocio.DataVencimentoQuotas = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+        }
+    }
+
+    private string GetDueDateHelperText()
+    {
+        if (isCustomDueDateEnabled)
+        {
+            return L["ManualOverride"];
+        }
+        else
+        {
+            var calculatedDate = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+            if (calculatedDate.HasValue)
+            {
+                return $"{L["AutoCalculated"]}: {calculatedDate.Value:dd/MM/yyyy}";
+            }
+            else
+            {
+                return L["AutoCalculated"];
+            }
+        }
+    }
+
+    private string GetQuotaTypeDisplayName(TipoQuota quotaType)
+    {
+        return quotaType switch
+        {
+            TipoQuota.Semestral => L["Semestral"],
+            TipoQuota.Anual => L["Annual"],
+            TipoQuota.Bianual => L["Bianual"],
+            _ => quotaType.ToString()
+        };
     }
 
     private IEnumerable<string> GetSocioSearchFields(Socio socio)
@@ -217,7 +382,7 @@
     private string? ValidateEmail(string email)
     {
         if (string.IsNullOrWhiteSpace(email))
-            return null; // Optional field
+            return null;
 
         var emailAttribute = new EmailAddressAttribute();
         return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
@@ -225,23 +390,4 @@
 
     private static bool IsQuotaOverdue(Socio socio)
         => socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date < DateTime.Today;
-
-    // Handle euro to cents conversion and auto-calculate vencimento
-    protected override async Task OnParametersSetAsync()
-    {
-        await base.OnParametersSetAsync();
-        
-        // Update euro value when entity changes
-        valorQuotasEuro = currentSocio.ValorQuotas.HasValue ? currentSocio.ValorQuotas.Value / 100.0M : null;
-    }
-
-    private void UpdateVencimento(Socio socio)
-    {
-        if (socio.DataAdesao.HasValue)
-        {
-            socio.DataVencimentoQuotas = socio.TipoQuota == TipoQuota.Semestral
-                ? socio.DataAdesao.Value.AddMonths(6)
-                : socio.DataAdesao.Value.AddYears(1);
-        }
-    }
 }
