@@ -28,8 +28,15 @@ public class BalancoServiceTests
             ValorQuotas = 3000, // 30 euros in cents
             TipoQuota = TipoQuota.Semestral
         };
+        var socio3 = new Socio
+        {
+            NomeCompleto = "Socio 3",
+            DataAdesao = new DateTime(2024, 5, 10),
+            ValorQuotas = 8000, // 80 euros in cents
+            TipoQuota = TipoQuota.Bianual
+        };
 
-        db.Socios.AddRange(socio1, socio2);
+        db.Socios.AddRange(socio1, socio2, socio3);
 
         // Create test events
         var evento1 = new Evento
@@ -61,9 +68,9 @@ public class BalancoServiceTests
 
         Assert.NotEmpty(result);
 
-        // Check that we have fee entries for both socios
+        // Check that we have fee entries for all three socios
         var feeEntries = result.Where(r => r.TipoEvento.StartsWith("Quota")).ToList();
-        Assert.Equal(2, feeEntries.Count);
+        Assert.Equal(3, feeEntries.Count);
 
         // Check that we have event entries
         var eventEntries = result.Where(r => !r.TipoEvento.StartsWith("Quota")).ToList();
@@ -71,7 +78,7 @@ public class BalancoServiceTests
 
         // Verify total calculations
         var totalReceitas = result.Sum(r => r.Receitas);
-        var expectedSocioFees = 5000 + 3000; // 50 + 30 euros in cents
+        var expectedSocioFees = 5000 + 3000 + 8000; // 50 + 30 + 80 euros in cents
         var expectedEventRevenue = 1000 + 2000; // Events with 1 participant each
 
         Assert.Equal(expectedSocioFees + expectedEventRevenue, totalReceitas);
@@ -89,13 +96,15 @@ public class BalancoServiceTests
         {
             NomeCompleto = "Socio 2023",
             DataAdesao = new DateTime(2023, 1, 1),
-            ValorQuotas = 5000
+            ValorQuotas = 5000,
+            TipoQuota = TipoQuota.Bianual
         };
         var socio2024 = new Socio
         {
             NomeCompleto = "Socio 2024",
             DataAdesao = new DateTime(2024, 1, 1),
-            ValorQuotas = 6000
+            ValorQuotas = 6000,
+            TipoQuota = TipoQuota.Semestral
         };
 
         db.Socios.AddRange(socio2023, socio2024);
@@ -111,5 +120,47 @@ public class BalancoServiceTests
         // 2023 should only have the 2023 socio
         Assert.Single(result2023);
         Assert.Contains(result2023, r => r.TipoEvento.Contains("Socio 2023"));
+    }
+
+    [Fact]
+    public async Task GetBalancoAnualAsync_HandlesAllQuotaTypes()
+    {
+        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
+        await using var _ = conn;
+        var service = new BalancoService(db);
+
+        // Create socios with all quota types
+        var socioSemestral = new Socio
+        {
+            NomeCompleto = "Socio Semestral",
+            DataAdesao = new DateTime(2024, 1, 1),
+            ValorQuotas = 2500, // 25 euros in cents
+            TipoQuota = TipoQuota.Semestral
+        };
+        var socioAnual = new Socio
+        {
+            NomeCompleto = "Socio Anual",
+            DataAdesao = new DateTime(2024, 1, 1),
+            ValorQuotas = 4000, // 40 euros in cents
+            TipoQuota = TipoQuota.Anual
+        };
+        var socioBianual = new Socio
+        {
+            NomeCompleto = "Socio Bianual",
+            DataAdesao = new DateTime(2024, 1, 1),
+            ValorQuotas = 7000, // 70 euros in cents
+            TipoQuota = TipoQuota.Bianual
+        };
+
+        db.Socios.AddRange(socioSemestral, socioAnual, socioBianual);
+        await db.SaveChangesAsync();
+
+        var result = await service.GetBalancoAnualAsync(2024);
+
+        Assert.Equal(3, result.Count);
+
+        var totalReceitas = result.Sum(r => r.Receitas);
+        var expectedTotal = 2500 + 4000 + 7000; // Sum of all quota values
+        Assert.Equal(expectedTotal, totalReceitas);
     }
 }
