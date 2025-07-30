@@ -54,7 +54,7 @@
         <MudTd DataLabel="Email">@context.Email</MudTd>
         <MudTd DataLabel="@L["JoinDate"]">@(context.DataAdesao?.ToString("dd/MM/yyyy"))</MudTd>
         <MudTd DataLabel="@L["FeeDueDate"]">
-            <MudChip T="string" Color="@(IsQuotaOverdue(context) ? Color.Error : Color.Default)">
+            <MudChip T="string" Color="@GetQuotaDueDateColor(context)">
                 @(context.DataVencimentoQuotas?.ToString("dd/MM/yyyy"))
             </MudChip>
         </MudTd>
@@ -386,6 +386,27 @@
 
         var emailAttribute = new EmailAddressAttribute();
         return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
+    }
+
+    private Color GetQuotaDueDateColor(Socio socio)
+    {
+        if (!socio.DataVencimentoQuotas.HasValue)
+            return Color.Default;
+
+        var dueDate = socio.DataVencimentoQuotas.Value.Date;
+        var today = DateTime.Today;
+        var daysUntilDue = (dueDate - today).Days;
+
+        // Past due - Red
+        if (daysUntilDue < 0)
+            return Color.Error;
+
+        // 1 month before (30 days) - Yellow
+        if (daysUntilDue <= 30)
+            return Color.Warning;
+
+        // More than 1 month - Default
+        return Color.Default;
     }
 
     private static bool IsQuotaOverdue(Socio socio)
