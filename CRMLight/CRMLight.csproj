@@ -66,4 +66,9 @@
         <PackageReference Include="MudBlazor" Version="8.3.0" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Components\Shared\FormControls\" />
+      <Folder Include="Services\" />
+    </ItemGroup>
+
 </Project>
