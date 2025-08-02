@@ -25,44 +25,155 @@
           AddSuccessMessage="@L["MemberAddedSuccessfully"]"
           UpdateSuccessMessage="@L["MemberUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["MemberDeletedSuccessfully"]"
-          @bind-CurrentEntity="currentSocio">
+          @bind-CurrentEntity="currentSocio"
+          @ref="crudPageRef">
     <TableHeaders>
         <MudTh>ID</MudTh>
         <MudTh>@L["FullName"]</MudTh>
-        <MudTh>@L["CitizenCard"]</MudTh>
-        <MudTh>NIF</MudTh>
         <MudTh>@L["BirthDate"]</MudTh>
         <MudTh>@L["Phone"]</MudTh>
-        <MudTh>Email</MudTh>
-        <MudTh>@L["JoinDate"]</MudTh>
         <MudTh>@L["FeeDueDate"]</MudTh>
-        <MudTh>@L["FeeAmountEuro"]</MudTh>
-        <MudTh>@L["FeeType"]</MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <MudTd DataLabel="ID">
+        <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
         </MudTd>
-        <MudTd DataLabel="@L["FullName"]">
+        <MudTd DataLabel="@L["FullName"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
         </MudTd>
-        <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
-        <MudTd DataLabel="NIF">@context.NIF</MudTd>
-        <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
-        <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
-        <MudTd DataLabel="Email">@context.Email</MudTd>
-        <MudTd DataLabel="@L["JoinDate"]">@(context.DataAdesao?.ToString("dd/MM/yyyy"))</MudTd>
-        <MudTd DataLabel="@L["FeeDueDate"]">
+        <MudTd DataLabel="@L["BirthDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            @(context.DataNascimento?.ToString("dd/MM/yyyy"))
+        </MudTd>
+        <MudTd DataLabel="@L["Phone"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
+        <MudTd DataLabel="@L["FeeDueDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudChip T="string" Color="@GetQuotaDueDateColor(context)">
                 @(context.DataVencimentoQuotas?.ToString("dd/MM/yyyy"))
             </MudChip>
         </MudTd>
-        <MudTd DataLabel="@L["FeeAmountEuro"]">
-            @(context.ValorQuotas.HasValue ? (context.ValorQuotas.Value / 100.0M).ToString("C2", CultureInfo.CurrentCulture) : L["NotAvailableShort"].Value)
-        </MudTd>
-        <MudTd DataLabel="@L["FeeType"]">@GetQuotaTypeDisplayName(context.TipoQuota)</MudTd>
     </TableRow>
+    <ExpandableContent>
+        <MudCard Elevation="0" Class="ma-2" Style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 4px solid var(--mud-palette-primary);">
+            <MudCardContent>
+                <MudGrid Spacing="4">
+                    <!-- Personal Information Section -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3">
+                            <MudIcon Icon="@Icons.Material.Filled.Person" Class="me-2" />
+                            @L["PersonalInformation"]
+                        </MudText>
+                        <MudDivider Class="mb-3" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["FeeType"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @GetQuotaTypeDisplayName(context.TipoQuota)
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">Email</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.Email) ? context.Email : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["CitizenCard"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.CartaoCidadao) ? context.CartaoCidadao : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">NIF</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.NIF) ? context.NIF : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["JoinDate"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(context.DataAdesao?.ToString("dd/MM/yyyy") ?? L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["FeeAmountEuro"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(context.ValorQuotas.HasValue ? (context.ValorQuotas.Value / 100.0M).ToString("C2", CultureInfo.CurrentCulture) : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["Address"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.Morada) ? context.Morada : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <!-- Financial Information Section -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3 mt-4">
+                            <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" />
+                            @L["FinancialInformation"]
+                        </MudText>
+                        <MudDivider Class="mb-3" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">IBAN</MudText>
+                            <div class="d-flex align-center">
+                                <MudText Typo="Typo.body2" Class="fw-semibold" Style="font-family: monospace; flex-grow: 1;">
+                                    @(!string.IsNullOrEmpty(context.IBAN) ? context.IBAN : L["NotAvailableShort"])
+                                </MudText>
+                                @if (!string.IsNullOrEmpty(context.IBAN))
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" 
+                                                   Size="Size.Small" 
+                                                   OnClick="@(() => CopyToClipboard(context.IBAN))"
+                                                   Title="Copy IBAN"
+                                                   Class="ml-1" />
+                                }
+                            </div>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["MembershipStatus"]</MudText>
+                            <div>
+                                <MudChip T="string" 
+                                         Size="Size.Small" 
+                                         Color="@GetMembershipStatusColor(context)"
+                                         Icon="@GetMembershipStatusIcon(context)"
+                                         Style="display: inline-flex; width: auto;">
+                                    @GetMembershipStatusText(context)
+                                </MudChip>
+                            </div>
+                        </MudStack>
+                    </MudItem>
+                </MudGrid>
+            </MudCardContent>
+        </MudCard>
+    </ExpandableContent>
     <FormContent>
         <MudStack Spacing="3">
             <MudTextField @bind-Value="currentSocio.NomeCompleto" 
@@ -191,6 +302,7 @@
     private bool isCustomDueDateEnabled = false;
     private DateTime? _previousJoinDate;
     private TipoQuota _previousQuotaType = TipoQuota.Semestral;
+    private CrudPage<Socio> crudPageRef = null!;
 
     private async Task LoadSocios(List<Socio> items)
     {
@@ -388,6 +500,11 @@
         return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
     }
 
+    /// <summary>
+    /// Determines the color for the quota due date chip based on time until due date
+    /// </summary>
+    /// <param name="socio">The socio to evaluate</param>
+    /// <returns>Color.Error for past due, Color.Warning for 1 month before, Color.Default otherwise</returns>
     private Color GetQuotaDueDateColor(Socio socio)
     {
         if (!socio.DataVencimentoQuotas.HasValue)
@@ -409,6 +526,55 @@
         return Color.Default;
     }
 
-    private static bool IsQuotaOverdue(Socio socio)
-        => socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date < DateTime.Today;
+    private Color GetMembershipStatusColor(Socio socio)
+    {
+        if (!socio.DataVencimentoQuotas.HasValue)
+            return Color.Default;
+
+        var daysUntilDue = (socio.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
+
+        if (daysUntilDue < 0)
+            return Color.Error;      // Overdue
+        if (daysUntilDue <= 30)
+            return Color.Warning;  // Expiring soon
+        return Color.Success;        // Active
+    }
+
+    private string GetMembershipStatusIcon(Socio socio)
+    {
+        if (!socio.DataVencimentoQuotas.HasValue)
+            return Icons.Material.Filled.Help;
+
+        var daysUntilDue = (socio.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
+
+        if (daysUntilDue < 0)
+            return Icons.Material.Filled.Error;
+        if (daysUntilDue <= 30)
+            return Icons.Material.Filled.Warning;
+        return Icons.Material.Filled.CheckCircle;
+    }
+
+    private string GetMembershipStatusText(Socio socio)
+    {
+        if (!socio.DataVencimentoQuotas.HasValue)
+            return L["Unknown"];
+
+        var daysUntilDue = (socio.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
+
+        if (daysUntilDue < 0)
+            return $"{L["Overdue"]} ({Math.Abs(daysUntilDue)} {L["Days"]})";
+        if (daysUntilDue == 0)
+            return L["DueToday"];
+        if (daysUntilDue <= 30)
+            return $"{L["ExpiringSoon"]} ({daysUntilDue} {L["Days"]})";
+        return L["Active"];
+    }
+
+    private async Task CopyToClipboard(string text)
+    {
+        // Note: In a real MAUI app, you'd use the Clipboard API
+        // For now, this is a placeholder for the functionality
+        await Task.CompletedTask; // Placeholder
+        // TODO: Implement actual clipboard functionality with MAUI
+    }
 }

@@ -178,4 +178,15 @@
   <data name="AutoCalculated" xml:space="preserve"><value>Calculado automaticamente</value></data>
   <data name="ManualOverride" xml:space="preserve"><value>Definido manualmente</value></data>
   <data name="DueDateWillBeCalculated" xml:space="preserve"><value>A data de vencimento será calculada automaticamente com base na data de adesão e tipo de quota</value></data>
+  <data name="MembershipStatus" xml:space="preserve"><value>Estado da Associação</value></data>
+  <data name="Active" xml:space="preserve"><value>Ativo</value></data>
+  <data name="Overdue" xml:space="preserve"><value>Em Atraso</value></data>
+  <data name="ExpiringSoon" xml:space="preserve"><value>Expira em Breve</value></data>
+  <data name="DueToday" xml:space="preserve"><value>Vence Hoje</value></data>
+  <data name="Days" xml:space="preserve"><value>dias</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Desconhecido</value></data>
+  <data name="PersonalInformation" xml:space="preserve"><value>Informação Pessoal</value></data>
+  <data name="FinancialInformation" xml:space="preserve"><value>Informação Financeira</value></data>
+  <data name="Expand" xml:space="preserve"><value>Expandir</value></data>
+  <data name="Collapse" xml:space="preserve"><value>Recolher</value></data>
 </root>

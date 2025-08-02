@@ -45,27 +45,49 @@
             <HeaderContent>
                 @TableHeaders
             </HeaderContent>
-            <RowTemplate>
-                @TableRow(context)
+            <RowTemplate Context="item">
+                @TableRow(item)
                 <MudTd Class="text-center">
                     <MudStack Row="true" Spacing="1" Justify="Justify.Center">
+                        @if (ExpandableContent != null)
+                        {
+                            <MudIconButton Icon="@(IsExpanded(GetId(item)) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                           Size="Size.Small"
+                                           OnClick="@(() => ToggleExpand(GetId(item)))"
+                                           Color="Color.Primary" 
+                                           Title="@(IsExpanded(GetId(item)) ? L["Collapse"] : L["Expand"])" />
+                        }
                         <MudIconButton Icon="@Icons.Material.Filled.Edit" 
                                      Color="Color.Primary" 
                                      Size="Size.Small"
-                                     OnClick="() => OpenEditDialog(context)"
+                                     OnClick="() => OpenEditDialog(item)"
                                      title="@L["Edit"]" />
                         <MudIconButton Icon="@Icons.Material.Filled.Delete" 
                                      Color="Color.Error" 
                                      Size="Size.Small"
-                                     OnClick="() => ConfirmDelete(context)"
+                                     OnClick="() => ConfirmDelete(item)"
                                      title="@L["Delete"]" />
                         @if (ExtraActions != null)
                         {
-                            @ExtraActions(context)
+                            @ExtraActions(item)
                         }
                     </MudStack>
                 </MudTd>
             </RowTemplate>
+            <ChildRowContent Context="item">
+                @if (ExpandableContent != null && IsExpanded(GetId(item)))
+                {
+                    <MudTr>
+                        <td colspan="@GetColumnCount()" style="padding: 0; background-color: #f8fafc;">
+                            <MudCollapse Expanded="true">
+                                <div class="pa-4">
+                                    @ExpandableContent(item)
+                                </div>
+                            </MudCollapse>
+                        </td>
+                    </MudTr>
+                }
+            </ChildRowContent>
             <PagerContent>
                 <div class="d-flex align-center justify-space-between pa-4">
                     <MudText Typo="Typo.body2">
@@ -189,6 +211,7 @@
     [Parameter] public required RenderFragment<TEntity> TableRow { get; set; }
     [Parameter] public required RenderFragment FormContent { get; set; }
     [Parameter] public RenderFragment<TEntity>? ExtraActions { get; set; }
+    [Parameter] public RenderFragment<TEntity>? ExpandableContent { get; set; }
 
     // Labels and Texts
     [Parameter] public required string Title { get; set; }
@@ -210,6 +233,9 @@
     [Parameter] public required TEntity CurrentEntity { get; set; }
     [Parameter] public EventCallback<TEntity> CurrentEntityChanged { get; set; }
 
+    // Row expansion callback - allows parent to handle row clicks
+    [Parameter] public Action<int>? OnRowExpansionToggle { get; set; }
+
     // Component state
     private bool isLoading = true;
     private bool showFormDialog = false;
@@ -227,6 +253,7 @@
     
     private int rowsPerPage = 15;
     private int currentPage = 0;
+    private HashSet<int> expandedRows = new();
     
     private DialogOptions dialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium };
 
@@ -241,6 +268,12 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Set up the row expansion callback if not already set
+        if (OnRowExpansionToggle == null)
+        {
+            OnRowExpansionToggle = ToggleExpand;
+        }
+        
         await LoadItemsAsync();
     }
 
@@ -277,6 +310,9 @@
 
     private async Task OpenAddDialog()
     {
+        // Prevent double-clicks
+        if (isSubmitting || showFormDialog) return;
+        
         CurrentEntity = new TEntity();
         await CurrentEntityChanged.InvokeAsync(CurrentEntity);
         isEdit = false;
@@ -286,6 +322,9 @@
 
     private async Task OpenEditDialog(TEntity entity)
     {
+        // Prevent double-clicks
+        if (isSubmitting || showFormDialog) return;
+        
         CurrentEntity = entity;
         await CurrentEntityChanged.InvokeAsync(CurrentEntity);
         isEdit = true;
@@ -366,5 +405,40 @@
                 StateHasChanged();
             }
         }
+    }
+
+    /// <summary>
+    /// Checks if a row is currently expanded
+    /// </summary>
+    /// <param name="id">The ID of the entity</param>
+    /// <returns>True if the row is expanded</returns>
+    private bool IsExpanded(int id)
+        => expandedRows.Contains(id);
+
+    /// <summary>
+    /// Toggles the expansion state of a row (public method for external access)
+    /// </summary>
+    /// <param name="id">The ID of the entity</param>
+    public void ToggleExpand(int id)
+    {
+        if (expandedRows.Contains(id))
+        {
+            expandedRows.Remove(id);
+        }
+        else
+        {
+            expandedRows.Add(id);
+        }
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Gets the total number of columns including the actions column
+    /// </summary>
+    private int GetColumnCount()
+    {
+        // This is a rough estimate - you might need to adjust based on your specific table structure
+        // For now, we'll return a high number to ensure the expanded content spans the full width
+        return 20;
     }
 }

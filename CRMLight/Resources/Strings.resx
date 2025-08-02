@@ -178,4 +178,15 @@
   <data name="AutoCalculated" xml:space="preserve"><value>Auto-calculated</value></data>
   <data name="ManualOverride" xml:space="preserve"><value>Manual override</value></data>
   <data name="DueDateWillBeCalculated" xml:space="preserve"><value>Due date will be calculated automatically based on join date and quota type</value></data>
+  <data name="MembershipStatus" xml:space="preserve"><value>Membership Status</value></data>
+  <data name="Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Overdue" xml:space="preserve"><value>Overdue</value></data>
+  <data name="ExpiringSoon" xml:space="preserve"><value>Expiring Soon</value></data>
+  <data name="DueToday" xml:space="preserve"><value>Due Today</value></data>
+  <data name="Days" xml:space="preserve"><value>days</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="PersonalInformation" xml:space="preserve"><value>Personal Information</value></data>
+  <data name="FinancialInformation" xml:space="preserve"><value>Financial Information</value></data>
+  <data name="Expand" xml:space="preserve"><value>Expand</value></data>
+  <data name="Collapse" xml:space="preserve"><value>Collapse</value></data>
 </root>
