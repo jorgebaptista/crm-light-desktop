@@ -24,30 +24,107 @@
           AddSuccessMessage="@L["ClientAddedSuccessfully"]"
           UpdateSuccessMessage="@L["ClientUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["ClientDeletedSuccessfully"]"
-          @bind-CurrentEntity="currentCliente">
+          @bind-CurrentEntity="currentCliente"
+          @ref="crudPageRef">
     <TableHeaders>
         <MudTh>ID</MudTh>
         <MudTh>@L["FullName"]</MudTh>
-        <MudTh>@L["CitizenCard"]</MudTh>
-        <MudTh>NIF</MudTh>
         <MudTh>@L["BirthDate"]</MudTh>
         <MudTh>@L["Phone"]</MudTh>
-        <MudTh>Email</MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <MudTd DataLabel="ID">
+        <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
         </MudTd>
-        <MudTd DataLabel="@L["FullName"]">
+        <MudTd DataLabel="@L["FullName"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
         </MudTd>
-        <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
-        <MudTd DataLabel="NIF">@context.NIF</MudTd>
-        <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
-        <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
-        <MudTd DataLabel="Email">@context.Email</MudTd>
+        <MudTd DataLabel="@L["BirthDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            @(context.DataNascimento?.ToString("dd/MM/yyyy"))
+        </MudTd>
+        <MudTd DataLabel="@L["Phone"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
     </TableRow>
+    <ExpandableContent>
+        <MudCard Elevation="0" Class="ma-2" Style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 4px solid var(--mud-palette-primary);">
+            <MudCardContent>
+                <MudGrid Spacing="4">
+                    <!-- Personal Information Section -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3">
+                            <MudIcon Icon="@Icons.Material.Filled.Person" Class="me-2" />
+                            @L["PersonalInformation"]
+                        </MudText>
+                        <MudDivider Class="mb-3" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["CitizenCard"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.CartaoCidadao) ? context.CartaoCidadao : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">NIF</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.NIF) ? context.NIF : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">Email</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.Email) ? context.Email : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["Address"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.Morada) ? context.Morada : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <!-- Financial Information Section -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3 mt-4">
+                            <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" />
+                            @L["FinancialInformation"]
+                        </MudText>
+                        <MudDivider Class="mb-3" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">IBAN</MudText>
+                            <div class="d-flex align-center">
+                                <MudText Typo="Typo.body2" Class="fw-semibold" Style="font-family: monospace; flex-grow: 1;">
+                                    @(!string.IsNullOrEmpty(context.IBAN) ? context.IBAN : L["NotAvailableShort"])
+                                </MudText>
+                                @if (!string.IsNullOrEmpty(context.IBAN))
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" 
+                                                   Size="Size.Small" 
+                                                   OnClick="@(() => CopyToClipboard(context.IBAN))"
+                                                   Title="Copy IBAN"
+                                                   Class="ml-1" />
+                                }
+                            </div>
+                        </MudStack>
+                    </MudItem>
+                </MudGrid>
+            </MudCardContent>
+        </MudCard>
+    </ExpandableContent>
     <FormContent>
         <MudStack Spacing="3">
             <MudTextField @bind-Value="currentCliente.NomeCompleto" 
@@ -111,17 +188,18 @@
 
 @code {
     private Cliente currentCliente = new();
+    private CrudPage<Cliente> crudPageRef = null!;
 
     private async Task LoadClientes(List<Cliente> items)
     {
         await ViewModel.LoadClientesAsync();
-        StateHasChanged(); // Force UI update after loading
+        StateHasChanged();
     }
 
     private async Task AddCliente(Cliente cliente)
     {
         await ViewModel.AddClienteAsync(cliente);
-        StateHasChanged(); // Force UI update
+        StateHasChanged();
     }
 
     private async Task<(Cliente, bool)> UpdateCliente(Cliente cliente)
@@ -132,7 +210,7 @@
     private async Task DeleteCliente(int id)
     {
         await ViewModel.DeleteClienteAsync(id);
-        StateHasChanged(); // Force UI update
+        StateHasChanged();
     }
 
     private IEnumerable<string> GetClienteSearchFields(Cliente cliente)
@@ -142,16 +220,24 @@
             cliente.NomeCompleto ?? "",
             cliente.Email ?? "",
             cliente.Telemovel ?? "",
-            cliente.NIF ?? ""
+            cliente.NIF ?? "",
+            cliente.CartaoCidadao ?? ""
         };
     }
 
     private string? ValidateEmail(string email)
     {
         if (string.IsNullOrWhiteSpace(email))
-            return null; // Optional field
+            return null;
 
         var emailAttribute = new EmailAddressAttribute();
         return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
+    }
+
+    private async Task CopyToClipboard(string text)
+    {
+        // Note: In a real MAUI app, you'd use the Clipboard API
+        await Task.CompletedTask; // Placeholder
+        // TODO: Implement actual clipboard functionality with MAUI
     }
 }

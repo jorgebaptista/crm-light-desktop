@@ -187,6 +187,15 @@
   <data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="PersonalInformation" xml:space="preserve"><value>Personal Information</value></data>
   <data name="FinancialInformation" xml:space="preserve"><value>Financial Information</value></data>
+  <data name="EventInformation" xml:space="preserve"><value>Event Information</value></data>
+  <data name="CreatedDate" xml:space="preserve"><value>Created Date</value></data>
+  <data name="EventStatus" xml:space="preserve"><value>Event Status</value></data>
+  <data name="EventDetails" xml:space="preserve"><value>Event Details</value></data>
+  <data name="EventScheduledFor" xml:space="preserve"><value>Event scheduled for</value></data>
+  <data name="Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Today" xml:space="preserve"><value>Today</value></data>
+  <data name="Tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
+  <data name="InDays" xml:space="preserve"><value>In</value></data>
   <data name="Expand" xml:space="preserve"><value>Expand</value></data>
   <data name="Collapse" xml:space="preserve"><value>Collapse</value></data>
 </root>
