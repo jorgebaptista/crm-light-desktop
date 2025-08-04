@@ -25,7 +25,8 @@
           AddSuccessMessage="@L["MemberAddedSuccessfully"]"
           UpdateSuccessMessage="@L["MemberUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["MemberDeletedSuccessfully"]"
-          @bind-CurrentEntity="currentSocio"
+          CurrentEntity="currentSocio"
+          CurrentEntityChanged="OnCurrentEntityChanged"
           @ref="crudPageRef">
     <TableHeaders>
         <MudTh>ID</MudTh>
@@ -576,5 +577,13 @@
         // For now, this is a placeholder for the functionality
         await Task.CompletedTask; // Placeholder
         // TODO: Implement actual clipboard functionality with MAUI
+    }
+
+    private Task OnCurrentEntityChanged(Socio socio)
+    {
+        currentSocio = socio;
+        InitializeFromCurrentSocio();
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 }
