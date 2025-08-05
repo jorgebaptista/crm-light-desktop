@@ -1,5 +1,6 @@
 ﻿@page "/clientes"
 @inject CRMLight.Core.ViewModels.ClientesViewModel ViewModel
+@inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
 
@@ -12,6 +13,8 @@
           GetId="@(c => c.ID)"
           GetDisplayName="@(c => c.NomeCompleto)"
           GetSearchableFields="@GetClienteSearchFields"
+          DefaultSortBy="@(c => c.ID)"
+          DefaultSortDirection="SortDirection.Ascending"
           Title="@L["ClientsManagement"]"
           Subtitle="@L["ManageClientInformation"]"
           AddButtonText="@L["AddNewClient"]"
@@ -27,10 +30,18 @@
           @bind-CurrentEntity="currentCliente"
           @ref="crudPageRef">
     <TableHeaders>
-        <MudTh>ID</MudTh>
-        <MudTh>@L["FullName"]</MudTh>
-        <MudTh>@L["BirthDate"]</MudTh>
-        <MudTh>@L["Phone"]</MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Cliente" SortBy="c => c.ID">ID</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Cliente" SortBy="c => c.NomeCompleto">@L["FullName"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Cliente" SortBy="c => c.DataNascimento">@L["BirthDate"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Cliente" SortBy="c => c.Telemovel">@L["Phone"]</MudTableSortLabel>
+        </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
@@ -112,11 +123,12 @@
                                 </MudText>
                                 @if (!string.IsNullOrEmpty(context.IBAN))
                                 {
-                                    <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" 
-                                                   Size="Size.Small" 
-                                                   OnClick="@(() => CopyToClipboard(context.IBAN))"
-                                                   Title="Copy IBAN"
-                                                   Class="ml-1" />
+                                    <MudTooltip Text="@L["Copy"]" Placement="Placement.Bottom">
+                                        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" 
+                                                       Size="Size.Small" 
+                                                       OnClick="@(() => CopyToClipboard(context.IBAN))"
+                                                       Class="ml-1" />
+                                    </MudTooltip>
                                 }
                             </div>
                         </MudStack>
@@ -234,10 +246,17 @@
         return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
     }
 
-    private async Task CopyToClipboard(string text)
+    private async Task CopyToClipboard(string? text)
     {
-        // Note: In a real MAUI app, you'd use the Clipboard API
-        await Task.CompletedTask; // Placeholder
-        // TODO: Implement actual clipboard functionality with MAUI
+        if (string.IsNullOrWhiteSpace(text)) return;
+        try
+        {
+            await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.SetTextAsync(text);
+            Snackbar.Add(L["CopiedToClipboard"], Severity.Success);
+        }
+        catch
+        {
+            Snackbar.Add(L["CopyFailed"], Severity.Error);
+        }
     }
 }

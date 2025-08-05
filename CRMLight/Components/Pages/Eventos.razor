@@ -13,6 +13,8 @@
           GetId="@(e => e.ID)"
           GetDisplayName="@(e => e.TipoEvento)"
           GetSearchableFields="@GetEventoSearchFields"
+          DefaultSortBy="@(e => e.ID)"
+          DefaultSortDirection="SortDirection.Ascending"
           Title="@L["Events"]"
           Subtitle="@L["ManageEventInformation"]"
           AddButtonText="@L["AddNewEvent"]"
@@ -28,11 +30,21 @@
           @bind-CurrentEntity="currentEvento"
           @ref="crudPageRef">
     <TableHeaders>
-        <MudTh>ID</MudTh>
-        <MudTh>@L["EventType"]</MudTh>
-        <MudTh>@L["EventDate"]</MudTh>
-        <MudTh>@L["MemberPrice"]</MudTh>
-        <MudTh>@L["ClientPrice"]</MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.ID">ID</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.TipoEvento">@L["EventType"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.DataEvento">@L["EventDate"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.PrecoSocio">@L["MemberPrice"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.PrecoCliente">@L["ClientPrice"]</MudTableSortLabel>
+        </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>

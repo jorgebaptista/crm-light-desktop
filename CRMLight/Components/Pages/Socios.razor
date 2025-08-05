@@ -1,5 +1,6 @@
 @page "/socios"
 @inject CRMLight.Core.ViewModels.SociosViewModel ViewModel
+@inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
@@ -13,6 +14,8 @@
           GetId="@(s => s.ID)"
           GetDisplayName="@(s => s.NomeCompleto)"
           GetSearchableFields="@GetSocioSearchFields"
+          DefaultSortBy="@(s => s.ID)"
+          DefaultSortDirection="SortDirection.Ascending"
           Title="@L["MembersManagement"]"
           Subtitle="@L["ManageMemberInformation"]"
           AddButtonText="@L["AddMember"]"
@@ -29,11 +32,21 @@
           CurrentEntityChanged="OnCurrentEntityChanged"
           @ref="crudPageRef">
     <TableHeaders>
-        <MudTh>ID</MudTh>
-        <MudTh>@L["FullName"]</MudTh>
-        <MudTh>@L["BirthDate"]</MudTh>
-        <MudTh>@L["Phone"]</MudTh>
-        <MudTh>@L["FeeDueDate"]</MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Socio" SortBy="s => s.ID">ID</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Socio" SortBy="s => s.NomeCompleto">@L["FullName"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Socio" SortBy="s => s.DataNascimento">@L["BirthDate"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Socio" SortBy="s => s.Telemovel">@L["Phone"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Socio" SortBy="s => s.DataVencimentoQuotas">@L["FeeDueDate"]</MudTableSortLabel>
+        </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
@@ -147,11 +160,12 @@
                                 </MudText>
                                 @if (!string.IsNullOrEmpty(context.IBAN))
                                 {
-                                    <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" 
-                                                   Size="Size.Small" 
-                                                   OnClick="@(() => CopyToClipboard(context.IBAN))"
-                                                   Title="Copy IBAN"
-                                                   Class="ml-1" />
+                                    <MudTooltip Text="@L["Copy"]" Placement="Placement.Bottom">
+                                        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" 
+                                                       Size="Size.Small" 
+                                                       OnClick="@(() => CopyToClipboard(context.IBAN))"
+                                                       Class="ml-1" />
+                                    </MudTooltip>
                                 }
                             </div>
                         </MudStack>
@@ -235,7 +249,8 @@
 
             <MudGrid>
                 <MudItem xs="12" md="6">
-                    <MudDatePicker @bind-Date="currentSocio.DataAdesao"
+                    <MudDatePicker Date="@currentSocio.DataAdesao"
+                                   DateChanged="OnJoinDateChanged"
                                    Label="@L["JoinDate"]"
                                    Variant="Variant.Outlined"
                                    DateFormat="dd/MM/yyyy"
@@ -301,8 +316,6 @@
     private Socio currentSocio = new() { DataAdesao = DateTime.Today, TipoQuota = TipoQuota.Semestral };
     private decimal? valorQuotasEuro;
     private bool isCustomDueDateEnabled = false;
-    private DateTime? _previousJoinDate;
-    private TipoQuota _previousQuotaType = TipoQuota.Semestral;
     private CrudPage<Socio> crudPageRef = null!;
 
     private async Task LoadSocios(List<Socio> items)
@@ -351,24 +364,15 @@
         InitializeFromCurrentSocio();
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private Task OnJoinDateChanged(DateTime? newDate)
     {
-        await base.OnAfterRenderAsync(firstRender);
-        
-        if (!firstRender)
+        currentSocio.DataAdesao = newDate;
+        if (!isCustomDueDateEnabled)
         {
-            // Check for changes that require due date recalculation
-            if (!isCustomDueDateEnabled && 
-                (_previousJoinDate != currentSocio.DataAdesao || _previousQuotaType != currentSocio.TipoQuota))
-            {
-                currentSocio.DataVencimentoQuotas = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
-                StateHasChanged();
-            }
-            
-            // Update previous values for next comparison
-            _previousJoinDate = currentSocio.DataAdesao;
-            _previousQuotaType = currentSocio.TipoQuota;
+            currentSocio.DataVencimentoQuotas = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
         }
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 
     private void InitializeFromCurrentSocio()
@@ -382,9 +386,6 @@
         // Ensure due date is set if in auto mode
         EnsureAutoDueDateIsSet();
         
-        // Initialize tracking values
-        _previousJoinDate = currentSocio.DataAdesao;
-        _previousQuotaType = currentSocio.TipoQuota;
     }
 
     private void OnQuotaTypeChanged(TipoQuota newType)
@@ -469,6 +470,13 @@
         }
     }
 
+    private int? GetDaysUntilDue(Socio socio)
+    {
+        if (!socio.DataVencimentoQuotas.HasValue)
+            return null;
+        return (socio.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
+    }
+
     private string GetQuotaTypeDisplayName(TipoQuota quotaType)
     {
         return quotaType switch
@@ -508,75 +516,53 @@
     /// <returns>Color.Error for past due, Color.Warning for 1 month before, Color.Default otherwise</returns>
     private Color GetQuotaDueDateColor(Socio socio)
     {
-        if (!socio.DataVencimentoQuotas.HasValue)
-            return Color.Default;
-
-        var dueDate = socio.DataVencimentoQuotas.Value.Date;
-        var today = DateTime.Today;
-        var daysUntilDue = (dueDate - today).Days;
-
-        // Past due - Red
-        if (daysUntilDue < 0)
-            return Color.Error;
-
-        // 1 month before (30 days) - Yellow
-        if (daysUntilDue <= 30)
-            return Color.Warning;
-
-        // More than 1 month - Default
+        var days = GetDaysUntilDue(socio);
+        if (!days.HasValue) return Color.Default;
+        if (days.Value < 0) return Color.Error;
+        if (days.Value <= 30) return Color.Warning;
         return Color.Default;
     }
 
     private Color GetMembershipStatusColor(Socio socio)
     {
-        if (!socio.DataVencimentoQuotas.HasValue)
-            return Color.Default;
-
-        var daysUntilDue = (socio.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
-
-        if (daysUntilDue < 0)
-            return Color.Error;      // Overdue
-        if (daysUntilDue <= 30)
-            return Color.Warning;  // Expiring soon
-        return Color.Success;        // Active
+        var days = GetDaysUntilDue(socio);
+        if (!days.HasValue) return Color.Default;
+        if (days.Value < 0) return Color.Error;
+        if (days.Value <= 30) return Color.Warning;
+        return Color.Success;
     }
 
     private string GetMembershipStatusIcon(Socio socio)
     {
-        if (!socio.DataVencimentoQuotas.HasValue)
-            return Icons.Material.Filled.Help;
-
-        var daysUntilDue = (socio.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
-
-        if (daysUntilDue < 0)
-            return Icons.Material.Filled.Error;
-        if (daysUntilDue <= 30)
-            return Icons.Material.Filled.Warning;
+        var days = GetDaysUntilDue(socio);
+        if (!days.HasValue) return Icons.Material.Filled.Help;
+        if (days.Value < 0) return Icons.Material.Filled.Error;
+        if (days.Value <= 30) return Icons.Material.Filled.Warning;
         return Icons.Material.Filled.CheckCircle;
     }
 
     private string GetMembershipStatusText(Socio socio)
     {
-        if (!socio.DataVencimentoQuotas.HasValue)
-            return L["Unknown"];
-
-        var daysUntilDue = (socio.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
-
-        if (daysUntilDue < 0)
-            return $"{L["Overdue"]} ({Math.Abs(daysUntilDue)} {L["Days"]})";
-        if (daysUntilDue == 0)
-            return L["DueToday"];
-        if (daysUntilDue <= 30)
-            return $"{L["ExpiringSoon"]} ({daysUntilDue} {L["Days"]})";
+        var days = GetDaysUntilDue(socio);
+        if (!days.HasValue) return L["Unknown"];
+        if (days.Value < 0) return $"{L["Overdue"]} ({Math.Abs(days.Value)} {L["Days"]})";
+        if (days.Value == 0) return L["DueToday"];
+        if (days.Value <= 30) return $"{L["ExpiringSoon"]} ({days.Value} {L["Days"]})";
         return L["Active"];
     }
 
-    private async Task CopyToClipboard(string text)
+    private async Task CopyToClipboard(string? text)
     {
-        // Note: In a real MAUI app, you'd use the Clipboard API
-        // For now, this is a placeholder for the functionality
-        await Task.CompletedTask; // Placeholder
-        // TODO: Implement actual clipboard functionality with MAUI
+        if (string.IsNullOrWhiteSpace(text)) return;
+        try
+        {
+            await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.SetTextAsync(text);
+            Snackbar.Add(L["CopiedToClipboard"], Severity.Success);
+        }
+        catch
+        {
+            Snackbar.Add(L["CopyFailed"], Severity.Error);
+        }
     }
 
     private Task OnCurrentEntityChanged(Socio socio)

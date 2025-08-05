@@ -25,20 +25,20 @@ public class HomeViewModelTests
         var clienteService = new ClienteService(clienteRepo);
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db);
 
-        var viewModel = new HomeViewModel(socioService, clienteService, eventoService);
+        var viewModel = new HomeViewModel(socioService, eventoService);
 
         // Add test data
         var socio1 = new Socio
         {
             NomeCompleto = "Test Member 1",
-            ValorQuotas = 2500, // €25.00
+            ValorQuotas = 2500, // 25.00
             DataVencimentoQuotas = DateTime.Now.AddDays(10)
         };
 
         var socio2 = new Socio
         {
             NomeCompleto = "Test Member 2",
-            ValorQuotas = 3000, // €30.00
+            ValorQuotas = 3000, // 30.00
             DataVencimentoQuotas = DateTime.Now.AddDays(-40) // Expired
         };
 
@@ -83,7 +83,7 @@ public class HomeViewModelTests
         var clienteService = new ClienteService(clienteRepo);
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db);
 
-        var viewModel = new HomeViewModel(socioService, clienteService, eventoService);
+        var viewModel = new HomeViewModel(socioService, eventoService);
 
         // Act
         await viewModel.LoadDashboardDataAsync();
@@ -96,3 +96,4 @@ public class HomeViewModelTests
         Assert.False(viewModel.IsLoading);
     }
 }
+

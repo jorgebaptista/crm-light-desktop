@@ -198,4 +198,7 @@
   <data name="InDays" xml:space="preserve"><value>Em</value></data>
   <data name="Expand" xml:space="preserve"><value>Expandir</value></data>
   <data name="Collapse" xml:space="preserve"><value>Recolher</value></data>
+  <data name="CopiedToClipboard" xml:space="preserve"><value>Copiado para a área de transferência</value></data>
+  <data name="CopyFailed" xml:space="preserve"><value>Falha ao copiar</value></data>
+  <data name="Copy" xml:space="preserve"><value>Copiar</value></data>
 </root>

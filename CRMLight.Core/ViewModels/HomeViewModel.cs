@@ -3,7 +3,7 @@ using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
 
-public class HomeViewModel(SocioService socioService, ClienteService clienteService, EventoService eventoService) : INotifyPropertyChanged
+public class HomeViewModel(SocioService socioService, EventoService eventoService) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 

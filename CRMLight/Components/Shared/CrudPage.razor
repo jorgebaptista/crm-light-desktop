@@ -35,6 +35,7 @@
     <!-- Enhanced Table with Better Spacing -->
     <MudPaper Class="pa-0" Elevation="2">
         <MudTable @ref="mudTable"
+                  T="TEntity"
                   Items="@FilteredItems" 
                   Loading="@isLoading"
                   Hover="true"
@@ -51,22 +52,25 @@
                     <MudStack Row="true" Spacing="1" Justify="Justify.Center">
                         @if (ExpandableContent != null)
                         {
-                            <MudIconButton Icon="@(IsExpanded(GetId(item)) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
-                                           Size="Size.Small"
-                                           OnClick="@(() => ToggleExpand(GetId(item)))"
-                                           Color="Color.Primary" 
-                                           Title="@(IsExpanded(GetId(item)) ? L["Collapse"] : L["Expand"])" />
+                            <MudTooltip Text="@(IsExpanded(GetId(item)) ? L["Collapse"] : L["Expand"])" Placement="Placement.Bottom">
+                                <MudIconButton Icon="@(IsExpanded(GetId(item)) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                               Size="Size.Small"
+                                               OnClick="@(() => ToggleExpand(GetId(item)))"
+                                               Color="Color.Primary" />
+                            </MudTooltip>
                         }
-                        <MudIconButton Icon="@Icons.Material.Filled.Edit" 
-                                     Color="Color.Primary" 
-                                     Size="Size.Small"
-                                     OnClick="() => OpenEditDialog(item)"
-                                     title="@L["Edit"]" />
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete" 
-                                     Color="Color.Error" 
-                                     Size="Size.Small"
-                                     OnClick="() => ConfirmDelete(item)"
-                                     title="@L["Delete"]" />
+                        <MudTooltip Text="@L["Edit"]" Placement="Placement.Bottom">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" 
+                                         Color="Color.Primary" 
+                                         Size="Size.Small"
+                                         OnClick="() => OpenEditDialog(item)" />
+                        </MudTooltip>
+                        <MudTooltip Text="@L["Delete"]" Placement="Placement.Bottom">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                         Color="Color.Error" 
+                                         Size="Size.Small"
+                                         OnClick="() => ConfirmDelete(item)" />
+                        </MudTooltip>
                         @if (ExtraActions != null)
                         {
                             @ExtraActions(item)
@@ -213,6 +217,10 @@
     [Parameter] public RenderFragment<TEntity>? ExtraActions { get; set; }
     [Parameter] public RenderFragment<TEntity>? ExpandableContent { get; set; }
 
+    // Sorting
+    [Parameter] public Func<TEntity, object>? DefaultSortBy { get; set; }
+    [Parameter] public SortDirection DefaultSortDirection { get; set; } = SortDirection.Ascending;
+
     // Labels and Texts
     [Parameter] public required string Title { get; set; }
     [Parameter] public required string Subtitle { get; set; }
@@ -258,11 +266,26 @@
     private DialogOptions dialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium };
 
     // Filtering and pagination
-    private IEnumerable<TEntity> FilteredItems => string.IsNullOrWhiteSpace(searchText)
-        ? Items
-        : Items.Where(item => 
-            GetSearchableFields(item).Any(field => 
-                field?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true));
+    private IEnumerable<TEntity> FilteredItems
+    {
+        get
+        {
+            var baseItems = string.IsNullOrWhiteSpace(searchText)
+                ? Items
+                : Items.Where(item => GetSearchableFields(item).Any(field =>
+                    field?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true));
+
+            // Apply default sort when provided
+            if (DefaultSortBy is not null)
+            {
+                baseItems = DefaultSortDirection == SortDirection.Descending
+                    ? baseItems.OrderByDescending(DefaultSortBy)
+                    : baseItems.OrderBy(DefaultSortBy);
+            }
+
+            return baseItems;
+        }
+    }
 
     private int totalPages => FilteredItems.Any() ? (int)Math.Ceiling((double)FilteredItems.Count() / rowsPerPage) : 1;
 
