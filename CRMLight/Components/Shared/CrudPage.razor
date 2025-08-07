@@ -95,7 +95,7 @@
             <PagerContent>
                 <div class="d-flex align-center justify-space-between pa-4">
                     <MudText Typo="Typo.body2">
-                        @string.Format(CountFormat, FilteredItems.Count(), Items.Count())
+                        @string.Format(CountFormat, GetCurrentPageItemCount(), FilteredItems.Count())
                     </MudText>
                     
                     <!-- Custom Pagination -->
@@ -288,6 +288,15 @@
     }
 
     private int totalPages => FilteredItems.Any() ? (int)Math.Ceiling((double)FilteredItems.Count() / rowsPerPage) : 1;
+
+    private int GetCurrentPageItemCount()
+    {
+        var count = FilteredItems.Count();
+        var start = currentPage * rowsPerPage;
+        if (start >= count) return 0;
+        var remaining = count - start;
+        return Math.Min(rowsPerPage, remaining);
+    }
 
     protected override async Task OnInitializedAsync()
     {
