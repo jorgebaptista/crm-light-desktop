@@ -59,18 +59,24 @@
                                                Color="Color.Primary" />
                             </MudTooltip>
                         }
-                        <MudTooltip Text="@L["Edit"]" Placement="Placement.Bottom">
-                            <MudIconButton Icon="@Icons.Material.Filled.Edit" 
-                                         Color="Color.Primary" 
-                                         Size="Size.Small"
-                                         OnClick="() => OpenEditDialog(item)" />
-                        </MudTooltip>
-                        <MudTooltip Text="@L["Delete"]" Placement="Placement.Bottom">
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete" 
-                                         Color="Color.Error" 
-                                         Size="Size.Small"
-                                         OnClick="() => ConfirmDelete(item)" />
-                        </MudTooltip>
+                        @if (CanEdit?.Invoke(item) != false)
+                        {
+                            <MudTooltip Text="@L["Edit"]" Placement="Placement.Bottom">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" 
+                                             Color="Color.Primary" 
+                                             Size="Size.Small"
+                                             OnClick="() => OpenEditDialog(item)" />
+                            </MudTooltip>
+                        }
+                        @if (CanDelete?.Invoke(item) != false)
+                        {
+                            <MudTooltip Text="@L["Delete"]" Placement="Placement.Bottom">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                             Color="Color.Error" 
+                                             Size="Size.Small"
+                                             OnClick="() => ConfirmDelete(item)" />
+                            </MudTooltip>
+                        }
                         @if (ExtraActions != null)
                         {
                             @ExtraActions(item)
@@ -220,6 +226,10 @@
     // Sorting
     [Parameter] public Func<TEntity, object>? DefaultSortBy { get; set; }
     [Parameter] public SortDirection DefaultSortDirection { get; set; } = SortDirection.Ascending;
+
+    // Per-row permissions
+    [Parameter] public Func<TEntity, bool>? CanEdit { get; set; }
+    [Parameter] public Func<TEntity, bool>? CanDelete { get; set; }
 
     // Labels and Texts
     [Parameter] public required string Title { get; set; }

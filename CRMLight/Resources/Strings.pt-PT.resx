@@ -201,4 +201,8 @@
   <data name="CopiedToClipboard" xml:space="preserve"><value>Copiado para a área de transferência</value></data>
   <data name="CopyFailed" xml:space="preserve"><value>Falha ao copiar</value></data>
   <data name="Copy" xml:space="preserve"><value>Copiar</value></data>
+  <data name="ConvertToMember" xml:space="preserve"><value>Converter para Sócio</value></data>
+  <data name="Convert" xml:space="preserve"><value>Converter</value></data>
+  <data name="Converting" xml:space="preserve"><value>A converter...</value></data>
+  <data name="ConvertedSuccessfully" xml:space="preserve"><value>Cliente convertido para sócio</value></data>
 </root>

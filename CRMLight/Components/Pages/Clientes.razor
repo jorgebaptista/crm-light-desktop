@@ -13,6 +13,8 @@
           GetId="@(c => c.ID)"
           GetDisplayName="@(c => c.NomeCompleto)"
           GetSearchableFields="@GetClienteSearchFields"
+          CanEdit="@(c => c.ID > 0)"
+          CanDelete="@(c => c.ID > 0)"
           Title="@L["ClientsManagement"]"
           Subtitle="@L["ManageClientInformation"]"
           AddButtonText="@L["AddNewClient"]"
@@ -194,11 +196,29 @@
             </MudGrid>
         </MudStack>
     </FormContent>
+    <ExtraActions>
+        @if (context.ID > 0)
+        {
+            <MudTooltip Text="@L["ConvertToMember"]" Placement="Placement.Bottom">
+                <MudIconButton Icon="@Icons.Material.Filled.SwitchAccount"
+                               Color="Color.Secondary"
+                               Size="Size.Small"
+                               OnClick="@(() => OpenConvertDialog(context))" />
+            </MudTooltip>
+        }
+    </ExtraActions>
 </CrudPage>
 
 @code {
     private Cliente currentCliente = new();
     private CrudPage<Cliente> crudPageRef = null!;
+    // Convert to Socio state
+    private bool showConvertDialog = false;
+    private bool isConverting = false;
+    private Cliente? convertingCliente;
+    private Socio conversionSocio = new() { DataAdesao = DateTime.Today, TipoQuota = TipoQuota.Semestral };
+    private bool convert_isCustomDueDateEnabled = false;
+    private decimal? convert_valorQuotasEuro;
 
     private async Task LoadClientes(List<Cliente> items)
     {
@@ -257,4 +277,154 @@
             Snackbar.Add(L["CopyFailed"], Severity.Error);
         }
     }
+
+    // Conversion helpers
+    private void OpenConvertDialog(Cliente cliente)
+    {
+        convertingCliente = cliente;
+        // Prefill conversion socio from cliente
+        conversionSocio = new Socio
+        {
+            NomeCompleto = cliente.NomeCompleto,
+            CartaoCidadao = cliente.CartaoCidadao,
+            NIF = cliente.NIF,
+            DataNascimento = cliente.DataNascimento,
+            Morada = cliente.Morada,
+            Telemovel = cliente.Telemovel,
+            Email = cliente.Email,
+            IBAN = cliente.IBAN,
+            DataAdesao = DateTime.Today,
+            TipoQuota = TipoQuota.Semestral
+        };
+        convert_valorQuotasEuro = null;
+        convert_isCustomDueDateEnabled = false;
+        showConvertDialog = true;
+    }
+
+    private void OnConvertQuotaTypeChanged(TipoQuota newType)
+    {
+        conversionSocio.TipoQuota = newType;
+        if (!convert_isCustomDueDateEnabled)
+        {
+            conversionSocio.DataVencimentoQuotas = CalculateDueDate(conversionSocio.DataAdesao, newType);
+        }
+    }
+
+    private void OnConvertCustomDueDateToggled(bool isCustom)
+    {
+        convert_isCustomDueDateEnabled = isCustom;
+        if (!isCustom)
+        {
+            conversionSocio.DataVencimentoQuotas = CalculateDueDate(conversionSocio.DataAdesao, conversionSocio.TipoQuota);
+        }
+    }
+
+    private DateTime? CalculateDueDate(DateTime? joinDate, TipoQuota quotaType)
+    {
+        if (!joinDate.HasValue) return null;
+        return quotaType switch
+        {
+            TipoQuota.Semestral => joinDate.Value.AddMonths(6),
+            TipoQuota.Anual => joinDate.Value.AddYears(1),
+            TipoQuota.Bianual => joinDate.Value.AddYears(2),
+            _ => joinDate.Value.AddMonths(6)
+        };
+    }
+
+    private async Task ConfirmConvertToSocio()
+    {
+        if (convertingCliente is null) return;
+        isConverting = true;
+        try
+        {
+            if (convert_valorQuotasEuro.HasValue)
+            {
+                conversionSocio.ValorQuotas = (int)(convert_valorQuotasEuro.Value * 100);
+            }
+            if (!convert_isCustomDueDateEnabled)
+            {
+                conversionSocio.DataVencimentoQuotas = CalculateDueDate(conversionSocio.DataAdesao, conversionSocio.TipoQuota);
+            }
+            await ViewModel.ConvertClienteToSocioAsync(convertingCliente, conversionSocio);
+            Snackbar.Add(L["ConvertedSuccessfully"], Severity.Success);
+            showConvertDialog = false;
+            StateHasChanged();
+        }
+        finally
+        {
+            isConverting = false;
+        }
+    }
+
+    private void CloseConvertDialog()
+    {
+        showConvertDialog = false;
+    }
 }
+
+<!-- Convert to Socio Dialog -->
+<MudDialog @bind-Visible="showConvertDialog" Options="new DialogOptions { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium }">
+    <DialogContent>
+        <MudText Typo="Typo.h6" Class="mb-4">@L["ConvertToMember"]</MudText>
+        <MudForm>
+            <MudText Typo="Typo.subtitle2" Class="mb-2">@conversionSocio.NomeCompleto</MudText>
+
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudDatePicker @bind-Date="conversionSocio.DataAdesao"
+                                   Label="@L["JoinDate"]"
+                                   Variant="Variant.Outlined"
+                                   DateFormat="dd/MM/yyyy"
+                                   Editable="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect Value="conversionSocio.TipoQuota"
+                               ValueChanged="@(EventCallback.Factory.Create<TipoQuota>(this, OnConvertQuotaTypeChanged))"
+                               Label="@L["FeeType"]"
+                               Variant="Variant.Outlined"
+                               For="@(() => conversionSocio.TipoQuota)">
+                        <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+
+            <MudStack Spacing="2" Class="mt-3">
+                <MudSwitch Value="convert_isCustomDueDateEnabled"
+                           ValueChanged="@(EventCallback.Factory.Create<bool>(this, OnConvertCustomDueDateToggled))"
+                           Label="@L["CustomizeDueDate"]"
+                           Color="Color.Primary"
+                           For="@(() => convert_isCustomDueDateEnabled)" />
+
+                <MudDatePicker @bind-Date="conversionSocio.DataVencimentoQuotas"
+                               Label="@L["FeeDueDate"]"
+                               Variant="Variant.Outlined"
+                               DateFormat="dd/MM/yyyy"
+                               ReadOnly="@(!convert_isCustomDueDateEnabled)"
+                               Editable="true" />
+            </MudStack>
+
+            <MudNumericField T="decimal?"
+                             @bind-Value="convert_valorQuotasEuro"
+                             Label="@L["FeeAmountEuro"]"
+                             Adornment="Adornment.End"
+                             AdornmentText="?"
+                             Variant="Variant.Outlined" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(EventCallback.Factory.Create(this, CloseConvertDialog))" Class="px-6">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(EventCallback.Factory.Create(this, ConfirmConvertToSocio))" Disabled="@isConverting" Class="px-6">
+            @if (isConverting)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Converting"]</MudText>
+            }
+            else
+            {
+                <MudText>@L["Convert"]</MudText>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
