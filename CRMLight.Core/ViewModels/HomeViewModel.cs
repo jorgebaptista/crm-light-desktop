@@ -1,4 +1,5 @@
 using CRMLight.Core.Services;
+using CRMLight.Core.Models;
 using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
@@ -91,6 +92,17 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
         }
     }
 
+    private List<Socio> _aniversariantesHoje = [];
+    public List<Socio> AniversariantesHoje
+    {
+        get => _aniversariantesHoje;
+        private set
+        {
+            _aniversariantesHoje = value;
+            OnPropertyChanged();
+        }
+    }
+
     public async Task LoadDashboardDataAsync()
     {
         IsLoading = true;
@@ -100,6 +112,12 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
             // Get real member count
             var allSocios = await socioService.GetAllSociosAsync();
             MembrosAtivos = allSocios.Count;
+
+            // Birthdays today
+            var today = DateTime.Today;
+            AniversariantesHoje = [.. allSocios.Where(s => s.DataNascimento.HasValue &&
+                                                           s.DataNascimento.Value.Month == today.Month &&
+                                                           s.DataNascimento.Value.Day == today.Day)];
 
             // Get events this month
             var allEventos = await eventoService.GetAllEventosAsync();

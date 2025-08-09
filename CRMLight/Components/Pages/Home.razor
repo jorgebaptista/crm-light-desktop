@@ -206,6 +206,40 @@
     </MudItem>
 </MudGrid>
 
+<!-- Birthdays Today -->
+@if (ViewModel.AniversariantesHoje?.Any() == true)
+{
+    <MudPaper Class="pa-4 mt-4" Elevation="2">
+        <div class="d-flex align-items-center mb-3">
+            <MudIcon Icon="@Icons.Material.Filled.Cake" 
+                     Color="Color.Secondary" 
+                     Size="Size.Medium" 
+                     Class="me-2" />
+            <MudText Typo="Typo.h6">@L["BirthdaysToday"]</MudText>
+        </div>
+        <MudStack Row="true" Spacing="1">
+            @foreach (var socio in ViewModel.AniversariantesHoje)
+            {
+                <MudChip T="string" Color="Color.Secondary">
+                    <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-1" /> @socio.NomeCompleto
+                </MudChip>
+            }
+        </MudStack>
+    </MudPaper>
+}
+else
+{
+    <MudPaper Class="pa-4 mt-4" Elevation="1">
+        <div class="d-flex align-items-center">
+            <MudIcon Icon="@Icons.Material.Filled.Cake" 
+                     Color="Color.Default" 
+                     Size="Size.Small" 
+                     Class="me-2" />
+            <MudText Typo="Typo.body2" Class="text-muted">@L["NoBirthdaysToday"]</MudText>
+        </div>
+    </MudPaper>
+}
+
 @code {
     protected override async Task OnInitializedAsync()
     {

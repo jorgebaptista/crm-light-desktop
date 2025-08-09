@@ -52,7 +52,13 @@
             <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
         </MudTd>
         <MudTd DataLabel="@L["FullName"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
-            <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
+            <MudText Class="fw-semibold">
+                @context.NomeCompleto
+                @if (IsBirthdayToday(context))
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Cake" Color="Color.Secondary" Class="ms-1" />
+                }
+            </MudText>
         </MudTd>
         <MudTd DataLabel="@L["BirthDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             @(context.DataNascimento?.ToString("dd/MM/yyyy"))
@@ -505,6 +511,14 @@
 
         var emailAttribute = new EmailAddressAttribute();
         return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
+    }
+
+    private bool IsBirthdayToday(Socio socio)
+    {
+        if (!socio.DataNascimento.HasValue) return false;
+        var d = socio.DataNascimento.Value;
+        var today = DateTime.Today;
+        return d.Month == today.Month && d.Day == today.Day;
     }
 
     /// <summary>
