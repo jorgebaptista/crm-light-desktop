@@ -14,6 +14,8 @@
           GetId="@(s => s.ID)"
           GetDisplayName="@(s => s.NomeCompleto)"
           GetSearchableFields="@GetSocioSearchFields"
+          DefaultSortBy="@(new Func<Socio, object>(s => IsBirthdayToday(s) ? 0 : 1))"
+          RowClass="@GetSocioRowClass"
           Title="@L["MembersManagement"]"
           Subtitle="@L["ManageMemberInformation"]"
           AddButtonText="@L["AddMember"]"
@@ -520,6 +522,9 @@
         var today = DateTime.Today;
         return d.Month == today.Month && d.Day == today.Day;
     }
+
+    private string GetSocioRowClass(Socio socio)
+        => IsBirthdayToday(socio) ? "birthday-row" : string.Empty;
 
     /// <summary>
     /// Determines the color for the quota due date chip based on time until due date

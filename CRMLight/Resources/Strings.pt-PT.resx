@@ -207,4 +207,5 @@
   <data name="ConvertedSuccessfully" xml:space="preserve"><value>Cliente convertido para sócio</value></data>
   <data name="BirthdaysToday" xml:space="preserve"><value>Aniversários Hoje</value></data>
   <data name="NoBirthdaysToday" xml:space="preserve"><value>Sem aniversários hoje</value></data>
+  <data name="UpcomingBirthdays" xml:space="preserve"><value>Próximos Aniversários</value></data>
 </root>

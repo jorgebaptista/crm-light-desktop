@@ -240,6 +240,29 @@ else
     </MudPaper>
 }
 
+<!-- Upcoming Birthdays (next 7 days) -->
+@if (ViewModel.ProximosAniversarios?.Any() == true)
+{
+    <MudPaper Class="pa-4 mt-4" Elevation="2">
+        <div class="d-flex align-items-center mb-3">
+            <MudIcon Icon="@Icons.Material.Filled.Event" 
+                     Color="Color.Primary" 
+                     Size="Size.Medium" 
+                     Class="me-2" />
+            <MudText Typo="Typo.h6">@L["UpcomingBirthdays"]</MudText>
+        </div>
+        <MudStack Row="true" Spacing="1">
+            @foreach (var item in ViewModel.ProximosAniversarios)
+            {
+                <MudChip T="string" Color="Color.Primary">
+                    <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-1" />
+                    @item.NomeCompleto - @L["InDays"] @item.DaysUntil @L["Days"] (@item.Data.ToString("dd/MM"))
+                </MudChip>
+            }
+        </MudStack>
+    </MudPaper>
+}
+
 @code {
     protected override async Task OnInitializedAsync()
     {

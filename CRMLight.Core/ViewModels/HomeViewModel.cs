@@ -103,6 +103,17 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
         }
     }
 
+    private List<UpcomingBirthday> _proximosAniversarios = [];
+    public List<UpcomingBirthday> ProximosAniversarios
+    {
+        get => _proximosAniversarios;
+        private set
+        {
+            _proximosAniversarios = value;
+            OnPropertyChanged();
+        }
+    }
+
     public async Task LoadDashboardDataAsync()
     {
         IsLoading = true;
@@ -118,6 +129,19 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
             AniversariantesHoje = [.. allSocios.Where(s => s.DataNascimento.HasValue &&
                                                            s.DataNascimento.Value.Month == today.Month &&
                                                            s.DataNascimento.Value.Day == today.Day)];
+
+            // Upcoming birthdays in next 7 days (excluding today)
+            ProximosAniversarios = [.. allSocios
+                .Where(s => s.DataNascimento.HasValue)
+                .Select(s => new { Socio = s, Next = NextBirthday(s.DataNascimento!.Value, today) })
+                .Where(x => x.Next > today && (x.Next - today).TotalDays <= 7)
+                .Select(x => new UpcomingBirthday
+                {
+                    NomeCompleto = x.Socio.NomeCompleto,
+                    Data = x.Next,
+                    DaysUntil = (x.Next - today).Days
+                })
+                .OrderBy(x => x.DaysUntil)];
 
             // Get events this month
             var allEventos = await eventoService.GetAllEventosAsync();
@@ -167,4 +191,18 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
+
+    private static DateTime NextBirthday(DateTime birthDate, DateTime from)
+    {
+        var next = new DateTime(from.Year, birthDate.Month, birthDate.Day);
+        if (next < from) next = next.AddYears(1);
+        return next;
+    }
+}
+
+public class UpcomingBirthday
+{
+    public string NomeCompleto { get; set; } = string.Empty;
+    public DateTime Data { get; set; }
+    public int DaysUntil { get; set; }
 }

@@ -42,7 +42,8 @@
                   Dense="false"
                   RowsPerPage="@rowsPerPage"
                   CurrentPage="@currentPage"
-                  Breakpoint="Breakpoint.Sm">
+                  Breakpoint="Breakpoint.Sm"
+                  RowClassFunc="@RowClassFunc">
             <HeaderContent>
                 @TableHeaders
             </HeaderContent>
@@ -230,6 +231,10 @@
     // Per-row permissions
     [Parameter] public Func<TEntity, bool>? CanEdit { get; set; }
     [Parameter] public Func<TEntity, bool>? CanDelete { get; set; }
+
+    [Parameter] public Func<TEntity, string>? RowClass { get; set; }
+    private string RowClassFunc(TEntity item, int rowNumber)
+        => RowClass?.Invoke(item) ?? string.Empty;
 
     // Labels and Texts
     [Parameter] public required string Title { get; set; }
