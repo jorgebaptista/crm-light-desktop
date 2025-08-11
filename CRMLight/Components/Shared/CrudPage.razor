@@ -313,6 +313,20 @@
         return Math.Min(rowsPerPage, remaining);
     }
 
+    /// <summary>
+    /// Navigates the table to the page containing the entity with the given id.
+    /// </summary>
+    /// <param name="id">The entity id.</param>
+    public void GoToEntity(int id)
+    {
+        // Materialize current filtered + sorted list to find index
+        var list = FilteredItems.ToList();
+        var index = list.FindIndex(e => GetId(e) == id);
+        if (index < 0) return;
+        var page = index / rowsPerPage;
+        GoToPage(page);
+    }
+
     protected override async Task OnInitializedAsync()
     {
         // Set up the row expansion callback if not already set

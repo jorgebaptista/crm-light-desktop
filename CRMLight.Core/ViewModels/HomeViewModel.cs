@@ -137,6 +137,7 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
                 .Where(x => x.Next > today && (x.Next - today).TotalDays <= 7)
                 .Select(x => new UpcomingBirthday
                 {
+                    Id = x.Socio.ID,
                     NomeCompleto = x.Socio.NomeCompleto,
                     Data = x.Next,
                     DaysUntil = (x.Next - today).Days
@@ -194,14 +195,22 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
 
     private static DateTime NextBirthday(DateTime birthDate, DateTime from)
     {
-        var next = new DateTime(from.Year, birthDate.Month, birthDate.Day);
-        if (next < from) next = next.AddYears(1);
+        // Handle Feb 29 birthdays on non-leap years by clamping to last day of month
+        var dayInThisYear = Math.Min(birthDate.Day, DateTime.DaysInMonth(from.Year, birthDate.Month));
+        var next = new DateTime(from.Year, birthDate.Month, dayInThisYear);
+        if (next <= from)
+        {
+            var year = from.Year + 1;
+            var dayInNextYear = Math.Min(birthDate.Day, DateTime.DaysInMonth(year, birthDate.Month));
+            next = new DateTime(year, birthDate.Month, dayInNextYear);
+        }
         return next;
     }
 }
 
 public class UpcomingBirthday
 {
+    public int Id { get; set; }
     public string NomeCompleto { get; set; } = string.Empty;
     public DateTime Data { get; set; }
     public int DaysUntil { get; set; }

@@ -1,4 +1,5 @@
 @page "/socios"
+@page "/socios/{Id:int}"
 @inject CRMLight.Core.ViewModels.SociosViewModel ViewModel
 @inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
@@ -323,10 +324,24 @@
     private decimal? valorQuotasEuro;
     private bool isCustomDueDateEnabled = false;
     private CrudPage<Socio> crudPageRef = null!;
+    [Parameter] public int? Id { get; set; }
+    private int? highlightedSocioId;
 
     private async Task LoadSocios(List<Socio> items)
     {
         await ViewModel.LoadSociosAsync();
+        // If navigated with a specific ID, highlight and expand that row
+        if (Id.HasValue)
+        {
+            highlightedSocioId = Id.Value;
+            // Jump to the page containing this socio and expand
+            try
+            {
+                crudPageRef?.GoToEntity(highlightedSocioId.Value);
+                crudPageRef?.ToggleExpand(highlightedSocioId.Value);
+            }
+            catch { /* best-effort */ }
+        }
         StateHasChanged();
     }
 
@@ -524,7 +539,12 @@
     }
 
     private string GetSocioRowClass(Socio socio)
-        => IsBirthdayToday(socio) ? "birthday-row" : string.Empty;
+    {
+        var classes = new List<string>();
+        if (IsBirthdayToday(socio)) classes.Add("birthday-row");
+        if (highlightedSocioId.HasValue && socio.ID == highlightedSocioId.Value) classes.Add("highlight-row");
+        return string.Join(' ', classes);
+    }
 
     /// <summary>
     /// Determines the color for the quota due date chip based on time until due date

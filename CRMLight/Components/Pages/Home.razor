@@ -1,6 +1,7 @@
 ﻿@page "/"
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject CRMLight.Core.ViewModels.HomeViewModel ViewModel
+@inject NavigationManager Nav
 @implements IDisposable
 
 <PageTitle>@L["AppTitle"] - @L["BrandName"]</PageTitle>
@@ -220,7 +221,7 @@
         <MudStack Row="true" Spacing="1">
             @foreach (var socio in ViewModel.AniversariantesHoje)
             {
-                <MudChip T="string" Color="Color.Secondary">
+                <MudChip T="string" Color="Color.Secondary" OnClick="@(() => Nav.NavigateTo($"/socios/{socio.ID}"))">
                     <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-1" /> @socio.NomeCompleto
                 </MudChip>
             }
@@ -254,7 +255,7 @@ else
         <MudStack Row="true" Spacing="1">
             @foreach (var item in ViewModel.ProximosAniversarios)
             {
-                <MudChip T="string" Color="Color.Primary">
+                <MudChip T="string" Color="Color.Primary" OnClick="@(() => Nav.NavigateTo($"/socios/{item.Id}"))">
                     <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-1" />
                     @item.NomeCompleto - @L["InDays"] @item.DaysUntil @L["Days"] (@item.Data.ToString("dd/MM"))
                 </MudChip>
