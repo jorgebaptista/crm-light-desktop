@@ -3,17 +3,35 @@
 @using Microsoft.Maui.Storage
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject NavigationManager Nav
+@inject ISnackbar Snackbar
 
-<MudStack Class="pa-4" Spacing="2">
+<MudStack Class="pa-4" Spacing="4">
     <MudText Typo="Typo.h4">@L["Settings"]</MudText>
-    <MudSelect T="string" Label="@(L["Language"])" Value="_culture" ValueChanged="OnCultureChanged">
-        <MudSelectItem Value='@("pt-PT")'>@L["Portuguese"]</MudSelectItem>
-        <MudSelectItem Value='@("en-US")'>@L["English"]</MudSelectItem>
-    </MudSelect>
+
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudText Typo="Typo.h6" Class="mb-2">@L["Language"]</MudText>
+        <MudSelect T="string" Label="@(L["Language"])" Value="_culture" ValueChanged="OnCultureChanged">
+            <MudSelectItem Value='@("pt-PT")'>@L["Portuguese"]</MudSelectItem>
+            <MudSelectItem Value='@("en-US")'>@L["English"]</MudSelectItem>
+        </MudSelect>
+    </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudText Typo="Typo.h6" Class="mb-2">@L["BirthdayEmailTemplate"]</MudText>
+        <MudText Typo="Typo.caption" Class="text-muted mb-2">@L["UsePlaceholders"]: {FirstName}, {FullName}, {ClubName}</MudText>
+        <MudTextField @bind-Value="birthdayEmailSubject" Label="@L["Subject"]" Variant="Variant.Outlined" />
+        <MudTextField @bind-Value="birthdayEmailBody" Label="@L["Body"]" Variant="Variant.Outlined" Lines="6" Class="mt-3" />
+        <MudStack Row="true" Spacing="2" Class="mt-3">
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveEmailTemplate">@L["Save"]</MudButton>
+            <MudButton Color="Color.Default" Variant="Variant.Outlined" OnClick="ResetEmailTemplate">@L["Reset"]</MudButton>
+        </MudStack>
+    </MudPaper>
 </MudStack>
 
 @code {
     private string _culture = CultureInfo.CurrentUICulture.Name;
+    private string birthdayEmailSubject = Preferences.Default.Get("BirthdayEmailSubject", "Happy Birthday, {FirstName}!");
+    private string birthdayEmailBody = Preferences.Default.Get("BirthdayEmailBody", "Hi {FirstName},\n\nWishing you a wonderful birthday!\n\nBest regards,\n{ClubName}");
 
     private Task OnCultureChanged(string value)
     {
@@ -22,6 +40,22 @@
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         Preferences.Default.Set("Culture", value);
         Nav.NavigateTo(Nav.Uri, forceLoad: true);
+        return Task.CompletedTask;
+    }
+
+    private Task SaveEmailTemplate()
+    {
+        Preferences.Default.Set("BirthdayEmailSubject", birthdayEmailSubject ?? string.Empty);
+        Preferences.Default.Set("BirthdayEmailBody", birthdayEmailBody ?? string.Empty);
+        Snackbar.Add(L["Saved"], Severity.Success);
+        return Task.CompletedTask;
+    }
+
+    private Task ResetEmailTemplate()
+    {
+        birthdayEmailSubject = "Happy Birthday, {FirstName}!";
+        birthdayEmailBody = "Hi {FirstName},\n\nWishing you a wonderful birthday!\n\nBest regards,\n{ClubName}";
+        StateHasChanged();
         return Task.CompletedTask;
     }
 }

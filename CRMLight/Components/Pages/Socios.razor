@@ -1,13 +1,32 @@
 @page "/socios"
-@page "/socios/{Id:int}"
 @inject CRMLight.Core.ViewModels.SociosViewModel ViewModel
 @inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject NavigationManager Nav
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
+@using Microsoft.Maui.Storage
+@using Microsoft.AspNetCore.Components
+
+<MudPaper Class="pa-4 mb-2" Elevation="1">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+        <MudSwitch Value="ViewModel.ShowBirthdaysThisWeek"
+                   ValueChanged="@((bool val) => OnBirthdaysWeekToggled(val))"
+                   Color="Color.Secondary"
+                   ThumbIcon="@(ViewModel.ShowBirthdaysThisWeek ? Icons.Material.Filled.Cake : Icons.Material.Filled.Event)"
+                   Label="@L["BirthdaysThisWeek"]" />
+        @if (ViewModel.ShowBirthdaysThisWeek)
+        {
+            <MudChip T="string" Size="Size.Small" Color="Color.Secondary">
+                @ViewModel.SociosFiltered.Count @L["Members"]
+            </MudChip>
+        }
+    </MudStack>
+    <MudText Typo="Typo.caption" Class="text-muted mt-1">@L["OnlyShowNext7DaysIncludingToday"]</MudText>
+</MudPaper>
 
 <CrudPage TEntity="Socio"
-          Items="@ViewModel.Socios"
+          Items="@ViewModel.SociosFiltered"
           OnLoad="@LoadSocios"
           OnAdd="@AddSocio"
           OnUpdate="@UpdateSocio"
@@ -73,6 +92,15 @@
             </MudChip>
         </MudTd>
     </TableRow>
+    <ExtraActions Context="context">
+        <MudTooltip Text="@L["Email"]" Placement="Placement.Bottom">
+            <MudIconButton Icon="@Icons.Material.Filled.Email"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           Disabled="@string.IsNullOrWhiteSpace(context.Email)"
+                           OnClick="@(() => OpenBirthdayEmail(context))" />
+        </MudTooltip>
+    </ExtraActions>
     <ExpandableContent>
         <MudCard Elevation="0" Class="ma-2" Style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 4px solid var(--mud-palette-primary);">
             <MudCardContent>
@@ -324,24 +352,24 @@
     private decimal? valorQuotasEuro;
     private bool isCustomDueDateEnabled = false;
     private CrudPage<Socio> crudPageRef = null!;
-    [Parameter] public int? Id { get; set; }
+    [SupplyParameterFromQuery(Name = "birthdaysWeek")] public bool? BirthdaysWeekQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "focusId")] public int? FocusId { get; set; }
     private int? highlightedSocioId;
+    private int? pendingFocusId;
 
     private async Task LoadSocios(List<Socio> items)
     {
         await ViewModel.LoadSociosAsync();
-        // If navigated with a specific ID, highlight and expand that row
-        if (Id.HasValue)
+        // apply filter from query (if present) or existing toggle state
+        ViewModel.ShowBirthdaysThisWeek = BirthdaysWeekQuery ?? ViewModel.ShowBirthdaysThisWeek;
+        ViewModel.ApplyFilter();
+
+        if (FocusId.HasValue)
         {
-            highlightedSocioId = Id.Value;
-            // Jump to the page containing this socio and expand
-            try
-            {
-                crudPageRef?.GoToEntity(highlightedSocioId.Value);
-                crudPageRef?.ToggleExpand(highlightedSocioId.Value);
-            }
-            catch { /* best-effort */ }
+            highlightedSocioId = FocusId.Value;
+            pendingFocusId = FocusId.Value; // defer paging until after render
         }
+
         StateHasChanged();
     }
 
@@ -385,6 +413,23 @@
         InitializeFromCurrentSocio();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (pendingFocusId.HasValue && crudPageRef is not null)
+        {
+            try
+            {
+                crudPageRef.GoToEntity(pendingFocusId.Value);
+            }
+            catch { }
+            finally
+            {
+                pendingFocusId = null;
+            }
+        }
+    }
+
     private Task OnJoinDateChanged(DateTime? newDate)
     {
         currentSocio.DataAdesao = newDate;
@@ -409,6 +454,8 @@
         
     }
 
+    // Filtering moved to SociosViewModel
+
     private void OnQuotaTypeChanged(TipoQuota newType)
     {
         currentSocio.TipoQuota = newType;
@@ -432,6 +479,14 @@
         }
         
         StateHasChanged();
+    }
+
+    private Task OnBirthdaysWeekToggled(bool value)
+    {
+        ViewModel.ShowBirthdaysThisWeek = value;
+        ViewModel.ApplyFilter();
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 
     private DateTime? CalculateDueDate(DateTime? joinDate, TipoQuota quotaType)
@@ -538,6 +593,8 @@
         return d.Month == today.Month && d.Day == today.Day;
     }
 
+    // Birthday range logic is encapsulated in SociosViewModel
+
     private string GetSocioRowClass(Socio socio)
     {
         var classes = new List<string>();
@@ -599,6 +656,37 @@
         catch
         {
             Snackbar.Add(L["CopyFailed"], Severity.Error);
+        }
+    }
+
+    private string GetBirthdayEmailHref(Socio socio)
+    {
+        if (string.IsNullOrWhiteSpace(socio.Email)) return string.Empty;
+        var firstName = (socio.NomeCompleto ?? string.Empty).Trim();
+        var space = firstName.IndexOf(' ');
+        if (space > 0) firstName = firstName.Substring(0, space);
+
+        var subjectTemplate = Preferences.Default.Get("BirthdayEmailSubject", "Happy Birthday, {FirstName}!");
+        var bodyTemplate = Preferences.Default.Get("BirthdayEmailBody", "Hi {FirstName},\n\nWishing you a wonderful birthday!\n\nBest regards,\n{ClubName}");
+
+        var subject = subjectTemplate.Replace("{FirstName}", firstName)
+                                     .Replace("{FullName}", socio.NomeCompleto ?? string.Empty)
+                                     .Replace("{ClubName}", L["BrandName"]);
+        var bodyRaw = bodyTemplate.Replace("{FirstName}", firstName)
+                                  .Replace("{FullName}", socio.NomeCompleto ?? string.Empty)
+                                  .Replace("{ClubName}", L["BrandName"]);
+
+        var subjectEnc = Uri.EscapeDataString(subject);
+        var bodyEnc = Uri.EscapeDataString(bodyRaw);
+        return $"mailto:{socio.Email}?subject={subjectEnc}&body={bodyEnc}";
+    }
+
+    private void OpenBirthdayEmail(Socio socio)
+    {
+        var href = GetBirthdayEmailHref(socio);
+        if (!string.IsNullOrWhiteSpace(href))
+        {
+            Nav.NavigateTo(href);
         }
     }
 
