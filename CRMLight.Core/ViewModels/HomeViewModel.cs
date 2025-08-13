@@ -133,7 +133,7 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
             // Upcoming birthdays in next 7 days (excluding today)
             ProximosAniversarios = [.. allSocios
                 .Where(s => s.DataNascimento.HasValue)
-                .Select(s => new { Socio = s, Next = NextBirthday(s.DataNascimento!.Value, today) })
+                .Select(s => new { Socio = s, Next = CRMLight.Core.Utils.DateUtils.NextBirthday(s.DataNascimento!.Value, today) })
                 .Where(x => x.Next > today && (x.Next - today).TotalDays <= 7)
                 .Select(x => new UpcomingBirthday
                 {
@@ -193,19 +193,7 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    private static DateTime NextBirthday(DateTime birthDate, DateTime from)
-    {
-        // Handle Feb 29 birthdays on non-leap years by clamping to last day of month
-        var dayInThisYear = Math.Min(birthDate.Day, DateTime.DaysInMonth(from.Year, birthDate.Month));
-        var next = new DateTime(from.Year, birthDate.Month, dayInThisYear);
-        if (next <= from)
-        {
-            var year = from.Year + 1;
-            var dayInNextYear = Math.Min(birthDate.Day, DateTime.DaysInMonth(year, birthDate.Month));
-            next = new DateTime(year, birthDate.Month, dayInNextYear);
-        }
-        return next;
-    }
+    // NextBirthday helper moved to CRMLight.Core.Utils.DateUtils
 }
 
 public class UpcomingBirthday

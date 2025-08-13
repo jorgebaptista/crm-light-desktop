@@ -208,4 +208,14 @@
   <data name="BirthdaysToday" xml:space="preserve"><value>Birthdays Today</value></data>
   <data name="NoBirthdaysToday" xml:space="preserve"><value>No birthdays today</value></data>
   <data name="UpcomingBirthdays" xml:space="preserve"><value>Upcoming Birthdays</value></data>
+  <data name="BirthdaysThisWeek" xml:space="preserve"><value>Birthdays this week</value></data>
+  <data name="OnlyShowNext7DaysIncludingToday" xml:space="preserve"><value>Shows birthdays today and next 7 days</value></data>
+  <data name="BirthdayEmailTemplate" xml:space="preserve"><value>Birthday Email Template</value></data>
+  <data name="UsePlaceholders" xml:space="preserve"><value>Available placeholders: {FirstName}, {FullName}, {ClubName}</value></data>
+  <data name="Subject" xml:space="preserve"><value>Subject</value></data>
+  <data name="Body" xml:space="preserve"><value>Body</value></data>
+  <data name="FilterBirthdaysOnly" xml:space="preserve"><value>Show only birthdays</value></data>
+  <data name="BirthdayFilterActiveInfo" xml:space="preserve"><value>Showing only this week’s birthdays. Click to clear.</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved</value></data>
 </root>

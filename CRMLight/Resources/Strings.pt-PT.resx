@@ -208,4 +208,14 @@
   <data name="BirthdaysToday" xml:space="preserve"><value>Aniversários Hoje</value></data>
   <data name="NoBirthdaysToday" xml:space="preserve"><value>Sem aniversários hoje</value></data>
   <data name="UpcomingBirthdays" xml:space="preserve"><value>Próximos Aniversários</value></data>
+  <data name="BirthdaysThisWeek" xml:space="preserve"><value>Aniversários desta semana</value></data>
+  <data name="OnlyShowNext7DaysIncludingToday" xml:space="preserve"><value>Mostra os aniversários de hoje e dos próximos 7 dias</value></data>
+  <data name="BirthdayEmailTemplate" xml:space="preserve"><value>Modelo de email de aniversário</value></data>
+  <data name="UsePlaceholders" xml:space="preserve"><value>Variáveis disponíveis: {PrimeiroNome}, {NomeCompleto}, {Clube}</value></data>
+  <data name="Subject" xml:space="preserve"><value>Assunto</value></data>
+  <data name="Body" xml:space="preserve"><value>Mensagem</value></data>
+  <data name="FilterBirthdaysOnly" xml:space="preserve"><value>Mostrar apenas aniversários</value></data>
+  <data name="BirthdayFilterActiveInfo" xml:space="preserve"><value>A mostrar apenas os aniversários desta semana. Clique aqui para ver todos.</value></data>
+  <data name="Reset" xml:space="preserve"><value>Repor</value></data>
+  <data name="Saved" xml:space="preserve"><value>Guardado</value></data>
 </root>

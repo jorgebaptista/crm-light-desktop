@@ -18,7 +18,7 @@
 
     <MudPaper Class="pa-4" Elevation="1">
         <MudText Typo="Typo.h6" Class="mb-2">@L["BirthdayEmailTemplate"]</MudText>
-        <MudText Typo="Typo.caption" Class="text-muted mb-2">@L["UsePlaceholders"]: {FirstName}, {FullName}, {ClubName}</MudText>
+        <MudText Typo="Typo.caption" Class="text-muted mb-2">@L["UsePlaceholders"]</MudText>
         <MudTextField @bind-Value="birthdayEmailSubject" Label="@L["Subject"]" Variant="Variant.Outlined" />
         <MudTextField @bind-Value="birthdayEmailBody" Label="@L["Body"]" Variant="Variant.Outlined" Lines="6" Class="mt-3" />
         <MudStack Row="true" Spacing="2" Class="mt-3">
@@ -30,8 +30,8 @@
 
 @code {
     private string _culture = CultureInfo.CurrentUICulture.Name;
-    private string birthdayEmailSubject = Preferences.Default.Get("BirthdayEmailSubject", "Happy Birthday, {FirstName}!");
-    private string birthdayEmailBody = Preferences.Default.Get("BirthdayEmailBody", "Hi {FirstName},\n\nWishing you a wonderful birthday!\n\nBest regards,\n{ClubName}");
+    private string birthdayEmailSubject = Preferences.Default.Get("BirthdayEmailSubject", "Feliz aniversário, {PrimeiroNome}!");
+    private string birthdayEmailBody = Preferences.Default.Get("BirthdayEmailBody", "Olá {PrimeiroNome},\n\nMuitos parabéns! Esperamos que tenhas um dia fantástico.\n\nCumprimentos,\n{Clube}");
 
     private Task OnCultureChanged(string value)
     {

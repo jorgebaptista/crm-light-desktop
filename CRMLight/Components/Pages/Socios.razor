@@ -7,23 +7,25 @@
 @using System.Globalization
 @using Microsoft.Maui.Storage
 @using Microsoft.AspNetCore.Components
+@inject CRMLight.Services.BirthdayMessageService BirthdayMessageService
 
-<MudPaper Class="pa-4 mb-2" Elevation="1">
-    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+<div class="d-flex align-center justify-end mb-2">
+    <MudChip T="string" Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small" Class="me-2">@L["FilterBirthdaysOnly"]</MudChip>
+    <MudTooltip Text="@L["BirthdaysThisWeek"]">
         <MudSwitch Value="ViewModel.ShowBirthdaysThisWeek"
                    ValueChanged="@((bool val) => OnBirthdaysWeekToggled(val))"
                    Color="Color.Secondary"
-                   ThumbIcon="@(ViewModel.ShowBirthdaysThisWeek ? Icons.Material.Filled.Cake : Icons.Material.Filled.Event)"
-                   Label="@L["BirthdaysThisWeek"]" />
-        @if (ViewModel.ShowBirthdaysThisWeek)
-        {
-            <MudChip T="string" Size="Size.Small" Color="Color.Secondary">
-                @ViewModel.SociosFiltered.Count @L["Members"]
-            </MudChip>
-        }
-    </MudStack>
-    <MudText Typo="Typo.caption" Class="text-muted mt-1">@L["OnlyShowNext7DaysIncludingToday"]</MudText>
-</MudPaper>
+                   ThumbIcon="@(ViewModel.ShowBirthdaysThisWeek ? Icons.Material.Filled.Cake : Icons.Material.Filled.Event)" />
+    </MudTooltip>
+</div>
+
+@if (ViewModel.ShowBirthdaysThisWeek)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-2" Style="cursor: pointer;" @onclick="@(() => OnBirthdaysWeekToggled(false))">
+        <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-2" />
+        @L["BirthdayFilterActiveInfo"]
+    </MudAlert>
+}
 
 <CrudPage TEntity="Socio"
           Items="@ViewModel.SociosFiltered"
@@ -659,31 +661,9 @@
         }
     }
 
-    private string GetBirthdayEmailHref(Socio socio)
-    {
-        if (string.IsNullOrWhiteSpace(socio.Email)) return string.Empty;
-        var firstName = (socio.NomeCompleto ?? string.Empty).Trim();
-        var space = firstName.IndexOf(' ');
-        if (space > 0) firstName = firstName.Substring(0, space);
-
-        var subjectTemplate = Preferences.Default.Get("BirthdayEmailSubject", "Happy Birthday, {FirstName}!");
-        var bodyTemplate = Preferences.Default.Get("BirthdayEmailBody", "Hi {FirstName},\n\nWishing you a wonderful birthday!\n\nBest regards,\n{ClubName}");
-
-        var subject = subjectTemplate.Replace("{FirstName}", firstName)
-                                     .Replace("{FullName}", socio.NomeCompleto ?? string.Empty)
-                                     .Replace("{ClubName}", L["BrandName"]);
-        var bodyRaw = bodyTemplate.Replace("{FirstName}", firstName)
-                                  .Replace("{FullName}", socio.NomeCompleto ?? string.Empty)
-                                  .Replace("{ClubName}", L["BrandName"]);
-
-        var subjectEnc = Uri.EscapeDataString(subject);
-        var bodyEnc = Uri.EscapeDataString(bodyRaw);
-        return $"mailto:{socio.Email}?subject={subjectEnc}&body={bodyEnc}";
-    }
-
     private void OpenBirthdayEmail(Socio socio)
     {
-        var href = GetBirthdayEmailHref(socio);
+        var href = BirthdayMessageService.BuildEmailHref(socio);
         if (!string.IsNullOrWhiteSpace(href))
         {
             Nav.NavigateTo(href);

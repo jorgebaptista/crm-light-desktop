@@ -82,7 +82,8 @@ public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
     {
         if (ShowBirthdaysThisWeek)
         {
-            SociosFiltered = Socios.Where(s => IsBirthdayWithinDays(s, days)).ToList();
+            SociosFiltered = Socios.Where(s => s.DataNascimento.HasValue &&
+                CRMLight.Core.Utils.DateUtils.IsBirthdayInCurrentWeek(s.DataNascimento!.Value, DateTime.Today)).ToList();
         }
         else
         {
@@ -90,25 +91,13 @@ public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
         }
     }
 
+    // Kept for potential future use
     private static bool IsBirthdayWithinDays(Socio socio, int days)
     {
         if (!socio.DataNascimento.HasValue) return false;
         var today = DateTime.Today;
-        var next = NextBirthday(socio.DataNascimento.Value, today);
+        var next = CRMLight.Core.Utils.DateUtils.NextBirthday(socio.DataNascimento.Value, today);
         var delta = (next - today).TotalDays;
         return delta >= 0 && delta <= days;
-    }
-
-    private static DateTime NextBirthday(DateTime birthDate, DateTime from)
-    {
-        var dayInThisYear = Math.Min(birthDate.Day, DateTime.DaysInMonth(from.Year, birthDate.Month));
-        var next = new DateTime(from.Year, birthDate.Month, dayInThisYear);
-        if (next < from)
-        {
-            var year = from.Year + 1;
-            var dayInNextYear = Math.Min(birthDate.Day, DateTime.DaysInMonth(year, birthDate.Month));
-            next = new DateTime(year, birthDate.Month, dayInNextYear);
-        }
-        return next;
     }
 }

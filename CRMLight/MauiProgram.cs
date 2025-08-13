@@ -79,6 +79,7 @@ public static class MauiProgram
         services.AddScoped<ClienteService>();
         services.AddScoped<EventoService>();
         services.AddScoped<BalancoService>();
+        services.AddScoped<CRMLight.Services.BirthdayMessageService>();
     }
 
     private static void RegisterViewModels(IServiceCollection services)
