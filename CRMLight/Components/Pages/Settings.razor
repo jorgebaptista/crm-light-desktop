@@ -30,8 +30,26 @@
 
 @code {
     private string _culture = CultureInfo.CurrentUICulture.Name;
-    private string birthdayEmailSubject = Preferences.Default.Get("BirthdayEmailSubject", "Feliz aniversário, {PrimeiroNome}!");
-    private string birthdayEmailBody = Preferences.Default.Get("BirthdayEmailBody", "Olá {PrimeiroNome},\n\nMuitos parabéns! Esperamos que tenhas um dia fantástico.\n\nCumprimentos,\n{Clube}");
+    private string birthdayEmailSubject = string.Empty;
+    private string birthdayEmailBody = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _culture = CultureInfo.CurrentUICulture.Name;
+        birthdayEmailSubject = Preferences.Default.Get("BirthdayEmailSubject", GetDefaultSubject());
+        birthdayEmailBody = Preferences.Default.Get("BirthdayEmailBody", GetDefaultBody());
+    }
+
+    private static bool IsPortuguese(string culture)
+        => !string.IsNullOrWhiteSpace(culture) && culture.StartsWith("pt", StringComparison.OrdinalIgnoreCase);
+
+    private string GetDefaultSubject()
+        => IsPortuguese(_culture) ? "Feliz aniversário, {PrimeiroNome}!" : "Happy Birthday, {FirstName}!";
+
+    private string GetDefaultBody()
+        => IsPortuguese(_culture)
+            ? "Olá {PrimeiroNome},\n\nMuitos parabéns! Esperamos que tenhas um dia fantástico.\n\nCumprimentos,\n{Clube}"
+            : "Hi {FirstName},\n\nWishing you a wonderful birthday!\n\nBest regards,\n{ClubName}";
 
     private Task OnCultureChanged(string value)
     {
@@ -53,9 +71,10 @@
 
     private Task ResetEmailTemplate()
     {
-        birthdayEmailSubject = "Happy Birthday, {FirstName}!";
-        birthdayEmailBody = "Hi {FirstName},\n\nWishing you a wonderful birthday!\n\nBest regards,\n{ClubName}";
+        birthdayEmailSubject = GetDefaultSubject();
+        birthdayEmailBody = GetDefaultBody();
         StateHasChanged();
         return Task.CompletedTask;
     }
 }
+

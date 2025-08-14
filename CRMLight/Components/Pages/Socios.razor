@@ -5,7 +5,6 @@
 @inject NavigationManager Nav
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
-@using Microsoft.Maui.Storage
 @using Microsoft.AspNetCore.Components
 @inject CRMLight.Services.BirthdayMessageService BirthdayMessageService
 
@@ -19,13 +18,6 @@
     </MudTooltip>
 </div>
 
-@if (ViewModel.ShowBirthdaysThisWeek)
-{
-    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-2" Style="cursor: pointer;" @onclick="@(() => OnBirthdaysWeekToggled(false))">
-        <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-2" />
-        @L["BirthdayFilterActiveInfo"]
-    </MudAlert>
-}
 
 <CrudPage TEntity="Socio"
           Items="@ViewModel.SociosFiltered"
@@ -53,6 +45,15 @@
           CurrentEntity="currentSocio"
           CurrentEntityChanged="OnCurrentEntityChanged"
           @ref="crudPageRef">
+    <AfterSearch>
+        @if (ViewModel.ShowBirthdaysThisWeek)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-2" Style="cursor: pointer;" @onclick="@(() => OnBirthdaysWeekToggled(false))">
+                <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-2" />
+                @L["BirthdayFilterActiveInfo"]
+            </MudAlert>
+        }
+    </AfterSearch>
     <TableHeaders>
         <MudTh>
             <MudTableSortLabel T="Socio" SortBy="s => s.ID">ID</MudTableSortLabel>

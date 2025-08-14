@@ -32,6 +32,13 @@
                       Clearable="true" />
     </MudPaper>
 
+    @if (AfterSearch is not null)
+    {
+        <div class="mt-2">
+            @AfterSearch
+        </div>
+    }
+
     <!-- Enhanced Table with Better Spacing -->
     <MudPaper Class="pa-0" Elevation="2">
         <MudTable @ref="mudTable"
@@ -223,6 +230,7 @@
     [Parameter] public required RenderFragment FormContent { get; set; }
     [Parameter] public RenderFragment<TEntity>? ExtraActions { get; set; }
     [Parameter] public RenderFragment<TEntity>? ExpandableContent { get; set; }
+    [Parameter] public RenderFragment? AfterSearch { get; set; }
 
     // Sorting
     [Parameter] public Func<TEntity, object>? DefaultSortBy { get; set; }
