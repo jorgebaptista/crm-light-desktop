@@ -306,7 +306,7 @@
         conversionSocio.TipoQuota = newType;
         if (!convert_isCustomDueDateEnabled)
         {
-            conversionSocio.DataVencimentoQuotas = CalculateDueDate(conversionSocio.DataAdesao, newType);
+            conversionSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(conversionSocio.DataAdesao, newType);
         }
     }
 
@@ -315,21 +315,11 @@
         convert_isCustomDueDateEnabled = isCustom;
         if (!isCustom)
         {
-            conversionSocio.DataVencimentoQuotas = CalculateDueDate(conversionSocio.DataAdesao, conversionSocio.TipoQuota);
+            conversionSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(conversionSocio.DataAdesao, conversionSocio.TipoQuota);
         }
     }
 
-    private DateTime? CalculateDueDate(DateTime? joinDate, TipoQuota quotaType)
-    {
-        if (!joinDate.HasValue) return null;
-        return quotaType switch
-        {
-            TipoQuota.Semestral => joinDate.Value.AddMonths(6),
-            TipoQuota.Anual => joinDate.Value.AddYears(1),
-            TipoQuota.Bianual => joinDate.Value.AddYears(2),
-            _ => joinDate.Value.AddMonths(6)
-        };
-    }
+    // due-date logic centralized in Core.Utils.DateUtils.CalculateQuotaDueDate
 
     private async Task ConfirmConvertToSocio()
     {
@@ -343,7 +333,7 @@
             }
             if (!convert_isCustomDueDateEnabled)
             {
-                conversionSocio.DataVencimentoQuotas = CalculateDueDate(conversionSocio.DataAdesao, conversionSocio.TipoQuota);
+                conversionSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(conversionSocio.DataAdesao, conversionSocio.TipoQuota);
             }
             await ViewModel.ConvertClienteToSocioAsync(convertingCliente, conversionSocio);
             Snackbar.Add(L["ConvertedSuccessfully"], Severity.Success);

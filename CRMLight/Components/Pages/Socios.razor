@@ -406,7 +406,7 @@
         // Apply auto-calculated due date if not custom
         if (!isCustomDueDateEnabled)
         {
-            socio.DataVencimentoQuotas = CalculateDueDate(socio.DataAdesao, socio.TipoQuota);
+            socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(socio.DataAdesao, socio.TipoQuota);
         }
     }
 
@@ -438,7 +438,7 @@
         currentSocio.DataAdesao = newDate;
         if (!isCustomDueDateEnabled)
         {
-            currentSocio.DataVencimentoQuotas = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
         }
         StateHasChanged();
         return Task.CompletedTask;
@@ -465,7 +465,7 @@
         
         if (!isCustomDueDateEnabled)
         {
-            currentSocio.DataVencimentoQuotas = CalculateDueDate(currentSocio.DataAdesao, newType);
+            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, newType);
         }
         
         StateHasChanged();
@@ -478,7 +478,7 @@
         if (!isCustom)
         {
             // Switching to auto mode - calculate the due date
-            currentSocio.DataVencimentoQuotas = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
         }
         
         StateHasChanged();
@@ -492,24 +492,13 @@
         return Task.CompletedTask;
     }
 
-    private DateTime? CalculateDueDate(DateTime? joinDate, TipoQuota quotaType)
-    {
-        if (!joinDate.HasValue) return null;
-        
-        return quotaType switch
-        {
-            TipoQuota.Semestral => joinDate.Value.AddMonths(6),
-            TipoQuota.Anual => joinDate.Value.AddYears(1),
-            TipoQuota.Bianual => joinDate.Value.AddYears(2),
-            _ => joinDate.Value.AddMonths(6)
-        };
-    }
+    // due-date logic centralized in Core.Utils.DateUtils.CalculateQuotaDueDate
 
     private void UpdateCustomDueDateState()
     {
         if (currentSocio.DataAdesao.HasValue && currentSocio.DataVencimentoQuotas.HasValue)
         {
-            var expectedDueDate = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+            var expectedDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
             
             // If dates don't match (within 1 day tolerance), it's a custom date
             isCustomDueDateEnabled = expectedDueDate.HasValue && 
@@ -525,7 +514,7 @@
     {
         if (!isCustomDueDateEnabled && currentSocio.DataAdesao.HasValue && !currentSocio.DataVencimentoQuotas.HasValue)
         {
-            currentSocio.DataVencimentoQuotas = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
         }
     }
 
@@ -537,7 +526,7 @@
         }
         else
         {
-            var calculatedDate = CalculateDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+            var calculatedDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
             if (calculatedDate.HasValue)
             {
                 return $"{L["AutoCalculated"]}: {calculatedDate.Value:dd/MM/yyyy}";
