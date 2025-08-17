@@ -39,14 +39,14 @@ public static class DateUtils
 
     public static DateTime? CalculateQuotaDueDate(DateTime? joinDate, TipoQuota quotaType)
     {
-        if (!joinDate.HasValue) return null;
-
-        return quotaType switch
-        {
-            TipoQuota.Semestral => joinDate.Value.AddMonths(6),
-            TipoQuota.Anual => joinDate.Value.AddYears(1),
-            TipoQuota.Bianual => joinDate.Value.AddYears(2),
-            _ => joinDate.Value.AddMonths(6)
-        };
+        return !joinDate.HasValue
+            ? null
+            : quotaType switch
+            {
+                TipoQuota.Semestral => joinDate.Value.AddMonths(6),
+                TipoQuota.Anual => joinDate.Value.AddYears(1),
+                TipoQuota.Bianual => joinDate.Value.AddYears(2),
+                _ => joinDate.Value.AddMonths(6)
+            };
     }
 }

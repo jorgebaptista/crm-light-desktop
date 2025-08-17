@@ -1,6 +1,5 @@
-using CRMLight.Core.Models;
+﻿using CRMLight.Core.Models;
 using Microsoft.Extensions.Localization;
-using Microsoft.Maui.Storage;
 
 namespace CRMLight.Services;
 
@@ -10,6 +9,7 @@ public class BirthdayMessageService(IStringLocalizer<CRMLight.Resources.Strings>
     private const string BodyKey = "BirthdayEmailBody";
 
     private static readonly string DefaultSubjectPt = "Feliz aniversário, {PrimeiroNome}!";
+
     private static readonly string DefaultBodyPt =
         "Olá {PrimeiroNome},\n\nMuitos parabéns! Esperamos que tenhas um dia fantástico.\n\nCumprimentos,\n{Clube}";
 
@@ -52,4 +52,3 @@ public class BirthdayMessageService(IStringLocalizer<CRMLight.Resources.Strings>
         return space > 0 ? name[..space] : name;
     }
 }
-

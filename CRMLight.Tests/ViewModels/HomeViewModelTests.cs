@@ -96,4 +96,3 @@ public class HomeViewModelTests
         Assert.False(viewModel.IsLoading);
     }
 }
-

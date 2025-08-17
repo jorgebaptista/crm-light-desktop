@@ -21,6 +21,7 @@ public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
     }
 
     private List<Socio> _sociosFiltered = [];
+
     public List<Socio> SociosFiltered
     {
         get => _sociosFiltered;
@@ -32,6 +33,7 @@ public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
     }
 
     private bool _showBirthdaysThisWeek = false;
+
     public bool ShowBirthdaysThisWeek
     {
         get => _showBirthdaysThisWeek;
@@ -78,26 +80,11 @@ public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    public void ApplyFilter(int days = 7)
+    public void ApplyFilter()
     {
-        if (ShowBirthdaysThisWeek)
-        {
-            SociosFiltered = Socios.Where(s => s.DataNascimento.HasValue &&
-                CRMLight.Core.Utils.DateUtils.IsBirthdayInCurrentWeek(s.DataNascimento!.Value, DateTime.Today)).ToList();
-        }
-        else
-        {
-            SociosFiltered = [.. Socios];
-        }
-    }
-
-    // Kept for potential future use
-    private static bool IsBirthdayWithinDays(Socio socio, int days)
-    {
-        if (!socio.DataNascimento.HasValue) return false;
-        var today = DateTime.Today;
-        var next = CRMLight.Core.Utils.DateUtils.NextBirthday(socio.DataNascimento.Value, today);
-        var delta = (next - today).TotalDays;
-        return delta >= 0 && delta <= days;
+        SociosFiltered = ShowBirthdaysThisWeek
+            ? [.. Socios.Where(s => s.DataNascimento.HasValue &&
+                CRMLight.Core.Utils.DateUtils.IsBirthdayInCurrentWeek(s.DataNascimento!.Value, DateTime.Today))]
+            : [.. Socios];
     }
 }

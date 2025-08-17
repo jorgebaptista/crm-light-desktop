@@ -1,5 +1,5 @@
-using CRMLight.Core.Services;
 using CRMLight.Core.Models;
+using CRMLight.Core.Services;
 using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
@@ -93,6 +93,7 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
     }
 
     private List<Socio> _aniversariantesHoje = [];
+
     public List<Socio> AniversariantesHoje
     {
         get => _aniversariantesHoje;
@@ -104,6 +105,7 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
     }
 
     private List<UpcomingBirthday> _proximosAniversarios = [];
+
     public List<UpcomingBirthday> ProximosAniversarios
     {
         get => _proximosAniversarios;
