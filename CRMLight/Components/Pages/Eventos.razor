@@ -3,6 +3,7 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
+@using Microsoft.AspNetCore.Components.Web
 
 <CrudPage TEntity="Evento"
           Items="@ViewModel.Eventos"
@@ -11,7 +12,7 @@
           OnUpdate="@UpdateEvento"
           OnDelete="@DeleteEvento"
           GetId="@(e => e.ID)"
-          GetDisplayName="@(e => e.TipoEvento)"
+          GetDisplayName="@(e => e.NomeEvento)"
           GetSearchableFields="@GetEventoSearchFields"
           Title="@L["Events"]"
           Subtitle="@L["ManageEventInformation"]"
@@ -37,29 +38,33 @@
         <MudTh>
             <MudTableSortLabel T="Evento" SortBy="e => e.DataEvento">@L["EventDate"]</MudTableSortLabel>
         </MudTh>
-        <MudTh>
-            <MudTableSortLabel T="Evento" SortBy="e => e.PrecoSocio">@L["MemberPrice"]</MudTableSortLabel>
-        </MudTh>
-        <MudTh>
-            <MudTableSortLabel T="Evento" SortBy="e => e.PrecoCliente">@L["ClientPrice"]</MudTableSortLabel>
-        </MudTh>
+        <MudTh>@L["Participants"]</MudTh>
+        <MudTh>@L["Net"]</MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+        <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
             <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
         </MudTd>
-        <MudTd DataLabel="@L["EventType"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+        <MudTd DataLabel="@L["EventType"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
             <MudText Class="fw-semibold">@context.TipoEvento</MudText>
         </MudTd>
-        <MudTd DataLabel="@L["EventDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+        <MudTd DataLabel="@L["EventDate"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
             @context.DataEvento.ToString("dd/MM/yyyy")
         </MudTd>
-        <MudTd DataLabel="@L["MemberPrice"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
-            @((context.PrecoSocio/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+        <MudTd>
+            @{ var sc = ViewModel.GetSociosFor(context.ID).Count(s => s.IsSelected); var cc = ViewModel.GetClientesFor(context.ID).Count(c => c.IsSelected); }
+            <MudText> S: @sc, C: @cc </MudText>
         </MudTd>
-        <MudTd DataLabel="@L["ClientPrice"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
-            @((context.PrecoCliente/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+        <MudTd>
+            @{ 
+                var entries = ViewModel.GetLancamentosFor(context.ID);
+                var parCents = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente);
+                var incCents = entries.Sum(e => e.Receita);
+                var expCents = entries.Sum(e => e.Despesa);
+                var net = (parCents + incCents - expCents) / 100.0M;
+            }
+            <MudText Color="@(net >= 0 ? Color.Success : Color.Error)">@net.ToString("C2", CultureInfo.CurrentCulture)</MudText>
         </MudTd>
     </TableRow>
     <ExpandableContent>
@@ -105,6 +110,100 @@
                             </MudText>
                         </MudStack>
                     </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["MemberPrice"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @((context.PrecoSocio/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["ClientPrice"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @((context.PrecoCliente/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <!-- Participants Overview and Management -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-2">
+                            <MudIcon Icon="@Icons.Material.Filled.Group" Class="me-2" /> @L["Participants"]
+                        </MudText>
+                        <MudStack Row="true" Spacing="1" Class="mb-1">
+                            @foreach (var s in ViewModel.GetSociosFor(context.ID).Where(x => x.IsSelected))
+                            {
+                                <MudChip T="string" Color="Color.Secondary" Size="Size.Small">@s.NomeCompleto</MudChip>
+                            }
+                        </MudStack>
+                        <MudStack Row="true" Spacing="1" Class="mb-2">
+                            @foreach (var c in ViewModel.GetClientesFor(context.ID).Where(x => x.IsSelected))
+                            {
+                                <MudChip T="string" Color="Color.Primary" Size="Size.Small">@c.NomeCompleto</MudChip>
+                            }
+                        </MudStack>
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="@(() => ManageParticipants(context.ID))" StartIcon="@Icons.Material.Filled.People">@L["ManageParticipants"]</MudButton>
+                    </MudItem>
+
+                    <!-- Financial movements and totals -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-2">
+                            <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" /> @L["FinancialMovements"]
+                        </MudText>
+                        <MudTable Items="@ViewModel.GetLancamentosFor(context.ID)" Dense="true" Hover="true" Class="mb-2">
+                            <HeaderContent>
+                                <MudTh>@L["MovementName"]</MudTh>
+                                <MudTh>@L["MovementDetails"]</MudTh>
+                                <MudTh>@L["Entries"]</MudTh>
+                                <MudTh>@L["Expenses"]</MudTh>
+                                <MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate Context="l">
+                                <MudTd>@l.Nome</MudTd>
+                                <MudTd>@l.Detalhes</MudTd>
+                                <MudTd>@((l.Receita > 0 ? (l.Receita/100.0M).ToString("C2", CultureInfo.CurrentCulture) : "-"))</MudTd>
+                                <MudTd>@((l.Despesa > 0 ? (l.Despesa/100.0M).ToString("C2", CultureInfo.CurrentCulture) : "-"))</MudTd>
+                                <MudTd>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeleteLancamento(l.ID, l.EventoId))" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+
+                        <MudGrid Class="mb-2">
+                            <MudItem xs="12" md="3">
+                                <MudTextField @bind-Value="GetDraft(context.ID).Nome" Label="@L["MovementName"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12" md="4">
+                                <MudTextField @bind-Value="GetDraft(context.ID).Detalhes" Label="@L["MovementDetails"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12" md="2">
+                                <MudNumericField T="decimal?" @bind-Value="GetDraft(context.ID).ReceitaEuro" Label="@L["Entries"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12" md="2">
+                                <MudNumericField T="decimal?" @bind-Value="GetDraft(context.ID).DespesaEuro" Label="@L["Expenses"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12" md="1" Class="d-flex align-items-end">
+                                <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(() => AddLancamento(context.ID))" StartIcon="@Icons.Material.Filled.Add">@L["Add"]</MudButton>
+                            </MudItem>
+                        </MudGrid>
+
+                        @{ 
+                            var lancs = ViewModel.GetLancamentosFor(context.ID);
+                            var inc = lancs.Sum(l => l.Receita) / 100.0M;
+                            var exp = lancs.Sum(l => l.Despesa) / 100.0M;
+                            var part = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente) / 100.0M;
+                            var total = inc + part - exp;
+                        }
+                        <MudStack Row="true" Spacing="4">
+                            <MudText>@L["Entries"]: <b>@inc.ToString("C2", CultureInfo.CurrentCulture)</b></MudText>
+                            <MudText>@L["Expenses"]: <b>@exp.ToString("C2", CultureInfo.CurrentCulture)</b></MudText>
+                            <MudText>@L["Participants"]: <b>@part.ToString("C2", CultureInfo.CurrentCulture)</b></MudText>
+                            <MudText>@L["Net"]: <b class="@(total >= 0 ? "text-success" : "text-danger")">@total.ToString("C2", CultureInfo.CurrentCulture)</b></MudText>
+                        </MudStack>
+                    </MudItem>
                 </MudGrid>
             </MudCardContent>
         </MudCard>
@@ -113,19 +212,34 @@
         <MudButton Size="Size.Small" 
                    Variant="Variant.Outlined" 
                    OnClick="() => ManageParticipants(context.ID)"
-                   StartIcon="@Icons.Material.Filled.People"
-                   Class="me-2">
-            @L["Participants"]
-        </MudButton>
+                   Class="me-2">👥</MudButton>
     </ExtraActions>
     <FormContent>
         <MudStack Spacing="3">
-            <MudTextField @bind-Value="currentEvento.TipoEvento" 
-                          Label="@L["EventType"]" 
+            <MudTextField @bind-Value="currentEvento.NomeEvento"
+                          Label="@L["EventName"]"
                           Required="true"
-                          RequiredError="@L["RequiredFieldEventType"].Value"
+                          RequiredError="@L["RequiredFieldEventName"].Value"
                           Variant="Variant.Outlined"
                           Immediate="true" />
+
+            <MudAutocomplete T="string"
+                              @bind-Value="currentEvento.TipoEvento"
+                              Label="@L["EventType"]"
+                              Required="true"
+                              RequiredError="@L["RequiredFieldEventType"].Value"
+                              Dense="true"
+                              Clearable="true"
+                              Strict="false"
+                              Immediate="true"
+                              CoerceText="true"
+                              ResetValueOnEmptyText="false"
+                              Text="@tipoEventoText"
+                              TextChanged="@OnTipoTextChanged"
+                              Variant="Variant.Outlined"
+                              ToStringFunc="(s) => s"
+                              SearchFunc="@SearchTipos"
+                              />
             
             <MudDatePicker @bind-Date="eventoDate" 
                            Label="@L["EventDate"]"
@@ -221,6 +335,8 @@
     private decimal? precoClienteEuro;
     private DateTime? eventoDate;
     private CrudPage<Evento> crudPageRef = null!;
+    // Lancamento inline draft storage keyed by event id
+    private readonly Dictionary<int, LancamentoDraft> lancDrafts = new();
     
     // Participants modal state
     private bool showParticipantsModal = false;
@@ -232,12 +348,14 @@
     private async Task LoadEventos(List<Evento> items)
     {
         await ViewModel.LoadEventosAsync();
+        await ViewModel.LoadEventoTiposAsync();
         StateHasChanged();
     }
 
     private async Task AddEvento(Evento evento)
     {
         ConvertFormValuesToEntity(evento);
+        await ViewModel.EnsureEventoTipoExistsAsync(evento.TipoEvento);
         await ViewModel.AddEventoAsync(evento);
         StateHasChanged();
     }
@@ -245,6 +363,7 @@
     private async Task<(Evento, bool)> UpdateEvento(Evento evento)
     {
         ConvertFormValuesToEntity(evento);
+        await ViewModel.EnsureEventoTipoExistsAsync(evento.TipoEvento);
         return await ViewModel.UpdateEventoAsync(evento);
     }
 
@@ -258,6 +377,7 @@
     {
         return new[]
         {
+            evento.NomeEvento ?? "",
             evento.TipoEvento ?? "",
             evento.DataEvento.ToString("dd/MM/yyyy")
         };
@@ -270,6 +390,7 @@
         eventoDate = currentEvento.DataEvento;
         precoSocioEuro = currentEvento.PrecoSocio > 0 ? currentEvento.PrecoSocio / 100.0M : null;
         precoClienteEuro = currentEvento.PrecoCliente > 0 ? currentEvento.PrecoCliente / 100.0M : null;
+        tipoEventoText = currentEvento.TipoEvento;
     }
 
     private void ConvertFormValuesToEntity(Evento evento)
@@ -317,6 +438,58 @@
         StateHasChanged();
     }
 
+    private async Task ToggleExpandAndLoad(Evento evento)
+    {
+        crudPageRef?.ToggleExpand(evento.ID);
+        await ViewModel.EnsureParticipantsLoadedAsync(evento.ID);
+        await ViewModel.LoadLancamentosAsync(evento.ID);
+        StateHasChanged();
+    }
+
+    private LancamentoDraft GetDraft(int eventoId)
+    {
+        if (!lancDrafts.TryGetValue(eventoId, out var draft))
+        {
+            draft = new LancamentoDraft();
+            lancDrafts[eventoId] = draft;
+        }
+        return draft;
+    }
+
+    private async Task AddLancamento(int eventoId)
+    {
+        var d = GetDraft(eventoId);
+        var nome = (d.Nome ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(nome)) return;
+        var receita = d.ReceitaEuro.HasValue ? (int)(d.ReceitaEuro.Value * 100) : 0;
+        var despesa = d.DespesaEuro.HasValue ? (int)(d.DespesaEuro.Value * 100) : 0;
+        await ViewModel.AddLancamentoAsync(eventoId, nome, d.Detalhes, receita, despesa);
+        lancDrafts[eventoId] = new LancamentoDraft();
+        StateHasChanged();
+    }
+
+    private async Task DeleteLancamento(int lancamentoId, int eventoId)
+    {
+        await ViewModel.DeleteLancamentoAsync(eventoId, lancamentoId);
+        StateHasChanged();
+    }
+
+    private Task<IEnumerable<string>> SearchTipos(string value, System.Threading.CancellationToken _)
+    {
+        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
+        IEnumerable<string> items = ViewModel.EventoTipos;
+        if (!string.IsNullOrEmpty(q))
+            items = items.Where(x => x.ToLowerInvariant().Contains(q));
+        return Task.FromResult(items);
+    }
+
+    private string tipoEventoText = string.Empty;
+    private void OnTipoTextChanged(string text)
+    {
+        tipoEventoText = text;
+        currentEvento.TipoEvento = text;
+    }
+
     private Color GetEventStatusColor(Evento evento)
     {
         var today = DateTime.Today;
@@ -356,5 +529,13 @@
             return L["Tomorrow"];
         
         return $"{L["InDays"]} {daysUntil} {L["Days"]}";
+    }
+
+    private class LancamentoDraft
+    {
+        public string? Nome { get; set; }
+        public string? Detalhes { get; set; }
+        public decimal? ReceitaEuro { get; set; }
+        public decimal? DespesaEuro { get; set; }
     }
 }

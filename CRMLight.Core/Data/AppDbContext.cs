@@ -14,6 +14,8 @@ namespace CRMLight.Core.Data
         public DbSet<Evento> Eventos { get; set; }
         public DbSet<EventoSocio> EventoSocios { get; set; }
         public DbSet<EventoCliente> EventoClientes { get; set; }
+        public DbSet<EventoTipo> EventoTipos { get; set; }
+        public DbSet<EventoLancamento> EventoLancamentos { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -44,6 +46,13 @@ namespace CRMLight.Core.Data
                 .HasOne(ec => ec.Cliente)
                 .WithMany()
                 .HasForeignKey(ec => ec.ClienteId);
+
+            // Configure lancamentos relationship
+            modelBuilder.Entity<EventoLancamento>()
+                .HasOne(l => l.Evento)
+                .WithMany()
+                .HasForeignKey(l => l.EventoId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }
