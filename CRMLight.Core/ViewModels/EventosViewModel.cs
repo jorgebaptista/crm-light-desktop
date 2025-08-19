@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
 
-public class EventosViewModel(EventoService eventoService, SocioService socioService, ClienteService clienteService) : INotifyPropertyChanged
+public class EventosViewModel(EventoService eventoService, SocioService socioService, ClienteService clienteService, EquipmentService equipmentService) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -32,6 +32,10 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
 
     // Lancamentos per event (incomes/expenses)
     private readonly Dictionary<int, List<CRMLight.Core.Models.EventoLancamento>> _lancByEvento = new();
+    public List<CRMLight.Core.Models.EquipmentItem> EquipmentItems { get; private set; } = [];
+    public List<string> EquipmentAttributeDefinitions { get; private set; } = [];
+    public List<Socio> AllSocios { get; private set; } = [];
+    public List<Cliente> AllClientes { get; private set; } = [];
 
     // Event types list for autocomplete/select
     public List<string> EventoTipos { get; private set; } = [];
@@ -71,6 +75,8 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
 
         var allSocios = await socioService.GetAllSociosAsync();
         var allClientes = await clienteService.GetAllClientesAsync();
+        AllSocios = allSocios;
+        AllClientes = allClientes;
 
         var eventoSocios = await eventoService.GetSociosForEventoAsync(eventoId);
         var eventoClientes = await eventoService.GetClientesForEventoAsync(eventoId);
@@ -191,6 +197,45 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
     }
 
     public Task EnsureEventoTipoExistsAsync(string? nome) => eventoService.EnsureEventoTipoExistsAsync(nome);
+
+    // Equipment integration
+    public async Task LoadEquipmentAsync()
+    {
+        EquipmentItems = await equipmentService.GetAllItemsAsync();
+        EquipmentAttributeDefinitions = await equipmentService.GetAttributeDefinitionsAsync();
+        OnPropertyChanged(nameof(EquipmentItems));
+        OnPropertyChanged(nameof(EquipmentAttributeDefinitions));
+    }
+
+    public Task<List<string>> GetEquipmentAttributeValueSuggestionsAsync(int eventoId, string defName)
+        => equipmentService.GetAttributeValueSuggestionsAsync(0, defName); // global suggestions, item-agnostic here
+
+    public async Task AddEquipmentSaleForEventAsync(int eventoId, int itemId, string buyerType, int? socioId, int? clienteId, int quantity, int unitPriceCents, string? notes, List<(string Name, string Value)> attributes)
+    {
+        var sale = new CRMLight.Core.Models.EquipmentSale
+        {
+            ItemId = itemId,
+            Quantity = quantity,
+            UnitPriceCents = unitPriceCents,
+            Notes = notes,
+            SocioId = buyerType == "socio" ? socioId : null,
+            ClienteId = buyerType == "cliente" ? clienteId : null,
+            EventoId = eventoId
+        };
+        await equipmentService.AddSaleAsync(sale, attributes);
+
+        var item = EquipmentItems.FirstOrDefault(i => i.ID == itemId);
+        var nome = item != null ? $"Venda - {item.Name}" : "Venda Equipamento";
+        var receita = quantity * unitPriceCents;
+        await eventoService.AddLancamentoAsync(new CRMLight.Core.Models.EventoLancamento {
+            EventoId = eventoId,
+            Nome = nome,
+            Receita = receita,
+            Despesa = 0
+        });
+
+        await LoadLancamentosAsync(eventoId);
+    }
 }
 
 public class SocioSelection

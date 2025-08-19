@@ -16,6 +16,10 @@ namespace CRMLight.Core.Data
         public DbSet<EventoCliente> EventoClientes { get; set; }
         public DbSet<EventoTipo> EventoTipos { get; set; }
         public DbSet<EventoLancamento> EventoLancamentos { get; set; }
+        public DbSet<EquipmentItem> EquipmentItems { get; set; }
+        public DbSet<EquipmentSale> EquipmentSales { get; set; }
+        public DbSet<EquipmentAttributeDefinition> EquipmentAttributeDefinitions { get; set; }
+        public DbSet<EquipmentSaleAttributeValue> EquipmentSaleAttributeValues { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -53,6 +57,42 @@ namespace CRMLight.Core.Data
                 .WithMany()
                 .HasForeignKey(l => l.EventoId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Equipment relations
+            modelBuilder.Entity<EquipmentSale>()
+                .HasOne(s => s.Item)
+                .WithMany()
+                .HasForeignKey(s => s.ItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<EquipmentSale>()
+                .HasOne(s => s.Socio)
+                .WithMany()
+                .HasForeignKey(s => s.SocioId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<EquipmentSale>()
+                .HasOne(s => s.Cliente)
+                .WithMany()
+                .HasForeignKey(s => s.ClienteId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<EquipmentSale>()
+                .HasOne(s => s.Evento)
+                .WithMany()
+                .HasForeignKey(s => s.EventoId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<EquipmentSaleAttributeValue>()
+                .HasOne(a => a.Sale)
+                .WithMany(s => s.Attributes)
+                .HasForeignKey(a => a.SaleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Uniqueness for attribute definition name (case-insensitive not enforced at DB level)
+            modelBuilder.Entity<EquipmentAttributeDefinition>()
+                .HasIndex(d => d.Name)
+                .IsUnique();
         }
     }
 }

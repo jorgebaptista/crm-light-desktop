@@ -204,6 +204,69 @@
                             <MudText>@L["Net"]: <b class="@(total >= 0 ? "text-success" : "text-danger")">@total.ToString("C2", CultureInfo.CurrentCulture)</b></MudText>
                         </MudStack>
                     </MudItem>
+
+                    <!-- Sell Equipment -->
+                    <MudItem xs="12" Class="mt-4">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-2">
+                            <MudIcon Icon="@Icons.Material.Filled.ShoppingBag" Class="me-2" /> @L["SellEquipment"]
+                        </MudText>
+                        <MudGrid Class="mb-2">
+                            <MudItem xs="12" md="3">
+                                <MudAutocomplete T="CRMLight.Core.Models.EquipmentItem" 
+                                                 Value="@equipSelectedItem" ValueChanged="@OnEquipItemChanged"
+                                                 Variant="Variant.Outlined" 
+                                                 Label="@L["Equipment"]" 
+                                                 ToStringFunc="i => i?.Name ?? string.Empty" 
+                                                 SearchFunc="@SearchEquipment" />
+                            </MudItem>
+                            <MudItem xs="12" md="2">
+                                <MudSelect T="string" Value="@equipBuyerType" ValueChanged="@OnEquipBuyerChanged" Label="@L["BuyerType"]" Variant="Variant.Outlined">
+                                    <MudSelectItem Value="@("socio")">@L["Member"]</MudSelectItem>
+                                    <MudSelectItem Value="@("cliente")">@L["Client"]</MudSelectItem>
+                                </MudSelect>
+                            </MudItem>
+                            <MudItem xs="12" md="3">
+                                @if (equipBuyerType == "socio")
+                                {
+                                    <MudAutocomplete T="CRMLight.Core.Models.Socio" @bind-Value="equipSelectedSocio" Variant="Variant.Outlined" Label="@L["Member"]" ToStringFunc="s => s?.NomeCompleto ?? string.Empty" SearchFunc="@SearchSocio" />
+                                }
+                                else
+                                {
+                                    <MudAutocomplete T="CRMLight.Core.Models.Cliente" @bind-Value="equipSelectedCliente" Variant="Variant.Outlined" Label="@L["Client"]" ToStringFunc="c => c?.NomeCompleto ?? string.Empty" SearchFunc="@SearchCliente" />
+                                }
+                            </MudItem>
+                            <MudItem xs="6" md="2">
+                                <MudNumericField T="int" @bind-Value="equipQty" Label="@L["Quantity"]" Variant="Variant.Outlined" Min="1" />
+                            </MudItem>
+                            <MudItem xs="6" md="2">
+                                <MudNumericField T="decimal?" @bind-Value="equipUnitPriceEuro" Label="@L["UnitPrice"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="equipNotes" Label="@L["Notes"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                        </MudGrid>
+
+                        <MudText Typo="Typo.subtitle2">@L["Attributes"]</MudText>
+                        @foreach (var (idx, row) in equipAttrRows.Select((r, i) => (i, r)))
+                        {
+                            <MudGrid Class="mb-2">
+                                <MudItem xs="12" md="4">
+                                    <MudAutocomplete T="string" @bind-Value="row.Name" Label="@L["AttributeName"]" Variant="Variant.Outlined" SearchFunc="@SearchEquipAttributeDef" Immediate="true" CoerceText="true" />
+                                </MudItem>
+                                <MudItem xs="12" md="6">
+                                    <MudAutocomplete T="string" @bind-Value="row.Value" Label="@L["AttributeValue"]" Variant="Variant.Outlined" SearchFunc="@((string q, CancellationToken ct) => SearchEquipAttributeValue(row.Name, q, ct))" Immediate="true" CoerceText="true" />
+                                </MudItem>
+                                <MudItem xs="12" md="2" Class="d-flex align-items-end">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveEquipAttrRow(idx))" />
+                                </MudItem>
+                            </MudGrid>
+                        }
+                        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Add" OnClick="AddEquipAttrRow">@L["AddAttribute"]</MudButton>
+
+                        <div class="mt-2">
+                            <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.ShoppingCart" OnClick="@(() => SellEquipment(context.ID))">@L["Sell"]</MudButton>
+                        </div>
+                    </MudItem>
                 </MudGrid>
             </MudCardContent>
         </MudCard>
@@ -443,6 +506,7 @@
         crudPageRef?.ToggleExpand(evento.ID);
         await ViewModel.EnsureParticipantsLoadedAsync(evento.ID);
         await ViewModel.LoadLancamentosAsync(evento.ID);
+        await ViewModel.LoadEquipmentAsync();
         StateHasChanged();
     }
 
@@ -538,4 +602,93 @@
         public decimal? ReceitaEuro { get; set; }
         public decimal? DespesaEuro { get; set; }
     }
+
+    // Equipment selling (in-event)
+    private CRMLight.Core.Models.EquipmentItem? equipSelectedItem;
+    private string equipBuyerType = "socio";
+    private CRMLight.Core.Models.Socio? equipSelectedSocio;
+    private CRMLight.Core.Models.Cliente? equipSelectedCliente;
+    private int equipQty = 1;
+    private decimal? equipUnitPriceEuro;
+    private string? equipNotes;
+    private List<EquipAttrRow> equipAttrRows = new();
+
+    private void AddEquipAttrRow() => equipAttrRows.Add(new EquipAttrRow());
+    private void RemoveEquipAttrRow(int index) { if (index >= 0 && index < equipAttrRows.Count) equipAttrRows.RemoveAt(index); }
+
+    private Task<IEnumerable<CRMLight.Core.Models.EquipmentItem>> SearchEquipment(string value, CancellationToken _)
+    {
+        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
+        var list = string.IsNullOrEmpty(q) ? ViewModel.EquipmentItems : ViewModel.EquipmentItems.Where(i => (i.Name ?? "").ToLowerInvariant().Contains(q) || (i.Sku ?? "").ToLowerInvariant().Contains(q)).ToList();
+        return Task.FromResult<IEnumerable<CRMLight.Core.Models.EquipmentItem>>(list);
+    }
+
+    private Task<IEnumerable<string>> SearchEquipAttributeDef(string value, CancellationToken _)
+    {
+        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
+        IEnumerable<string> items = ViewModel.EquipmentAttributeDefinitions;
+        if (!string.IsNullOrEmpty(q)) items = items.Where(x => x.ToLowerInvariant().Contains(q));
+        return Task.FromResult(items);
+    }
+
+    private async Task<IEnumerable<string>> SearchEquipAttributeValue(string defName, string value, CancellationToken _)
+    {
+        if (string.IsNullOrWhiteSpace(defName)) return [];
+        var suggestions = await ViewModel.GetEquipmentAttributeValueSuggestionsAsync(0, defName);
+        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
+        IEnumerable<string> items = suggestions;
+        if (!string.IsNullOrEmpty(q)) items = items.Where(x => x.ToLowerInvariant().Contains(q));
+        return items;
+    }
+
+    private void OnEquipBuyerChanged(string newType)
+    {
+        equipBuyerType = newType;
+        UpdateEquipUnitPrice();
+    }
+
+    private void UpdateEquipUnitPrice()
+    {
+        if (equipSelectedItem is null) { equipUnitPriceEuro = null; return; }
+        int? cents = equipBuyerType == "socio" ? equipSelectedItem.PriceSocioCents ?? equipSelectedItem.DefaultPriceCents : equipSelectedItem.PriceClienteCents ?? equipSelectedItem.DefaultPriceCents;
+        equipUnitPriceEuro = cents.HasValue ? cents.Value / 100.0M : null;
+    }
+
+    private void OnEquipItemChanged(CRMLight.Core.Models.EquipmentItem? item)
+    {
+        equipSelectedItem = item;
+        UpdateEquipUnitPrice();
+        StateHasChanged();
+    }
+
+    private Task<IEnumerable<CRMLight.Core.Models.Socio>> SearchSocio(string value, CancellationToken _)
+    {
+        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
+        var list = string.IsNullOrEmpty(q)
+            ? ViewModel.AllSocios
+            : ViewModel.AllSocios.Where(s => (s.NomeCompleto ?? "").ToLowerInvariant().Contains(q)).ToList();
+        return Task.FromResult<IEnumerable<CRMLight.Core.Models.Socio>>(list);
+    }
+
+    private Task<IEnumerable<CRMLight.Core.Models.Cliente>> SearchCliente(string value, CancellationToken _)
+    {
+        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
+        var list = string.IsNullOrEmpty(q)
+            ? ViewModel.AllClientes
+            : ViewModel.AllClientes.Where(c => (c.NomeCompleto ?? "").ToLowerInvariant().Contains(q)).ToList();
+        return Task.FromResult<IEnumerable<CRMLight.Core.Models.Cliente>>(list);
+    }
+
+    private async Task SellEquipment(int eventoId)
+    {
+        if (equipSelectedItem is null) return;
+        var unitCents = equipUnitPriceEuro.HasValue ? (int)(equipUnitPriceEuro.Value * 100) : (equipBuyerType == "socio" ? (equipSelectedItem.PriceSocioCents ?? equipSelectedItem.DefaultPriceCents ?? 0) : (equipSelectedItem.PriceClienteCents ?? equipSelectedItem.DefaultPriceCents ?? 0));
+        var attrs = equipAttrRows.Where(r => !string.IsNullOrWhiteSpace(r.Name) && !string.IsNullOrWhiteSpace(r.Value)).Select(r => (r.Name!.Trim(), r.Value!.Trim())).ToList();
+        await ViewModel.AddEquipmentSaleForEventAsync(eventoId, equipSelectedItem.ID, equipBuyerType, equipSelectedSocio?.ID, equipSelectedCliente?.ID, equipQty, unitCents, equipNotes, attrs);
+        // reset draft
+        equipSelectedItem = null; equipSelectedSocio = null; equipSelectedCliente = null; equipQty = 1; equipUnitPriceEuro = null; equipNotes = null; equipAttrRows.Clear();
+        StateHasChanged();
+    }
+
+    private class EquipAttrRow { public string? Name { get; set; } public string? Value { get; set; } }
 }

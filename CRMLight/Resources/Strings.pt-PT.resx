@@ -204,6 +204,46 @@
   <data name="Expand" xml:space="preserve"><value>Expandir</value></data>
   <data name="Collapse" xml:space="preserve"><value>Recolher</value></data>
   <data name="RequiredFieldEventName" xml:space="preserve"><value>O campo Nome de Evento é obrigatório.</value></data>
+  <!-- Equipment -->
+  <data name="Equipment" xml:space="preserve"><value>Equipamento</value></data>
+  <data name="ManageEquipmentAndSales" xml:space="preserve"><value>Gerir equipamento e vendas</value></data>
+  <data name="AddEquipment" xml:space="preserve"><value>Adicionar Equipamento</value></data>
+  <data name="EditEquipment" xml:space="preserve"><value>Editar Equipamento</value></data>
+  <data name="SearchEquipment" xml:space="preserve"><value>Pesquisar Equipamento</value></data>
+  <data name="SearchByNameSku" xml:space="preserve"><value>Pesquisar por nome ou SKU...</value></data>
+  <data name="ShowingEquipmentCount" xml:space="preserve"><value>A mostrar {0} de {1} itens</value></data>
+  <data name="EquipmentAddedSuccessfully" xml:space="preserve"><value>Equipamento adicionado com sucesso</value></data>
+  <data name="EquipmentUpdatedSuccessfully" xml:space="preserve"><value>Equipamento atualizado com sucesso</value></data>
+  <data name="EquipmentDeletedSuccessfully" xml:space="preserve"><value>Equipamento eliminado com sucesso</value></data>
+  <data name="Name" xml:space="preserve"><value>Nome</value></data>
+  <data name="Stock" xml:space="preserve"><value>Stock</value></data>
+  <data name="Sales" xml:space="preserve"><value>Vendas</value></data>
+  <data name="When" xml:space="preserve"><value>Quando</value></data>
+  <data name="Quantity" xml:space="preserve"><value>Quantidade</value></data>
+  <data name="UnitPrice" xml:space="preserve"><value>Preço Unitário (€)</value></data>
+  <data name="Buyer" xml:space="preserve"><value>Comprador</value></data>
+  <data name="BuyerType" xml:space="preserve"><value>Tipo de Comprador</value></data>
+  <data name="Member" xml:space="preserve"><value>Sócio</value></data>
+  <data name="Client" xml:space="preserve"><value>Cliente</value></data>
+  <data name="Event" xml:space="preserve"><value>Evento</value></data>
+  <data name="Notes" xml:space="preserve"><value>Notas</value></data>
+  <data name="Attributes" xml:space="preserve"><value>Atributos</value></data>
+  <data name="AddSale" xml:space="preserve"><value>Adicionar Venda</value></data>
+  <data name="AttributeName" xml:space="preserve"><value>Nome do Atributo</value></data>
+  <data name="AttributeValue" xml:space="preserve"><value>Valor do Atributo</value></data>
+  <data name="AddAttribute" xml:space="preserve"><value>Adicionar atributo</value></data>
+  <data name="SaveSale" xml:space="preserve"><value>Guardar Venda</value></data>
+  <data name="Summary" xml:space="preserve"><value>Resumo</value></data>
+  <data name="InitialStock" xml:space="preserve"><value>Stock Inicial</value></data>
+  <data name="TotalSold" xml:space="preserve"><value>Total Vendido</value></data>
+  <data name="StockLeft" xml:space="preserve"><value>Stock Restante</value></data>
+  <data name="Revenue" xml:space="preserve"><value>Receita</value></data>
+  <data name="TotalsByAttribute" xml:space="preserve"><value>Totais por atributo</value></data>
+  <data name="SKU" xml:space="preserve"><value>SKU</value></data>
+  <data name="DefaultPrice" xml:space="preserve"><value>Preço Base (€)</value></data>
+  <data name="Comment" xml:space="preserve"><value>Comentário</value></data>
+  <data name="SellEquipment" xml:space="preserve"><value>Vender Equipamento</value></data>
+  <data name="Sell" xml:space="preserve"><value>Vender</value></data>
   <data name="CopiedToClipboard" xml:space="preserve"><value>Copiado para a área de transferência</value></data>
   <data name="CopyFailed" xml:space="preserve"><value>Falha ao copiar</value></data>
   <data name="Copy" xml:space="preserve"><value>Copiar</value></data>
