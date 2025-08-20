@@ -33,6 +33,9 @@
             <MudTableSortLabel T="Evento" SortBy="e => e.ID">ID</MudTableSortLabel>
         </MudTh>
         <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.NomeEvento">@L["EventName"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
             <MudTableSortLabel T="Evento" SortBy="e => e.TipoEvento">@L["EventType"]</MudTableSortLabel>
         </MudTh>
         <MudTh>
@@ -45,6 +48,9 @@
     <TableRow>
         <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
             <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
+        </MudTd>
+        <MudTd DataLabel="@L["EventName"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
+            <MudText Class="fw-semibold">@context.NomeEvento</MudText>
         </MudTd>
         <MudTd DataLabel="@L["EventType"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
             <MudText Class="fw-semibold">@context.TipoEvento</MudText>
@@ -159,7 +165,7 @@
                                 <MudTh>@L["MovementDetails"]</MudTh>
                                 <MudTh>@L["Entries"]</MudTh>
                                 <MudTh>@L["Expenses"]</MudTh>
-                                <MudTh></MudTh>
+                                <MudTh>@L["Actions"]</MudTh>
                             </HeaderContent>
                             <RowTemplate Context="l">
                                 <MudTd>@l.Nome</MudTd>

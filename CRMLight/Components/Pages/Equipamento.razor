@@ -1,5 +1,6 @@
 @page "/equipamento"
 @inject CRMLight.Core.ViewModels.EquipmentViewModel ViewModel
+@inject CRMLight.Core.Services.EventoService EventoService
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.Globalization
 
@@ -36,7 +37,7 @@
     <TableRow>
         <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))"><MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID</MudChip></MudTd>
         <MudTd DataLabel="@L["Name"]" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))">@context.Name</MudTd>
-        <MudTd DataLabel="@L["Stock"]" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))">@context.InitialStock</MudTd>
+        <MudTd DataLabel="@L["Stock"]" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))">@ViewModel.GetStockLeftForItem(context.ID)</MudTd>
     </TableRow>
     <ExpandableContent>
         <MudCard Elevation="0" Class="ma-2" Style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 4px solid var(--mud-palette-primary);">
@@ -52,14 +53,14 @@
                                 <MudTh>@L["Buyer"]</MudTh>
                                 <MudTh>@L["Event"]</MudTh>
                                 <MudTh>@L["Attributes"]</MudTh>
-                                <MudTh></MudTh>
+                                <MudTh>@L["Actions"]</MudTh>
                             </HeaderContent>
                             <RowTemplate Context="s">
                                 <MudTd>@s.When.ToString("dd/MM/yyyy")</MudTd>
                                 <MudTd>@s.Quantity</MudTd>
                                 <MudTd>@((s.UnitPriceCents / 100.0M).ToString("C2", CultureInfo.CurrentCulture))</MudTd>
                                 <MudTd>@(s.Socio?.NomeCompleto ?? s.Cliente?.NomeCompleto ?? "-")</MudTd>
-                                <MudTd>@(s.Evento?.TipoEvento ?? "-")</MudTd>
+                                <MudTd>@(s.Evento?.NomeEvento ?? "-")</MudTd>
                                 <MudTd>
                                     @foreach (var a in s.Attributes)
                                     {
@@ -128,7 +129,7 @@
                     <MudItem xs="12" md="4">
                         <MudText Typo="Typo.h6" Class="mb-2">@L["Summary"]</MudText>
                         <MudStack Spacing="1">
-                            <MudText>@L["InitialStock"]: <b>@(ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId)?.InitialStock ?? 0)</b></MudText>
+                            <MudText>@L["TotalStock"]: <b>@(ViewModel.StockEntries.Sum(e => e.QuantityChange))</b></MudText>
                             <MudText>@L["TotalSold"]: <b>@ViewModel.TotalSold</b></MudText>
                             <MudText>@L["StockLeft"]: <b>@ViewModel.StockLeft</b></MudText>
                             <MudText>@L["Revenue"]: <b>@((ViewModel.TotalRevenueCents/100.0M).ToString("C2", CultureInfo.CurrentCulture))</b></MudText>
@@ -146,6 +147,34 @@
                                 }
                             </MudStack>
                         }
+                    </MudItem>
+                    <MudItem xs="12" md="4" Class="mt-4">
+                        <MudText Typo="Typo.h6" Class="mb-2">@L["StockAdjustments"]</MudText>
+                        <MudTable Items="@ViewModel.StockEntries" Dense="true" Hover="true" Class="mb-2">
+                            <HeaderContent>
+                                <MudTh>@L["When"]</MudTh>
+                                <MudTh>@L["Change"]</MudTh>
+                                <MudTh>@L["Notes"]</MudTh>
+                            </HeaderContent>
+                            <RowTemplate Context="e">
+                                <MudTd>@e.When.ToString("dd/MM/yyyy")</MudTd>
+                                <MudTd>@e.QuantityChange</MudTd>
+                                <MudTd>@e.Notes</MudTd>
+                            </RowTemplate>
+                        </MudTable>
+
+                        <MudText Typo="Typo.subtitle2" Class="mb-1">@L["AddStock"]</MudText>
+                        <MudGrid>
+                            <MudItem xs="6">
+                                <MudNumericField T="int" @bind-Value="stockAddQty" Label="@L["Quantity"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="6">
+                                <MudTextField @bind-Value="stockAddNotes" Label="@L["Notes"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="AddStockEntry" StartIcon="@Icons.Material.Filled.Add">@L["AddStock"]</MudButton>
+                            </MudItem>
+                        </MudGrid>
                     </MudItem>
                 </MudGrid>
             </MudCardContent>
@@ -193,6 +222,8 @@
     private string? saleNotes;
 
     private List<AttributeRow> attributeRows = new();
+    private int stockAddQty;
+    private string? stockAddNotes;
 
     protected override async Task OnInitializedAsync()
     {
@@ -340,6 +371,17 @@
             .ToList();
 
         await ViewModel.AddSaleAsync(sale, attrs);
+        if (selectedEvento is not null)
+        {
+            var receita = sale.Quantity * sale.UnitPriceCents;
+            await EventoService.AddLancamentoAsync(new CRMLight.Core.Models.EventoLancamento
+            {
+                EventoId = selectedEvento.ID,
+                Nome = $"Venda - {item.Name}",
+                Receita = receita,
+                Despesa = 0
+            });
+        }
         ResetSaleDraftFromItem();
         StateHasChanged();
     }
@@ -347,6 +389,14 @@
     private async Task DeleteSale(int saleId)
     {
         await ViewModel.DeleteSaleAsync(saleId);
+        StateHasChanged();
+    }
+
+    private async Task AddStockEntry()
+    {
+        if (currentExpandedId is null || stockAddQty == 0) return;
+        await ViewModel.AddStockAsync(currentExpandedId.Value, stockAddQty, stockAddNotes);
+        stockAddQty = 0; stockAddNotes = null;
         StateHasChanged();
     }
 

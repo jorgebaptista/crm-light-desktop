@@ -14,6 +14,17 @@ public class EquipmentService(AppDbContext context)
     {
         context.Set<EquipmentItem>().Add(item);
         await context.SaveChangesAsync();
+        // Record initial stock entry
+        if (item.InitialStock != 0)
+        {
+            context.Set<EquipmentStockEntry>().Add(new EquipmentStockEntry
+            {
+                ItemId = item.ID,
+                QuantityChange = item.InitialStock,
+                Notes = "Initial stock"
+            });
+            await context.SaveChangesAsync();
+        }
         return item;
     }
 
@@ -129,5 +140,39 @@ public class EquipmentService(AppDbContext context)
             .Distinct()
             .OrderBy(v => v)
             .ToListAsync();
+    }
+
+    // Stock entries
+    public async Task<List<EquipmentStockEntry>> GetStockEntriesAsync(int itemId)
+    {
+        return await context.Set<EquipmentStockEntry>()
+            .Where(e => e.ItemId == itemId)
+            .OrderByDescending(e => e.When)
+            .ToListAsync();
+    }
+
+    public async Task<EquipmentStockEntry> AddStockEntryAsync(int itemId, int quantityChange, string? notes)
+    {
+        var entry = new EquipmentStockEntry { ItemId = itemId, QuantityChange = quantityChange, Notes = notes };
+        context.Set<EquipmentStockEntry>().Add(entry);
+        await context.SaveChangesAsync();
+        return entry;
+    }
+
+    // Aggregates
+    public async Task<Dictionary<int, int>> GetSoldByItemAsync()
+    {
+        return await context.Set<EquipmentSale>()
+            .GroupBy(s => s.ItemId)
+            .Select(g => new { g.Key, Qty = g.Sum(x => x.Quantity) })
+            .ToDictionaryAsync(x => x.Key, x => x.Qty);
+    }
+
+    public async Task<Dictionary<int, int>> GetStockTotalByItemAsync()
+    {
+        return await context.Set<EquipmentStockEntry>()
+            .GroupBy(e => e.ItemId)
+            .Select(g => new { g.Key, Qty = g.Sum(x => x.QuantityChange) })
+            .ToDictionaryAsync(x => x.Key, x => x.Qty);
     }
 }

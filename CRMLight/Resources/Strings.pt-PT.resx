@@ -244,6 +244,11 @@
   <data name="Comment" xml:space="preserve"><value>Comentário</value></data>
   <data name="SellEquipment" xml:space="preserve"><value>Vender Equipamento</value></data>
   <data name="Sell" xml:space="preserve"><value>Vender</value></data>
+  <data name="Actions" xml:space="preserve"><value>Ações</value></data>
+  <data name="StockAdjustments" xml:space="preserve"><value>Ajustes de Stock</value></data>
+  <data name="AddStock" xml:space="preserve"><value>Adicionar stock</value></data>
+  <data name="Change" xml:space="preserve"><value>Alteração</value></data>
+  <data name="TotalStock" xml:space="preserve"><value>Stock Total</value></data>
   <data name="CopiedToClipboard" xml:space="preserve"><value>Copiado para a área de transferência</value></data>
   <data name="CopyFailed" xml:space="preserve"><value>Falha ao copiar</value></data>
   <data name="Copy" xml:space="preserve"><value>Copiar</value></data>

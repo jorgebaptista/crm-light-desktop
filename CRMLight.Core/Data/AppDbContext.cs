@@ -20,6 +20,7 @@ namespace CRMLight.Core.Data
         public DbSet<EquipmentSale> EquipmentSales { get; set; }
         public DbSet<EquipmentAttributeDefinition> EquipmentAttributeDefinitions { get; set; }
         public DbSet<EquipmentSaleAttributeValue> EquipmentSaleAttributeValues { get; set; }
+        public DbSet<EquipmentStockEntry> EquipmentStockEntries { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -87,6 +88,12 @@ namespace CRMLight.Core.Data
                 .HasOne(a => a.Sale)
                 .WithMany(s => s.Attributes)
                 .HasForeignKey(a => a.SaleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<EquipmentStockEntry>()
+                .HasOne(e => e.Item)
+                .WithMany()
+                .HasForeignKey(e => e.ItemId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // Uniqueness for attribute definition name (case-insensitive not enforced at DB level)

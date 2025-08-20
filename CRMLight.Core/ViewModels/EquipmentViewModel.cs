@@ -10,6 +10,7 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
 
     public List<EquipmentItem> Items { get; private set; } = [];
     public List<EquipmentSale> Sales { get; private set; } = [];
+    public List<EquipmentStockEntry> StockEntries { get; private set; } = [];
 
     public List<string> AttributeDefinitions { get; private set; } = [];
     public List<Socio> Socios { get; private set; } = [];
@@ -17,6 +18,8 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     public List<Evento> Eventos { get; private set; } = [];
 
     private int _currentItemId;
+    private Dictionary<int,int> _soldByItem = new();
+    private Dictionary<int,int> _stockByItem = new();
 
     public async Task LoadAsync()
     {
@@ -25,6 +28,8 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
         Socios = await socioService.GetAllSociosAsync();
         Clientes = await clienteService.GetAllClientesAsync();
         Eventos = await eventoService.GetAllEventosAsync();
+        _soldByItem = await equipmentService.GetSoldByItemAsync();
+        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
         NotifyAll();
     }
 
@@ -32,7 +37,13 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     {
         _currentItemId = itemId;
         Sales = await equipmentService.GetSalesForItemAsync(itemId);
+        StockEntries = await equipmentService.GetStockEntriesAsync(itemId);
         OnPropertyChanged(nameof(Sales));
+        OnPropertyChanged(nameof(StockEntries));
+        OnPropertyChanged(nameof(TotalSold));
+        OnPropertyChanged(nameof(StockLeft));
+        OnPropertyChanged(nameof(TotalRevenueCents));
+        OnPropertyChanged(nameof(AttributeTotals));
     }
 
     public async Task<EquipmentItem> AddItemAsync(EquipmentItem item)
@@ -60,8 +71,8 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     {
         get
         {
-            var item = Items.FirstOrDefault(i => i.ID == _currentItemId);
-            return item?.InitialStock - TotalSold ?? 0;
+            var totalStock = StockEntries.Sum(e => e.QuantityChange);
+            return totalStock - TotalSold;
         }
     }
     public int TotalRevenueCents => Sales.Sum(s => s.Quantity * s.UnitPriceCents);
@@ -113,6 +124,23 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
         await LoadSalesAsync(_currentItemId);
     }
 
+    public async Task AddStockAsync(int itemId, int quantity, string? notes)
+    {
+        await equipmentService.AddStockEntryAsync(itemId, quantity, notes);
+        await LoadSalesAsync(itemId);
+        // refresh aggregates
+        _soldByItem = await equipmentService.GetSoldByItemAsync();
+        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
+        NotifyAll();
+    }
+
+    public int GetStockLeftForItem(int itemId)
+    {
+        _soldByItem.TryGetValue(itemId, out var sold);
+        _stockByItem.TryGetValue(itemId, out var stock);
+        return stock - sold;
+    }
+
     private void NotifyAll()
     {
         OnPropertyChanged(nameof(Items));
@@ -127,4 +155,3 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }
-
