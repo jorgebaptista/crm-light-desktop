@@ -215,7 +215,6 @@
   <data name="EquipmentAddedSuccessfully" xml:space="preserve"><value>Equipment added successfully</value></data>
   <data name="EquipmentUpdatedSuccessfully" xml:space="preserve"><value>Equipment updated successfully</value></data>
   <data name="EquipmentDeletedSuccessfully" xml:space="preserve"><value>Equipment deleted successfully</value></data>
-  <data name="Name" xml:space="preserve"><value>Name</value></data>
   <data name="Stock" xml:space="preserve"><value>Stock</value></data>
   <data name="Sales" xml:space="preserve"><value>Sales</value></data>
   <data name="When" xml:space="preserve"><value>When</value></data>
@@ -225,7 +224,6 @@
   <data name="BuyerType" xml:space="preserve"><value>Buyer Type</value></data>
   <data name="Member" xml:space="preserve"><value>Member</value></data>
   <data name="Client" xml:space="preserve"><value>Client</value></data>
-  <data name="Event" xml:space="preserve"><value>Event</value></data>
   <data name="Notes" xml:space="preserve"><value>Notes</value></data>
   <data name="Attributes" xml:space="preserve"><value>Attributes</value></data>
   <data name="AddSale" xml:space="preserve"><value>Add Sale</value></data>
@@ -266,7 +264,23 @@
   <data name="Subject" xml:space="preserve"><value>Subject</value></data>
   <data name="Body" xml:space="preserve"><value>Body</value></data>
   <data name="FilterBirthdaysOnly" xml:space="preserve"><value>Show only birthdays</value></data>
-  <data name="BirthdayFilterActiveInfo" xml:space="preserve"><value>Showing only this week’s birthdays. Click to clear.</value></data>
+  <data name="BirthdayFilterActiveInfo" xml:space="preserve"><value>Showing only this week's birthdays. Click to clear.</value></data>
   <data name="Reset" xml:space="preserve"><value>Reset</value></data>
-  <data name="Saved" xml:space="preserve"><value>Saved</value></data>
+  <!-- Event financial improvements -->
+  <data name="ParticipantRevenue" xml:space="preserve"><value>Participant Revenue</value></data>
+  <data name="AdditionalRevenue" xml:space="preserve"><value>Additional Revenue</value></data>
+  <data name="TotalExpenses" xml:space="preserve"><value>Total Expenses</value></data>
+  <data name="NetBalance" xml:space="preserve"><value>Net Balance</value></data>
+  <data name="EventFinances" xml:space="preserve"><value>Event Finances</value></data>
+  <data name="ManageAdditionalMovements" xml:space="preserve"><value>Manage Additional Movements</value></data>
+  <data name="AddFinancialMovement" xml:space="preserve"><value>Add Financial Movement</value></data>
+  <data name="MovementDescription" xml:space="preserve"><value>Movement Description</value></data>
+  <data name="ExampleMovementDescription" xml:space="preserve"><value>Example: Transport costs, equipment purchase...</value></data>
+  <data name="AdditionalNotes" xml:space="preserve"><value>Additional Notes</value></data>
+  <data name="OptionalAdditionalDetails" xml:space="preserve"><value>Optional additional details...</value></data>
+  <data name="NoAdditionalMovementsYet" xml:space="preserve"><value>No additional movements yet. Use the form above to add revenue or expenses.</value></data>
+  <data name="NoParticipantsYet" xml:space="preserve"><value>No participants registered yet. Click "Manage Participants" to add them.</value></data>
+  <data name="Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Expense" xml:space="preserve"><value>Expense</value></data>
+  <data name="movements" xml:space="preserve"><value>movements</value></data>
 </root>

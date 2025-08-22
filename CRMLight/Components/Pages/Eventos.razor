@@ -42,7 +42,7 @@
             <MudTableSortLabel T="Evento" SortBy="e => e.DataEvento">@L["EventDate"]</MudTableSortLabel>
         </MudTh>
         <MudTh>@L["Participants"]</MudTh>
-        <MudTh>@L["Net"]</MudTh>
+        <MudTh>@L["Balance"]</MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
@@ -60,7 +60,9 @@
         </MudTd>
         <MudTd>
             @{ var sc = ViewModel.GetSociosFor(context.ID).Count(s => s.IsSelected); var cc = ViewModel.GetClientesFor(context.ID).Count(c => c.IsSelected); }
-            <MudText> S: @sc, C: @cc </MudText>
+            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Filled.Group">
+                @(sc + cc) participantes
+            </MudChip>
         </MudTd>
         <MudTd>
             @{ 
@@ -68,9 +70,11 @@
                 var parCents = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente);
                 var incCents = entries.Sum(e => e.Receita);
                 var expCents = entries.Sum(e => e.Despesa);
-                var net = (parCents + incCents - expCents) / 100.0M;
+                var balance = (parCents + incCents - expCents) / 100.0M;
             }
-            <MudText Color="@(net >= 0 ? Color.Success : Color.Error)">@net.ToString("C2", CultureInfo.CurrentCulture)</MudText>
+            <MudChip T="string" Size="Size.Small" Color="@(balance >= 0 ? Color.Success : Color.Error)" Icon="@(balance >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
+                @balance.ToString("C2", CultureInfo.CurrentCulture)
+            </MudChip>
         </MudTd>
     </TableRow>
     <ExpandableContent>
@@ -88,15 +92,6 @@
 
                     <MudItem xs="12" md="6">
                         <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["CreatedDate"]</MudText>
-                            <MudText Typo="Typo.body2" Class="fw-semibold">
-                                @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
-                            </MudText>
-                        </MudStack>
-                    </MudItem>
-
-                    <MudItem xs="12" md="6">
-                        <MudStack Spacing="1">
                             <MudText Typo="Typo.caption" Class="text-muted">@L["EventStatus"]</MudText>
                             <MudChip T="string" 
                                      Size="Size.Small" 
@@ -108,11 +103,11 @@
                         </MudStack>
                     </MudItem>
 
-                    <MudItem xs="12">
+                    <MudItem xs="12" md="6">
                         <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["EventDetails"]</MudText>
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["EventDate"]</MudText>
                             <MudText Typo="Typo.body2" Class="fw-semibold">
-                                @L["EventScheduledFor"] @context.DataEvento.ToString("dddd, dd/MM/yyyy")
+                                @context.DataEvento.ToString("dddd, dd/MM/yyyy")
                             </MudText>
                         </MudStack>
                     </MudItem>
@@ -136,79 +131,232 @@
 
                     <!-- Participants Overview and Management -->
                     <MudItem xs="12">
-                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-2">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3">
                             <MudIcon Icon="@Icons.Material.Filled.Group" Class="me-2" /> @L["Participants"]
                         </MudText>
-                        <MudStack Row="true" Spacing="1" Class="mb-1">
-                            @foreach (var s in ViewModel.GetSociosFor(context.ID).Where(x => x.IsSelected))
-                            {
-                                <MudChip T="string" Color="Color.Secondary" Size="Size.Small">@s.NomeCompleto</MudChip>
-                            }
-                        </MudStack>
-                        <MudStack Row="true" Spacing="1" Class="mb-2">
-                            @foreach (var c in ViewModel.GetClientesFor(context.ID).Where(x => x.IsSelected))
-                            {
-                                <MudChip T="string" Color="Color.Primary" Size="Size.Small">@c.NomeCompleto</MudChip>
-                            }
-                        </MudStack>
-                        <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="@(() => ManageParticipants(context.ID))" StartIcon="@Icons.Material.Filled.People">@L["ManageParticipants"]</MudButton>
+                        <MudDivider Class="mb-3" />
+
+                        @if (ViewModel.GetSociosFor(context.ID).Any(x => x.IsSelected) || ViewModel.GetClientesFor(context.ID).Any(x => x.IsSelected))
+                        {
+                            <MudStack Row="true" Spacing="1" Class="mb-3">
+                                @foreach (var s in ViewModel.GetSociosFor(context.ID).Where(x => x.IsSelected))
+                                {
+                                    <MudChip T="string" Color="Color.Secondary" Size="Size.Small">@s.NomeCompleto</MudChip>
+                                }
+                                @foreach (var c in ViewModel.GetClientesFor(context.ID).Where(x => x.IsSelected))
+                                {
+                                    <MudChip T="string" Color="Color.Primary" Size="Size.Small">@c.NomeCompleto</MudChip>
+                                }
+                            </MudStack>
+                        }
+                        else
+                        {
+                            <MudAlert Severity="Severity.Info" Class="mb-3">
+                                <MudText>@L["NoParticipantsYet"]</MudText>
+                            </MudAlert>
+                        }
+
+                        <MudButton Size="Size.Small" 
+                                   Variant="Variant.Outlined" 
+                                   OnClick="@(() => ManageParticipants(context.ID))" 
+                                   StartIcon="@Icons.Material.Filled.People">
+                            @L["ManageParticipants"]
+                        </MudButton>
                     </MudItem>
 
-                    <!-- Financial movements and totals -->
+                    <!-- Financial Summary Card - Much Clearer UX -->
                     <MudItem xs="12">
-                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-2">
-                            <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" /> @L["FinancialMovements"]
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3">
+                            <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" /> @L["EventFinances"]
                         </MudText>
-                        <MudTable Items="@ViewModel.GetLancamentosFor(context.ID)" Dense="true" Hover="true" Class="mb-2">
-                            <HeaderContent>
-                                <MudTh>@L["MovementName"]</MudTh>
-                                <MudTh>@L["MovementDetails"]</MudTh>
-                                <MudTh>@L["Entries"]</MudTh>
-                                <MudTh>@L["Expenses"]</MudTh>
-                                <MudTh>@L["Actions"]</MudTh>
-                            </HeaderContent>
-                            <RowTemplate Context="l">
-                                <MudTd>@l.Nome</MudTd>
-                                <MudTd>@l.Detalhes</MudTd>
-                                <MudTd>@((l.Receita > 0 ? (l.Receita/100.0M).ToString("C2", CultureInfo.CurrentCulture) : "-"))</MudTd>
-                                <MudTd>@((l.Despesa > 0 ? (l.Despesa/100.0M).ToString("C2", CultureInfo.CurrentCulture) : "-"))</MudTd>
-                                <MudTd>
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeleteLancamento(l.ID, l.EventoId))" />
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
+                        <MudDivider Class="mb-3" />
 
-                        <MudGrid Class="mb-2">
+                        @{ 
+                            var movements = ViewModel.GetLancamentosFor(context.ID);
+                            var participantRevenue = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente) / 100.0M;
+                            var additionalRevenue = movements.Sum(l => l.Receita) / 100.0M;
+                            var totalExpenses = movements.Sum(l => l.Despesa) / 100.0M;
+                            var totalRevenue = participantRevenue + additionalRevenue;
+                            var netBalance = totalRevenue - totalExpenses;
+                        }
+
+                        <!-- Financial Summary Cards -->
+                        <MudGrid Class="mb-4">
                             <MudItem xs="12" md="3">
-                                <MudTextField @bind-Value="GetDraft(context.ID).Nome" Label="@L["MovementName"]" Variant="Variant.Outlined" />
+                                <MudCard Elevation="2" Style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);">
+                                    <MudCardContent Class="text-center py-4">
+                                        <MudIcon Icon="@Icons.Material.Filled.Groups" Size="Size.Large" Color="Color.Primary" Class="mb-2" />
+                                        <MudText Typo="Typo.caption" Class="text-muted">@L["ParticipantRevenue"]</MudText>
+                                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="fw-bold">
+                                            @participantRevenue.ToString("C2", CultureInfo.CurrentCulture)
+                                        </MudText>
+                                    </MudCardContent>
+                                </MudCard>
                             </MudItem>
-                            <MudItem xs="12" md="4">
-                                <MudTextField @bind-Value="GetDraft(context.ID).Detalhes" Label="@L["MovementDetails"]" Variant="Variant.Outlined" />
+                            <MudItem xs="12" md="3">
+                                <MudCard Elevation="2" Style="background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);">
+                                    <MudCardContent Class="text-center py-4">
+                                        <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Size="Size.Large" Color="Color.Success" Class="mb-2" />
+                                        <MudText Typo="Typo.caption" Class="text-muted">@L["AdditionalRevenue"]</MudText>
+                                        <MudText Typo="Typo.h6" Color="Color.Success" Class="fw-bold">
+                                            @additionalRevenue.ToString("C2", CultureInfo.CurrentCulture)
+                                        </MudText>
+                                    </MudCardContent>
+                                </MudCard>
                             </MudItem>
-                            <MudItem xs="12" md="2">
-                                <MudNumericField T="decimal?" @bind-Value="GetDraft(context.ID).ReceitaEuro" Label="@L["Entries"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
+                            <MudItem xs="12" md="3">
+                                <MudCard Elevation="2" Style="background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);">
+                                    <MudCardContent Class="text-center py-4">
+                                        <MudIcon Icon="@Icons.Material.Filled.TrendingDown" Size="Size.Large" Color="Color.Error" Class="mb-2" />
+                                        <MudText Typo="Typo.caption" Class="text-muted">@L["TotalExpenses"]</MudText>
+                                        <MudText Typo="Typo.h6" Color="Color.Error" Class="fw-bold">
+                                            @totalExpenses.ToString("C2", CultureInfo.CurrentCulture)
+                                        </MudText>
+                                    </MudCardContent>
+                                </MudCard>
                             </MudItem>
-                            <MudItem xs="12" md="2">
-                                <MudNumericField T="decimal?" @bind-Value="GetDraft(context.ID).DespesaEuro" Label="@L["Expenses"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
-                            </MudItem>
-                            <MudItem xs="12" md="1" Class="d-flex align-items-end">
-                                <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(() => AddLancamento(context.ID))" StartIcon="@Icons.Material.Filled.Add">@L["Add"]</MudButton>
+                            <MudItem xs="12" md="3">
+                                <MudCard Elevation="3" Style="@($"background: linear-gradient(135deg, {(netBalance >= 0 ? "#e8f5e8 0%, #c8e6c9" : "#ffebee 0%, #ffcdd2")} 100%);")">
+                                    <MudCardContent Class="text-center py-4">
+                                        <MudIcon Icon="@(netBalance >= 0 ? Icons.Material.Filled.AccountBalanceWallet : Icons.Material.Filled.Warning)" 
+                                                 Size="Size.Large" 
+                                                 Color="@(netBalance >= 0 ? Color.Success : Color.Error)" 
+                                                 Class="mb-2" />
+                                        <MudText Typo="Typo.caption" Class="text-muted">@L["NetBalance"]</MudText>
+                                        <MudText Typo="Typo.h5" Color="@(netBalance >= 0 ? Color.Success : Color.Error)" Class="fw-bold">
+                                            @netBalance.ToString("C2", CultureInfo.CurrentCulture)
+                                        </MudText>
+                                    </MudCardContent>
+                                </MudCard>
                             </MudItem>
                         </MudGrid>
 
-                        @{ 
-                            var lancs = ViewModel.GetLancamentosFor(context.ID);
-                            var inc = lancs.Sum(l => l.Receita) / 100.0M;
-                            var exp = lancs.Sum(l => l.Despesa) / 100.0M;
-                            var part = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente) / 100.0M;
-                            var total = inc + part - exp;
-                        }
-                        <MudStack Row="true" Spacing="4">
-                            <MudText>@L["Entries"]: <b>@inc.ToString("C2", CultureInfo.CurrentCulture)</b></MudText>
-                            <MudText>@L["Expenses"]: <b>@exp.ToString("C2", CultureInfo.CurrentCulture)</b></MudText>
-                            <MudText>@L["Participants"]: <b>@part.ToString("C2", CultureInfo.CurrentCulture)</b></MudText>
-                            <MudText>@L["Net"]: <b class="@(total >= 0 ? "text-success" : "text-danger")">@total.ToString("C2", CultureInfo.CurrentCulture)</b></MudText>
-                        </MudStack>
+                        <!-- Financial Movements Management -->
+                        <MudExpansionPanels MultiExpansion="false" Elevation="1">
+                            <MudExpansionPanel>
+                                <TitleContent>
+                                    <div style="display: flex; align-items: center">
+                                        <MudIcon Icon="@Icons.Material.Filled.Receipt" class="mr-3"></MudIcon>
+                                        <MudText>@L["ManageAdditionalMovements"]</MudText>
+                                        <MudSpacer />
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Info">
+                                            @movements.Count() @L["movements"]
+                                        </MudChip>
+                                    </div>
+                                </TitleContent>
+                                <ChildContent>
+                                    <!-- Add New Movement Form -->
+                                    <MudCard Elevation="0" Class="mb-4" Style="background: #f5f5f5;">
+                                        <MudCardContent>
+                                            <MudText Typo="Typo.subtitle1" Class="mb-3">
+                                                <MudIcon Icon="@Icons.Material.Filled.Add" Class="me-2" />
+                                                @L["AddFinancialMovement"]
+                                            </MudText>
+                                            <MudGrid Spacing="2">
+                                                <MudItem xs="12" md="4">
+                                                    <MudTextField @bind-Value="GetDraft(context.ID).Nome" 
+                                                                  Label="@L["MovementDescription"]" 
+                                                                  Variant="Variant.Outlined"
+                                                                  Placeholder="@L["ExampleMovementDescription"]" />
+                                                </MudItem>
+                                                <MudItem xs="12" md="3">
+                                                    <MudNumericField T="decimal?" 
+                                                                     @bind-Value="GetDraft(context.ID).ReceitaEuro" 
+                                                                     Label="@L["Revenue"]" 
+                                                                     Adornment="Adornment.End" 
+                                                                     AdornmentText="€"
+                                                                     Variant="Variant.Outlined"
+                                                                     Placeholder="0,00" />
+                                                </MudItem>
+                                                <MudItem xs="12" md="3">
+                                                    <MudNumericField T="decimal?" 
+                                                                     @bind-Value="GetDraft(context.ID).DespesaEuro" 
+                                                                     Label="@L["Expense"]" 
+                                                                     Adornment="Adornment.End" 
+                                                                     AdornmentText="€"
+                                                                     Variant="Variant.Outlined"
+                                                                     Placeholder="0,00" />
+                                                </MudItem>
+                                                <MudItem xs="12" md="2" Class="d-flex align-items-end">
+                                                    <MudButton Color="Color.Primary" 
+                                                               Variant="Variant.Filled" 
+                                                               OnClick="@(() => AddLancamento(context.ID))" 
+                                                               StartIcon="@Icons.Material.Filled.Add"
+                                                               FullWidth="true">
+                                                        @L["Add"]
+                                                    </MudButton>
+                                                </MudItem>
+                                                <MudItem xs="12">
+                                                    <MudTextField @bind-Value="GetDraft(context.ID).Detalhes" 
+                                                                  Label="@L["AdditionalNotes"]" 
+                                                                  Variant="Variant.Outlined"
+                                                                  Lines="2"
+                                                                  Placeholder="@L["OptionalAdditionalDetails"]" />
+                                                </MudItem>
+                                            </MudGrid>
+                                        </MudCardContent>
+                                    </MudCard>
+
+                                    <!-- Existing Movements List -->
+                                    @if (movements.Any())
+                                    {
+                                        <MudTable Items="@movements" Dense="true" Hover="true" Class="mb-2">
+                                            <HeaderContent>
+                                                <MudTh>@L["Description"]</MudTh>
+                                                <MudTh>@L["Notes"]</MudTh>
+                                                <MudTh Class="text-center">@L["Revenue"]</MudTh>
+                                                <MudTh Class="text-center">@L["Expense"]</MudTh>
+                                                <MudTh Class="text-center">@L["Actions"]</MudTh>
+                                            </HeaderContent>
+                                            <RowTemplate Context="l">
+                                                <MudTd>
+                                                    <MudText Class="fw-semibold">@l.Nome</MudText>
+                                                </MudTd>
+                                                <MudTd>
+                                                    <MudText Typo="Typo.caption">@(string.IsNullOrWhiteSpace(l.Detalhes) ? "-" : l.Detalhes)</MudText>
+                                                </MudTd>
+                                                <MudTd Class="text-center">
+                                                    @if (l.Receita > 0)
+                                                    {
+                                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">
+                                                            @((l.Receita/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                                        </MudChip>
+                                                    }
+                                                    else
+                                                    {
+                                                        <MudText>-</MudText>
+                                                    }
+                                                </MudTd>
+                                                <MudTd Class="text-center">
+                                                    @if (l.Despesa > 0)
+                                                    {
+                                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">
+                                                            @((l.Despesa/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                                        </MudChip>
+                                                    }
+                                                    else
+                                                    {
+                                                        <MudText>-</MudText>
+                                                    }
+                                                </MudTd>
+                                                <MudTd Class="text-center">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                                                   Color="Color.Error" 
+                                                                   Size="Size.Small" 
+                                                                   OnClick="@(() => DeleteLancamento(l.ID, l.EventoId))" />
+                                                </MudTd>
+                                            </RowTemplate>
+                                        </MudTable>
+                                    }
+                                    else
+                                    {
+                                        <MudAlert Severity="Severity.Info">
+                                            <MudText>@L["NoAdditionalMovementsYet"]</MudText>
+                                        </MudAlert>
+                                    }
+                                </ChildContent>
+                            </MudExpansionPanel>
+                        </MudExpansionPanels>
                     </MudItem>
                 </MudGrid>
             </MudCardContent>
