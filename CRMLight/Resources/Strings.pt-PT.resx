@@ -269,4 +269,22 @@
   <data name="BirthdayFilterActiveInfo" xml:space="preserve"><value>A mostrar apenas os aniversários desta semana. Clique aqui para ver todos.</value></data>
   <data name="Reset" xml:space="preserve"><value>Repor</value></data>
   <data name="Saved" xml:space="preserve"><value>Guardado</value></data>
+  <!-- Event financial improvements -->
+  <data name="Balance" xml:space="preserve"><value>Saldo</value></data>
+  <data name="ParticipantRevenue" xml:space="preserve"><value>Receita dos Participantes</value></data>
+  <data name="AdditionalRevenue" xml:space="preserve"><value>Receita Adicional</value></data>
+  <data name="TotalExpenses" xml:space="preserve"><value>Total de Despesas</value></data>
+  <data name="NetBalance" xml:space="preserve"><value>Saldo Líquido</value></data>
+  <data name="EventFinances" xml:space="preserve"><value>Finanças do Evento</value></data>
+  <data name="ManageAdditionalMovements" xml:space="preserve"><value>Gerir Movimentos Adicionais</value></data>
+  <data name="AddFinancialMovement" xml:space="preserve"><value>Adicionar Movimento Financeiro</value></data>
+  <data name="MovementDescription" xml:space="preserve"><value>Descrição do Movimento</value></data>
+  <data name="ExampleMovementDescription" xml:space="preserve"><value>Exemplo: Custos de transporte, compra de equipamento...</value></data>
+  <data name="AdditionalNotes" xml:space="preserve"><value>Notas Adicionais</value></data>
+  <data name="OptionalAdditionalDetails" xml:space="preserve"><value>Detalhes adicionais opcionais...</value></data>
+  <data name="NoAdditionalMovementsYet" xml:space="preserve"><value>Ainda não há movimentos adicionais. Use o formulário acima para adicionar receitas ou despesas.</value></data>
+  <data name="NoParticipantsYet" xml:space="preserve"><value>Ainda não há participantes registrados. Clique em "Gerir Participantes" para adicioná-los.</value></data>
+  <data name="Description" xml:space="preserve"><value>Descrição</value></data>
+  <data name="Expense" xml:space="preserve"><value>Despesa</value></data>
+  <data name="movements" xml:space="preserve"><value>movimentos</value></data>
 </root>
