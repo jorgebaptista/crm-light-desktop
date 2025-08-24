@@ -194,6 +194,29 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
     }
 
     public Task EnsureEventoTipoExistsAsync(string? nome) => eventoService.EnsureEventoTipoExistsAsync(nome);
+
+
+    public async Task RefreshParticipantDataAsync()
+    {
+        _sociosByEvento.Clear();
+        _clientesByEvento.Clear();
+
+        if (_currentEventoId > 0)
+        {
+            await LoadParticipantsAsync(_currentEventoId);
+        }
+
+        OnPropertyChanged(string.Empty);
+    }
+
+    public async Task RefreshEventParticipantsAsync(int eventoId)
+    {
+        if (_sociosByEvento.ContainsKey(eventoId) || _clientesByEvento.ContainsKey(eventoId))
+        {
+            await LoadParticipantsAsync(eventoId);
+            OnPropertyChanged(string.Empty);
+        }
+    }
 }
 
 public class SocioSelection

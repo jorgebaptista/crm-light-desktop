@@ -1,4 +1,4 @@
-﻿@page "/eventos"
+@page "/eventos"
 @inject CRMLight.Core.ViewModels.EventosViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
@@ -496,6 +496,7 @@
     private bool showParticipantsModal = false;
     private bool isLoadingParticipants = false;
     private bool isSavingParticipants = false;
+    private int? currentParticipantsEventId;
     
     private DialogOptions participantsDialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Large };
 
@@ -503,6 +504,13 @@
     {
         await ViewModel.LoadEventosAsync();
         await ViewModel.LoadEventoTiposAsync();
+        
+        foreach (var evento in ViewModel.Eventos)
+        {
+            await ViewModel.EnsureParticipantsLoadedAsync(evento.ID);
+            await ViewModel.LoadLancamentosAsync(evento.ID);
+        }
+        
         StateHasChanged();
     }
 
@@ -567,11 +575,14 @@
 
     private async Task ManageParticipants(int eventoId)
     {
+        currentParticipantsEventId = eventoId;
         isLoadingParticipants = true;
         showParticipantsModal = true;
         StateHasChanged();
 
+        await ViewModel.RefreshEventParticipantsAsync(eventoId);
         await ViewModel.LoadParticipantsAsync(eventoId);
+
         isLoadingParticipants = false;
         StateHasChanged();
     }
@@ -589,6 +600,10 @@
         await ViewModel.SaveParticipantsAsync();
         isSavingParticipants = false;
         CloseParticipantsModal();
+        if (currentParticipantsEventId.HasValue)
+        {
+            await ViewModel.LoadParticipantsAsync(currentParticipantsEventId.Value);
+        }
         StateHasChanged();
     }
 
@@ -693,3 +708,4 @@
         public decimal? DespesaEuro { get; set; }
     }
 }
+
