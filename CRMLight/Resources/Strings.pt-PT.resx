@@ -270,10 +270,9 @@
   <data name="Reset" xml:space="preserve"><value>Repor</value></data>
   <data name="Saved" xml:space="preserve"><value>Guardado</value></data>
   <!-- Event financial improvements -->
-  <data name="Balance" xml:space="preserve"><value>Saldo</value></data>
-  <data name="ParticipantRevenue" xml:space="preserve"><value>Receita dos Participantes</value></data>
+  <data name="ParticipantRevenue" xml:space="preserve"><value>Participantes</value></data>
   <data name="AdditionalRevenue" xml:space="preserve"><value>Receita Adicional</value></data>
-  <data name="TotalExpenses" xml:space="preserve"><value>Total de Despesas</value></data>
+  <data name="TotalExpenses" xml:space="preserve"><value>Despesas</value></data>
   <data name="NetBalance" xml:space="preserve"><value>Saldo Líquido</value></data>
   <data name="EventFinances" xml:space="preserve"><value>Finanças do Evento</value></data>
   <data name="ManageAdditionalMovements" xml:space="preserve"><value>Gerir Movimentos Adicionais</value></data>
