@@ -40,7 +40,9 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
 
     public async Task LoadEventosAsync()
     {
-        Eventos = await eventoService.GetAllEventosAsync();
+        var list = await eventoService.GetAllEventosAsync();
+        // Show latest events first by default (higher ID first)
+        Eventos = [.. list.OrderByDescending(e => e.ID)];
     }
 
     public async Task AddEventoAsync(Evento evento)
