@@ -1,5 +1,6 @@
 ﻿@page "/balanco"
 @inject CRMLight.Core.ViewModels.BalancoViewModel ViewModel
+@using CRMLight.Core.Services
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.Globalization
 
@@ -128,8 +129,14 @@
                     <MudText Typo="Typo.h6" Class="mb-0 text-primary fw-bold">Movimentos Detalhados - @selectedYear</MudText>
                 </div>
 
+                <MudStack Row="true" Spacing="1" Class="mb-2 align-center">
+                    <MudChip T="string" Clickable="true" Color="@(categoryFilter=="All" ? Color.Primary : Color.Default)" OnClick="@(()=> SetCategoryFilter("All"))">@L["All"]</MudChip>
+                    <MudChip T="string" Clickable="true" Color="@(categoryFilter=="Quotas" ? Color.Primary : Color.Default)" OnClick="@(()=> SetCategoryFilter("Quotas"))">@L["Quotas"]</MudChip>
+                    <MudChip T="string" Clickable="true" Color="@(categoryFilter=="Eventos" ? Color.Primary : Color.Default)" OnClick="@(()=> SetCategoryFilter("Eventos"))">@L["Events"]</MudChip>
+                    <MudChip T="string" Clickable="true" Color="@(categoryFilter=="Equipamento" ? Color.Primary : Color.Default)" OnClick="@(()=> SetCategoryFilter("Equipamento"))">@L["Equipment"]</MudChip>
+                </MudStack>
                 <div class="runners-table">
-                    <MudTable Items="@ViewModel.BalancoItems" 
+                    <MudTable Items="@FilteredItems" 
                               Loading="@isLoading"
                               Dense="true"
                               Hover="true"
@@ -229,6 +236,13 @@
 @code {
     private int selectedYear = DateTime.Today.Year;
     private bool isLoading = false;
+    private string categoryFilter = "All";
+    private IEnumerable<BalancoItem> FilteredItems => categoryFilter == "All" ? ViewModel.BalancoItems : ViewModel.BalancoItems.Where(b => (b.Category ?? string.Empty).StartsWith(categoryFilter));
+
+    private void SetCategoryFilter(string value)
+    {
+        categoryFilter = value;
+    }
 
     protected override async Task OnInitializedAsync()
     {

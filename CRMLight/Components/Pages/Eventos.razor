@@ -138,6 +138,11 @@
 
                         @if (ViewModel.GetSociosFor(context.ID).Any(x => x.IsSelected) || ViewModel.GetClientesFor(context.ID).Any(x => x.IsSelected))
                         {
+                            <MudStack Row="true" Spacing="2" Class="mb-2 align-center">
+                                <MudChip T="string" Color="Color.Secondary" Variant="Variant.Outlined">@L["Members"]: <b class="ms-1">@ViewModel.GetSociosFor(context.ID).Count(s => s.IsSelected)</b></MudChip>
+                                <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">@L["Clients"]: <b class="ms-1">@ViewModel.GetClientesFor(context.ID).Count(c => c.IsSelected)</b></MudChip>
+                                <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined">@L["Entries"]: <b class="ms-1">@((ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente) / 100.0M).ToString("C2", CultureInfo.CurrentCulture))</b></MudChip>
+                            </MudStack>
                             <MudStack Row="true" Spacing="1" Class="mb-3">
                                 @foreach (var s in ViewModel.GetSociosFor(context.ID).Where(x => x.IsSelected))
                                 {
@@ -157,7 +162,7 @@
                         }
 
                         <MudButton Size="Size.Small" 
-                                   Variant="Variant.Outlined" 
+                                   Variant="Variant.Outlined" Color="Color.Primary"
                                    OnClick="@(() => ManageParticipants(context.ID))" 
                                    StartIcon="@Icons.Material.Filled.People">
                             @L["ManageParticipants"]
@@ -183,51 +188,40 @@
                         <!-- Financial Summary Cards -->
                         <MudGrid Class="mb-4">
                             <MudItem xs="12" md="3">
-                                <MudCard Elevation="2" Style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);">
-                                    <MudCardContent Class="text-center py-4">
-                                        <MudIcon Icon="@Icons.Material.Filled.Groups" Size="Size.Large" Color="Color.Primary" Class="mb-2" />
-                                        <MudText Typo="Typo.caption" Class="text-muted">@L["ParticipantRevenue"]</MudText>
-                                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="fw-bold">
-                                            @participantRevenue.ToString("C2", CultureInfo.CurrentCulture)
-                                        </MudText>
-                                    </MudCardContent>
-                                </MudCard>
+                                <StatCard Icon="@Icons.Material.Filled.Groups"
+                                          IconColor="Color.Secondary"
+                                          Value="@participantRevenue.ToString("C2", CultureInfo.CurrentCulture)"
+                                          Label="@L["Participants"]"
+                                          IsLoading="false"
+                                          ProgressColor="Color.Secondary"
+                                          ProgressValue="60" />
                             </MudItem>
                             <MudItem xs="12" md="3">
-                                <MudCard Elevation="2" Style="background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);">
-                                    <MudCardContent Class="text-center py-4">
-                                        <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Size="Size.Large" Color="Color.Success" Class="mb-2" />
-                                        <MudText Typo="Typo.caption" Class="text-muted">@L["AdditionalRevenue"]</MudText>
-                                        <MudText Typo="Typo.h6" Color="Color.Success" Class="fw-bold">
-                                            @additionalRevenue.ToString("C2", CultureInfo.CurrentCulture)
-                                        </MudText>
-                                    </MudCardContent>
-                                </MudCard>
+                                <StatCard Icon="@Icons.Material.Filled.AttachMoney"
+                                          IconColor="Color.Primary"
+                                          Value="@additionalRevenue.ToString("C2", CultureInfo.CurrentCulture)"
+                                          Label="@L["Entries"]"
+                                          IsLoading="false"
+                                          ProgressColor="Color.Primary"
+                                          ProgressValue="55" />
                             </MudItem>
                             <MudItem xs="12" md="3">
-                                <MudCard Elevation="2" Style="background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);">
-                                    <MudCardContent Class="text-center py-4">
-                                        <MudIcon Icon="@Icons.Material.Filled.TrendingDown" Size="Size.Large" Color="Color.Error" Class="mb-2" />
-                                        <MudText Typo="Typo.caption" Class="text-muted">@L["TotalExpenses"]</MudText>
-                                        <MudText Typo="Typo.h6" Color="Color.Error" Class="fw-bold">
-                                            @totalExpenses.ToString("C2", CultureInfo.CurrentCulture)
-                                        </MudText>
-                                    </MudCardContent>
-                                </MudCard>
+                                <StatCard Icon="@Icons.Material.Filled.ReceiptLong"
+                                          IconColor="Color.Warning"
+                                          Value="@totalExpenses.ToString("C2", CultureInfo.CurrentCulture)"
+                                          Label="@L["Expenses"]"
+                                          IsLoading="false"
+                                          ProgressColor="Color.Warning"
+                                          ProgressValue="45" />
                             </MudItem>
                             <MudItem xs="12" md="3">
-                                <MudCard Elevation="3" Style="@($"background: linear-gradient(135deg, {(netBalance >= 0 ? "#e8f5e8 0%, #c8e6c9" : "#ffebee 0%, #ffcdd2")} 100%);")">
-                                    <MudCardContent Class="text-center py-4">
-                                        <MudIcon Icon="@(netBalance >= 0 ? Icons.Material.Filled.AccountBalanceWallet : Icons.Material.Filled.Warning)" 
-                                                 Size="Size.Large" 
-                                                 Color="@(netBalance >= 0 ? Color.Success : Color.Error)" 
-                                                 Class="mb-2" />
-                                        <MudText Typo="Typo.caption" Class="text-muted">@L["NetBalance"]</MudText>
-                                        <MudText Typo="Typo.h5" Color="@(netBalance >= 0 ? Color.Success : Color.Error)" Class="fw-bold">
-                                            @netBalance.ToString("C2", CultureInfo.CurrentCulture)
-                                        </MudText>
-                                    </MudCardContent>
-                                </MudCard>
+                                <StatCard Icon="@(netBalance >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
+                                          IconColor="@(netBalance >= 0 ? Color.Success : Color.Error)"
+                                          Value="@netBalance.ToString("C2", CultureInfo.CurrentCulture)"
+                                          Label="@L["Net"]"
+                                          IsLoading="false"
+                                          ProgressColor="@(netBalance >= 0 ? Color.Success : Color.Error)"
+                                          ProgressValue="75" />
                             </MudItem>
                         </MudGrid>
 

@@ -113,7 +113,7 @@
                                     <MudAutocomplete T="string" @bind-Value="row.Name" Label="@L["AttributeName"]" Variant="Variant.Outlined" SearchFunc="@SearchAttributeDef" Immediate="true" CoerceText="true" />
                                 </MudItem>
                                 <MudItem xs="12" md="6">
-                                    <MudAutocomplete T="string" @bind-Value="row.Value" Label="@L["AttributeValue"]" Variant="Variant.Outlined" SearchFunc="@((string q, CancellationToken ct) => SearchAttributeValue(row.Name, q, ct))" Immediate="true" CoerceText="true" />
+                                    <MudAutocomplete T="string" @bind-Value="row.Value" Label="@L["AttributeValue"]" Variant="Variant.Outlined" SearchFunc="@((string q, CancellationToken ct) => SearchAttributeValue(row.Name ?? string.Empty, q, ct))" Immediate="true" CoerceText="true" />
                                 </MudItem>
                                 <MudItem xs="12" md="2" Class="d-flex align-items-end">
                                     <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveAttributeRow(idx))" />
@@ -208,8 +208,7 @@
     private int? currentExpandedId;
 
     // Item form helpers
-    private decimal? defaultPriceEuro;
-    private decimal? priceSocioEuro;
+        private decimal? priceSocioEuro;
     private decimal? priceClienteEuro;
 
     // Sale draft
@@ -241,9 +240,7 @@
 
     private async Task<CRMLight.Core.Models.EquipmentItem> AddItem(CRMLight.Core.Models.EquipmentItem item)
     {
-        if (defaultPriceEuro.HasValue)
-            item.DefaultPriceCents = (int)(defaultPriceEuro.Value * 100);
-        if (priceSocioEuro.HasValue)
+                if (priceSocioEuro.HasValue)
             item.PriceSocioCents = (int)(priceSocioEuro.Value * 100);
         if (priceClienteEuro.HasValue)
             item.PriceClienteCents = (int)(priceClienteEuro.Value * 100);
@@ -253,9 +250,7 @@
 
     private async Task<(CRMLight.Core.Models.EquipmentItem, bool)> UpdateItem(CRMLight.Core.Models.EquipmentItem item)
     {
-        if (defaultPriceEuro.HasValue)
-            item.DefaultPriceCents = (int)(defaultPriceEuro.Value * 100);
-        if (priceSocioEuro.HasValue)
+                if (priceSocioEuro.HasValue)
             item.PriceSocioCents = (int)(priceSocioEuro.Value * 100);
         if (priceClienteEuro.HasValue)
             item.PriceClienteCents = (int)(priceClienteEuro.Value * 100);
@@ -414,3 +409,5 @@
         public string? Value { get; set; }
     }
 }
+
+
