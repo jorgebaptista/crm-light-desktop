@@ -234,6 +234,9 @@
   <data name="Entries" xml:space="preserve">
     <value>Entries</value>
   </data>
+  <data name="Quotas" xml:space="preserve">
+    <value>Quotas</value>
+  </data>
   <data name="Expenses" xml:space="preserve">
     <value>Expenses</value>
   </data>
@@ -755,8 +758,8 @@
   <data name="Expense" xml:space="preserve">
     <value>Expense</value>
   </data>
-  <data name="movements" xml:space="preserve">
-    <value>movements</value>
+  <data name="Movements" xml:space="preserve">
+    <value>Movements</value>
   </data>
   <data name="All" xml:space="preserve"><value>All</value></data>
 </root>

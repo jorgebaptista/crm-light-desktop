@@ -61,7 +61,7 @@
         <MudTd>
             @{ var sc = ViewModel.GetSociosFor(context.ID).Count(s => s.IsSelected); var cc = ViewModel.GetClientesFor(context.ID).Count(c => c.IsSelected); }
             <MudChip T="string" Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Filled.Group">
-                @(sc + cc) participantes
+                @(sc + cc) @L["Participants"]
             </MudChip>
         </MudTd>
         <MudTd>
@@ -234,7 +234,7 @@
                                         <MudText>@L["ManageAdditionalMovements"]</MudText>
                                         <MudSpacer />
                                         <MudChip T="string" Size="Size.Small" Color="Color.Info">
-                                            @movements.Count() @L["movements"]
+                                            @movements.Count() @L["Movements"]
                                         </MudChip>
                                     </div>
                                 </TitleContent>

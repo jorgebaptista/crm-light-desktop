@@ -128,7 +128,7 @@
 
                     <MudItem xs="12" md="4">
                         <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">Email</MudText>
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["Email"]</MudText>
                             <MudText Typo="Typo.body2" Class="fw-semibold">
                                 @(!string.IsNullOrEmpty(context.Email) ? context.Email : L["NotAvailableShort"])
                             </MudText>
@@ -146,7 +146,7 @@
 
                     <MudItem xs="12" md="4">
                         <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">NIF</MudText>
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["NIF"]</MudText>
                             <MudText Typo="Typo.body2" Class="fw-semibold">
                                 @(!string.IsNullOrEmpty(context.NIF) ? context.NIF : L["NotAvailableShort"])
                             </MudText>
@@ -191,7 +191,7 @@
 
                     <MudItem xs="12" md="6">
                         <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">IBAN</MudText>
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["IBAN"]</MudText>
                             <div class="d-flex align-center">
                                 <MudText Typo="Typo.body2" Class="fw-semibold" Style="font-family: monospace; flex-grow: 1;">
                                     @(!string.IsNullOrEmpty(context.IBAN) ? context.IBAN : L["NotAvailableShort"])
@@ -244,7 +244,7 @@
                 </MudItem>
                 <MudItem xs="12" md="6">
                     <MudTextField @bind-Value="currentSocio.NIF" 
-                                  Label="NIF"
+                                  Label="@L["NIF"]"
                                   Variant="Variant.Outlined" />
                 </MudItem>
             </MudGrid>
@@ -272,7 +272,7 @@
             <MudGrid>
                 <MudItem xs="12" md="6">
                     <MudTextField @bind-Value="currentSocio.Email" 
-                                  Label="Email"
+                                  Label="@L["Email"]"
                                   InputType="InputType.Email"
                                   Validation="@(new Func<string, string?>(ValidateEmail))"
                                   Variant="Variant.Outlined"
@@ -280,7 +280,7 @@
                 </MudItem>
                 <MudItem xs="12" md="6">
                     <MudTextField @bind-Value="currentSocio.IBAN" 
-                                  Label="IBAN"
+                                  Label="@L["IBAN"]"
                                   Variant="Variant.Outlined" />
                 </MudItem>
             </MudGrid>

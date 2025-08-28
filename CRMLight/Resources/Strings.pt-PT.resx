@@ -240,6 +240,9 @@
   <data name="Expenses" xml:space="preserve">
     <value>Despesas</value>
   </data>
+  <data name="Quotas" xml:space="preserve">
+    <value>Quotas</value>
+  </data>
   <data name="TotalBalance" xml:space="preserve">
     <value>Saldo Total</value>
   </data>
@@ -758,7 +761,7 @@
   <data name="Expense" xml:space="preserve">
     <value>Despesa</value>
   </data>
-  <data name="movements" xml:space="preserve">
+  <data name="Movements" xml:space="preserve">
     <value>movimentos</value>
   </data>
   <data name="All" xml:space="preserve"><value>Todos</value></data>
