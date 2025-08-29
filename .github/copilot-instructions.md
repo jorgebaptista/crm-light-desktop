@@ -1,5 +1,7 @@
 # CRMLight - Copilot Instructions
 
+Make sure to check AGENTS.md for detailed guidelines on working with this project.
+
 ## Project Overview
 CRMLight is a professional small-scale CRM system built with .NET MAUI Blazor for managing members (Sócios), clients (Clientes), events (Eventos), and financial balance (Balanço) for Cool Runners Loulé, a Portuguese running club. It uses Entity Framework Core with SQLite for data persistence and features beautiful dual-brand integration.
 
@@ -10,6 +12,8 @@ CRMLight is a professional small-scale CRM system built with .NET MAUI Blazor fo
 - **CRMLight.UI.Tests**: UI component tests
 
 ## Key Patterns & Conventions
+
+Please make sure to use reusable components and keep it consistent everywhere. If you spot places where things are reinventing the wheel, propose a reusable solution or reuse existing components!
 
 ### Data Layer
 - Use **Generic Repository Pattern**: `IGenericRepository<T>` and `GenericRepository<T>`
@@ -25,13 +29,13 @@ CRMLight is a professional small-scale CRM system built with .NET MAUI Blazor fo
 - All ViewModels implement `INotifyPropertyChanged` for data binding
 
 ### UI Patterns & Design Preferences
-- **MudBlazor components** throughout the UI - NO other UI frameworks
+- **MudBlazor components** throughout the UI — do not mix other UI frameworks, make sure to use reusable components and keep consistent everywhere!!!!
 - **Beautiful coral theme** (#FF6B7D) derived from Cool Runners branding
 - **Clean, professional design** - avoid cluttered interfaces
 - **Wide navigation buttons** in sidebar with smooth hover animations
 - **Static sidebar** - should never scroll with content
 - **Dual-brand integration**: CRMLight (software) + Cool Runners (club)
-- **Localization** via `IStringLocalizer<Strings>` with `.resx` files
+- **Localization** via `IStringLocalizer<Strings>` with `.resx` files (PascalCase keys; add to both en + pt-PT)
 - Portuguese as primary language, English fallback
 - Form validation with `MudForm` and data annotations
 - Money input as decimal in UI, converted to cents for storage
@@ -68,19 +72,22 @@ CRMLight is a professional small-scale CRM system built with .NET MAUI Blazor fo
 - Test naming: `MethodName_Scenario_ExpectedResult`
 - Always dispose SQLite connections: `var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb(); await using var _ = conn;`
 - **Comprehensive coverage**: Aim for real-world scenarios
+ - UI component tests in `CRMLight.UI.Tests` using bUnit + MudBlazor services
+ - Resolve MudBlazor analyzer warnings (e.g., MUD0002) in changed files
 
 ## Development Workflows
 
 ### Running the Application
 ```bash
-# Build and run main app
-dotenv run --project CRMLight/CRMLight.csproj
+# Build and run the app (Windows MAUI)
+dotnet build CRMLight/CRMLight.sln
+dotnet run --project CRMLight/CRMLight.csproj
 
 # Run all tests (should always pass!)
-dotnet test
+dotnet test CRMLight/CRMLight.sln
 
 # Clean formatting
-dotnet format CRMLight.sln
+dotnet format CRMLight/CRMLight.sln
 ```
 
 ### Database Management
@@ -133,7 +140,7 @@ decimal euros = socio.ValorQuotas.Value / 100.0M;
 - Date format: dd/MM/yyyy
 - Currency: Euro (€) with Portuguese culture
 - Field names match Portuguese business requirements
-- Quota types: `Semestral`, `Anual`
+- Quota types: `Semestral`, `Anual`, `Bianual`
 - Always prioritize Portuguese in UI text
 
 ## Design System
@@ -145,13 +152,24 @@ decimal euros = socio.ValorQuotas.Value / 100.0M;
 - **Icons**: Cool Runners for system identity, appropriate icons for functions
 
 ## Quality Standards
-- **Always run tests** after changes (32+ tests should pass)
+- **Always run build & tests** after changes (all tests must pass)
 - **Clean code formatting** with `dotnet format`
 - **Optimize assets** and remove redundancies
 - **Professional polish** in all visual elements
 - **Error handling** with graceful fallbacks
 - **Loading states** for better user experience
 - **Responsive design** for different screen sizes
+
+## Component Conventions
+- Use `Components/Shared/CrudPage.razor` for CRUD flows (list, search, dialogs, actions)
+- Use `Components/Shared/StatCard.razor` for dashboard metrics instead of ad‑hoc cards
+- Navigation icons must be `MudIcon` (e.g., `Icons.Material.Filled.Home`), not Bootstrap icon classes
+- Localize all labels, tooltips, and button text (`@L["Key"]`) and add keys in both resx files
+
+## CI Expectations
+- GitHub Actions already builds, tests, formats, and audits packages on PRs
+- Keep builds warning-free; address MudBlazor analyzer warnings
+- Prefer Portuguese-first UI with English fallback for all new strings
 
 ## User Preferences Summary
 - Loves clean, professional design with coral/pink gradients
