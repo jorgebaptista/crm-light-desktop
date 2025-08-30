@@ -21,9 +21,9 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
     }
 
     // Participants cache per event for richer UI
-    private readonly Dictionary<int, List<SocioSelection>> _sociosByEvento = new();
+    private readonly Dictionary<int, List<SocioSelection>> _sociosByEvento = [];
 
-    private readonly Dictionary<int, List<ClienteSelection>> _clientesByEvento = new();
+    private readonly Dictionary<int, List<ClienteSelection>> _clientesByEvento = [];
 
     // For participants modal (current event)
     public List<SocioSelection> SociosList { get; private set; } = [];
@@ -33,7 +33,7 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
     private int _currentEventoId;
 
     // Lancamentos per event (incomes/expenses)
-    private readonly Dictionary<int, List<CRMLight.Core.Models.EventoLancamento>> _lancByEvento = new();
+    private readonly Dictionary<int, List<CRMLight.Core.Models.EventoLancamento>> _lancByEvento = [];
 
     // Event types list for autocomplete/select
     public List<string> EventoTipos { get; private set; } = [];
@@ -145,7 +145,7 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
     {
         var socios = GetSociosFor(eventoId).Count(s => s.IsSelected);
         var clientes = GetClientesFor(eventoId).Count(c => c.IsSelected);
-        return socios * precoSocio + clientes * precoCliente;
+        return (socios * precoSocio) + (clientes * precoCliente);
     }
 
     public async Task EnsureParticipantsLoadedAsync(int eventoId)
@@ -196,7 +196,6 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
     }
 
     public Task EnsureEventoTipoExistsAsync(string? nome) => eventoService.EnsureEventoTipoExistsAsync(nome);
-
 
     public async Task RefreshParticipantDataAsync()
     {

@@ -10,6 +10,7 @@ namespace CRMLight.Core.Models
 
         [ForeignKey("Item")]
         public int ItemId { get; set; }
+
         public EquipmentItem Item { get; set; } = null!;
 
         // Positive to add stock, negative to reduce
@@ -20,4 +21,3 @@ namespace CRMLight.Core.Models
         public string? Notes { get; set; }
     }
 }
-

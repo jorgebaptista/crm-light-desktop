@@ -20,7 +20,7 @@ namespace CRMLight.Core.Models
 
         // Monetary values in cents
         public int Receita { get; set; }
+
         public int Despesa { get; set; }
     }
 }
-

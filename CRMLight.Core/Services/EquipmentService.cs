@@ -133,8 +133,9 @@ public class EquipmentService(AppDbContext context)
     {
         var def = await context.Set<EquipmentAttributeDefinition>()
             .FirstOrDefaultAsync(d => d.Name.ToLower() == definitionName.ToLower());
-        if (def == null) return [];
-        return await context.Set<EquipmentSaleAttributeValue>()
+        return def == null
+            ? []
+            : await context.Set<EquipmentSaleAttributeValue>()
             .Where(a => a.DefinitionId == def.ID && a.Sale.ItemId == itemId)
             .Select(a => a.Value)
             .Distinct()

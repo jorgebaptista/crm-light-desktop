@@ -10,6 +10,7 @@ namespace CRMLight.Core.Models
 
         [ForeignKey("Item")]
         public int ItemId { get; set; }
+
         public EquipmentItem Item { get; set; } = null!;
 
         [Required]
@@ -25,6 +26,7 @@ namespace CRMLight.Core.Models
 
         // Buyer links (one of them may be set)
         public int? SocioId { get; set; }
+
         public Socio? Socio { get; set; }
 
         public int? ClienteId { get; set; }
@@ -36,4 +38,3 @@ namespace CRMLight.Core.Models
         public List<EquipmentSaleAttributeValue> Attributes { get; set; } = [];
     }
 }
-

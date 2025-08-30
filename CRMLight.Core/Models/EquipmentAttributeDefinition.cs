@@ -11,4 +11,3 @@ namespace CRMLight.Core.Models
         public string Name { get; set; } = string.Empty;
     }
 }
-

@@ -10,14 +10,15 @@ namespace CRMLight.Core.Models
 
         [ForeignKey("Sale")]
         public int SaleId { get; set; }
+
         public EquipmentSale Sale { get; set; } = null!;
 
         [ForeignKey("Definition")]
         public int DefinitionId { get; set; }
+
         public EquipmentAttributeDefinition Definition { get; set; } = null!;
 
         [Required]
         public string Value { get; set; } = string.Empty;
     }
 }
-

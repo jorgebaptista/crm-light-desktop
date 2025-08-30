@@ -18,8 +18,8 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     public List<Evento> Eventos { get; private set; } = [];
 
     private int _currentItemId;
-    private Dictionary<int,int> _soldByItem = new();
-    private Dictionary<int,int> _stockByItem = new();
+    private Dictionary<int, int> _soldByItem = [];
+    private Dictionary<int, int> _stockByItem = [];
 
     public async Task LoadAsync()
     {
