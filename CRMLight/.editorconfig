@@ -1,0 +1,24 @@
+# EditorConfig is awesome: https://EditorConfig.org
+
+# top-most EditorConfig file
+root = true
+
+# All files
+[*]
+indent_style = space
+
+# Code files
+[*.{cs,csx,vb,vbx}]
+indent_size = 4
+insert_final_newline = true
+charset = utf-8-bom
+
+# Suppress Visual Studio MAUI XAML analyzer issues
+dotnet_diagnostic.XUA1001.severity = none
+
+# Suppress other Visual Studio design-time analyzer issues
+dotnet_diagnostic.VS0001.severity = none
+
+# Allow null reference warnings to be informational (not errors)
+dotnet_diagnostic.CS8602.severity = suggestion
+dotnet_diagnostic.CS8604.severity = suggestion

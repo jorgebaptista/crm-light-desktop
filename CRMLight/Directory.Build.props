@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <!-- Global compilation settings -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    
+    <!-- Disable problematic Visual Studio analyzers -->
+    <DisabledAnalyzers>$(DisabledAnalyzers);Microsoft.VisualStudio.DesignTools.XamlUpgradeAssistant.MauiXamlDiagnosticAnalyzer</DisabledAnalyzers>
+    
+    <!-- Suppress specific Visual Studio tooling warnings -->
+    <NoWarn>$(NoWarn);XUA1001</NoWarn>
+  </PropertyGroup>
+</Project>

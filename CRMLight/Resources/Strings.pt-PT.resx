@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve"><value>CRMLight</value></data>
+  <data name="Home" xml:space="preserve"><value>Início</value></data>
+  <data name="Balance" xml:space="preserve"><value>Balanço</value></data>
+  <data name="Members" xml:space="preserve"><value>Sócios</value></data>
+  <data name="Clients" xml:space="preserve"><value>Clientes</value></data>
+  <data name="Events" xml:space="preserve"><value>Eventos</value></data>
+  <data name="ClientsManagement" xml:space="preserve"><value>Gestão de Cliente</value></data>
+  <data name="AddClient" xml:space="preserve"><value>Adicionar Novo Cliente</value></data>
+  <data name="MembersManagement" xml:space="preserve"><value>Gestão de Sócio</value></data>
+  <data name="AddMember" xml:space="preserve"><value>Adicionar Novo Sócio</value></data>
+  <data name="FullName" xml:space="preserve"><value>Nome Completo</value></data>
+  <data name="CitizenCard" xml:space="preserve"><value>Cartão de Cidadão</value></data>
+  <data name="BirthDate" xml:space="preserve"><value>Data de Nascimento</value></data>
+  <data name="Address" xml:space="preserve"><value>Morada</value></data>
+  <data name="Phone" xml:space="preserve"><value>Telemóvel</value></data>
+  <data name="JoinDate" xml:space="preserve"><value>Data de Adesão</value></data>
+  <data name="FeeDueDate" xml:space="preserve"><value>Data Vencimento Quotas</value></data>
+  <data name="FeeAmountEuro" xml:space="preserve"><value>Valor Quotas (€)</value></data>
+  <data name="FeeType" xml:space="preserve"><value>Tipo de Quota</value></data>
+  <data name="Actions" xml:space="preserve"><value>Ações</value></data>
+  <data name="Save" xml:space="preserve"><value>Salvar</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Annual" xml:space="preserve"><value>Anual</value></data>
+  <data name="Semestral" xml:space="preserve"><value>Semestral</value></data>
+  <data name="Add" xml:space="preserve"><value>Adicionar</value></data>
+  <data name="EventType" xml:space="preserve"><value>Tipo de Evento</value></data>
+  <data name="EventDate" xml:space="preserve"><value>Data do Evento</value></data>
+  <data name="MemberPrice" xml:space="preserve"><value>Preço Sócio (€)</value></data>
+  <data name="ClientPrice" xml:space="preserve"><value>Preço Cliente (€)</value></data>
+  <data name="Participants" xml:space="preserve"><value>Participantes</value></data>
+  <data name="ManageParticipants" xml:space="preserve"><value>Gerir Participantes</value></data>
+  <data name="Selected" xml:space="preserve"><value>Selecionado</value></data>
+  <data name="Name" xml:space="preserve"><value>Nome</value></data>
+  <data name="Close" xml:space="preserve"><value>Fechar</value></data>
+  <data name="FinancialBalance" xml:space="preserve"><value>Balanço Financeiro</value></data>
+  <data name="Event" xml:space="preserve"><value>Evento</value></data>
+  <data name="Date" xml:space="preserve"><value>Data</value></data>
+  <data name="Entries" xml:space="preserve"><value>Entradas</value></data>
+  <data name="Expenses" xml:space="preserve"><value>Despesas</value></data>
+  <data name="TotalBalance" xml:space="preserve"><value>Saldo Total</value></data>
+  <data name="AnnualBalance" xml:space="preserve"><value>Balanço Anual</value></data>
+  <data name="SelectYear" xml:space="preserve"><value>Selecionar Ano</value></data>
+  <data name="Load" xml:space="preserve"><value>Carregar</value></data>
+  <data name="Year" xml:space="preserve"><value>Ano</value></data>
+  <data name="UnexpectedError" xml:space="preserve"><value>Erro Inesperado</value></data>
+  <data name="UnexpectedErrorMessage" xml:space="preserve"><value>Ocorreu um erro inesperado. Tente novamente.</value></data>
+  <data name="Reload" xml:space="preserve"><value>Recarregar</value></data>
+  <data name="RequiredField" xml:space="preserve"><value>O campo {0} é obrigatório.</value></data>
+  <data name="InvalidEmail" xml:space="preserve"><value>O campo {0} deve ser um endereço de email válido.</value></data>
+  <data name="RequiredFieldName" xml:space="preserve"><value>O campo Nome Completo é obrigatório.</value></data>
+  <data name="RequiredFieldEventType" xml:space="preserve"><value>O campo Tipo de Evento é obrigatório.</value></data>
+  <data name="InvalidEmailAddress" xml:space="preserve"><value>O campo Email deve ser um endereço de email válido.</value></data>
+</root>

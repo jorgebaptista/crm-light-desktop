@@ -1,0 +1,44 @@
+using CRMLight.Core.Models;
+using CRMLight.Core.Services;
+using System.ComponentModel;
+
+namespace CRMLight.Core.ViewModels;
+
+public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private List<Socio> _socios = [];
+
+    public List<Socio> Socios
+    {
+        get => _socios;
+        private set
+        {
+            _socios = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public async Task LoadSociosAsync()
+    {
+        Socios = await socioService.GetAllSociosAsync();
+    }
+
+    public async Task AddSocioAsync(Socio socio)
+    {
+        await socioService.AddSocioAsync(socio);
+        await LoadSociosAsync();
+    }
+
+    public async Task DeleteSocioAsync(int socioId)
+    {
+        await socioService.DeleteSocioAsync(socioId);
+        await LoadSociosAsync();
+    }
+
+    protected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+}

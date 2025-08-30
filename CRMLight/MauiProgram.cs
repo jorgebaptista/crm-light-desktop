@@ -1,8 +1,7 @@
-﻿using CRMLight.Data;
-using CRMLight.Repositories;
-using CRMLight.Services;
-using CRMLight.Utils;
-using CRMLight.ViewModels;
+﻿using CRMLight.Core.Data;
+using CRMLight.Core.Repositories;
+using CRMLight.Core.Services;
+using CRMLight.Core.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
@@ -13,48 +12,88 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+#if WINDOWS
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
             .ConfigureFonts(fonts => fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular"));
 
         builder.Services.AddMauiBlazorWebView();
+        builder.Services.AddLocalization();
 
-        // Register DbContext
-        builder.Services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlite(ConfigManager.GetConnectionString())
-        );
+        // Configure database
+        ConfigureDatabase(builder.Services);
 
-        // Register Repositories
+        // Register repositories
         builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
-        // Register Services
-        builder.Services.AddMudServices();
-        builder.Services.AddScoped<SocioService>();
-        builder.Services.AddScoped<ClienteService>();
-        builder.Services.AddScoped<EventoService>();
-        builder.Services.AddScoped<BalancoEventoService>(); // TODO remove
-        builder.Services.AddScoped<BalancoService>();
+        // Register services
+        RegisterServices(builder.Services);
 
         // Register ViewModels
-        builder.Services.AddScoped<SociosViewModel>();
-        builder.Services.AddScoped<ClientesViewModel>();
-        builder.Services.AddScoped<EventosViewModel>();
-        builder.Services.AddScoped<BalancoViewModel>();
+        RegisterViewModels(builder.Services);
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
         builder.Logging.AddDebug();
+        builder.Logging.SetMinimumLevel(LogLevel.Warning);
 #endif
 
         var app = builder.Build();
 
-        using (var scope = app.Services.CreateScope())
-        {
-            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            dbContext.EnsureDatabaseCreated();
-        }
+        // Initialize database with error handling
+        InitializeDatabase(app);
 
         return app;
+#else
+        throw new PlatformNotSupportedException("This application only supports Windows platform.");
+#endif
+    }
+
+    private static void ConfigureDatabase(IServiceCollection services)
+    {
+        string appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
+        Directory.CreateDirectory(appDataPath);
+        string databasePath = Path.Combine(appDataPath, "CRMLight.db");
+
+        services.AddDbContext<AppDbContext>(options =>
+        {
+            options.UseSqlite($"Data Source={databasePath}");
+#if DEBUG
+            options.EnableSensitiveDataLogging(false);
+            options.LogTo(message => System.Diagnostics.Debug.WriteLine($"EF Core: {message}"), LogLevel.Warning);
+#endif
+        });
+    }
+
+    private static void RegisterServices(IServiceCollection services)
+    {
+        services.AddMudServices();
+        services.AddScoped<SocioService>();
+        services.AddScoped<ClienteService>();
+        services.AddScoped<EventoService>();
+        services.AddScoped<BalancoService>();
+    }
+
+    private static void RegisterViewModels(IServiceCollection services)
+    {
+        services.AddScoped<SociosViewModel>();
+        services.AddScoped<ClientesViewModel>();
+        services.AddScoped<EventosViewModel>();
+        services.AddScoped<BalancoViewModel>();
+    }
+
+    private static void InitializeDatabase(MauiApp app)
+    {
+        try
+        {
+            using var scope = app.Services.CreateScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            dbContext.Database.EnsureCreated();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Database initialization error: {ex.Message}");
+        }
     }
 }

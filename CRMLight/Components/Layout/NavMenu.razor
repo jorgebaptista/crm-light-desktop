@@ -1,8 +1,10 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">CRMLight</a>
+        <a class="navbar-brand" href="">@L["AppTitle"]</a>
     </div>
-</div>
+    </div>
 
 <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
@@ -10,28 +12,29 @@
     <nav class="flex-column">
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> @L["Home"]
             </NavLink>
         </div>
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="balanco">
-                <span class="bi bi-cloud-sun-fill-nav-menu" aria-hidden="true"></span> Balanço
+                <span class="bi bi-cloud-sun-fill-nav-menu" aria-hidden="true"></span> @L["Balance"]
             </NavLink>
         </div>
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="socios">
-                <span class="bi bi-cloud-sun-fill-nav-menu" aria-hidden="true"></span> Sócios
+                <span class="bi bi-cloud-sun-fill-nav-menu" aria-hidden="true"></span> @L["Members"]
             </NavLink>
         </div>
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="clientes">
-                <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> Clientes
+                <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> @L["Clients"]
             </NavLink>
         </div>
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="eventos">
-                <span class="bi bi-calendar-event-fill-nav-menu" aria-hidden="true"></span> Eventos
+                <span class="bi bi-calendar-event-fill-nav-menu" aria-hidden="true"></span> @L["Events"]
             </NavLink>
         </div>
     </nav>
-</div>
+    </div>
+

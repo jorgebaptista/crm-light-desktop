@@ -1,141 +1,166 @@
 ﻿@page "/clientes"
+@inject CRMLight.Core.ViewModels.ClientesViewModel ViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@using System.ComponentModel.DataAnnotations
 
-@inject CRMLight.ViewModels.ClientesViewModel ViewModel
+<MudStack Class="pa-4" Spacing="2">
+    <MudText Typo="Typo.h4">@L["ClientsManagement"]</MudText>
 
-<h1>Gestão de Clientes</h1>
+    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ToggleAdd">@L["AddClient"]</MudButton>
 
-<!-- BUTTON TO OPEN MODAL -->
-<button class="btn btn-primary mb-3" @onclick="ShowAddModal">Adicionar Novo Cliente</button>
+    <MudCollapse Expanded="@showAdd">
+        <MudPaper Class="pa-4">
+            <MudForm @ref="form" @bind-IsValid="@isFormValid">
+                <MudStack Spacing="3">
+                    <MudTextField @bind-Value="newCliente.NomeCompleto" 
+                                  Label="@L["FullName"]" 
+                                  Required="true"
+                                  RequiredError="@L["RequiredFieldName"].Value"
+                                  id="cliente-nome-completo"
+                                  name="nomeCompleto" />
+                    
+                    <MudTextField @bind-Value="newCliente.CartaoCidadao" 
+                                  Label="@L["CitizenCard"]"
+                                  id="cliente-cartao-cidadao"
+                                  name="cartaoCidadao" />
+                    
+                    <MudTextField @bind-Value="newCliente.NIF" 
+                                  Label="NIF"
+                                  id="cliente-nif"
+                                  name="nif" />
+                    
+                    <MudDatePicker @bind-Date="newCliente.DataNascimento" 
+                                   Label="@L["BirthDate"]"
+                                   id="cliente-data-nascimento"
+                                   name="dataNascimento" />
+                    
+                    <MudTextField @bind-Value="newCliente.Morada" 
+                                  Label="@L["Address"]"
+                                  id="cliente-morada"
+                                  name="morada" />
+                    
+                    <MudTextField @bind-Value="newCliente.Telemovel" 
+                                  Label="@L["Phone"]"
+                                  id="cliente-telemovel"
+                                  name="telemovel" />
+                    
+                    <MudTextField @bind-Value="newCliente.Email" 
+                                  Label="Email"
+                                  InputType="InputType.Email"
+                                  Validation="@(new Func<string, string?>(ValidateEmail))"
+                                  id="cliente-email"
+                                  name="email" />
+                    
+                    <MudTextField @bind-Value="newCliente.IBAN" 
+                                  Label="IBAN"
+                                  id="cliente-iban"
+                                  name="iban" />
 
-<!-- TABLE OF EXISTING CLIENTES -->
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Nome Completo</th>
-            <th>Cartão Cidadão</th>
-            <th>NIF</th>
-            <th>Data Nascimento</th>
-            <th>Morada</th>
-            <th>Telemóvel</th>
-            <th>Email</th>
-            <th>IBAN</th>
-            <th>Ações</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var cliente in ViewModel.Clientes)
-        {
-            <tr>
-                <td>@cliente.NomeCompleto</td>
-                <td>@cliente.CartaoCidadao</td>
-                <td>@cliente.NIF</td>
-                <td>@(cliente.DataNascimento?.ToString("dd/MM/yyyy"))</td>
-                <td>@cliente.Morada</td>
-                <td>@cliente.Telemovel</td>
-                <td>@cliente.Email</td>
-                <td>@cliente.IBAN</td>
-                <td>
-                    <button class="btn btn-danger btn-sm"
-                            @onclick="() => DeleteCliente(cliente.ID)">
-                        Excluir
-                    </button>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+                    <MudStack Row="true" Spacing="2" Class="mt-2">
+                        <MudButton Color="Color.Success" 
+                                   Disabled="@(!isFormValid || isSubmitting)"
+                                   OnClick="AddClienteAsync">
+                            @if (isSubmitting)
+                            {
+                                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                                <MudText Class="ms-2">@L["Save"]</MudText>
+                            }
+                            else
+                            {
+                                <MudText>@L["Save"]</MudText>
+                            }
+                        </MudButton>
+                        <MudButton OnClick="ToggleAdd">@L["Cancel"]</MudButton>
+                    </MudStack>
+                </MudStack>
+            </MudForm>
+        </MudPaper>
+    </MudCollapse>
 
-<!-- MODAL STRUCTURE -->
-<div class="modal fade @(showModal ? "show d-block" : "")" tabindex="-1" role="dialog" style="background: rgba(0, 0, 0, 0.5)">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Adicionar Cliente</h5>
-                <button type="button" class="close" @onclick="CloseAddModal">&times;</button>
-            </div>
-            <div class="modal-body">
-                <EditForm Model="@newCliente" OnValidSubmit="@AddClienteAsync">
-                    <DataAnnotationsValidator />
-                    <ValidationSummary />
-
-                    <div class="mb-2">
-                        <label>Nome Completo:</label>
-                        <InputText class="form-control" @bind-Value="newCliente.NomeCompleto" />
-                        <ValidationMessage For="@(() => newCliente.NomeCompleto)" />
-                    </div>
-
-                    <div class="mb-2">
-                        <label>Cartão Cidadão:</label>
-                        <InputText class="form-control" @bind-Value="newCliente.CartaoCidadao" />
-                    </div>
-
-                    <div class="mb-2">
-                        <label>NIF:</label>
-                        <InputText class="form-control" @bind-Value="newCliente.NIF" />
-                    </div>
-
-                    <div class="mb-2">
-                        <label>Data Nascimento:</label>
-                        <InputDate class="form-control" @bind-Value="newCliente.DataNascimento" />
-                    </div>
-
-                    <div class="mb-2">
-                        <label>Morada:</label>
-                        <InputText class="form-control" @bind-Value="newCliente.Morada" />
-                    </div>
-
-                    <div class="mb-2">
-                        <label>Telemóvel:</label>
-                        <InputText class="form-control" @bind-Value="newCliente.Telemovel" />
-                    </div>
-
-                    <div class="mb-2">
-                        <label>Email:</label>
-                        <InputText class="form-control" @bind-Value="newCliente.Email" />
-                        <ValidationMessage For="@(() => newCliente.Email)" />
-                    </div>
-
-                    <div class="mb-2">
-                        <label>IBAN:</label>
-                        <InputText class="form-control" @bind-Value="newCliente.IBAN" />
-                    </div>
-
-                    <button type="submit" class="btn btn-success">Salvar</button>
-                    <button type="button" class="btn btn-secondary" @onclick="CloseAddModal">Cancelar</button>
-                </EditForm>
-            </div>
-        </div>
-    </div>
-</div>
+    <MudTable Items="@ViewModel.Clientes" Loading="@isLoading">
+        <HeaderContent>
+            <MudTh>@L["FullName"]</MudTh>
+            <MudTh>@L["CitizenCard"]</MudTh>
+            <MudTh>NIF</MudTh>
+            <MudTh>@L["BirthDate"]</MudTh>
+            <MudTh>@L["Address"]</MudTh>
+            <MudTh>@L["Phone"]</MudTh>
+            <MudTh>Email</MudTh>
+            <MudTh>IBAN</MudTh>
+            <MudTh>@L["Actions"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="@L["FullName"]">@context.NomeCompleto</MudTd>
+            <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
+            <MudTd DataLabel="NIF">@context.NIF</MudTd>
+            <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
+            <MudTd DataLabel="@L["Address"]">@context.Morada</MudTd>
+            <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
+            <MudTd DataLabel="Email">@context.Email</MudTd>
+            <MudTd DataLabel="IBAN">@context.IBAN</MudTd>
+            <MudTd>
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => DeleteCliente(context.ID)" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudStack>
 
 @code {
     private Cliente newCliente = new();
-    private bool showModal = false;
+    private bool showAdd = false;
+    private bool isLoading = true;
+    private bool isSubmitting = false;
+    private bool isFormValid = false;
+    private MudForm form = new();
+
+    private string? ValidateEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return null; // Optional field
+
+        var emailAttribute = new EmailAddressAttribute();
+        return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
+    }
 
     protected override async Task OnInitializedAsync()
     {
         await ViewModel.LoadClientesAsync();
+        isLoading = false;
+        StateHasChanged();
     }
 
-    private void ShowAddModal()
+    private void ToggleAdd()
     {
-        newCliente = new Cliente();
-        showModal = true;
-    }
-
-    private void CloseAddModal()
-    {
-        showModal = false;
+        if (!showAdd)
+        {
+            newCliente = new Cliente();
+            isFormValid = false;
+        }
+        showAdd = !showAdd;
     }
 
     private async Task AddClienteAsync()
     {
-        await ViewModel.AddClienteAsync(newCliente);
-        CloseAddModal();
+        // Validate form first
+        await form.Validate();
+        if (!form.IsValid) return;
+
+        isSubmitting = true;
+        try
+        {
+            await ViewModel.AddClienteAsync(newCliente);
+            showAdd = false;
+        }
+        finally
+        {
+            isSubmitting = false;
+            StateHasChanged();
+        }
     }
 
     private async Task DeleteCliente(int clienteId)
     {
         await ViewModel.DeleteClienteAsync(clienteId);
+        StateHasChanged();
     }
 }

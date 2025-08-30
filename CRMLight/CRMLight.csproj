@@ -9,6 +9,10 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <EnableDefaultCssItems>false</EnableDefaultCssItems>
         <Nullable>enable</Nullable>
+        <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+
+        <!-- Suppress false positive platform analyzer warnings for Windows-targeted MAUI apps -->
+        <NoWarn>$(NoWarn);CA1416</NoWarn>
 
         <!-- Display name -->
         <ApplicationTitle>CRMLight</ApplicationTitle>
@@ -30,7 +34,12 @@
         <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
         <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'tizen'">6.5</SupportedOSPlatformVersion>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
     </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\CRMLight.Core\CRMLight.Core.csproj" />
+    </ItemGroup>
 
     <ItemGroup>
         <!-- App Icon -->
@@ -60,6 +69,10 @@
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="9.0.40" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.2" />
         <PackageReference Include="MudBlazor" Version="8.3.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Migrations\" />
     </ItemGroup>
 
 </Project>
