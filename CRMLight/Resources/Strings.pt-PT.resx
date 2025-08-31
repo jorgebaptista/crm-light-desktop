@@ -231,6 +231,15 @@
   <data name="Event" xml:space="preserve">
     <value>Evento</value>
   </data>
+  <data name="AddToEvent" xml:space="preserve">
+    <value>Adicionar ao Evento</value>
+  </data>
+  <data name="SelectEvent" xml:space="preserve">
+    <value>Selecionar Evento</value>
+  </data>
+  <data name="AddedToEventSuccessfully" xml:space="preserve">
+    <value>Adicionado ao evento</value>
+  </data>
   <data name="Date" xml:space="preserve">
     <value>Data</value>
   </data>

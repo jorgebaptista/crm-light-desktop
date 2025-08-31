@@ -7,6 +7,7 @@
 @using System.Globalization
 @using Microsoft.AspNetCore.Components
 @inject CRMLight.Services.BirthdayMessageService BirthdayMessageService
+@inject CRMLight.Core.Services.EventoService EventoService
 
 <div class="d-flex align-center justify-end mb-2">
     <MudChip T="string" Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small" Class="me-2">@L["FilterBirthdaysOnly"]</MudChip>
@@ -102,6 +103,13 @@
                            Size="Size.Small"
                            Disabled="@string.IsNullOrWhiteSpace(context.Email)"
                            OnClick="@(() => OpenBirthdayEmail(context))" />
+        </MudTooltip>
+
+        <MudTooltip Text="@L["AddToEvent"]" Placement="Placement.Bottom">
+            <MudIconButton Icon="@Icons.Material.Filled.EventAvailable"
+                           Color="Color.Secondary"
+                           Size="Size.Small"
+                           OnClick="@(() => OpenAddToEventDialogAsync(context))" />
         </MudTooltip>
     </ExtraActions>
     <ExpandableContent>
@@ -360,6 +368,12 @@
     private int? highlightedSocioId;
     private int? pendingFocusId;
 
+    // Add to event dialog state
+    private bool showAddToEventDialog { get; set; }
+    private int? selectedEventId;
+    private Socio? socioToAdd;
+    private List<Evento> availableEvents = new();
+
     private async Task LoadSocios(List<Socio> items)
     {
         await ViewModel.LoadSociosAsync();
@@ -376,12 +390,28 @@
         StateHasChanged();
     }
 
+    private async Task OpenAddToEventDialogAsync(Socio socio)
+    {
+        socioToAdd = socio;
+        selectedEventId = null;
+        availableEvents = await EventoService.GetAllEventosAsync();
+        showAddToEventDialog = true;
+    }
+
+    private async Task ConfirmAddToEventAsync()
+    {
+        if (socioToAdd is null || !selectedEventId.HasValue) return;
+        await EventoService.AddSocioToEventoAsync(selectedEventId.Value, socioToAdd.ID);
+        Snackbar.Add(L["AddedToEventSuccessfully"], Severity.Success);
+        showAddToEventDialog = false;
+    }
+
     private async Task AddSocio(Socio socio)
     {
         PrepareSocioForSave(socio);
         await ViewModel.AddSocioAsync(socio);
         StateHasChanged();
-    }
+}
 
     private async Task<(Socio, bool)> UpdateSocio(Socio socio)
     {

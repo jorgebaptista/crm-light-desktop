@@ -37,12 +37,18 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
 
     public async Task AddSocioToEventoAsync(int eventoId, int socioId)
     {
+        var exists = await context.Set<EventoSocio>()
+            .AnyAsync(es => es.EventoId == eventoId && es.SocioId == socioId);
+        if (exists) return;
         var eventoSocio = new EventoSocio { EventoId = eventoId, SocioId = socioId };
         await eventoSocioRepository.CreateAsync(eventoSocio);
     }
 
     public async Task AddClienteToEventoAsync(int eventoId, int clienteId)
     {
+        var exists = await context.Set<EventoCliente>()
+            .AnyAsync(ec => ec.EventoId == eventoId && ec.ClienteId == clienteId);
+        if (exists) return;
         var eventoCliente = new EventoCliente { EventoId = eventoId, ClienteId = clienteId };
         await eventoClienteRepository.CreateAsync(eventoCliente);
     }

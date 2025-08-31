@@ -2,6 +2,7 @@
 @inject CRMLight.Core.ViewModels.ClientesViewModel ViewModel
 @inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject CRMLight.Core.Services.EventoService EventoService
 @using System.ComponentModel.DataAnnotations
 
 <CrudPage TEntity="Cliente"
@@ -205,6 +206,13 @@
                                Size="Size.Small"
                                OnClick="@(() => OpenConvertDialog(context))" />
             </MudTooltip>
+
+            <MudTooltip Text="@L["AddToEvent"]" Placement="Placement.Bottom">
+                <MudIconButton Icon="@Icons.Material.Filled.EventAvailable"
+                               Color="Color.Primary"
+                               Size="Size.Small"
+                               OnClick="@(() => OpenAddToEventDialogAsync(context))" />
+            </MudTooltip>
         }
     </ExtraActions>
 </CrudPage>
@@ -219,6 +227,12 @@
     private Socio conversionSocio = new() { DataAdesao = DateTime.Today, TipoQuota = TipoQuota.Semestral };
     private bool convert_isCustomDueDateEnabled = false;
     private decimal? convert_valorQuotasEuro;
+
+    // Add to event dialog state
+    private bool addToEventDialogVisible;
+    private int? addToEventSelectedId;
+    private Cliente? addToEventCliente;
+    private List<Evento> addToEventEvents = new();
 
     private async Task LoadClientes(List<Cliente> items)
     {
@@ -241,6 +255,22 @@
     {
         await ViewModel.DeleteClienteAsync(id);
         StateHasChanged();
+    }
+
+    private async Task OpenAddToEventDialogAsync(Cliente cliente)
+    {
+        addToEventCliente = cliente;
+        addToEventSelectedId = null;
+        addToEventEvents = await EventoService.GetAllEventosAsync();
+        addToEventDialogVisible = true;
+    }
+
+    private async Task ConfirmAddClienteToEventAsync()
+    {
+        if (addToEventCliente is null || !addToEventSelectedId.HasValue) return;
+        await EventoService.AddClienteToEventoAsync(addToEventSelectedId.Value, addToEventCliente.ID);
+        Snackbar.Add(L["AddedToEventSuccessfully"], Severity.Success);
+        addToEventDialogVisible = false;
     }
 
     private IEnumerable<string> GetClienteSearchFields(Cliente cliente)
@@ -416,5 +446,22 @@
                 <MudText>@L["Convert"]</MudText>
             }
         </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<!-- Add to Event Dialog (Cliente) -->
+<MudDialog @bind-Visible="addToEventDialogVisible" Options="new DialogOptions { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Small }">
+    <DialogContent>
+        <MudText Typo="Typo.h6" Class="mb-3">@L["AddToEvent"]</MudText>
+        <MudSelect T="int?" Value="@addToEventSelectedId" ValueChanged="@(v => addToEventSelectedId = v)" Label="@L["SelectEvent"]" Variant="Variant.Outlined">
+            @foreach (var ev in addToEventEvents)
+            {
+                <MudSelectItem T="int?" Value="@ev.ID">@ev.NomeEvento (@ev.DataEvento.ToString("dd/MM/yyyy"))</MudSelectItem>
+            }
+        </MudSelect>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => addToEventDialogVisible = false)">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!addToEventSelectedId.HasValue)" OnClick="ConfirmAddClienteToEventAsync">@L["AddToEvent"]</MudButton>
     </DialogActions>
 </MudDialog>

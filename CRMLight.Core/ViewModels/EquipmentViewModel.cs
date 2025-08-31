@@ -67,6 +67,7 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     }
 
     public int TotalSold => Sales.Sum(s => s.Quantity);
+
     public int StockLeft
     {
         get
@@ -75,6 +76,7 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
             return totalStock - TotalSold;
         }
     }
+
     public int TotalRevenueCents => Sales.Sum(s => s.Quantity * s.UnitPriceCents);
 
     public Dictionary<string, Dictionary<string, int>> AttributeTotals
