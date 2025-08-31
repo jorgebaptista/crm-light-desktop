@@ -1,12 +1,11 @@
 using Bunit;
-using Microsoft.Extensions.DependencyInjection;
+using CRMLight.Components.Shared;
 using MudBlazor;
 using MudBlazor.Services;
-using CRMLight.Components.Shared;
 
 namespace CRMLight.UI.Tests.Components.Shared;
 
-public class StatCardTests : TestContext
+public partial class StatCardTests : TestContext
 {
     public StatCardTests()
     {
@@ -48,7 +47,8 @@ public class StatCardTests : TestContext
         var valueText = component.Find(".fw-bold");
         Assert.Equal("127", valueText.TextContent);
 
-        var labelText = component.FindAll(".mud-typography-body2").First();
+        var bodyTexts = component.FindAll(".mud-typography-body2");
+        var labelText = bodyTexts[0];
         Assert.Equal("Membros Ativos", labelText.TextContent);
 
         var progressBar = component.Find(".mud-progress-linear");
@@ -61,7 +61,7 @@ public class StatCardTests : TestContext
         // Arrange & Act
         var component = RenderComponent<StatCard>(parameters => parameters
             .Add(p => p.Icon, Icons.Material.Filled.Euro)
-            .Add(p => p.Value, "€2,450.00")
+            .Add(p => p.Value, "ï¿½2,450.00")
             .Add(p => p.Label, "Saldo Atual")
             .Add(p => p.IsLoading, false)
             .Add(p => p.ShowProgress, false));
