@@ -81,6 +81,7 @@ public static class MauiProgram
         services.AddScoped<ClientesViewModel>();
         services.AddScoped<EventosViewModel>();
         services.AddScoped<BalancoViewModel>();
+        services.AddScoped<HomeViewModel>();
     }
 
     private static void InitializeDatabase(MauiApp app)

@@ -1,55 +1,267 @@
 ﻿@page "/"
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject CRMLight.Core.ViewModels.HomeViewModel ViewModel
+@implements IDisposable
 
-<MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
-    <MudText Typo="Typo.h3" Align="Align.Center" Class="mb-4">
-        Bem-vindo ao CRMLight
-    </MudText>
+<PageTitle>CRMLight - Cool Runners Loulé</PageTitle>
+
+<!-- Simplified Welcome Section -->
+<MudPaper Class="pa-4 mb-4" Elevation="1" Style="background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);">
+    <div class="d-flex align-items-center">
+        <img src="coolrunners_logo.png" 
+             alt="Cool Runners Loulé" 
+             style="width: 52px; height: 52px; object-fit: contain; margin-right: 16px;" 
+             class="gentle-pulse" />
+        <div>
+            <MudText Typo="Typo.h5" Class="mb-1 fw-bold">
+                Dashboard - Cool Runners Loulé
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                Resumo da atividade do clube
+            </MudText>
+        </div>
+    </div>
+</MudPaper>
+
+<!-- Real Stats Grid -->
+<MudGrid Class="mb-4">
+    <MudItem xs="12" md="3">
+        <MudPaper Class="pa-4 text-center" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.Group" 
+                     Color="Color.Success" 
+                     Size="Size.Large" 
+                     Class="mb-2" />
+            @if (ViewModel.IsLoading)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                <MudText Typo="Typo.h4" Class="fw-bold mb-1">@ViewModel.MembrosAtivos</MudText>
+            }
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Membros Ativos</MudText>
+            @if (!ViewModel.IsLoading)
+            {
+                <MudProgressLinear Color="Color.Success" Value="@((ViewModel.MembrosAtivos / 150.0) * 100)" Class="mt-2" />
+            }
+        </MudPaper>
+    </MudItem>
     
-    <MudText Typo="Typo.h6" Align="Align.Center" Class="mb-6">
-        Sistema de Gestão de Clientes e Sócios
-    </MudText>
+    <MudItem xs="12" md="3">
+        <MudPaper Class="pa-4 text-center" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.Event" 
+                     Color="Color.Warning" 
+                     Size="Size.Large" 
+                     Class="mb-2" />
+            @if (ViewModel.IsLoading)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                <MudText Typo="Typo.h4" Class="fw-bold mb-1">@ViewModel.EventosEsteMes</MudText>
+            }
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Eventos Este Mês</MudText>
+            @if (!ViewModel.IsLoading)
+            {
+                <MudProgressLinear Color="Color.Warning" Value="@((ViewModel.EventosEsteMes / 10.0) * 100)" Class="mt-2" />
+            }
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="12" md="3">
+        <MudPaper Class="pa-4 text-center" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.Euro" 
+                     Color="Color.Primary" 
+                     Size="Size.Large" 
+                     Class="mb-2" />
+            @if (ViewModel.IsLoading)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                <MudText Typo="Typo.h4" Class="fw-bold mb-1">€@ViewModel.SaldoAtual.ToString("F2")</MudText>
+            }
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Saldo Atual</MudText>
+            @if (!ViewModel.IsLoading)
+            {
+                <MudProgressLinear Color="Color.Primary" Value="75" Class="mt-2" />
+            }
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="12" md="3">
+        <MudPaper Class="pa-4 text-center" Elevation="2">
+            <MudIcon Icon="@Icons.Material.Filled.TrendingUp" 
+                     Color="Color.Info" 
+                     Size="Size.Large" 
+                     Class="mb-2" />
+            @if (ViewModel.IsLoading)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                <MudText Typo="Typo.h4" Class="fw-bold mb-1">@ViewModel.CrescimentoPercentual.ToString("+0.#;-0.#;0")%</MudText>
+            }
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Crescimento</MudText>
+            @if (!ViewModel.IsLoading)
+            {
+                <MudProgressLinear Color="Color.Info" Value="@Math.Max(0, Math.Min(100, (double)(ViewModel.CrescimentoPercentual + 50)))" Class="mt-2" />
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
 
-    <MudGrid Justify="Justify.Center">
-        <MudItem xs="12" sm="6" md="4">
-            <MudCard Class="pa-4">
-                <MudCardContent>
-                    <MudText Typo="Typo.h6">Sócios</MudText>
-                    <MudText Typo="Typo.body2">
-                        Gerir informações de sócios e quotas
-                    </MudText>
-                </MudCardContent>
-                <MudCardActions>
-                    <MudButton Color="Color.Primary" Href="/socios">Ver Sócios</MudButton>
-                </MudCardActions>
-            </MudCard>
-        </MudItem>
-        
-        <MudItem xs="12" sm="6" md="4">
-            <MudCard Class="pa-4">
-                <MudCardContent>
-                    <MudText Typo="Typo.h6">Clientes</MudText>
-                    <MudText Typo="Typo.body2">
-                        Gerir informações de clientes
-                    </MudText>
-                </MudCardContent>
-                <MudCardActions>
-                    <MudButton Color="Color.Primary" Href="/clientes">Ver Clientes</MudButton>
-                </MudCardActions>
-            </MudCard>
-        </MudItem>
-        
-        <MudItem xs="12" sm="6" md="4">
-            <MudCard Class="pa-4">
-                <MudCardContent>
-                    <MudText Typo="Typo.h6">Eventos</MudText>
-                    <MudText Typo="Typo.body2">
-                        Gerir eventos e participantes
-                    </MudText>
-                </MudCardContent>
-                <MudCardActions>
-                    <MudButton Color="Color.Primary" Href="/eventos">Ver Eventos</MudButton>
-                </MudCardActions>
-            </MudCard>
-        </MudItem>
-    </MudGrid>
-</MudContainer>
+<!-- Management Cards -->
+<MudGrid Class="mb-4">
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4" Elevation="2">
+            <div class="d-flex align-items-center mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.PersonAdd" 
+                         Color="Color.Primary" 
+                         Size="Size.Medium" 
+                         Class="me-2" />
+                <MudText Typo="Typo.h6">Member Management</MudText>
+            </div>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                Gerir informações de sócios e quotas
+            </MudText>
+            <MudButton Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.Group"
+                       Href="/socios"
+                       FullWidth="true">
+                VER SÓCIOS
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4" Elevation="2">
+            <div class="d-flex align-items-center mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.People" 
+                         Color="Color.Primary" 
+                         Size="Size.Medium" 
+                         Class="me-2" />
+                <MudText Typo="Typo.h6">Client Management</MudText>
+            </div>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                Gerir informações de clientes
+            </MudText>
+            <MudButton Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.PersonAdd"
+                       Href="/clientes"
+                       FullWidth="true">
+                VER CLIENTES
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4" Elevation="2">
+            <div class="d-flex align-items-center mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.Event" 
+                         Color="Color.Primary" 
+                         Size="Size.Medium" 
+                         Class="me-2" />
+                <MudText Typo="Typo.h6">Events</MudText>
+            </div>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                Gerir eventos e participantes
+            </MudText>
+            <MudButton Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.EventNote"
+                       Href="/eventos"
+                       FullWidth="true">
+                VER EVENTOS
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<!-- Financial Summary - Real Data -->
+<MudGrid>
+    <MudItem xs="12" md="8">
+        <MudPaper Class="pa-4" Elevation="2">
+            <div class="d-flex align-items-center mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.History" 
+                         Color="Color.Secondary" 
+                         Size="Size.Medium" 
+                         Class="me-2" />
+                <MudText Typo="Typo.h6">Atividade Recente</MudText>
+            </div>
+            
+            @if (ViewModel.IsLoading)
+            {
+                <div class="text-center py-4">
+                    <MudProgressCircular Indeterminate="true" />
+                    <MudText Typo="Typo.body2" Class="mt-2">A carregar dados...</MudText>
+                </div>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    Sistema carregado com @ViewModel.MembrosAtivos membros e @ViewModel.EventosEsteMes eventos este mês.
+                </MudText>
+            }
+        </MudPaper>
+    </MudItem>
+    
+    <MudItem xs="12" md="4">
+        <MudPaper Class="pa-4" Elevation="2">
+            <div class="d-flex align-items-center mb-3">
+                <MudIcon Icon="@Icons.Material.Filled.AccountBalance" 
+                         Color="Color.Success" 
+                         Size="Size.Medium" 
+                         Class="me-2" />
+                <MudText Typo="Typo.h6">Resumo Financeiro</MudText>
+            </div>
+            
+            @if (ViewModel.IsLoading)
+            {
+                <MudSkeleton Height="60px" />
+            }
+            else
+            {
+                <div class="mb-3">
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">Entradas este mês</MudText>
+                    <MudText Typo="Typo.h6" Color="Color.Success">€@ViewModel.EntradasEsteMes.ToString("F2")</MudText>
+                </div>
+                
+                <div class="mb-3">
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">Despesas este mês</MudText>
+                    <MudText Typo="Typo.h6" Color="Color.Warning">€@ViewModel.DespesasEsteMes.ToString("F2")</MudText>
+                </div>
+                
+                <div class="mb-3">
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">Saldo total</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Primary" Class="fw-bold">€@ViewModel.SaldoAtual.ToString("F2")</MudText>
+                </div>
+                
+                <MudButton Variant="Variant.Filled" 
+                           Color="Color.Primary" 
+                           StartIcon="@Icons.Material.Filled.Visibility"
+                           Href="/balanco"
+                           FullWidth="true">
+                    VER DETALHES
+                </MudButton>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.LoadDashboardDataAsync();
+    }
+
+    public void Dispose()
+    {
+        // Clean up any resources if needed
+    }
+}

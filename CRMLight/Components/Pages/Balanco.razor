@@ -2,73 +2,233 @@
 @inject CRMLight.Core.ViewModels.BalancoViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 
-<MudStack Class="pa-4" Spacing="2">
-    <MudText Typo="Typo.h4">@L["FinancialBalance"]</MudText>
+<PageTitle>@L["FinancialBalance"] - Cool Runners Loulé</PageTitle>
 
-    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-4">
-        <MudText>@L["SelectYear"]</MudText>
-        <MudNumericField T="int" @bind-Value="selectedYear" id="balanco-ano" name="ano" />
-        <MudButton Color="Color.Primary" OnClick="LoadBalancoAnual">@L["Load"]</MudButton>
-    </MudStack>
+<div class="runners-dashboard">
+    <!-- Athletic Header -->
+    <div class="runners-card mb-4 p-4" style="background: linear-gradient(135deg, #4CAF50 0%, #66BB6A 100%); color: white;">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="d-flex align-items-center mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.AccountBalance" 
+                             Size="Size.Large" 
+                             Class="me-3" />
+                    <div>
+                        <MudText Typo="Typo.h3" Class="mb-1 fw-bold">
+                            @L["FinancialBalance"]
+                        </MudText>
+                        <MudText Typo="Typo.h6" Class="opacity-90">
+                            Controlo Financeiro • Transparência • Performance Atlética
+                        </MudText>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 text-center">
+                <MudIcon Icon="@Icons.Material.Filled.TrendingUp" 
+                         Style="font-size: 120px;" 
+                         Class="opacity-25" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Year Selection Card -->
+    <div class="runners-card mb-4">
+        <div class="p-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="d-flex align-items-center">
+                        <MudIcon Icon="@Icons.Material.Filled.DateRange" 
+                                 Color="Color.Primary" 
+                                 Class="me-3" 
+                                 Size="Size.Large" />
+                        <div>
+                            <MudText Typo="Typo.h6" Class="mb-1 text-primary fw-bold">Seleção de Ano</MudText>
+                            <MudText Typo="Typo.body2" Class="text-muted">Escolha o ano para análise financeira</MudText>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center">
+                        <MudNumericField T="int" 
+                                         @bind-Value="selectedYear" 
+                                         Label="Ano"
+                                         Variant="Variant.Outlined"
+                                         Class="me-3" 
+                                         id="balanco-ano" 
+                                         name="ano" />
+                        <MudButton Color="Color.Primary" 
+                                   Variant="Variant.Filled"
+                                   Class="runners-btn-primary"
+                                   OnClick="LoadBalancoAnual"
+                                   StartIcon="@Icons.Material.Filled.Search">
+                            @L["Load"]
+                        </MudButton>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     @if (ViewModel.BalancoItems.Any())
     {
-        <MudTable Items="@ViewModel.BalancoItems" Loading="@isLoading">
-            <HeaderContent>
-                <MudTh>@L["Date"]</MudTh>
-                <MudTh>@L["Event"]</MudTh>
-                <MudTh>@L["Entries"]</MudTh>
-                <MudTh>@L["Expenses"]</MudTh>
-                <MudTh>@L["TotalBalance"]</MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd>@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
-                <MudTd>@context.TipoEvento</MudTd>
-                <MudTd>@((context.Receitas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))</MudTd>
-                <MudTd>@((context.Despesas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))</MudTd>
-                <MudTd>@((context.Saldo / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))</MudTd>
-            </RowTemplate>
-        </MudTable>
+        <!-- Summary Cards -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="runners-stat-card success">
+                    <div class="runners-icon">
+                        <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Size="Size.Medium" />
+                    </div>
+                    <MudText Typo="Typo.body2" Class="opacity-90 mb-1">@L["Entries"]</MudText>
+                    <MudText Typo="Typo.h4" Class="fw-bold">
+                        @((ViewModel.TotalReceitas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                    </MudText>
+                    <div class="runners-progress mt-2">
+                        <div class="runners-progress-bar" style="width: 85%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="runners-stat-card warning">
+                    <div class="runners-icon">
+                        <MudIcon Icon="@Icons.Material.Filled.TrendingDown" Size="Size.Medium" />
+                    </div>
+                    <MudText Typo="Typo.body2" Class="opacity-90 mb-1">@L["Expenses"]</MudText>
+                    <MudText Typo="Typo.h4" Class="fw-bold">
+                        @((ViewModel.TotalDespesas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                    </MudText>
+                    <div class="runners-progress mt-2">
+                        <div class="runners-progress-bar" style="width: 60%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="runners-stat-card @(ViewModel.SaldoTotal >= 0 ? "primary" : "")" 
+                     style="@(ViewModel.SaldoTotal < 0 ? "background: linear-gradient(135deg, #F44336 0%, #E57373 100%); color: white;" : "")">
+                    <div class="runners-icon">
+                        <MudIcon Icon="@(ViewModel.SaldoTotal >= 0 ? Icons.Material.Filled.AccountBalanceWallet : Icons.Material.Filled.Warning)" 
+                                 Size="Size.Medium" />
+                    </div>
+                    <MudText Typo="Typo.body2" Class="opacity-90 mb-1">@L["TotalBalance"]</MudText>
+                    <MudText Typo="Typo.h4" Class="fw-bold">
+                        @((ViewModel.SaldoTotal / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                    </MudText>
+                    <div class="runners-progress mt-2">
+                        <div class="runners-progress-bar" style="width: @(Math.Abs(ViewModel.SaldoTotal) > 0 ? "75" : "0")%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-        <MudPaper Class="pa-4 mt-4">
-            <MudGrid>
-                <MudItem xs="12" md="4">
-                    <MudPaper Class="pa-4 d-flex flex-column" Style="background-color: var(--mud-palette-success-lighten); height: 120px">
-                        <MudText Typo="Typo.h6" Color="Color.Success">@L["Entries"]</MudText>
-                        <MudText Typo="Typo.h4" Color="Color.Success" Class="mt-auto">
-                            @((ViewModel.TotalReceitas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
-                        </MudText>
-                    </MudPaper>
-                </MudItem>
-                <MudItem xs="12" md="4">
-                    <MudPaper Class="pa-4 d-flex flex-column" Style="background-color: var(--mud-palette-warning-lighten); height: 120px">
-                        <MudText Typo="Typo.h6" Color="Color.Warning">@L["Expenses"]</MudText>
-                        <MudText Typo="Typo.h4" Color="Color.Warning" Class="mt-auto">
-                            @((ViewModel.TotalDespesas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
-                        </MudText>
-                    </MudPaper>
-                </MudItem>
-                <MudItem xs="12" md="4">
-                    <MudPaper Class="pa-4 d-flex flex-column" Style="@GetBalanceCardStyle()">
-                        <MudText Typo="Typo.h6" Color="@GetBalanceColor()">@L["TotalBalance"]</MudText>
-                        <MudText Typo="Typo.h4" Color="@GetBalanceColor()" Class="mt-auto">
-                            @((ViewModel.SaldoTotal / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
-                        </MudText>
-                    </MudPaper>
-                </MudItem>
-            </MudGrid>
-        </MudPaper>
+        <!-- Detailed Table -->
+        <div class="runners-card">
+            <div class="p-4">
+                <div class="d-flex align-items-center mb-4">
+                    <MudIcon Icon="@Icons.Material.Filled.TableChart" 
+                             Color="Color.Primary" 
+                             Class="me-2" />
+                    <MudText Typo="Typo.h6" Class="mb-0 text-primary fw-bold">Movimentos Detalhados - @selectedYear</MudText>
+                </div>
+
+                <div class="runners-table">
+                    <MudTable Items="@ViewModel.BalancoItems" 
+                              Loading="@isLoading"
+                              Dense="true"
+                              Hover="true"
+                              Breakpoint="Breakpoint.Sm"
+                              LoadingProgressColor="Color.Primary">
+                        <HeaderContent>
+                            <MudTh>@L["Date"]</MudTh>
+                            <MudTh>@L["Event"]</MudTh>
+                            <MudTh>@L["Entries"]</MudTh>
+                            <MudTh>@L["Expenses"]</MudTh>
+                            <MudTh>@L["TotalBalance"]</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Data">
+                                <div class="d-flex align-items-center">
+                                    <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" 
+                                             Size="Size.Small" 
+                                             Color="Color.Primary" 
+                                             Class="me-2" />
+                                    @context.DataEvento.ToString("dd/MM/yyyy")
+                                </div>
+                            </MudTd>
+                            <MudTd DataLabel="Evento">
+                                <MudChip T="string" 
+                                         Size="Size.Small" 
+                                         Color="@(context.TipoEvento.Contains("Quota") ? Color.Secondary : Color.Primary)">
+                                    @context.TipoEvento
+                                </MudChip>
+                            </MudTd>
+                            <MudTd DataLabel="Receitas">
+                                @if (context.Receitas > 0)
+                                {
+                                    <MudText Color="Color.Success" Class="fw-bold">
+                                        @((context.Receitas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                                    </MudText>
+                                }
+                                else
+                                {
+                                    <MudText Class="text-muted">-</MudText>
+                                }
+                            </MudTd>
+                            <MudTd DataLabel="Despesas">
+                                @if (context.Despesas > 0)
+                                {
+                                    <MudText Color="Color.Warning" Class="fw-bold">
+                                        @((context.Despesas / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                                    </MudText>
+                                }
+                                else
+                                {
+                                    <MudText Class="text-muted">-</MudText>
+                                }
+                            </MudTd>
+                            <MudTd DataLabel="Saldo">
+                                <div class="d-flex align-items-center">
+                                    <MudIcon Icon="@(context.Saldo >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)" 
+                                             Size="Size.Small" 
+                                             Color="@(context.Saldo >= 0 ? Color.Success : Color.Error)" 
+                                             Class="me-1" />
+                                    <MudText Color="@(context.Saldo >= 0 ? Color.Success : Color.Error)" 
+                                             Class="fw-bold">
+                                        @((context.Saldo / 100.0M).ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-PT")))
+                                    </MudText>
+                                </div>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </div>
+            </div>
+        </div>
     }
     else if (!isLoading)
     {
-        <MudAlert Severity="Severity.Info">
-            Nenhum dado encontrado para o ano selecionado.
-        </MudAlert>
+        <!-- No Data State -->
+        <div class="runners-card">
+            <div class="p-5 text-center">
+                <MudIcon Icon="@Icons.Material.Filled.SearchOff" 
+                         Size="Size.Large" 
+                         Color="Color.Primary" 
+                         Class="mb-3" />
+                <MudText Typo="Typo.h6" Class="mb-2 text-primary">Nenhum movimento encontrado</MudText>
+                <MudText Typo="Typo.body1" Class="text-muted">
+                    Não foram encontrados dados financeiros para o ano @selectedYear.<br/>
+                    Tente selecionar um ano diferente ou adicione novos movimentos.
+                </MudText>
+                <MudButton Color="Color.Primary" 
+                           Variant="Variant.Outlined" 
+                           Class="mt-3"
+                           StartIcon="@Icons.Material.Filled.Add">
+                    Adicionar Movimento
+                </MudButton>
+            </div>
+        </div>
     }
-</MudStack>
+</div>
 
 @code {
-    private int selectedYear = DateTime.Today.Year; // Use DateTime.Today for consistency
+    private int selectedYear = DateTime.Today.Year;
     private bool isLoading = false;
 
     protected override async Task OnInitializedAsync()
@@ -85,18 +245,5 @@
         
         isLoading = false;
         StateHasChanged();
-    }
-
-    private string GetBalanceCardStyle()
-    {
-        var backgroundColor = ViewModel.SaldoTotal >= 0 
-            ? "var(--mud-palette-success-lighten)" 
-            : "var(--mud-palette-error-lighten)";
-        return $"background-color: {backgroundColor}; height: 120px";
-    }
-
-    private Color GetBalanceColor()
-    {
-        return ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error;
     }
 }

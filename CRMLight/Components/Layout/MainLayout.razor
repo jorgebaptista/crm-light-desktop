@@ -1,9 +1,11 @@
 ﻿@using Microsoft.AspNetCore.Components.Web
 @using CRMLight.Components.Shared
+@using Microsoft.Extensions.Localization
+@using MudBlazor
 @namespace CRMLight.Components.Layout
 @inherits LayoutComponentBase
 
-<MudThemeProvider />
+<MudThemeProvider Theme="CleanTheme" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
@@ -11,17 +13,91 @@
 <GlobalErrorBoundary>
     <div class="page">
         <div class="sidebar">
-            <NavMenu />
+            <!-- Clickable CRMLight Header - Perfect Theme Fusion -->
+            <div class="top-row navbar navbar-dark crmlight-header-coral" onclick="window.location.href='/'">
+                <div class="d-flex align-items-center justify-content-center w-100">
+                    <div class="d-flex align-items-center crmlight-brand">
+                        <img src="crmlight_icon.png" 
+                             alt="CRMLight" 
+                             class="crmlight-icon me-3" />
+                        <div class="brand-text">
+                            <div class="brand-title">CRMLight</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nav-scrollable">
+                <nav class="flex-column">
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                            <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="balanco">
+                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> @L["Balance"]
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="socios">
+                            <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> @L["Members"]
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="clientes">
+                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> @L["Clients"]
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="eventos">
+                            <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> @L["Events"]
+                        </NavLink>
+                    </div>
+                </nav>
+                
+                <!-- Club Logo at Bottom -->
+                <div class="club-logo-bottom">
+                    <img src="coolrunners_logo.png" 
+                         alt="Cool Runners Loulé" 
+                         class="club-logo-small" />
+                    <div class="club-name">Cool Runners Loulé</div>
+                </div>
+            </div>
         </div>
 
         <main>
-            <div class="top-row px-4">
-                <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-            </div>
-
             <article class="content px-4">
                 @Body
             </article>
         </main>
     </div>
 </GlobalErrorBoundary>
+
+@code {
+    [Inject] private IStringLocalizer<CRMLight.Resources.Strings> L { get; set; } = default!;
+
+    private MudTheme CleanTheme = new()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            Primary = "#FF6B7D",           // Logo coral for primary elements
+            Secondary = "#6366F1",         // Modern indigo for secondary actions  
+            Success = "#10B981",           // Modern green for success states
+            Warning = "#F59E0B",           // Warm amber for warnings
+            Error = "#EF4444",             // Clean red for errors
+            Info = "#3B82F6",              // Modern blue for info
+            Surface = "#FFFFFF",           // Clean white surfaces
+            Background = "#F8FAFC",        // Very light gray background
+            AppbarBackground = "#FFFFFF",  // White header
+            AppbarText = "#1F2937",        // Dark gray text
+            DrawerBackground = "#FF6B7D",  // Coral sidebar (CSS gradient will override)
+            DrawerText = "#FFFFFF"         // White sidebar text
+        },
+        LayoutProperties = new LayoutProperties()
+        {
+            DrawerWidthLeft = "240px",
+            AppbarHeight = "64px"
+        }
+    };
+}
