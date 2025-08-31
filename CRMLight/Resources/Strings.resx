@@ -44,6 +44,8 @@
   </resheader>
   <data name="AppTitle" xml:space="preserve"><value>CRMLight</value></data>
   <data name="Home" xml:space="preserve"><value>Home</value></data>
+  <data name="BrandName" xml:space="preserve"><value>Cool Runners Loulé</value></data>
+  <data name="AppWindowTitle" xml:space="preserve"><value>Cool Runners Loulé - CRMLight</value></data>
   <data name="Balance" xml:space="preserve"><value>Balance</value></data>
   <data name="Members" xml:space="preserve"><value>Members</value></data>
   <data name="Clients" xml:space="preserve"><value>Clients</value></data>
@@ -52,11 +54,20 @@
   <data name="AddClient" xml:space="preserve"><value>Add New Client</value></data>
   <data name="MembersManagement" xml:space="preserve"><value>Member Management</value></data>
   <data name="AddMember" xml:space="preserve"><value>Add New Member</value></data>
+  <data name="ManageMembersAndFees" xml:space="preserve"><value>Manage member information and fees</value></data>
+  <data name="ManageClients" xml:space="preserve"><value>Manage client information</value></data>
+  <data name="ManageEventsAndParticipants" xml:space="preserve"><value>Manage events and participants</value></data>
+  <data name="ViewMembers" xml:space="preserve"><value>View Members</value></data>
+  <data name="ViewClients" xml:space="preserve"><value>View Clients</value></data>
+  <data name="ViewEvents" xml:space="preserve"><value>View Events</value></data>
   <data name="FullName" xml:space="preserve"><value>Full Name</value></data>
   <data name="CitizenCard" xml:space="preserve"><value>Citizen Card</value></data>
   <data name="BirthDate" xml:space="preserve"><value>Birth Date</value></data>
   <data name="Address" xml:space="preserve"><value>Address</value></data>
   <data name="Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Email" xml:space="preserve"><value>Email</value></data>
+  <data name="IBAN" xml:space="preserve"><value>IBAN</value></data>
+  <data name="NIF" xml:space="preserve"><value>NIF</value></data>
   <data name="JoinDate" xml:space="preserve"><value>Join Date</value></data>
   <data name="FeeDueDate" xml:space="preserve"><value>Fee Due Date</value></data>
   <data name="FeeAmountEuro" xml:space="preserve"><value>Fee Amount (€)</value></data>
@@ -77,6 +88,7 @@
   <data name="Name" xml:space="preserve"><value>Name</value></data>
   <data name="Close" xml:space="preserve"><value>Close</value></data>
   <data name="FinancialBalance" xml:space="preserve"><value>Financial Balance</value></data>
+  <data name="FinancialSummary" xml:space="preserve"><value>Financial Summary</value></data>
   <data name="Event" xml:space="preserve"><value>Event</value></data>
   <data name="Date" xml:space="preserve"><value>Date</value></data>
   <data name="Entries" xml:space="preserve"><value>Entries</value></data>
@@ -86,6 +98,8 @@
   <data name="SelectYear" xml:space="preserve"><value>Select Year</value></data>
   <data name="Load" xml:space="preserve"><value>Load</value></data>
   <data name="Year" xml:space="preserve"><value>Year</value></data>
+  <data name="YearSelection" xml:space="preserve"><value>Year Selection</value></data>
+  <data name="ChooseYearForFinancialAnalysis" xml:space="preserve"><value>Choose the year for financial analysis</value></data>
   <data name="UnexpectedError" xml:space="preserve"><value>Unexpected Error</value></data>
   <data name="UnexpectedErrorMessage" xml:space="preserve"><value>An unexpected error has occurred. Please try again.</value></data>
   <data name="Reload" xml:space="preserve"><value>Reload</value></data>
@@ -94,4 +108,32 @@
   <data name="RequiredFieldName" xml:space="preserve"><value>The Full Name field is required.</value></data>
   <data name="RequiredFieldEventType" xml:space="preserve"><value>The Event Type field is required.</value></data>
   <data name="InvalidEmailAddress" xml:space="preserve"><value>The Email field must be a valid email address.</value></data>
+  <data name="Dashboard" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="ClubActivitySummary" xml:space="preserve"><value>Club activity summary</value></data>
+  <data name="ActiveMembers" xml:space="preserve"><value>Active Members</value></data>
+  <data name="EventsThisMonth" xml:space="preserve"><value>Events This Month</value></data>
+  <data name="CurrentBalance" xml:space="preserve"><value>Current Balance</value></data>
+  <data name="Growth" xml:space="preserve"><value>Growth</value></data>
+  <data name="LoadingData" xml:space="preserve"><value>Loading data...</value></data>
+  <data name="SystemLoadedStats" xml:space="preserve"><value>System loaded with {0} members and {1} events this month.</value></data>
+  <data name="EntriesThisMonth" xml:space="preserve"><value>Entries this month</value></data>
+  <data name="ExpensesThisMonth" xml:space="preserve"><value>Expenses this month</value></data>
+  <data name="ViewDetails" xml:space="preserve"><value>View Details</value></data>
+  <data name="RecentActivity" xml:space="preserve"><value>Recent Activity</value></data>
+  <data name="NotAvailableShort" xml:space="preserve"><value>N/A</value></data>
+  <data name="TechnicalDetails" xml:space="preserve"><value>Technical Details</value></data>
+  <data name="ExceptionType" xml:space="preserve"><value>Exception Type</value></data>
+  <data name="Message" xml:space="preserve"><value>Message</value></data>
+  <data name="StackTrace" xml:space="preserve"><value>Stack Trace</value></data>
+  <data name="HideDetails" xml:space="preserve"><value>Hide Details</value></data>
+  <data name="ShowDetails" xml:space="preserve"><value>Show Details</value></data>
+  <data name="FinancialTagline" xml:space="preserve"><value>Financial Control • Transparency • Athletic Performance</value></data>
+  <data name="NoMovementsFound" xml:space="preserve"><value>No movements found</value></data>
+  <data name="NoFinancialDataForYear" xml:space="preserve"><value>No financial data found for the year {0}.</value></data>
+  <data name="TryAnotherYearOrAddMovements" xml:space="preserve"><value>Try selecting a different year or add new movements.</value></data>
+  <data name="AddMovement" xml:space="preserve"><value>Add Movement</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="English" xml:space="preserve"><value>English</value></data>
+  <data name="Portuguese" xml:space="preserve"><value>Portuguese</value></data>
 </root>

@@ -81,23 +81,23 @@
         <HeaderContent>
             <MudTh>@L["FullName"]</MudTh>
             <MudTh>@L["CitizenCard"]</MudTh>
-            <MudTh>NIF</MudTh>
+            <MudTh>@L["NIF"]</MudTh>
             <MudTh>@L["BirthDate"]</MudTh>
             <MudTh>@L["Address"]</MudTh>
             <MudTh>@L["Phone"]</MudTh>
-            <MudTh>Email</MudTh>
-            <MudTh>IBAN</MudTh>
+            <MudTh>@L["Email"]</MudTh>
+            <MudTh>@L["IBAN"]</MudTh>
             <MudTh>@L["Actions"]</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="@L["FullName"]">@context.NomeCompleto</MudTd>
             <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
-            <MudTd DataLabel="NIF">@context.NIF</MudTd>
+            <MudTd DataLabel="@L["NIF"]">@context.NIF</MudTd>
             <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
             <MudTd DataLabel="@L["Address"]">@context.Morada</MudTd>
             <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
-            <MudTd DataLabel="Email">@context.Email</MudTd>
-            <MudTd DataLabel="IBAN">@context.IBAN</MudTd>
+            <MudTd DataLabel="@L["Email"]">@context.Email</MudTd>
+            <MudTd DataLabel="@L["IBAN"]">@context.IBAN</MudTd>
             <MudTd>
                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => DeleteCliente(context.ID)" />
             </MudTd>

@@ -1,0 +1,27 @@
+@page "/definicoes"
+@using System.Globalization
+@using Microsoft.Maui.Storage
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject NavigationManager Nav
+
+<MudStack Class="pa-4" Spacing="2">
+    <MudText Typo="Typo.h4">@L["Settings"]</MudText>
+    <MudSelect T="string" Label="@(L["Language"])" Value="_culture" ValueChanged="OnCultureChanged">
+        <MudSelectItem Value='@("pt-PT")'>@L["Portuguese"]</MudSelectItem>
+        <MudSelectItem Value='@("en-US")'>@L["English"]</MudSelectItem>
+    </MudSelect>
+</MudStack>
+
+@code {
+    private string _culture = CultureInfo.CurrentUICulture.Name;
+
+    private Task OnCultureChanged(string value)
+    {
+        var culture = CultureInfo.GetCultureInfo(value);
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        Preferences.Default.Set("Culture", value);
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+        return Task.CompletedTask;
+    }
+}
