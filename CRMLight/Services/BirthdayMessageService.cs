@@ -1,4 +1,4 @@
-﻿using CRMLight.Core.Models;
+using CRMLight.Core.Models;
 using Microsoft.Extensions.Localization;
 
 namespace CRMLight.Services;
@@ -8,17 +8,12 @@ public class BirthdayMessageService(IStringLocalizer<CRMLight.Resources.Strings>
     private const string SubjectKey = "BirthdayEmailSubject";
     private const string BodyKey = "BirthdayEmailBody";
 
-    private static readonly string DefaultSubjectPt = "Feliz aniversário, {PrimeiroNome}!";
-
-    private static readonly string DefaultBodyPt =
-        "Olá {PrimeiroNome},\n\nMuitos parabéns! Esperamos que tenhas um dia fantástico.\n\nCumprimentos,\n{Clube}";
-
     public string BuildEmailHref(Socio socio)
     {
         if (string.IsNullOrWhiteSpace(socio.Email)) return string.Empty;
 
-        var subjectTemplate = Preferences.Default.Get(SubjectKey, DefaultSubjectPt);
-        var bodyTemplate = Preferences.Default.Get(BodyKey, DefaultBodyPt);
+        var subjectTemplate = Preferences.Default.Get(SubjectKey, L["BirthdayEmailSubjectDefault"].Value);
+        var bodyTemplate = Preferences.Default.Get(BodyKey, L["BirthdayEmailBodyDefault"].Value);
 
         var subject = Format(subjectTemplate, socio);
         var body = Format(bodyTemplate, socio);

@@ -1,0 +1,32 @@
+@inject ISnackbar Snackbar
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+@if (!string.IsNullOrWhiteSpace(Text))
+{
+    <MudTooltip Text="@L[TooltipKey]" Placement="Placement.Bottom">
+        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy"
+                       Size="Size.Small"
+                       OnClick="CopyAsync"
+                       Class="ml-1" />
+    </MudTooltip>
+}
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string TooltipKey { get; set; } = "Copy";
+
+    private async Task CopyAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Text)) return;
+        try
+        {
+            await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.SetTextAsync(Text);
+            Snackbar.Add(L["CopiedToClipboard"], Severity.Success);
+        }
+        catch
+        {
+            Snackbar.Add(L["CopyFailed"], Severity.Error);
+        }
+    }
+}
+

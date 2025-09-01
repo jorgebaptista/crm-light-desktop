@@ -2,7 +2,6 @@
 @inject CRMLight.Core.ViewModels.EventosViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
-@using System.Globalization
 @using Microsoft.AspNetCore.Components.Web
 
 <CrudPage TEntity="Evento"
@@ -46,9 +45,7 @@
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
-            <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
-        </MudTd>
+        <ExpandableIdCell DataLabel="ID" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => ToggleExpandAndLoad(context))" />
         <MudTd DataLabel="@L["EventName"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
             <MudText Class="fw-semibold">@context.NomeEvento</MudText>
         </MudTd>
@@ -70,25 +67,18 @@
                 var parCents = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente);
                 var incCents = entries.Sum(e => e.Receita);
                 var expCents = entries.Sum(e => e.Despesa);
-                var balance = (parCents + incCents - expCents) / 100.0M;
+                var balanceCents = parCents + incCents - expCents;
             }
-            <MudChip T="string" Size="Size.Small" Color="@(balance >= 0 ? Color.Success : Color.Error)" Icon="@(balance >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
-                @balance.ToString("C2", CultureInfo.CurrentCulture)
+            <MudChip T="string" Size="Size.Small" Color="@(balanceCents >= 0 ? Color.Success : Color.Error)" Icon="@(balanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
+                @MoneyUtils.FormatEuro(balanceCents)
             </MudChip>
         </MudTd>
     </TableRow>
     <ExpandableContent>
-        <MudCard Elevation="0" Class="ma-2" Style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 4px solid var(--mud-palette-primary);">
-            <MudCardContent>
-                <MudGrid Spacing="4">
+        <EntityDetailCard>
+            <MudGrid Spacing="4">
                     <!-- Event Information Section -->
-                    <MudItem xs="12">
-                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3">
-                            <MudIcon Icon="@Icons.Material.Filled.Event" Class="me-2" />
-                            @L["EventInformation"]
-                        </MudText>
-                        <MudDivider Class="mb-3" />
-                    </MudItem>
+                    <EntityDetailSectionHeader Label="@L["EventInformation"]" Icon="@Icons.Material.Filled.Event" />
 
                     <MudItem xs="12" md="6">
                         <MudStack Spacing="1">
@@ -116,7 +106,7 @@
                         <MudStack Spacing="1">
                             <MudText Typo="Typo.caption" Class="text-muted">@L["MemberPrice"]</MudText>
                             <MudText Typo="Typo.body2" Class="fw-semibold">
-                                @((context.PrecoSocio/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                @MoneyUtils.FormatEuro(context.PrecoSocio)
                             </MudText>
                         </MudStack>
                     </MudItem>
@@ -124,24 +114,22 @@
                         <MudStack Spacing="1">
                             <MudText Typo="Typo.caption" Class="text-muted">@L["ClientPrice"]</MudText>
                             <MudText Typo="Typo.body2" Class="fw-semibold">
-                                @((context.PrecoCliente/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                @MoneyUtils.FormatEuro(context.PrecoCliente)
                             </MudText>
                         </MudStack>
                     </MudItem>
 
                     <!-- Participants Overview and Management -->
                     <MudItem xs="12">
-                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3">
-                            <MudIcon Icon="@Icons.Material.Filled.Group" Class="me-2" /> @L["Participants"]
-                        </MudText>
-                        <MudDivider Class="mb-3" />
+                        <EntityDetailSectionHeader Label="@L["Participants"]" Icon="@Icons.Material.Filled.Group" />
+                    </MudItem>
 
                         @if (ViewModel.GetSociosFor(context.ID).Any(x => x.IsSelected) || ViewModel.GetClientesFor(context.ID).Any(x => x.IsSelected))
                         {
                             <MudStack Row="true" Spacing="2" Class="mb-2 align-center">
                                 <MudChip T="string" Color="Color.Secondary" Variant="Variant.Outlined">@L["Members"]: <b class="ms-1">@ViewModel.GetSociosFor(context.ID).Count(s => s.IsSelected)</b></MudChip>
                                 <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">@L["Clients"]: <b class="ms-1">@ViewModel.GetClientesFor(context.ID).Count(c => c.IsSelected)</b></MudChip>
-                                <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined">@L["Entries"]: <b class="ms-1">@((ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente) / 100.0M).ToString("C2", CultureInfo.CurrentCulture))</b></MudChip>
+                                <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined">@L["Entries"]: <b class="ms-1">@MoneyUtils.FormatEuro(ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente))</b></MudChip>
                             </MudStack>
                             <MudStack Row="true" Spacing="1" Class="mb-3">
                                 @foreach (var s in ViewModel.GetSociosFor(context.ID).Where(x => x.IsSelected))
@@ -167,7 +155,6 @@
                                    StartIcon="@Icons.Material.Filled.People">
                             @L["ManageParticipants"]
                         </MudButton>
-                    </MudItem>
 
                     <!-- Financial Summary Card - Much Clearer UX -->
                     <MudItem xs="12">
@@ -178,11 +165,11 @@
 
                         @{ 
                             var movements = ViewModel.GetLancamentosFor(context.ID);
-                            var participantRevenue = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente) / 100.0M;
-                            var additionalRevenue = movements.Sum(l => l.Receita) / 100.0M;
-                            var totalExpenses = movements.Sum(l => l.Despesa) / 100.0M;
-                            var totalRevenue = participantRevenue + additionalRevenue;
-                            var netBalance = totalRevenue - totalExpenses;
+                            var participantRevenueCents = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente);
+                            var additionalRevenueCents = movements.Sum(l => l.Receita);
+                            var totalExpensesCents = movements.Sum(l => l.Despesa);
+                            var totalRevenueCents = participantRevenueCents + additionalRevenueCents;
+                            var netBalanceCents = totalRevenueCents - totalExpensesCents;
                         }
 
                         <!-- Financial Summary Cards -->
@@ -190,7 +177,7 @@
                             <MudItem xs="12" md="3">
                                 <StatCard Icon="@Icons.Material.Filled.Groups"
                                           IconColor="Color.Secondary"
-                                          Value="@participantRevenue.ToString("C2", CultureInfo.CurrentCulture)"
+                                          Value="@MoneyUtils.FormatEuro(participantRevenueCents)"
                                           Label="@L["Participants"]"
                                           IsLoading="false"
                                           ProgressColor="Color.Secondary"
@@ -199,7 +186,7 @@
                             <MudItem xs="12" md="3">
                                 <StatCard Icon="@Icons.Material.Filled.AttachMoney"
                                           IconColor="Color.Primary"
-                                          Value="@additionalRevenue.ToString("C2", CultureInfo.CurrentCulture)"
+                                          Value="@MoneyUtils.FormatEuro(additionalRevenueCents)"
                                           Label="@L["Entries"]"
                                           IsLoading="false"
                                           ProgressColor="Color.Primary"
@@ -208,19 +195,19 @@
                             <MudItem xs="12" md="3">
                                 <StatCard Icon="@Icons.Material.Filled.ReceiptLong"
                                           IconColor="Color.Warning"
-                                          Value="@totalExpenses.ToString("C2", CultureInfo.CurrentCulture)"
+                                          Value="@MoneyUtils.FormatEuro(totalExpensesCents)"
                                           Label="@L["Expenses"]"
                                           IsLoading="false"
                                           ProgressColor="Color.Warning"
                                           ProgressValue="45" />
                             </MudItem>
                             <MudItem xs="12" md="3">
-                                <StatCard Icon="@(netBalance >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
-                                          IconColor="@(netBalance >= 0 ? Color.Success : Color.Error)"
-                                          Value="@netBalance.ToString("C2", CultureInfo.CurrentCulture)"
+                                <StatCard Icon="@(netBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
+                                          IconColor="@(netBalanceCents >= 0 ? Color.Success : Color.Error)"
+                                          Value="@MoneyUtils.FormatEuro(netBalanceCents)"
                                           Label="@L["Net"]"
                                           IsLoading="false"
-                                          ProgressColor="@(netBalance >= 0 ? Color.Success : Color.Error)"
+                                          ProgressColor="@(netBalanceCents >= 0 ? Color.Success : Color.Error)"
                                           ProgressValue="75" />
                             </MudItem>
                         </MudGrid>
@@ -313,7 +300,7 @@
                                                     @if (l.Receita > 0)
                                                     {
                                                         <MudChip T="string" Size="Size.Small" Color="Color.Success">
-                                                            @((l.Receita/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                                            @MoneyUtils.FormatEuro(l.Receita)
                                                         </MudChip>
                                                     }
                                                     else
@@ -325,7 +312,7 @@
                                                     @if (l.Despesa > 0)
                                                     {
                                                         <MudChip T="string" Size="Size.Small" Color="Color.Error">
-                                                            @((l.Despesa/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                                            @MoneyUtils.FormatEuro(l.Despesa)
                                                         </MudChip>
                                                     }
                                                     else
@@ -352,9 +339,8 @@
                             </MudExpansionPanel>
                         </MudExpansionPanels>
                     </MudItem>
-                </MudGrid>
-            </MudCardContent>
-        </MudCard>
+            </MudGrid>
+        </EntityDetailCard>
     </ExpandableContent>
     <ExtraActions>
         <MudButton Size="Size.Small" 

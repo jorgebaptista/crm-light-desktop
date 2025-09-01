@@ -302,4 +302,12 @@ main {
         margin: 4px 8px !important;
         width: calc(100% - 16px) !important;
     }
+}/* Shared entity detail styling */
+.entity-detail-card {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+    border-left: 4px solid var(--mud-palette-primary) !important;
+}
+
+.entity-detail-card .mud-stack .mud-typography.fw-semibold {
+    color: #0f172a;
 }

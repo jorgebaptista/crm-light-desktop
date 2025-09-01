@@ -2,7 +2,6 @@
 @inject CRMLight.Core.ViewModels.BalancoViewModel ViewModel
 @using CRMLight.Core.Services
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
-@using System.Globalization
 
 <PageTitle>@L["FinancialBalance"] - @L["BrandName"]</PageTitle>
 
@@ -76,7 +75,7 @@
             <MudItem xs="12" md="4">
                 <StatCard Icon="@Icons.Material.Filled.TrendingUp"
                           IconColor="Color.Success"
-                          Value="@((ViewModel.TotalReceitas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))"
+                          Value="@MoneyUtils.FormatEuro(ViewModel.TotalReceitas)"
                           Label="@L["Entries"]"
                           IsLoading="false"
                           ProgressColor="Color.Success"
@@ -85,7 +84,7 @@
             <MudItem xs="12" md="4">
                 <StatCard Icon="@Icons.Material.Filled.TrendingDown"
                           IconColor="Color.Warning"
-                          Value="@((ViewModel.TotalDespesas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))"
+                          Value="@MoneyUtils.FormatEuro(ViewModel.TotalDespesas)"
                           Label="@L["Expenses"]"
                           IsLoading="false"
                           ProgressColor="Color.Warning"
@@ -94,7 +93,7 @@
             <MudItem xs="12" md="4">
                 <StatCard Icon="@(ViewModel.SaldoTotal >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
                           IconColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
-                          Value="@((ViewModel.SaldoTotal / 100.0M).ToString("C2", CultureInfo.CurrentCulture))"
+                          Value="@MoneyUtils.FormatEuro(ViewModel.SaldoTotal)"
                           Label="@L["TotalBalance"]"
                           IsLoading="false"
                           ProgressColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
@@ -153,7 +152,7 @@
                                 @if (context.Receitas > 0)
                                 {
                                     <MudText Color="Color.Success" Class="fw-bold">
-                                        @((context.Receitas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                        @MoneyUtils.FormatEuro(context.Receitas)
                                     </MudText>
                                 }
                                 else
@@ -165,7 +164,7 @@
                                 @if (context.Despesas > 0)
                                 {
                                     <MudText Color="Color.Warning" Class="fw-bold">
-                                        @((context.Despesas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                        @MoneyUtils.FormatEuro(context.Despesas)
                                     </MudText>
                                 }
                                 else
@@ -181,7 +180,7 @@
                                              Class="me-1" />
                                     <MudText Color="@(context.Saldo >= 0 ? Color.Success : Color.Error)" 
                                              Class="fw-bold">
-                                        @((context.Saldo / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                        @MoneyUtils.FormatEuro(context.Saldo)
                                     </MudText>
                                 </div>
                             </MudTd>

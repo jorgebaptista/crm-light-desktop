@@ -771,4 +771,10 @@
     <value>Movements</value>
   </data>
   <data name="All" xml:space="preserve"><value>All</value></data>
+  <data name="BirthdayEmailSubjectDefault" xml:space="preserve">
+    <value>Happy Birthday, {FirstName}!</value>
+  </data>
+  <data name="BirthdayEmailBodyDefault" xml:space="preserve">
+    <value>Hi {FirstName},&#x0A;&#x0A;Wishing you a wonderful birthday!&#x0A;&#x0A;Best regards,&#x0A;{ClubName}</value>
+  </data>
 </root>

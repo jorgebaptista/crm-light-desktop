@@ -1,0 +1,120 @@
+@using CRMLight.Core.Models
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="VisibleInternal" Options="@DialogOptions">
+    <DialogContent>
+        <MudText Typo="Typo.h6" Class="mb-3">@L[TitleKey]</MudText>
+        <MudSelect T="int?" @bind-Value="SelectedEventoIdInternal" Label="@L["SelectEvent"]" Variant="Variant.Outlined">
+            @foreach (var evento in Eventos)
+            {
+                <MudSelectItem T="int?" Value="@evento.ID">@GetEventoDisplay(evento)</MudSelectItem>
+            }
+        </MudSelect>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="HandleCancel">@L[CancelButtonKey]</MudButton>
+        <MudButton Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   Disabled="@(!SelectedEventoIdInternal.HasValue || IsProcessing)"
+                   OnClick="HandleConfirm">
+            @if (IsProcessing)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+            }
+            @L[ConfirmButtonKey]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+
+    [Parameter] public IEnumerable<Evento> Eventos { get; set; } = Enumerable.Empty<Evento>();
+
+    [Parameter] public int? SelectedEventoId { get; set; }
+
+    [Parameter] public EventCallback<int?> SelectedEventoIdChanged { get; set; }
+
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    [Parameter] public bool IsProcessing { get; set; }
+
+    [Parameter] public string TitleKey { get; set; } = "AddToEvent";
+
+    [Parameter] public string ConfirmButtonKey { get; set; } = "AddToEvent";
+
+    [Parameter] public string CancelButtonKey { get; set; } = "Cancel";
+
+    [Parameter] public DialogOptions DialogOptions { get; set; } = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Small };
+
+    [Parameter] public Func<Evento, string>? EventoFormatter { get; set; }
+
+    private bool _visibleInternal;
+
+    private int? _selectedEventoIdInternal;
+
+    private bool VisibleInternal
+    {
+        get => _visibleInternal;
+        set
+        {
+            if (_visibleInternal == value)
+            {
+                return;
+            }
+
+            _visibleInternal = value;
+            _ = VisibleChanged.InvokeAsync(value);
+        }
+    }
+
+    private int? SelectedEventoIdInternal
+    {
+        get => _selectedEventoIdInternal;
+        set
+        {
+            if (_selectedEventoIdInternal == value)
+            {
+                return;
+            }
+
+            _selectedEventoIdInternal = value;
+            _ = SelectedEventoIdChanged.InvokeAsync(value);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        _visibleInternal = Visible;
+        _selectedEventoIdInternal = SelectedEventoId;
+    }
+
+    private Task HandleCancel()
+    {
+        return OnCancel.HasDelegate ? OnCancel.InvokeAsync() : Task.CompletedTask;
+    }
+
+    private async Task HandleConfirm()
+    {
+        if (!OnConfirm.HasDelegate)
+        {
+            return;
+        }
+
+        await OnConfirm.InvokeAsync();
+    }
+
+    private string GetEventoDisplay(Evento evento)
+    {
+        if (EventoFormatter is not null)
+        {
+            return EventoFormatter.Invoke(evento);
+        }
+
+        return $"{evento.NomeEvento} ({evento.DataEvento:dd/MM/yyyy})";
+    }
+}

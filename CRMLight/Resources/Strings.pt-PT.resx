@@ -774,4 +774,10 @@
     <value>movimentos</value>
   </data>
   <data name="All" xml:space="preserve"><value>Todos</value></data>
+  <data name="BirthdayEmailSubjectDefault" xml:space="preserve">
+    <value>Feliz aniversário, {PrimeiroNome}!</value>
+  </data>
+  <data name="BirthdayEmailBodyDefault" xml:space="preserve">
+    <value>Olá {PrimeiroNome},&#x0A;&#x0A;Muitos parabéns! Esperamos que tenhas um dia fantástico.&#x0A;&#x0A;Cumprimentos,&#x0A;{Clube}</value>
+  </data>
 </root>

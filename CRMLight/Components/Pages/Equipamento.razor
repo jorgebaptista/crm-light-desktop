@@ -2,7 +2,6 @@
 @inject CRMLight.Core.ViewModels.EquipmentViewModel ViewModel
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
-@using System.Globalization
 
 <PageTitle>@L["Equipment"] - @L["BrandName"]</PageTitle>
 
@@ -14,7 +13,7 @@
           OnDelete="@DeleteItem"
           GetId="@(i => i.ID)"
           GetDisplayName="@(i => i.Name)"
-          GetSearchableFields="@GetItemSearchFields"
+          GetSearchableFields="@CRMLight.Core.Utils.SearchUtils.EquipmentItemFields"
           Title="@L["Equipment"]"
           Subtitle="@L["ManageEquipmentAndSales"]"
           AddButtonText="@L["AddEquipment"]"
@@ -35,16 +34,15 @@
         <MudTh>@L["Stock"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))"><MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID</MudChip></MudTd>
+        <ExpandableIdCell DataLabel="ID" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => ExpandAndLoad(context.ID))" />
         <MudTd DataLabel="@L["Name"]" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))">@context.Name</MudTd>
         <MudTd DataLabel="@L["Stock"]" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))">@ViewModel.GetStockLeftForItem(context.ID)</MudTd>
     </TableRow>
     <ExpandableContent>
-        <MudCard Elevation="0" Class="ma-2" Style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 4px solid var(--mud-palette-primary);">
-            <MudCardContent>
-                <MudGrid>
+        <EntityDetailCard>
+            <MudGrid>
                     <MudItem xs="12" md="8">
-                        <MudText Typo="Typo.h6" Class="mb-2">@L["Sales"]</MudText>
+                        <EntityDetailSectionHeader Label="@L["Sales"]" Icon="@Icons.Material.Filled.PointOfSale" WrapInItem="false" />
                         <MudTable Items="@ViewModel.Sales" Dense="true" Hover="true" Class="mb-2">
                             <HeaderContent>
                                 <MudTh>@L["When"]</MudTh>
@@ -58,7 +56,7 @@
                             <RowTemplate Context="s">
                                 <MudTd>@s.When.ToString("dd/MM/yyyy")</MudTd>
                                 <MudTd>@s.Quantity</MudTd>
-                                <MudTd>@((s.UnitPriceCents / 100.0M).ToString("C2", CultureInfo.CurrentCulture))</MudTd>
+                                <MudTd>@(CRMLight.Core.Utils.MoneyUtils.FormatEuro(s.UnitPriceCents))</MudTd>
                                 <MudTd>@(s.Socio?.NomeCompleto ?? s.Cliente?.NomeCompleto ?? "-")</MudTd>
                                 <MudTd>@(s.Evento?.NomeEvento ?? "-")</MudTd>
                                 <MudTd>
@@ -127,12 +125,12 @@
                         </div>
                     </MudItem>
                     <MudItem xs="12" md="4">
-                        <MudText Typo="Typo.h6" Class="mb-2">@L["Summary"]</MudText>
+                        <EntityDetailSectionHeader Label="@L["Summary"]" Icon="@Icons.Material.Filled.Summarize" WrapInItem="false" />
                         <MudStack Spacing="1">
                             <MudText>@L["TotalStock"]: <b>@(ViewModel.StockEntries.Sum(e => e.QuantityChange))</b></MudText>
                             <MudText>@L["TotalSold"]: <b>@ViewModel.TotalSold</b></MudText>
                             <MudText>@L["StockLeft"]: <b>@ViewModel.StockLeft</b></MudText>
-                            <MudText>@L["Revenue"]: <b>@((ViewModel.TotalRevenueCents/100.0M).ToString("C2", CultureInfo.CurrentCulture))</b></MudText>
+                            <MudText>@L["Revenue"]: <b>@MoneyUtils.FormatEuro(ViewModel.TotalRevenueCents)</b></MudText>
                         </MudStack>
 
                         <MudDivider Class="my-2" />
@@ -176,9 +174,8 @@
                             </MudItem>
                         </MudGrid>
                     </MudItem>
-                </MudGrid>
-            </MudCardContent>
-        </MudCard>
+            </MudGrid>
+        </EntityDetailCard>
     </ExpandableContent>
     <FormContent>
         <MudStack Spacing="2">
@@ -235,8 +232,7 @@
         StateHasChanged();
     }
 
-    private IEnumerable<string> GetItemSearchFields(CRMLight.Core.Models.EquipmentItem i)
-        => new[] { i.Name ?? string.Empty, i.Sku ?? string.Empty };
+    
 
     private async Task<CRMLight.Core.Models.EquipmentItem> AddItem(CRMLight.Core.Models.EquipmentItem item)
     {

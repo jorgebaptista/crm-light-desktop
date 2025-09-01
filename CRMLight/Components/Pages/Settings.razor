@@ -40,16 +40,9 @@
         birthdayEmailBody = Preferences.Default.Get("BirthdayEmailBody", GetDefaultBody());
     }
 
-    private static bool IsPortuguese(string culture)
-        => !string.IsNullOrWhiteSpace(culture) && culture.StartsWith("pt", StringComparison.OrdinalIgnoreCase);
+    private string GetDefaultSubject() => L["BirthdayEmailSubjectDefault"].Value;
 
-    private string GetDefaultSubject()
-        => IsPortuguese(_culture) ? "Feliz aniversário, {PrimeiroNome}!" : "Happy Birthday, {FirstName}!";
-
-    private string GetDefaultBody()
-        => IsPortuguese(_culture)
-            ? "Olá {PrimeiroNome},\n\nMuitos parabéns! Esperamos que tenhas um dia fantástico.\n\nCumprimentos,\n{Clube}"
-            : "Hi {FirstName},\n\nWishing you a wonderful birthday!\n\nBest regards,\n{ClubName}";
+    private string GetDefaultBody() => L["BirthdayEmailBodyDefault"].Value;
 
     private Task OnCultureChanged(string value)
     {
@@ -77,4 +70,6 @@
         return Task.CompletedTask;
     }
 }
+
+
 

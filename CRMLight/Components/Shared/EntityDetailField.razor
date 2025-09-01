@@ -1,0 +1,25 @@
+<MudStack Spacing="1">
+    <MudText Typo="Typo.caption" Class="text-muted">@Label</MudText>
+    @if (ValueContent is not null)
+    {
+        @ValueContent
+    }
+    else
+    {
+        <MudText Typo="Typo.body2" Class="fw-semibold">
+            @DisplayValue
+        </MudText>
+    }
+</MudStack>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public string? Fallback { get; set; }
+
+    [Parameter] public RenderFragment? ValueContent { get; set; }
+
+    private string DisplayValue => string.IsNullOrWhiteSpace(Value) ? (Fallback ?? string.Empty) : Value!;
+}
