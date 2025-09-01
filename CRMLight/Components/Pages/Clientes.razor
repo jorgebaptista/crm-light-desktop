@@ -3,115 +3,148 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
 
-<MudStack Class="pa-4" Spacing="2">
-    <MudText Typo="Typo.h4">@L["ClientsManagement"]</MudText>
-
-    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ToggleAdd">@L["AddClient"]</MudButton>
-
-    <MudCollapse Expanded="@showAdd">
-        <MudPaper Class="pa-4">
-            <MudForm @ref="form" @bind-IsValid="@isFormValid">
-                <MudStack Spacing="3">
-                    <MudTextField @bind-Value="newCliente.NomeCompleto" 
-                                  Label="@L["FullName"]" 
-                                  Required="true"
-                                  RequiredError="@L["RequiredFieldName"].Value"
-                                  id="cliente-nome-completo"
-                                  name="nomeCompleto" />
-                    
-                    <MudTextField @bind-Value="newCliente.CartaoCidadao" 
+<CrudPage TEntity="Cliente"
+          Items="@ViewModel.Clientes"
+          OnLoad="@LoadClientes"
+          OnAdd="@AddCliente"
+          OnUpdate="@UpdateCliente"
+          OnDelete="@DeleteCliente"
+          GetId="@(c => c.ID)"
+          GetDisplayName="@(c => c.NomeCompleto)"
+          GetSearchableFields="@GetClienteSearchFields"
+          Title="@L["ClientsManagement"]"
+          Subtitle="@L["ManageClientInformation"]"
+          AddButtonText="@L["AddNewClient"]"
+          AddTitle="@L["AddNewClient"]"
+          EditTitle="@L["EditClient"]"
+          SearchLabel="@L["SearchClients"]"
+          SearchPlaceholder="@L["SearchByNameEmailPhone"]"
+          CountFormat="@L["ShowingClientsCount"]"
+          AddIcon="@Icons.Material.Filled.PersonAdd"
+          AddSuccessMessage="@L["ClientAddedSuccessfully"]"
+          UpdateSuccessMessage="@L["ClientUpdatedSuccessfully"]"
+          DeleteSuccessMessage="@L["ClientDeletedSuccessfully"]"
+          @bind-CurrentEntity="currentCliente">
+    <TableHeaders>
+        <MudTh>ID</MudTh>
+        <MudTh>@L["FullName"]</MudTh>
+        <MudTh>@L["CitizenCard"]</MudTh>
+        <MudTh>NIF</MudTh>
+        <MudTh>@L["BirthDate"]</MudTh>
+        <MudTh>@L["Phone"]</MudTh>
+        <MudTh>Email</MudTh>
+        <MudTh Class="text-center">@L["Actions"]</MudTh>
+    </TableHeaders>
+    <TableRow>
+        <MudTd DataLabel="ID">
+            <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
+        </MudTd>
+        <MudTd DataLabel="@L["FullName"]">
+            <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
+        </MudTd>
+        <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
+        <MudTd DataLabel="NIF">@context.NIF</MudTd>
+        <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
+        <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
+        <MudTd DataLabel="Email">@context.Email</MudTd>
+    </TableRow>
+    <FormContent>
+        <MudStack Spacing="3">
+            <MudTextField @bind-Value="currentCliente.NomeCompleto" 
+                          Label="@L["FullName"]" 
+                          Required="true"
+                          RequiredError="@L["RequiredFieldName"].Value"
+                          Variant="Variant.Outlined"
+                          Immediate="true" />
+            
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentCliente.CartaoCidadao" 
                                   Label="@L["CitizenCard"]"
-                                  id="cliente-cartao-cidadao"
-                                  name="cartaoCidadao" />
-                    
-                    <MudTextField @bind-Value="newCliente.NIF" 
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentCliente.NIF" 
                                   Label="NIF"
-                                  id="cliente-nif"
-                                  name="nif" />
-                    
-                    <MudDatePicker @bind-Date="newCliente.DataNascimento" 
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+            
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudDatePicker @bind-Date="currentCliente.DataNascimento" 
                                    Label="@L["BirthDate"]"
-                                   id="cliente-data-nascimento"
-                                   name="dataNascimento" />
-                    
-                    <MudTextField @bind-Value="newCliente.Morada" 
-                                  Label="@L["Address"]"
-                                  id="cliente-morada"
-                                  name="morada" />
-                    
-                    <MudTextField @bind-Value="newCliente.Telemovel" 
+                                   Variant="Variant.Outlined"
+                                   DateFormat="dd/MM/yyyy"
+                                   Editable="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentCliente.Telemovel" 
                                   Label="@L["Phone"]"
-                                  id="cliente-telemovel"
-                                  name="telemovel" />
-                    
-                    <MudTextField @bind-Value="newCliente.Email" 
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+            
+            <MudTextField @bind-Value="currentCliente.Morada" 
+                          Label="@L["Address"]"
+                          Variant="Variant.Outlined"
+                          Lines="2" />
+            
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentCliente.Email" 
                                   Label="Email"
                                   InputType="InputType.Email"
                                   Validation="@(new Func<string, string?>(ValidateEmail))"
-                                  id="cliente-email"
-                                  name="email" />
-                    
-                    <MudTextField @bind-Value="newCliente.IBAN" 
+                                  Variant="Variant.Outlined"
+                                  Immediate="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentCliente.IBAN" 
                                   Label="IBAN"
-                                  id="cliente-iban"
-                                  name="iban" />
-
-                    <MudStack Row="true" Spacing="2" Class="mt-2">
-                        <MudButton Color="Color.Success" 
-                                   Disabled="@(!isFormValid || isSubmitting)"
-                                   OnClick="AddClienteAsync">
-                            @if (isSubmitting)
-                            {
-                                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                                <MudText Class="ms-2">@L["Save"]</MudText>
-                            }
-                            else
-                            {
-                                <MudText>@L["Save"]</MudText>
-                            }
-                        </MudButton>
-                        <MudButton OnClick="ToggleAdd">@L["Cancel"]</MudButton>
-                    </MudStack>
-                </MudStack>
-            </MudForm>
-        </MudPaper>
-    </MudCollapse>
-
-    <MudTable Items="@ViewModel.Clientes" Loading="@isLoading">
-        <HeaderContent>
-            <MudTh>@L["FullName"]</MudTh>
-            <MudTh>@L["CitizenCard"]</MudTh>
-            <MudTh>@L["NIF"]</MudTh>
-            <MudTh>@L["BirthDate"]</MudTh>
-            <MudTh>@L["Address"]</MudTh>
-            <MudTh>@L["Phone"]</MudTh>
-            <MudTh>@L["Email"]</MudTh>
-            <MudTh>@L["IBAN"]</MudTh>
-            <MudTh>@L["Actions"]</MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="@L["FullName"]">@context.NomeCompleto</MudTd>
-            <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
-            <MudTd DataLabel="@L["NIF"]">@context.NIF</MudTd>
-            <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
-            <MudTd DataLabel="@L["Address"]">@context.Morada</MudTd>
-            <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
-            <MudTd DataLabel="@L["Email"]">@context.Email</MudTd>
-            <MudTd DataLabel="@L["IBAN"]">@context.IBAN</MudTd>
-            <MudTd>
-                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => DeleteCliente(context.ID)" />
-            </MudTd>
-        </RowTemplate>
-    </MudTable>
-</MudStack>
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+        </MudStack>
+    </FormContent>
+</CrudPage>
 
 @code {
-    private Cliente newCliente = new();
-    private bool showAdd = false;
-    private bool isLoading = true;
-    private bool isSubmitting = false;
-    private bool isFormValid = false;
-    private MudForm form = new();
+    private Cliente currentCliente = new();
+
+    private async Task LoadClientes(List<Cliente> items)
+    {
+        await ViewModel.LoadClientesAsync();
+        StateHasChanged(); // Force UI update after loading
+    }
+
+    private async Task AddCliente(Cliente cliente)
+    {
+        await ViewModel.AddClienteAsync(cliente);
+        StateHasChanged(); // Force UI update
+    }
+
+    private async Task<(Cliente, bool)> UpdateCliente(Cliente cliente)
+    {
+        return await ViewModel.UpdateClienteAsync(cliente);
+    }
+
+    private async Task DeleteCliente(int id)
+    {
+        await ViewModel.DeleteClienteAsync(id);
+        StateHasChanged(); // Force UI update
+    }
+
+    private IEnumerable<string> GetClienteSearchFields(Cliente cliente)
+    {
+        return new[]
+        {
+            cliente.NomeCompleto ?? "",
+            cliente.Email ?? "",
+            cliente.Telemovel ?? "",
+            cliente.NIF ?? ""
+        };
+    }
 
     private string? ValidateEmail(string email)
     {
@@ -120,47 +153,5 @@
 
         var emailAttribute = new EmailAddressAttribute();
         return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
-    }
-
-    protected override async Task OnInitializedAsync()
-    {
-        await ViewModel.LoadClientesAsync();
-        isLoading = false;
-        StateHasChanged();
-    }
-
-    private void ToggleAdd()
-    {
-        if (!showAdd)
-        {
-            newCliente = new Cliente();
-            isFormValid = false;
-        }
-        showAdd = !showAdd;
-    }
-
-    private async Task AddClienteAsync()
-    {
-        // Validate form first
-        await form.Validate();
-        if (!form.IsValid) return;
-
-        isSubmitting = true;
-        try
-        {
-            await ViewModel.AddClienteAsync(newCliente);
-            showAdd = false;
-        }
-        finally
-        {
-            isSubmitting = false;
-            StateHasChanged();
-        }
-    }
-
-    private async Task DeleteCliente(int clienteId)
-    {
-        await ViewModel.DeleteClienteAsync(clienteId);
-        StateHasChanged();
     }
 }

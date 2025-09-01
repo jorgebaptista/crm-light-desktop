@@ -31,10 +31,22 @@ public class ClientesViewModel(ClienteService clienteService) : INotifyPropertyC
         await LoadClientesAsync();
     }
 
+    public async Task<(Cliente cliente, bool wasUpdated)> UpdateClienteAsync(Cliente cliente)
+    {
+        var result = await clienteService.UpdateClienteAsync(cliente);
+        await LoadClientesAsync();
+        return result;
+    }
+
     public async Task DeleteClienteAsync(int clienteId)
     {
         await clienteService.DeleteClienteAsync(clienteId);
         await LoadClientesAsync();
+    }
+
+    public async Task<Cliente?> GetClienteByIdAsync(int id)
+    {
+        return await clienteService.GetClienteByIdAsync(id);
     }
 
     protected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)

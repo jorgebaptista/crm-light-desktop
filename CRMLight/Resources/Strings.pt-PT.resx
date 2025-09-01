@@ -50,8 +50,22 @@
   <data name="Members" xml:space="preserve"><value>Sócios</value></data>
   <data name="Clients" xml:space="preserve"><value>Clientes</value></data>
   <data name="Events" xml:space="preserve"><value>Eventos</value></data>
-  <data name="ClientsManagement" xml:space="preserve"><value>Gestão de Cliente</value></data>
+  <data name="ClientsManagement" xml:space="preserve"><value>Gestão de Clientes</value></data>
   <data name="AddClient" xml:space="preserve"><value>Adicionar Novo Cliente</value></data>
+  <data name="AddNewClient" xml:space="preserve"><value>Adicionar Novo Cliente</value></data>
+  <data name="ManageClientInformation" xml:space="preserve"><value>Gerir informações de clientes</value></data>
+  <data name="Edit" xml:space="preserve"><value>Editar</value></data>
+  <data name="Delete" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="Update" xml:space="preserve"><value>Atualizar</value></data>
+  <data name="Adding" xml:space="preserve"><value>A adicionar...</value></data>
+  <data name="Updating" xml:space="preserve"><value>A atualizar...</value></data>
+  <data name="EditClient" xml:space="preserve"><value>Editar Cliente</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Confirmar Eliminação</value></data>
+  <data name="ConfirmDeleteClient" xml:space="preserve"><value>Tem a certeza que quer eliminar o cliente</value></data>
+  <data name="ConfirmDeleteGeneric" xml:space="preserve"><value>Tem a certeza que quer eliminar</value></data>
+  <data name="ClientAddedSuccessfully" xml:space="preserve"><value>Cliente adicionado com sucesso</value></data>
+  <data name="ClientUpdatedSuccessfully" xml:space="preserve"><value>Cliente atualizado com sucesso</value></data>
+  <data name="ClientDeletedSuccessfully" xml:space="preserve"><value>Cliente eliminado com sucesso</value></data>
   <data name="MembersManagement" xml:space="preserve"><value>Gestão de Sócio</value></data>
   <data name="AddMember" xml:space="preserve"><value>Adicionar Novo Sócio</value></data>
   <data name="ManageMembersAndFees" xml:space="preserve"><value>Gerir informações de sócios e quotas</value></data>
@@ -110,12 +124,12 @@
   <data name="InvalidEmailAddress" xml:space="preserve"><value>O campo Email deve ser um endereço de email válido.</value></data>
   <data name="Dashboard" xml:space="preserve"><value>Dashboard</value></data>
   <data name="ClubActivitySummary" xml:space="preserve"><value>Resumo da atividade do clube</value></data>
-  <data name="ActiveMembers" xml:space="preserve"><value>Membros Ativos</value></data>
+  <data name="ActiveMembers" xml:space="preserve"><value>Sócios Ativos</value></data>
   <data name="EventsThisMonth" xml:space="preserve"><value>Eventos Este Mês</value></data>
   <data name="CurrentBalance" xml:space="preserve"><value>Saldo Atual</value></data>
   <data name="Growth" xml:space="preserve"><value>Crescimento</value></data>
   <data name="LoadingData" xml:space="preserve"><value>A carregar dados...</value></data>
-  <data name="SystemLoadedStats" xml:space="preserve"><value>Sistema carregado com {0} membros e {1} eventos este mês.</value></data>
+  <data name="SystemLoadedStats" xml:space="preserve"><value>Sistema carregado com {0} sócios e {1} eventos este mês.</value></data>
   <data name="EntriesThisMonth" xml:space="preserve"><value>Entradas este mês</value></data>
   <data name="ExpensesThisMonth" xml:space="preserve"><value>Despesas este mês</value></data>
   <data name="ViewDetails" xml:space="preserve"><value>Ver Detalhes</value></data>
@@ -136,4 +150,27 @@
   <data name="Language" xml:space="preserve"><value>Idioma</value></data>
   <data name="English" xml:space="preserve"><value>Inglês</value></data>
   <data name="Portuguese" xml:space="preserve"><value>Português</value></data>
+  <data name="SearchClients" xml:space="preserve"><value>Pesquisar Clientes</value></data>
+  <data name="SearchMembers" xml:space="preserve"><value>Pesquisar Sócios</value></data>
+  <data name="SearchByNameEmailPhone" xml:space="preserve"><value>Pesquisar por nome, email ou telefone...</value></data>
+  <data name="SearchByNameEmailPhoneNIF" xml:space="preserve"><value>Pesquisar por nome, email, telefone ou NIF...</value></data>
+  <data name="ShowingClientsCount" xml:space="preserve"><value>A mostrar {0} de {1} clientes</value></data>
+  <data name="ShowingMembersCount" xml:space="preserve"><value>A mostrar {0} de {1} sócios</value></data>
+  <data name="RowsPerPage" xml:space="preserve"><value>Linhas por página</value></data>
+  <data name="PageXOfY" xml:space="preserve"><value>Página {0} de {1}</value></data>
+  <data name="MemberAddedSuccessfully" xml:space="preserve"><value>Sócio adicionado com sucesso</value></data>
+  <data name="MemberUpdatedSuccessfully" xml:space="preserve"><value>Sócio atualizado com sucesso</value></data>
+  <data name="MemberDeletedSuccessfully" xml:space="preserve"><value>Sócio eliminado com sucesso</value></data>
+  <data name="EditMember" xml:space="preserve"><value>Editar Sócio</value></data>
+  <data name="ManageMemberInformation" xml:space="preserve"><value>Gerir informações de sócios</value></data>
+  <data name="SearchEvents" xml:space="preserve"><value>Pesquisar Eventos</value></data>
+  <data name="SearchByTypeOrDate" xml:space="preserve"><value>Pesquisar por tipo ou data...</value></data>
+  <data name="ShowingEventsCount" xml:space="preserve"><value>A mostrar {0} de {1} eventos</value></data>
+  <data name="EventAddedSuccessfully" xml:space="preserve"><value>Evento adicionado com sucesso</value></data>
+  <data name="EventUpdatedSuccessfully" xml:space="preserve"><value>Evento atualizado com sucesso</value></data>
+  <data name="EventDeletedSuccessfully" xml:space="preserve"><value>Evento eliminado com sucesso</value></data>
+  <data name="EditEvent" xml:space="preserve"><value>Editar Evento</value></data>
+  <data name="AddNewEvent" xml:space="preserve"><value>Adicionar Novo Evento</value></data>
+  <data name="ManageEventInformation" xml:space="preserve"><value>Gerir informações de eventos</value></data>
+  <data name="NoChangesDetected" xml:space="preserve"><value>Nenhuma alteração detetada</value></data>
 </root>

@@ -8,6 +8,7 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private int _membrosAtivos;
+
     public int MembrosAtivos
     {
         get => _membrosAtivos;
@@ -19,6 +20,7 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
     }
 
     private int _eventosEsteMes;
+
     public int EventosEsteMes
     {
         get => _eventosEsteMes;
@@ -30,6 +32,7 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
     }
 
     private decimal _saldoAtual;
+
     public decimal SaldoAtual
     {
         get => _saldoAtual;
@@ -41,6 +44,7 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
     }
 
     private decimal _crescimentoPercentual;
+
     public decimal CrescimentoPercentual
     {
         get => _crescimentoPercentual;
@@ -52,6 +56,7 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
     }
 
     private decimal _entradasEsteMes;
+
     public decimal EntradasEsteMes
     {
         get => _entradasEsteMes;
@@ -63,6 +68,7 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
     }
 
     private decimal _despesasEsteMes;
+
     public decimal DespesasEsteMes
     {
         get => _despesasEsteMes;
@@ -74,6 +80,7 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
     }
 
     private bool _isLoading;
+
     public bool IsLoading
     {
         get => _isLoading;

@@ -1,95 +1,108 @@
 ﻿@page "/eventos"
 @inject CRMLight.Core.ViewModels.EventosViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@using System.ComponentModel.DataAnnotations
 @using System.Globalization
 
-<MudStack Class="pa-4" Spacing="2">
-    <MudText Typo="Typo.h4">@L["Events"]</MudText>
-
-    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ShowAdd">@L["Add"]</MudButton>
-
-    <MudCollapse Expanded="@showAddForm">
-        <MudPaper Class="pa-4">
-            <MudForm @ref="form" @bind-IsValid="@isFormValid">
-                <MudStack Spacing="3">
-                    <MudTextField @bind-Value="newEvento.TipoEvento" 
-                                  Label="@L["EventType"]" 
-                                  Required="true"
-                                  RequiredError="@L["RequiredFieldEventType"].Value"
-                                  id="evento-tipo"
-                                  name="tipoEvento" />
-                    
-                    <MudDatePicker @bind-Date="eventoDate" 
-                                   Label="@L["EventDate"]"
-                                   DateFormat="dd/MM/yyyy"
-                                   id="evento-data"
-                                   name="dataEvento" />
-                    
+<CrudPage TEntity="Evento"
+          Items="@ViewModel.Eventos"
+          OnLoad="@LoadEventos"
+          OnAdd="@AddEvento"
+          OnUpdate="@UpdateEvento"
+          OnDelete="@DeleteEvento"
+          GetId="@(e => e.ID)"
+          GetDisplayName="@(e => e.TipoEvento)"
+          GetSearchableFields="@GetEventoSearchFields"
+          Title="@L["Events"]"
+          Subtitle="@L["ManageEventInformation"]"
+          AddButtonText="@L["AddNewEvent"]"
+          AddTitle="@L["AddNewEvent"]"
+          EditTitle="@L["EditEvent"]"
+          SearchLabel="@L["SearchEvents"]"
+          SearchPlaceholder="@L["SearchByTypeOrDate"]"
+          CountFormat="@L["ShowingEventsCount"]"
+          AddIcon="@Icons.Material.Filled.Event"
+          AddSuccessMessage="@L["EventAddedSuccessfully"]"
+          UpdateSuccessMessage="@L["EventUpdatedSuccessfully"]"
+          DeleteSuccessMessage="@L["EventDeletedSuccessfully"]"
+          @bind-CurrentEntity="currentEvento">
+    <TableHeaders>
+        <MudTh>ID</MudTh>
+        <MudTh>@L["EventType"]</MudTh>
+        <MudTh>@L["EventDate"]</MudTh>
+        <MudTh>@L["MemberPrice"]</MudTh>
+        <MudTh>@L["ClientPrice"]</MudTh>
+        <MudTh Class="text-center">@L["Actions"]</MudTh>
+    </TableHeaders>
+    <TableRow>
+        <MudTd DataLabel="ID">
+            <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
+        </MudTd>
+        <MudTd DataLabel="@L["EventType"]">
+            <MudText Class="fw-semibold">@context.TipoEvento</MudText>
+        </MudTd>
+        <MudTd DataLabel="@L["EventDate"]">@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
+        <MudTd DataLabel="@L["MemberPrice"]">@((context.PrecoSocio/100.0M).ToString("C2", CultureInfo.CurrentCulture))</MudTd>
+        <MudTd DataLabel="@L["ClientPrice"]">@((context.PrecoCliente/100.0M).ToString("C2", CultureInfo.CurrentCulture))</MudTd>
+    </TableRow>
+    <ExtraActions>
+        <MudButton Size="Size.Small" 
+                   Variant="Variant.Outlined" 
+                   OnClick="() => ManageParticipants(context.ID)"
+                   StartIcon="@Icons.Material.Filled.People"
+                   Class="me-2">
+            @L["Participants"]
+        </MudButton>
+    </ExtraActions>
+    <FormContent>
+        <MudStack Spacing="3">
+            <MudTextField @bind-Value="currentEvento.TipoEvento" 
+                          Label="@L["EventType"]" 
+                          Required="true"
+                          RequiredError="@L["RequiredFieldEventType"].Value"
+                          Variant="Variant.Outlined"
+                          Immediate="true" />
+            
+            <MudDatePicker @bind-Date="eventoDate" 
+                           Label="@L["EventDate"]"
+                           Variant="Variant.Outlined"
+                           DateFormat="dd/MM/yyyy"
+                           Required="true"
+                           Editable="true" />
+            
+            <MudGrid>
+                <MudItem xs="12" md="6">
                     <MudNumericField T="decimal?" 
                                      @bind-Value="precoSocioEuro" 
                                      Label="@L["MemberPrice"]" 
                                      Adornment="Adornment.End" 
                                      AdornmentText="€"
-                                     id="evento-preco-socio"
-                                     name="precoSocio" />
-                    
+                                     Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" md="6">
                     <MudNumericField T="decimal?" 
                                      @bind-Value="precoClienteEuro" 
                                      Label="@L["ClientPrice"]" 
                                      Adornment="Adornment.End" 
                                      AdornmentText="€"
-                                     id="evento-preco-cliente"
-                                     name="precoCliente" />
+                                     Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+        </MudStack>
+    </FormContent>
+</CrudPage>
 
-                    <MudStack Row="true" Spacing="2" Class="mt-2">
-                        <MudButton Color="Color.Success" 
-                                   Disabled="@(!isFormValid || isSubmitting)"
-                                   OnClick="AddEventoAsync">
-                            @if (isSubmitting)
-                            {
-                                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                                <MudText Class="ms-2">@L["Save"]</MudText>
-                            }
-                            else
-                            {
-                                <MudText>@L["Save"]</MudText>
-                            }
-                        </MudButton>
-                        <MudButton OnClick="ShowAdd">@L["Cancel"]</MudButton>
-                    </MudStack>
-                </MudStack>
-            </MudForm>
-        </MudPaper>
-    </MudCollapse>
-
-    <MudTable Items="@ViewModel.Eventos" Loading="@isLoading">
-        <HeaderContent>
-            <MudTh>@L["EventType"]</MudTh>
-            <MudTh>@L["EventDate"]</MudTh>
-            <MudTh>@L["MemberPrice"]</MudTh>
-            <MudTh>@L["ClientPrice"]</MudTh>
-            <MudTh>@L["Actions"]</MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd>@context.TipoEvento</MudTd>
-            <MudTd>@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
-            <MudTd>@((context.PrecoSocio/100.0M).ToString("C2", CultureInfo.CurrentCulture))</MudTd>
-            <MudTd>@((context.PrecoCliente/100.0M).ToString("C2", CultureInfo.CurrentCulture))</MudTd>
-            <MudTd>
-                <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ManageParticipants(context.ID)">@L["Participants"]</MudButton>
-                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => DeleteEvento(context.ID)" />
-            </MudTd>
-        </RowTemplate>
-    </MudTable>
-</MudStack>
-
-<MudDialog @bind-Visible="showParticipantsModal">
+<!-- Participants Management Dialog -->
+<MudDialog @bind-Visible="showParticipantsModal" Options="participantsDialogOptions">
     <DialogContent>
-        <MudText Typo="Typo.h6">@L["ManageParticipants"]</MudText>
+        <MudText Typo="Typo.h6" Class="mb-4">@L["ManageParticipants"]</MudText>
         <MudGrid Class="mt-2">
             <MudItem xs="12" md="6">
-                <MudText Typo="Typo.subtitle1">@L["Members"]</MudText>
-                <MudTable Items="@ViewModel.SociosList" Loading="@isLoadingParticipants">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">@L["Members"]</MudText>
+                <MudTable Items="@ViewModel.SociosList" 
+                          Loading="@isLoadingParticipants"
+                          Dense="true"
+                          Hover="true">
                     <HeaderContent>
                         <MudTh>@L["Selected"]</MudTh>
                         <MudTh>@L["Name"]</MudTh>
@@ -101,8 +114,11 @@
                 </MudTable>
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudText Typo="Typo.subtitle1">@L["Clients"]</MudText>
-                <MudTable Items="@ViewModel.ClientesList" Loading="@isLoadingParticipants">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">@L["Clients"]</MudText>
+                <MudTable Items="@ViewModel.ClientesList" 
+                          Loading="@isLoadingParticipants"
+                          Dense="true"
+                          Hover="true">
                     <HeaderContent>
                         <MudTh>@L["Selected"]</MudTh>
                         <MudTh>@L["Name"]</MudTh>
@@ -116,7 +132,11 @@
         </MudGrid>
     </DialogContent>
     <DialogActions>
-        <MudButton Color="Color.Primary" OnClick="SaveParticipants" Disabled="@isSavingParticipants">
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled"
+                   OnClick="SaveParticipants" 
+                   Disabled="@isSavingParticipants"
+                   Class="px-6">
             @if (isSavingParticipants)
             {
                 <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
@@ -127,45 +147,93 @@
                 <MudText>@L["Save"]</MudText>
             }
         </MudButton>
-        <MudButton OnClick="CloseParticipantsModal">@L["Close"]</MudButton>
+        <MudButton OnClick="CloseParticipantsModal" Class="px-6">@L["Close"]</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
-    private Evento newEvento = new();
-    private bool showAddForm = false;
-    private bool showParticipantsModal = false;
-    private bool isLoading = true;
-    private bool isSubmitting = false;
-    private bool isLoadingParticipants = false;
-    private bool isSavingParticipants = false;
-    private bool isFormValid = false;
-    private MudForm form = new();
-
+    private Evento currentEvento = new() { DataEvento = DateTime.Today };
     private decimal? precoSocioEuro;
     private decimal? precoClienteEuro;
     private DateTime? eventoDate;
+    
+    // Participants modal state
+    private bool showParticipantsModal = false;
+    private bool isLoadingParticipants = false;
+    private bool isSavingParticipants = false;
+    
+    private DialogOptions participantsDialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Large };
 
-    protected override async Task OnInitializedAsync()
+    private async Task LoadEventos(List<Evento> items)
     {
         await ViewModel.LoadEventosAsync();
-        isLoading = false;
-        StateHasChanged();
+        StateHasChanged(); // Force UI update after loading
     }
 
-    private void ShowAdd()
+    private async Task AddEvento(Evento evento)
     {
-        if (!showAddForm)
-        {
-            newEvento = new Evento();
-            precoSocioEuro = null;
-            precoClienteEuro = null;
-            eventoDate = DateTime.Today; // Use DateTime.Today for consistency
-            isFormValid = false;
-        }
-        showAddForm = !showAddForm;
+        // Convert values before saving
+        ConvertFormValuesToEntity(evento);
+        
+        await ViewModel.AddEventoAsync(evento);
+        StateHasChanged(); // Force UI update
     }
 
+    private async Task<(Evento, bool)> UpdateEvento(Evento evento)
+    {
+        // Convert values before saving
+        ConvertFormValuesToEntity(evento);
+        
+        return await ViewModel.UpdateEventoAsync(evento);
+    }
+
+    private async Task DeleteEvento(int id)
+    {
+        await ViewModel.DeleteEventoAsync(id);
+        StateHasChanged(); // Force UI update
+    }
+
+    private IEnumerable<string> GetEventoSearchFields(Evento evento)
+    {
+        return new[]
+        {
+            evento.TipoEvento ?? "",
+            evento.DataEvento.ToString("dd/MM/yyyy")
+        };
+    }
+
+    // Handle euro to cents conversion and date binding
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        
+        // Update bound values when entity changes
+        eventoDate = currentEvento.DataEvento;
+        precoSocioEuro = currentEvento.PrecoSocio > 0 ? currentEvento.PrecoSocio / 100.0M : null;
+        precoClienteEuro = currentEvento.PrecoCliente > 0 ? currentEvento.PrecoCliente / 100.0M : null;
+    }
+
+    private void ConvertFormValuesToEntity(Evento evento)
+    {
+        // Convert date
+        if (eventoDate.HasValue)
+        {
+            evento.DataEvento = eventoDate.Value;
+        }
+        
+        // Convert euro to cents
+        if (precoSocioEuro.HasValue)
+        {
+            evento.PrecoSocio = (int)(precoSocioEuro.Value * 100);
+        }
+        
+        if (precoClienteEuro.HasValue)
+        {
+            evento.PrecoCliente = (int)(precoClienteEuro.Value * 100);
+        }
+    }
+
+    // Participants management
     private async Task ManageParticipants(int eventoId)
     {
         isLoadingParticipants = true;
@@ -190,49 +258,6 @@
         await ViewModel.SaveParticipantsAsync();
         isSavingParticipants = false;
         CloseParticipantsModal();
-        StateHasChanged();
-    }
-
-    private async Task AddEventoAsync()
-    {
-        // Validate form first
-        await form.Validate();
-        if (!form.IsValid) return;
-
-        isSubmitting = true;
-        StateHasChanged();
-
-        try
-        {
-            // Assign the date from the date picker
-            if (eventoDate.HasValue)
-            {
-                newEvento.DataEvento = eventoDate.Value;
-            }
-            
-            // Convert from € to cents
-            if (precoSocioEuro.HasValue)
-            {
-                newEvento.PrecoSocio = (int)(precoSocioEuro.Value * 100);
-            }
-            if (precoClienteEuro.HasValue)
-            {
-                newEvento.PrecoCliente = (int)(precoClienteEuro.Value * 100);
-            }
-
-            await ViewModel.AddEventoAsync(newEvento);
-            showAddForm = false;
-        }
-        finally
-        {
-            isSubmitting = false;
-            StateHasChanged();
-        }
-    }
-
-    private async Task DeleteEvento(int eventoId)
-    {
-        await ViewModel.DeleteEventoAsync(eventoId);
         StateHasChanged();
     }
 }

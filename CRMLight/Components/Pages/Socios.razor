@@ -4,157 +4,214 @@
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 
-<MudStack Class="pa-4" Spacing="2">
-    <MudText Typo="Typo.h4">@L["MembersManagement"]</MudText>
-
-    <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ToggleAdd">@L["AddMember"]</MudButton>
-
-    @if (showAdd)
-    {
-        <MudPaper Class="pa-4">
-            <MudForm @ref="form" @bind-IsValid="@isFormValid">
-                <MudStack Spacing="3">
-                    <MudTextField @bind-Value="newSocio.NomeCompleto" 
-                                  Label="@L["FullName"]" 
-                                  Required="true"
-                                  RequiredError="@L["RequiredFieldName"].Value"
-                                  id="socio-nome-completo"
-                                  name="nomeCompleto" />
-                    
-                    <MudTextField @bind-Value="newSocio.CartaoCidadao" 
+<CrudPage TEntity="Socio"
+          Items="@ViewModel.Socios"
+          OnLoad="@LoadSocios"
+          OnAdd="@AddSocio"
+          OnUpdate="@UpdateSocio"
+          OnDelete="@DeleteSocio"
+          GetId="@(s => s.ID)"
+          GetDisplayName="@(s => s.NomeCompleto)"
+          GetSearchableFields="@GetSocioSearchFields"
+          Title="@L["MembersManagement"]"
+          Subtitle="@L["ManageMemberInformation"]"
+          AddButtonText="@L["AddMember"]"
+          AddTitle="@L["AddMember"]"
+          EditTitle="@L["EditMember"]"
+          SearchLabel="@L["SearchMembers"]"
+          SearchPlaceholder="@L["SearchByNameEmailPhoneNIF"]"
+          CountFormat="@L["ShowingMembersCount"]"
+          AddIcon="@Icons.Material.Filled.PersonAdd"
+          AddSuccessMessage="@L["MemberAddedSuccessfully"]"
+          UpdateSuccessMessage="@L["MemberUpdatedSuccessfully"]"
+          DeleteSuccessMessage="@L["MemberDeletedSuccessfully"]"
+          @bind-CurrentEntity="currentSocio">
+    <TableHeaders>
+        <MudTh>ID</MudTh>
+        <MudTh>@L["FullName"]</MudTh>
+        <MudTh>@L["CitizenCard"]</MudTh>
+        <MudTh>NIF</MudTh>
+        <MudTh>@L["BirthDate"]</MudTh>
+        <MudTh>@L["Phone"]</MudTh>
+        <MudTh>Email</MudTh>
+        <MudTh>@L["JoinDate"]</MudTh>
+        <MudTh>@L["FeeDueDate"]</MudTh>
+        <MudTh>@L["FeeAmountEuro"]</MudTh>
+        <MudTh>@L["FeeType"]</MudTh>
+        <MudTh Class="text-center">@L["Actions"]</MudTh>
+    </TableHeaders>
+    <TableRow>
+        <MudTd DataLabel="ID">
+            <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
+        </MudTd>
+        <MudTd DataLabel="@L["FullName"]">
+            <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
+        </MudTd>
+        <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
+        <MudTd DataLabel="NIF">@context.NIF</MudTd>
+        <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
+        <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
+        <MudTd DataLabel="Email">@context.Email</MudTd>
+        <MudTd DataLabel="@L["JoinDate"]">@(context.DataAdesao?.ToString("dd/MM/yyyy"))</MudTd>
+        <MudTd DataLabel="@L["FeeDueDate"]">
+            <MudChip T="string" Color="@(IsQuotaOverdue(context) ? Color.Error : Color.Default)">
+                @(context.DataVencimentoQuotas?.ToString("dd/MM/yyyy"))
+            </MudChip>
+        </MudTd>
+        <MudTd DataLabel="@L["FeeAmountEuro"]">
+            @(context.ValorQuotas.HasValue ? (context.ValorQuotas.Value / 100.0M).ToString("C2", CultureInfo.CurrentCulture) : L["NotAvailableShort"].Value)
+        </MudTd>
+        <MudTd DataLabel="@L["FeeType"]">@context.TipoQuota</MudTd>
+    </TableRow>
+    <FormContent>
+        <MudStack Spacing="3">
+            <MudTextField @bind-Value="currentSocio.NomeCompleto" 
+                          Label="@L["FullName"]" 
+                          Required="true"
+                          RequiredError="@L["RequiredFieldName"].Value"
+                          Variant="Variant.Outlined"
+                          Immediate="true" />
+            
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentSocio.CartaoCidadao" 
                                   Label="@L["CitizenCard"]"
-                                  id="socio-cartao-cidadao"
-                                  name="cartaoCidadao" />
-                    
-                    <MudTextField @bind-Value="newSocio.NIF" 
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentSocio.NIF" 
                                   Label="NIF"
-                                  id="socio-nif"
-                                  name="nif" />
-                    
-                    <MudDatePicker @bind-Date="newSocio.DataNascimento" 
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+            
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudDatePicker @bind-Date="currentSocio.DataNascimento" 
                                    Label="@L["BirthDate"]"
-                                   id="socio-data-nascimento"
-                                   name="dataNascimento" />
-                    
-                    <MudTextField @bind-Value="newSocio.Morada" 
-                                  Label="@L["Address"]"
-                                  id="socio-morada"
-                                  name="morada" />
-                    
-                    <MudTextField @bind-Value="newSocio.Telemovel" 
+                                   Variant="Variant.Outlined"
+                                   DateFormat="dd/MM/yyyy"
+                                   Editable="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentSocio.Telemovel" 
                                   Label="@L["Phone"]"
-                                  id="socio-telemovel"
-                                  name="telemovel" />
-                    
-                    <MudTextField @bind-Value="newSocio.Email" 
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+            
+            <MudTextField @bind-Value="currentSocio.Morada" 
+                          Label="@L["Address"]"
+                          Variant="Variant.Outlined"
+                          Lines="2" />
+            
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentSocio.Email" 
                                   Label="Email"
                                   InputType="InputType.Email"
                                   Validation="@(new Func<string, string?>(ValidateEmail))"
-                                  id="socio-email"
-                                  name="email" />
-                    
-                    <MudTextField @bind-Value="newSocio.IBAN" 
+                                  Variant="Variant.Outlined"
+                                  Immediate="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="currentSocio.IBAN" 
                                   Label="IBAN"
-                                  id="socio-iban"
-                                  name="iban" />
-                    
-                    <MudDatePicker @bind-Date="newSocio.DataAdesao" 
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudDatePicker @bind-Date="currentSocio.DataAdesao" 
                                    Label="@L["JoinDate"]"
-                                   id="socio-data-adesao"
-                                   name="dataAdesao" />
-                    
-                    <MudSelect @bind-Value="newSocio.TipoQuota" 
+                                   Variant="Variant.Outlined"
+                                   DateFormat="dd/MM/yyyy"
+                                   Editable="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect @bind-Value="currentSocio.TipoQuota" 
                                Label="@L["FeeType"]"
-                               id="socio-tipo-quota"
-                               name="tipoQuota">
+                               Variant="Variant.Outlined">
                         <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
                         <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
                     </MudSelect>
-                    
-                    <MudDatePicker @bind-Date="newSocio.DataVencimentoQuotas" 
+                </MudItem>
+            </MudGrid>
+
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudDatePicker @bind-Date="currentSocio.DataVencimentoQuotas" 
                                    Label="@L["FeeDueDate"]"
-                                   id="socio-data-vencimento"
-                                   name="dataVencimento" />
-                    
+                                   Variant="Variant.Outlined"
+                                   DateFormat="dd/MM/yyyy"
+                                   Editable="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
                     <MudNumericField T="decimal?" 
                                      @bind-Value="valorQuotasEuro" 
                                      Label="@L["FeeAmountEuro"]" 
                                      Adornment="Adornment.End" 
                                      AdornmentText="€"
-                                     id="socio-valor-quotas"
-                                     name="valorQuotas" />
-
-                    <MudStack Row="true" Spacing="2" Class="mt-2">
-                        <MudButton Color="Color.Success" 
-                                   Disabled="@(!isFormValid || isSubmitting)"
-                                   OnClick="AddSocioAsync">
-                            @if (isSubmitting)
-                            {
-                                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                                <MudText Class="ms-2">@L["Save"]</MudText>
-                            }
-                            else
-                            {
-                                <MudText>@L["Save"]</MudText>
-                            }
-                        </MudButton>
-                        <MudButton OnClick="ToggleAdd">@L["Cancel"]</MudButton>
-                    </MudStack>
-                </MudStack>
-            </MudForm>
-        </MudPaper>
-    }
-
-    <MudTable Items="@ViewModel.Socios" Loading="@isLoading">
-        <HeaderContent>
-            <MudTh>@L["FullName"]</MudTh>
-            <MudTh>@L["CitizenCard"]</MudTh>
-            <MudTh>@L["NIF"]</MudTh>
-            <MudTh>@L["BirthDate"]</MudTh>
-            <MudTh>@L["Address"]</MudTh>
-            <MudTh>@L["Phone"]</MudTh>
-            <MudTh>@L["Email"]</MudTh>
-            <MudTh>@L["IBAN"]</MudTh>
-            <MudTh>@L["JoinDate"]</MudTh>
-            <MudTh>@L["FeeDueDate"]</MudTh>
-            <MudTh>@L["FeeAmountEuro"]</MudTh>
-            <MudTh>@L["FeeType"]</MudTh>
-            <MudTh>@L["Actions"]</MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="@L["FullName"]">@context.NomeCompleto</MudTd>
-            <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
-            <MudTd DataLabel="@L["NIF"]">@context.NIF</MudTd>
-            <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
-            <MudTd DataLabel="@L["Address"]">@context.Morada</MudTd>
-            <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
-            <MudTd DataLabel="@L["Email"]">@context.Email</MudTd>
-            <MudTd DataLabel="@L["IBAN"]">@context.IBAN</MudTd>
-            <MudTd DataLabel="@L["JoinDate"]">@(context.DataAdesao?.ToString("dd/MM/yyyy"))</MudTd>
-            <MudTd DataLabel="@L["FeeDueDate"]">
-                <MudChip T="string" Color="@(IsQuotaOverdue(context) ? Color.Error : Color.Default)">
-                    @(context.DataVencimentoQuotas?.ToString("dd/MM/yyyy"))
-                </MudChip>
-            </MudTd>
-                <MudTd DataLabel="@L["FeeAmountEuro"]">
-                    @(context.ValorQuotas.HasValue ? (context.ValorQuotas.Value / 100.0M).ToString("C2", CultureInfo.CurrentCulture) : L["NotAvailableShort"].Value)
-                </MudTd>
-            <MudTd DataLabel="@L["FeeType"]">@context.TipoQuota</MudTd>
-            <MudTd>
-                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => DeleteSocio(context.ID)" />
-            </MudTd>
-        </RowTemplate>
-    </MudTable>
-</MudStack>
+                                     Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+        </MudStack>
+    </FormContent>
+</CrudPage>
 
 @code {
-    private Socio newSocio = new();
+    private Socio currentSocio = new() { DataAdesao = DateTime.Today };
     private decimal? valorQuotasEuro;
-    private bool showAdd = false;
-    private bool isLoading = true;
-    private bool isSubmitting = false;
-    private bool isFormValid = false;
-    private MudForm form = new();
+
+    private async Task LoadSocios(List<Socio> items)
+    {
+        await ViewModel.LoadSociosAsync();
+        StateHasChanged(); // Force UI update after loading
+    }
+
+    private async Task AddSocio(Socio socio)
+    {
+        // Convert euro to cents before saving
+        if (valorQuotasEuro.HasValue)
+        {
+            socio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
+        }
+        UpdateVencimento(socio);
+        
+        await ViewModel.AddSocioAsync(socio);
+        StateHasChanged(); // Force UI update
+    }
+
+    private async Task<(Socio, bool)> UpdateSocio(Socio socio)
+    {
+        // Convert euro to cents before saving
+        if (valorQuotasEuro.HasValue)
+        {
+            socio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
+        }
+        UpdateVencimento(socio);
+        
+        return await ViewModel.UpdateSocioAsync(socio);
+    }
+
+    private async Task DeleteSocio(int id)
+    {
+        await ViewModel.DeleteSocioAsync(id);
+        StateHasChanged(); // Force UI update
+    }
+
+    private IEnumerable<string> GetSocioSearchFields(Socio socio)
+    {
+        return new[]
+        {
+            socio.NomeCompleto ?? "",
+            socio.Email ?? "",
+            socio.Telemovel ?? "",
+            socio.NIF ?? "",
+            socio.CartaoCidadao ?? ""
+        };
+    }
 
     private string? ValidateEmail(string email)
     {
@@ -165,66 +222,25 @@
         return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
     }
 
-    protected override async Task OnInitializedAsync()
-    {
-        await ViewModel.LoadSociosAsync();
-        isLoading = false;
-        StateHasChanged();
-    }
-
-    private void ToggleAdd()
-    {
-        if (!showAdd)
-        {
-            newSocio = new Socio
-            {
-                DataAdesao = DateTime.Today // Default to today for better UX
-            };
-            valorQuotasEuro = null;
-            isFormValid = false;
-        }
-        showAdd = !showAdd;
-    }
-
-    private async Task AddSocioAsync()
-    {
-        // Validate form first
-        await form.Validate();
-        if (!form.IsValid) return;
-
-        isSubmitting = true;
-        try
-        {
-            if (valorQuotasEuro.HasValue)
-                newSocio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
-
-            UpdateVencimento();
-            await ViewModel.AddSocioAsync(newSocio);
-            showAdd = false;
-        }
-        finally
-        {
-            isSubmitting = false;
-            StateHasChanged();
-        }
-    }
-
-    private async Task DeleteSocio(int socioId)
-    {
-        await ViewModel.DeleteSocioAsync(socioId);
-        StateHasChanged();
-    }
-
-    private void UpdateVencimento()
-    {
-        if (newSocio.DataAdesao.HasValue)
-        {
-            newSocio.DataVencimentoQuotas = newSocio.TipoQuota == TipoQuota.Semestral
-                ? newSocio.DataAdesao.Value.AddMonths(6)
-                : newSocio.DataAdesao.Value.AddYears(1);
-        }
-    }
-
     private static bool IsQuotaOverdue(Socio socio)
         => socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date < DateTime.Today;
+
+    // Handle euro to cents conversion and auto-calculate vencimento
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        
+        // Update euro value when entity changes
+        valorQuotasEuro = currentSocio.ValorQuotas.HasValue ? currentSocio.ValorQuotas.Value / 100.0M : null;
+    }
+
+    private void UpdateVencimento(Socio socio)
+    {
+        if (socio.DataAdesao.HasValue)
+        {
+            socio.DataVencimentoQuotas = socio.TipoQuota == TipoQuota.Semestral
+                ? socio.DataAdesao.Value.AddMonths(6)
+                : socio.DataAdesao.Value.AddYears(1);
+        }
+    }
 }
