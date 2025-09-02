@@ -73,31 +73,31 @@
         <!-- Summary Cards -->
         <MudGrid Class="mb-4">
             <MudItem xs="12" md="4">
-                <StatCard Icon="@Icons.Material.Filled.TrendingUp"
-                          IconColor="Color.Success"
-                          Value="@MoneyUtils.FormatEuro(ViewModel.TotalReceitas)"
-                          Label="@L["Entries"]"
-                          IsLoading="false"
-                          ProgressColor="Color.Success"
-                          ProgressValue="85" />
+                <MoneyStatCard Icon="@Icons.Material.Filled.TrendingUp"
+                               IconColor="Color.Success"
+                               ValueCents="ViewModel.TotalReceitas"
+                               Label="@L["Entries"]"
+                               IsLoading="false"
+                               ProgressColor="Color.Success"
+                               ProgressValue="85" />
             </MudItem>
             <MudItem xs="12" md="4">
-                <StatCard Icon="@Icons.Material.Filled.TrendingDown"
-                          IconColor="Color.Warning"
-                          Value="@MoneyUtils.FormatEuro(ViewModel.TotalDespesas)"
-                          Label="@L["Expenses"]"
-                          IsLoading="false"
-                          ProgressColor="Color.Warning"
-                          ProgressValue="60" />
+                <MoneyStatCard Icon="@Icons.Material.Filled.TrendingDown"
+                               IconColor="Color.Warning"
+                               ValueCents="ViewModel.TotalDespesas"
+                               Label="@L["Expenses"]"
+                               IsLoading="false"
+                               ProgressColor="Color.Warning"
+                               ProgressValue="60" />
             </MudItem>
             <MudItem xs="12" md="4">
-                <StatCard Icon="@(ViewModel.SaldoTotal >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
-                          IconColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
-                          Value="@MoneyUtils.FormatEuro(ViewModel.SaldoTotal)"
-                          Label="@L["TotalBalance"]"
-                          IsLoading="false"
-                          ProgressColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
-                          ProgressValue="75" />
+                <MoneyStatCard Icon="@(ViewModel.SaldoTotal >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
+                               IconColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
+                               ValueCents="ViewModel.SaldoTotal"
+                               Label="@L["TotalBalance"]"
+                               IsLoading="false"
+                               ProgressColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
+                               ProgressValue="75" />
             </MudItem>
         </MudGrid>
 

@@ -1,0 +1,21 @@
+@using CRMLight.Core.Utils
+
+<StatCard Icon="@Icon"
+          IconColor="@IconColor"
+          Value="@MoneyUtils.FormatEuro(ValueCents)"
+          Label="@Label"
+          IsLoading="@IsLoading"
+          ShowProgress="@ShowProgress"
+          ProgressColor="@ProgressColor"
+          ProgressValue="@ProgressValue" />
+
+@code {
+    [Parameter] public int ValueCents { get; set; }
+    [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public string Icon { get; set; } = Icons.Material.Filled.AttachMoney;
+    [Parameter] public Color IconColor { get; set; } = Color.Primary;
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public bool ShowProgress { get; set; } = true;
+    [Parameter] public Color ProgressColor { get; set; } = Color.Primary;
+    [Parameter] public double ProgressValue { get; set; }
+}

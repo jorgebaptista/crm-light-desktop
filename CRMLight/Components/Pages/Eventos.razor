@@ -175,40 +175,40 @@
                         <!-- Financial Summary Cards -->
                         <MudGrid Class="mb-4">
                             <MudItem xs="12" md="3">
-                                <StatCard Icon="@Icons.Material.Filled.Groups"
-                                          IconColor="Color.Secondary"
-                                          Value="@MoneyUtils.FormatEuro(participantRevenueCents)"
-                                          Label="@L["Participants"]"
-                                          IsLoading="false"
-                                          ProgressColor="Color.Secondary"
-                                          ProgressValue="60" />
+                                <MoneyStatCard Icon="@Icons.Material.Filled.Groups"
+                                               IconColor="Color.Secondary"
+                                               ValueCents="participantRevenueCents"
+                                               Label="@L["Participants"]"
+                                               IsLoading="false"
+                                               ProgressColor="Color.Secondary"
+                                               ProgressValue="60" />
                             </MudItem>
                             <MudItem xs="12" md="3">
-                                <StatCard Icon="@Icons.Material.Filled.AttachMoney"
-                                          IconColor="Color.Primary"
-                                          Value="@MoneyUtils.FormatEuro(additionalRevenueCents)"
-                                          Label="@L["Entries"]"
-                                          IsLoading="false"
-                                          ProgressColor="Color.Primary"
-                                          ProgressValue="55" />
+                                <MoneyStatCard Icon="@Icons.Material.Filled.AttachMoney"
+                                               IconColor="Color.Primary"
+                                               ValueCents="additionalRevenueCents"
+                                               Label="@L["Entries"]"
+                                               IsLoading="false"
+                                               ProgressColor="Color.Primary"
+                                               ProgressValue="55" />
                             </MudItem>
                             <MudItem xs="12" md="3">
-                                <StatCard Icon="@Icons.Material.Filled.ReceiptLong"
-                                          IconColor="Color.Warning"
-                                          Value="@MoneyUtils.FormatEuro(totalExpensesCents)"
-                                          Label="@L["Expenses"]"
-                                          IsLoading="false"
-                                          ProgressColor="Color.Warning"
-                                          ProgressValue="45" />
+                                <MoneyStatCard Icon="@Icons.Material.Filled.ReceiptLong"
+                                               IconColor="Color.Warning"
+                                               ValueCents="totalExpensesCents"
+                                               Label="@L["Expenses"]"
+                                               IsLoading="false"
+                                               ProgressColor="Color.Warning"
+                                               ProgressValue="45" />
                             </MudItem>
                             <MudItem xs="12" md="3">
-                                <StatCard Icon="@(netBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
-                                          IconColor="@(netBalanceCents >= 0 ? Color.Success : Color.Error)"
-                                          Value="@MoneyUtils.FormatEuro(netBalanceCents)"
-                                          Label="@L["Net"]"
-                                          IsLoading="false"
-                                          ProgressColor="@(netBalanceCents >= 0 ? Color.Success : Color.Error)"
-                                          ProgressValue="75" />
+                                <MoneyStatCard Icon="@(netBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
+                                               IconColor="@(netBalanceCents >= 0 ? Color.Success : Color.Error)"
+                                               ValueCents="netBalanceCents"
+                                               Label="@L["Net"]"
+                                               IsLoading="false"
+                                               ProgressColor="@(netBalanceCents >= 0 ? Color.Success : Color.Error)"
+                                               ProgressValue="75" />
                             </MudItem>
                         </MudGrid>
 
@@ -688,4 +688,5 @@
         public decimal? DespesaEuro { get; set; }
     }
 }
+
 

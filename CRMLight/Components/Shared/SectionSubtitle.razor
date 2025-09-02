@@ -1,0 +1,29 @@
+<MudText Typo="@Typo"
+         Color="@Color"
+         Class="@CombinedClass">
+    @if (!string.IsNullOrWhiteSpace(Icon))
+    {
+        <MudIcon Icon="@Icon" Class="me-1" />
+    }
+    @if (ChildContent is not null)
+    {
+        @ChildContent
+    }
+    else
+    {
+        @Text
+    }
+</MudText>
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string Icon { get; set; } = string.Empty;
+    [Parameter] public Typo Typo { get; set; } = Typo.subtitle2;
+    [Parameter] public Color Color { get; set; } = Color.Default;
+    [Parameter] public string Class { get; set; } = string.Empty;
+
+    private string CombinedClass => string.IsNullOrWhiteSpace(Class)
+        ? "section-subtitle"
+        : $"section-subtitle {Class}";
+}

@@ -70,69 +70,36 @@
 <!-- Management Cards -->
 <MudGrid Class="mb-4">
     <MudItem xs="12" md="4">
-        <MudPaper Class="pa-4" Elevation="2">
-            <div class="d-flex align-items-center mb-3">
-                <MudIcon Icon="@Icons.Material.Filled.PersonAdd" 
-                         Color="Color.Primary" 
-                         Size="Size.Medium" 
-                         Class="me-2" />
-                <MudText Typo="Typo.h6">@L["MembersManagement"]</MudText>
-            </div>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
-                @L["ManageMembersAndFees"]
-            </MudText>
-            <MudButton Variant="Variant.Outlined" 
-                       Color="Color.Primary" 
-                       StartIcon="@Icons.Material.Filled.Group"
-                       Href="/socios"
-                       FullWidth="true">
-                @L["ViewMembers"]
-            </MudButton>
-        </MudPaper>
+        <ActionCard Icon="@Icons.Material.Filled.PersonAdd"
+                    IconColor="Color.Primary"
+                    Title="@L["MembersManagement"]"
+                    Description="@L["ManageMembersAndFees"]"
+                    ButtonText="@L["ViewMembers"]"
+                    ButtonIcon="@Icons.Material.Filled.Group"
+                    ButtonHref="/socios"
+                    ButtonColor="Color.Primary" />
     </MudItem>
     
     <MudItem xs="12" md="4">
-        <MudPaper Class="pa-4" Elevation="2">
-            <div class="d-flex align-items-center mb-3">
-                <MudIcon Icon="@Icons.Material.Filled.People" 
-                         Color="Color.Primary" 
-                         Size="Size.Medium" 
-                         Class="me-2" />
-                <MudText Typo="Typo.h6">@L["ClientsManagement"]</MudText>
-            </div>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
-                @L["ManageClients"]
-            </MudText>
-            <MudButton Variant="Variant.Outlined" 
-                       Color="Color.Primary" 
-                       StartIcon="@Icons.Material.Filled.PersonAdd"
-                       Href="/clientes"
-                       FullWidth="true">
-                @L["ViewClients"]
-            </MudButton>
-        </MudPaper>
+        <ActionCard Icon="@Icons.Material.Filled.People"
+                    IconColor="Color.Primary"
+                    Title="@L["ClientsManagement"]"
+                    Description="@L["ManageClients"]"
+                    ButtonText="@L["ViewClients"]"
+                    ButtonIcon="@Icons.Material.Filled.PersonAdd"
+                    ButtonHref="/clientes"
+                    ButtonColor="Color.Primary" />
     </MudItem>
     
     <MudItem xs="12" md="4">
-        <MudPaper Class="pa-4" Elevation="2">
-            <div class="d-flex align-items-center mb-3">
-                <MudIcon Icon="@Icons.Material.Filled.Event" 
-                         Color="Color.Primary" 
-                         Size="Size.Medium" 
-                         Class="me-2" />
-                <MudText Typo="Typo.h6">@L["Events"]</MudText>
-            </div>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
-                @L["ManageEventsAndParticipants"]
-            </MudText>
-            <MudButton Variant="Variant.Outlined" 
-                       Color="Color.Primary" 
-                       StartIcon="@Icons.Material.Filled.EventNote"
-                       Href="/eventos"
-                       FullWidth="true">
-                @L["ViewEvents"]
-            </MudButton>
-        </MudPaper>
+        <ActionCard Icon="@Icons.Material.Filled.Event"
+                    IconColor="Color.Primary"
+                    Title="@L["Events"]"
+                    Description="@L["ManageEventsAndParticipants"]"
+                    ButtonText="@L["ViewEvents"]"
+                    ButtonIcon="@Icons.Material.Filled.EventNote"
+                    ButtonHref="/eventos"
+                    ButtonColor="Color.Primary" />
     </MudItem>
 </MudGrid>
 

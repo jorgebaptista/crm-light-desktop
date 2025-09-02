@@ -311,3 +311,27 @@ main {
 .entity-detail-card .mud-stack .mud-typography.fw-semibold {
     color: #0f172a;
 }
+
+.entity-detail-card .entity-detail-card-content {
+    padding: 20px 24px !important;
+}
+
+.entity-detail-card .entity-detail-card-grid {
+    margin: 0 !important;
+}
+
+.entity-detail-card .entity-detail-card-grid > .mud-grid-item {
+    padding-top: 4px !important;
+    padding-bottom: 16px !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+.section-subtitle {
+    font-weight: 600 !important;
+    margin-bottom: 8px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px;
+}
+

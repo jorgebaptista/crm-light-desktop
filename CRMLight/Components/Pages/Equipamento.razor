@@ -71,7 +71,7 @@
                             </RowTemplate>
                         </MudTable>
 
-                        <MudText Typo="Typo.subtitle2" Class="mb-2">@L["AddSale"]</MudText>
+                        <SectionSubtitle Text="@L["AddSale"]" Class="mb-2" />
                         <MudGrid Class="mb-2">
                             <MudItem xs="6" md="2">
                                 <MudNumericField T="int" @bind-Value="saleQuantity" Label="@L["Quantity"]" Variant="Variant.Outlined" Min="1" />
@@ -103,7 +103,7 @@
                             </MudItem>
                         </MudGrid>
 
-                        <MudText Typo="Typo.subtitle2">@L["Attributes"]</MudText>
+                        <SectionSubtitle Text="@L["Attributes"]" />
                         @foreach (var (idx, row) in attributeRows.Select((r, i) => (i, r)))
                         {
                             <MudGrid Class="mb-2">
@@ -126,18 +126,16 @@
                     </MudItem>
                     <MudItem xs="12" md="4">
                         <EntityDetailSectionHeader Label="@L["Summary"]" Icon="@Icons.Material.Filled.Summarize" WrapInItem="false" />
-                        <MudStack Spacing="1">
-                            <MudText>@L["TotalStock"]: <b>@(ViewModel.StockEntries.Sum(e => e.QuantityChange))</b></MudText>
-                            <MudText>@L["TotalSold"]: <b>@ViewModel.TotalSold</b></MudText>
-                            <MudText>@L["StockLeft"]: <b>@ViewModel.StockLeft</b></MudText>
-                            <MudText>@L["Revenue"]: <b>@MoneyUtils.FormatEuro(ViewModel.TotalRevenueCents)</b></MudText>
-                        </MudStack>
+                        <EntityDetailField Label="@L["TotalStock"]" Value="@ViewModel.StockEntries.Sum(e => e.QuantityChange).ToString()" />
+                        <EntityDetailField Label="@L["TotalSold"]" Value="@ViewModel.TotalSold.ToString()" />
+                        <EntityDetailField Label="@L["StockLeft"]" Value="@ViewModel.StockLeft.ToString()" />
+                        <EntityDetailField Label="@L["Revenue"]" Value="@MoneyUtils.FormatEuro(ViewModel.TotalRevenueCents)" />
 
                         <MudDivider Class="my-2" />
-                        <MudText Typo="Typo.subtitle2" Class="mb-1">@L["TotalsByAttribute"]</MudText>
+                        <SectionSubtitle Text="@L["TotalsByAttribute"]" Class="mb-1" />
                         @foreach (var def in ViewModel.AttributeTotals)
                         {
-                            <MudText Typo="Typo.subtitle2" Class="mt-2">@def.Key</MudText>
+                            <SectionSubtitle Text="@def.Key" Class="mt-2" />
                             <MudStack>
                                 @foreach (var kv in def.Value)
                                 {
@@ -147,7 +145,7 @@
                         }
                     </MudItem>
                     <MudItem xs="12" md="4" Class="mt-4">
-                        <MudText Typo="Typo.h6" Class="mb-2">@L["StockAdjustments"]</MudText>
+                        <SectionSubtitle Typo="Typo.h6" Text="@L["StockAdjustments"]" Class="mb-2" />
                         <MudTable Items="@ViewModel.StockEntries" Dense="true" Hover="true" Class="mb-2">
                             <HeaderContent>
                                 <MudTh>@L["When"]</MudTh>

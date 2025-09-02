@@ -1,0 +1,28 @@
+<MudPaper Class="pa-4" Elevation="2">
+    <div class="d-flex align-items-center mb-3">
+        <MudIcon Icon="@Icon" 
+                 Color="@IconColor" 
+                 Size="Size.Medium" 
+                 Class="me-2" />
+        <MudText Typo="Typo.h6">@Title</MudText>
+    </div>
+    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">@Description</MudText>
+    <MudButton Variant="Variant.Outlined" 
+               Color="@ButtonColor" 
+               StartIcon="@ButtonIcon"
+               Href="@ButtonHref"
+               FullWidth="true">
+        @ButtonText
+    </MudButton>
+</MudPaper>
+
+@code {
+    [Parameter] public string Icon { get; set; } = Icons.Material.Filled.Info;
+    [Parameter] public Color IconColor { get; set; } = Color.Primary;
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Description { get; set; } = string.Empty;
+    [Parameter] public string ButtonText { get; set; } = string.Empty;
+    [Parameter] public string ButtonHref { get; set; } = string.Empty;
+    [Parameter] public string ButtonIcon { get; set; } = Icons.Material.Filled.ArrowForward;
+    [Parameter] public Color ButtonColor { get; set; } = Color.Primary;
+}
