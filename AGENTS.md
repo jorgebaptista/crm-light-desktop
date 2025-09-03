@@ -11,7 +11,16 @@ Project Guardrails
 - Domain naming: Portuguese models (Socio, Cliente, Evento). Keep names consistent.
 - Money handling: Store as int cents; present as decimal euros.
 - Date utilities: Use `CRMLight.Core.Utils.DateUtils` for birthdays and quota due dates.
-- Reusable components: Use `Components/Shared/CrudPage.razor` for CRUD and `StatCard.razor` for KPIs.
+- Reusable UI components:
+  - `Components/Shared/CrudPage.razor` for CRUD shells.
+  - `Components/Shared/EntityDetailCard.razor` + `EntityDetailSectionHeader.razor` + `EntityDetailField.razor` for expandable details.
+  - `Components/Shared/ExpandableIdCell.razor` for ID/expand table cells.
+  - `Components/Shared/CopyIconButton.razor` for clipboard actions.
+  - `Components/Shared/EmailTextField.razor` for email inputs with built-in validation.
+  - `Components/Shared/SectionSubtitle.razor` for section/sub-section headings.
+  - `Components/Shared/StatCard.razor` (with `Variant`) for generic KPIs.
+  - `Components/Shared/MoneyStatCard.razor` when representing currency KPIs.
+  - `Components/Shared/ActionCard.razor` for icon + CTA cards.
 
 Localization
 - All UI strings must use `IStringLocalizer<CRMLight.Resources.Strings>`.
@@ -22,8 +31,10 @@ Localization
 UI/Design Conventions
 - Theme: use the coral brand palette configured in `MainLayout.razor` + `wwwroot/css/runners-theme.css`.
 - Navigation: static sidebar with wide nav links, MudBlazor icons (`MudIcon`), not raw icon classes.
-- KPIs: always use `StatCard` rather than custom divs or ad-hoc cards.
+- KPIs: use `StatCard`/`MoneyStatCard` for tiles; do not build ad-hoc KPI markup.
 - CRUD pages: implement via `CrudPage` with consistent labels, search, pagination, dialogs, and snackbars.
+- Expanded records: wrap contents with `EntityDetailCard` and its companion components; adjust spacing only via CSS variables/classes rather than per-page overrides.
+- Section subheadings: prefer `SectionSubtitle` instead of raw `MudText` for repeated subtitle styling.
 - Avoid duplicate or unreferenced assets; prefer `Resources/Images/**` as source and reference via `wwwroot`.
 
 Backend/Services
@@ -46,7 +57,7 @@ Tests
 
 Required Workflow (Always)
 1) Update localization keys for any new UI text (en + pt-PT).
-2) Keep nomenclature and components consistent (StatCard/CrudPage/localizer).
+2) Keep nomenclature and components consistent (StatCard/MoneyStatCard/CrudPage/localizer).
 3) Run build and tests locally:
    - `dotnet build CRMLight/CRMLight.sln`
    - `dotnet test CRMLight/CRMLight.sln`
@@ -71,8 +82,8 @@ CI Expectations
 - Align with `.github/copilot-instructions.md` for detailed design and workflow context.
 
 Important
-- Please make sure to use reusable components and keep it consistent everywhere. If you spot places where things are reinventing the wheel, propose a reusable solution or reuse existing components!
-- MudBlazor components throughout the UI — do not mix other UI frameworks, make sure to use reusable components and keep consistent everywhere!
+- Reuse shared components wherever possible; if something feels unique, confirm it cannot be modeled with the existing shared set before adding new markup.
+- MudBlazor components throughout the UI — do not mix other UI frameworks.
 - Always use `IStringLocalizer` for UI text; never hardcode strings in Razor files.
 - Follow the established folder structure and naming conventions for all new components and assets.
 - Keep component logic encapsulated and avoid duplicating code across components.
