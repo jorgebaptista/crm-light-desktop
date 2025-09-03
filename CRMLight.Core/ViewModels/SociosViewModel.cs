@@ -20,9 +20,35 @@ public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
         }
     }
 
+    private List<Socio> _sociosFiltered = [];
+
+    public List<Socio> SociosFiltered
+    {
+        get => _sociosFiltered;
+        private set
+        {
+            _sociosFiltered = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private bool _showBirthdaysThisWeek = false;
+
+    public bool ShowBirthdaysThisWeek
+    {
+        get => _showBirthdaysThisWeek;
+        set
+        {
+            if (_showBirthdaysThisWeek == value) return;
+            _showBirthdaysThisWeek = value;
+            OnPropertyChanged();
+        }
+    }
+
     public async Task LoadSociosAsync()
     {
         Socios = await socioService.GetAllSociosAsync();
+        ApplyFilter();
     }
 
     public async Task AddSocioAsync(Socio socio)
@@ -52,5 +78,13 @@ public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
     protected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    public void ApplyFilter()
+    {
+        SociosFiltered = ShowBirthdaysThisWeek
+            ? [.. Socios.Where(s => s.DataNascimento.HasValue &&
+                CRMLight.Core.Utils.DateUtils.IsBirthdayInCurrentWeek(s.DataNascimento!.Value, DateTime.Today))]
+            : [.. Socios];
     }
 }

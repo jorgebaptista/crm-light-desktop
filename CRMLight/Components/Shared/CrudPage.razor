@@ -32,44 +32,84 @@
                       Clearable="true" />
     </MudPaper>
 
+    @if (AfterSearch is not null)
+    {
+        <div class="mt-2">
+            @AfterSearch
+        </div>
+    }
+
     <!-- Enhanced Table with Better Spacing -->
     <MudPaper Class="pa-0" Elevation="2">
         <MudTable @ref="mudTable"
+                  T="TEntity"
                   Items="@FilteredItems" 
                   Loading="@isLoading"
                   Hover="true"
                   Dense="false"
                   RowsPerPage="@rowsPerPage"
                   CurrentPage="@currentPage"
-                  Breakpoint="Breakpoint.Sm">
+                  Breakpoint="Breakpoint.Sm"
+                  RowClassFunc="@RowClassFunc">
             <HeaderContent>
                 @TableHeaders
             </HeaderContent>
-            <RowTemplate>
-                @TableRow(context)
+            <RowTemplate Context="item">
+                @TableRow(item)
                 <MudTd Class="text-center">
                     <MudStack Row="true" Spacing="1" Justify="Justify.Center">
-                        <MudIconButton Icon="@Icons.Material.Filled.Edit" 
-                                     Color="Color.Primary" 
-                                     Size="Size.Small"
-                                     OnClick="() => OpenEditDialog(context)"
-                                     title="@L["Edit"]" />
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete" 
-                                     Color="Color.Error" 
-                                     Size="Size.Small"
-                                     OnClick="() => ConfirmDelete(context)"
-                                     title="@L["Delete"]" />
+                        @if (ExpandableContent != null)
+                        {
+                            <MudTooltip Text="@(IsExpanded(GetId(item)) ? L["Collapse"] : L["Expand"])" Placement="Placement.Bottom">
+                                <MudIconButton Icon="@(IsExpanded(GetId(item)) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                               Size="Size.Small"
+                                               OnClick="@(() => ToggleExpand(GetId(item)))"
+                                               Color="Color.Primary" />
+                            </MudTooltip>
+                        }
+                        @if (CanEdit?.Invoke(item) != false)
+                        {
+                            <MudTooltip Text="@L["Edit"]" Placement="Placement.Bottom">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" 
+                                             Color="Color.Primary" 
+                                             Size="Size.Small"
+                                             OnClick="() => OpenEditDialog(item)" />
+                            </MudTooltip>
+                        }
+                        @if (CanDelete?.Invoke(item) != false)
+                        {
+                            <MudTooltip Text="@L["Delete"]" Placement="Placement.Bottom">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                             Color="Color.Error" 
+                                             Size="Size.Small"
+                                             OnClick="() => ConfirmDelete(item)" />
+                            </MudTooltip>
+                        }
                         @if (ExtraActions != null)
                         {
-                            @ExtraActions(context)
+                            @ExtraActions(item)
                         }
                     </MudStack>
                 </MudTd>
             </RowTemplate>
+            <ChildRowContent Context="item">
+                @if (ExpandableContent != null && IsExpanded(GetId(item)))
+                {
+                    <MudTr>
+                        <td colspan="@GetColumnCount()" style="padding: 0; background-color: #f8fafc;">
+                            <MudCollapse Expanded="true">
+                                <div class="pa-4">
+                                    @ExpandableContent(item)
+                                </div>
+                            </MudCollapse>
+                        </td>
+                    </MudTr>
+                }
+            </ChildRowContent>
             <PagerContent>
                 <div class="d-flex align-center justify-space-between pa-4">
                     <MudText Typo="Typo.body2">
-                        @string.Format(CountFormat, FilteredItems.Count(), Items.Count())
+                        @string.Format(CountFormat, GetCurrentPageItemCount(), FilteredItems.Count())
                     </MudText>
                     
                     <!-- Custom Pagination -->
@@ -189,6 +229,20 @@
     [Parameter] public required RenderFragment<TEntity> TableRow { get; set; }
     [Parameter] public required RenderFragment FormContent { get; set; }
     [Parameter] public RenderFragment<TEntity>? ExtraActions { get; set; }
+    [Parameter] public RenderFragment<TEntity>? ExpandableContent { get; set; }
+    [Parameter] public RenderFragment? AfterSearch { get; set; }
+
+    // Sorting
+    [Parameter] public Func<TEntity, object>? DefaultSortBy { get; set; }
+    [Parameter] public SortDirection DefaultSortDirection { get; set; } = SortDirection.Ascending;
+
+    // Per-row permissions
+    [Parameter] public Func<TEntity, bool>? CanEdit { get; set; }
+    [Parameter] public Func<TEntity, bool>? CanDelete { get; set; }
+
+    [Parameter] public Func<TEntity, string>? RowClass { get; set; }
+    private string RowClassFunc(TEntity item, int rowNumber)
+        => RowClass?.Invoke(item) ?? string.Empty;
 
     // Labels and Texts
     [Parameter] public required string Title { get; set; }
@@ -210,6 +264,9 @@
     [Parameter] public required TEntity CurrentEntity { get; set; }
     [Parameter] public EventCallback<TEntity> CurrentEntityChanged { get; set; }
 
+    // Row expansion callback - allows parent to handle row clicks
+    [Parameter] public Action<int>? OnRowExpansionToggle { get; set; }
+
     // Component state
     private bool isLoading = true;
     private bool showFormDialog = false;
@@ -227,20 +284,65 @@
     
     private int rowsPerPage = 15;
     private int currentPage = 0;
+    private HashSet<int> expandedRows = new();
     
     private DialogOptions dialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium };
 
     // Filtering and pagination
-    private IEnumerable<TEntity> FilteredItems => string.IsNullOrWhiteSpace(searchText)
-        ? Items
-        : Items.Where(item => 
-            GetSearchableFields(item).Any(field => 
-                field?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true));
+    private IEnumerable<TEntity> FilteredItems
+    {
+        get
+        {
+            var baseItems = string.IsNullOrWhiteSpace(searchText)
+                ? Items
+                : Items.Where(item => GetSearchableFields(item).Any(field =>
+                    field?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true));
+
+            // Apply default sort when provided
+            if (DefaultSortBy is not null)
+            {
+                baseItems = DefaultSortDirection == SortDirection.Descending
+                    ? baseItems.OrderByDescending(DefaultSortBy)
+                    : baseItems.OrderBy(DefaultSortBy);
+            }
+
+            return baseItems;
+        }
+    }
 
     private int totalPages => FilteredItems.Any() ? (int)Math.Ceiling((double)FilteredItems.Count() / rowsPerPage) : 1;
 
+    private int GetCurrentPageItemCount()
+    {
+        var count = FilteredItems.Count();
+        var start = currentPage * rowsPerPage;
+        if (start >= count) return 0;
+        var remaining = count - start;
+        return Math.Min(rowsPerPage, remaining);
+    }
+
+    /// <summary>
+    /// Navigates the table to the page containing the entity with the given id.
+    /// </summary>
+    /// <param name="id">The entity id.</param>
+    public void GoToEntity(int id)
+    {
+        // Materialize current filtered + sorted list to find index
+        var list = FilteredItems.ToList();
+        var index = list.FindIndex(e => GetId(e) == id);
+        if (index < 0) return;
+        var page = index / rowsPerPage;
+        GoToPage(page);
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        // Set up the row expansion callback if not already set
+        if (OnRowExpansionToggle == null)
+        {
+            OnRowExpansionToggle = ToggleExpand;
+        }
+        
         await LoadItemsAsync();
     }
 
@@ -277,6 +379,9 @@
 
     private async Task OpenAddDialog()
     {
+        // Prevent double-clicks
+        if (isSubmitting || showFormDialog) return;
+        
         CurrentEntity = new TEntity();
         await CurrentEntityChanged.InvokeAsync(CurrentEntity);
         isEdit = false;
@@ -286,6 +391,9 @@
 
     private async Task OpenEditDialog(TEntity entity)
     {
+        // Prevent double-clicks
+        if (isSubmitting || showFormDialog) return;
+        
         CurrentEntity = entity;
         await CurrentEntityChanged.InvokeAsync(CurrentEntity);
         isEdit = true;
@@ -366,5 +474,40 @@
                 StateHasChanged();
             }
         }
+    }
+
+    /// <summary>
+    /// Checks if a row is currently expanded
+    /// </summary>
+    /// <param name="id">The ID of the entity</param>
+    /// <returns>True if the row is expanded</returns>
+    private bool IsExpanded(int id)
+        => expandedRows.Contains(id);
+
+    /// <summary>
+    /// Toggles the expansion state of a row (public method for external access)
+    /// </summary>
+    /// <param name="id">The ID of the entity</param>
+    public void ToggleExpand(int id)
+    {
+        if (expandedRows.Contains(id))
+        {
+            expandedRows.Remove(id);
+        }
+        else
+        {
+            expandedRows.Add(id);
+        }
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Gets the total number of columns including the actions column
+    /// </summary>
+    private int GetColumnCount()
+    {
+        // This is a rough estimate - you might need to adjust based on your specific table structure
+        // For now, we'll return a high number to ensure the expanded content spans the full width
+        return 20;
     }
 }

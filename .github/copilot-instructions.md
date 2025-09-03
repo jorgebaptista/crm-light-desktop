@@ -161,3 +161,5 @@ decimal euros = socio.ValorQuotas.Value / 100.0M;
 - Prefers wide, easy-to-click navigation elements
 - Expects enterprise-grade performance and polish
 - Values efficiency and optimization over complexity
+
+Please make sure to build and check for errors and warnings at the end.

@@ -1,5 +1,6 @@
 ﻿@page "/clientes"
 @inject CRMLight.Core.ViewModels.ClientesViewModel ViewModel
+@inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
 
@@ -12,6 +13,8 @@
           GetId="@(c => c.ID)"
           GetDisplayName="@(c => c.NomeCompleto)"
           GetSearchableFields="@GetClienteSearchFields"
+          CanEdit="@(c => c.ID > 0)"
+          CanDelete="@(c => c.ID > 0)"
           Title="@L["ClientsManagement"]"
           Subtitle="@L["ManageClientInformation"]"
           AddButtonText="@L["AddNewClient"]"
@@ -24,30 +27,116 @@
           AddSuccessMessage="@L["ClientAddedSuccessfully"]"
           UpdateSuccessMessage="@L["ClientUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["ClientDeletedSuccessfully"]"
-          @bind-CurrentEntity="currentCliente">
+          @bind-CurrentEntity="currentCliente"
+          @ref="crudPageRef">
     <TableHeaders>
-        <MudTh>ID</MudTh>
-        <MudTh>@L["FullName"]</MudTh>
-        <MudTh>@L["CitizenCard"]</MudTh>
-        <MudTh>NIF</MudTh>
-        <MudTh>@L["BirthDate"]</MudTh>
-        <MudTh>@L["Phone"]</MudTh>
-        <MudTh>Email</MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Cliente" SortBy="c => c.ID">ID</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Cliente" SortBy="c => c.NomeCompleto">@L["FullName"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Cliente" SortBy="c => c.DataNascimento">@L["BirthDate"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Cliente" SortBy="c => c.Telemovel">@L["Phone"]</MudTableSortLabel>
+        </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <MudTd DataLabel="ID">
+        <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
         </MudTd>
-        <MudTd DataLabel="@L["FullName"]">
+        <MudTd DataLabel="@L["FullName"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
         </MudTd>
-        <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
-        <MudTd DataLabel="NIF">@context.NIF</MudTd>
-        <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
-        <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
-        <MudTd DataLabel="Email">@context.Email</MudTd>
+        <MudTd DataLabel="@L["BirthDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            @(context.DataNascimento?.ToString("dd/MM/yyyy"))
+        </MudTd>
+        <MudTd DataLabel="@L["Phone"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
     </TableRow>
+    <ExpandableContent>
+        <MudCard Elevation="0" Class="ma-2" Style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 4px solid var(--mud-palette-primary);">
+            <MudCardContent>
+                <MudGrid Spacing="4">
+                    <!-- Personal Information Section -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3">
+                            <MudIcon Icon="@Icons.Material.Filled.Person" Class="me-2" />
+                            @L["PersonalInformation"]
+                        </MudText>
+                        <MudDivider Class="mb-3" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["CitizenCard"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.CartaoCidadao) ? context.CartaoCidadao : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">NIF</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.NIF) ? context.NIF : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">Email</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.Email) ? context.Email : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["Address"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.Morada) ? context.Morada : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <!-- Financial Information Section -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3 mt-4">
+                            <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" />
+                            @L["FinancialInformation"]
+                        </MudText>
+                        <MudDivider Class="mb-3" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">IBAN</MudText>
+                            <div class="d-flex align-center">
+                                <MudText Typo="Typo.body2" Class="fw-semibold" Style="font-family: monospace; flex-grow: 1;">
+                                    @(!string.IsNullOrEmpty(context.IBAN) ? context.IBAN : L["NotAvailableShort"])
+                                </MudText>
+                                @if (!string.IsNullOrEmpty(context.IBAN))
+                                {
+                                    <MudTooltip Text="@L["Copy"]" Placement="Placement.Bottom">
+                                        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" 
+                                                       Size="Size.Small" 
+                                                       OnClick="@(() => CopyToClipboard(context.IBAN))"
+                                                       Class="ml-1" />
+                                    </MudTooltip>
+                                }
+                            </div>
+                        </MudStack>
+                    </MudItem>
+                </MudGrid>
+            </MudCardContent>
+        </MudCard>
+    </ExpandableContent>
     <FormContent>
         <MudStack Spacing="3">
             <MudTextField @bind-Value="currentCliente.NomeCompleto" 
@@ -107,21 +196,40 @@
             </MudGrid>
         </MudStack>
     </FormContent>
+    <ExtraActions>
+        @if (context.ID > 0)
+        {
+            <MudTooltip Text="@L["ConvertToMember"]" Placement="Placement.Bottom">
+                <MudIconButton Icon="@Icons.Material.Filled.SwitchAccount"
+                               Color="Color.Secondary"
+                               Size="Size.Small"
+                               OnClick="@(() => OpenConvertDialog(context))" />
+            </MudTooltip>
+        }
+    </ExtraActions>
 </CrudPage>
 
 @code {
     private Cliente currentCliente = new();
+    private CrudPage<Cliente> crudPageRef = null!;
+    // Convert to Socio state
+    private bool showConvertDialog = false;
+    private bool isConverting = false;
+    private Cliente? convertingCliente;
+    private Socio conversionSocio = new() { DataAdesao = DateTime.Today, TipoQuota = TipoQuota.Semestral };
+    private bool convert_isCustomDueDateEnabled = false;
+    private decimal? convert_valorQuotasEuro;
 
     private async Task LoadClientes(List<Cliente> items)
     {
         await ViewModel.LoadClientesAsync();
-        StateHasChanged(); // Force UI update after loading
+        StateHasChanged();
     }
 
     private async Task AddCliente(Cliente cliente)
     {
         await ViewModel.AddClienteAsync(cliente);
-        StateHasChanged(); // Force UI update
+        StateHasChanged();
     }
 
     private async Task<(Cliente, bool)> UpdateCliente(Cliente cliente)
@@ -132,7 +240,7 @@
     private async Task DeleteCliente(int id)
     {
         await ViewModel.DeleteClienteAsync(id);
-        StateHasChanged(); // Force UI update
+        StateHasChanged();
     }
 
     private IEnumerable<string> GetClienteSearchFields(Cliente cliente)
@@ -142,16 +250,171 @@
             cliente.NomeCompleto ?? "",
             cliente.Email ?? "",
             cliente.Telemovel ?? "",
-            cliente.NIF ?? ""
+            cliente.NIF ?? "",
+            cliente.CartaoCidadao ?? ""
         };
     }
 
     private string? ValidateEmail(string email)
     {
         if (string.IsNullOrWhiteSpace(email))
-            return null; // Optional field
+            return null;
 
         var emailAttribute = new EmailAddressAttribute();
         return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
     }
+
+    private async Task CopyToClipboard(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        try
+        {
+            await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.SetTextAsync(text);
+            Snackbar.Add(L["CopiedToClipboard"], Severity.Success);
+        }
+        catch
+        {
+            Snackbar.Add(L["CopyFailed"], Severity.Error);
+        }
+    }
+
+    // Conversion helpers
+    private void OpenConvertDialog(Cliente cliente)
+    {
+        convertingCliente = cliente;
+        // Prefill conversion socio from cliente
+        conversionSocio = new Socio
+        {
+            NomeCompleto = cliente.NomeCompleto,
+            CartaoCidadao = cliente.CartaoCidadao,
+            NIF = cliente.NIF,
+            DataNascimento = cliente.DataNascimento,
+            Morada = cliente.Morada,
+            Telemovel = cliente.Telemovel,
+            Email = cliente.Email,
+            IBAN = cliente.IBAN,
+            DataAdesao = DateTime.Today,
+            TipoQuota = TipoQuota.Semestral
+        };
+        convert_valorQuotasEuro = null;
+        convert_isCustomDueDateEnabled = false;
+        showConvertDialog = true;
+    }
+
+    private void OnConvertQuotaTypeChanged(TipoQuota newType)
+    {
+        conversionSocio.TipoQuota = newType;
+        if (!convert_isCustomDueDateEnabled)
+        {
+            conversionSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(conversionSocio.DataAdesao, newType);
+        }
+    }
+
+    private void OnConvertCustomDueDateToggled(bool isCustom)
+    {
+        convert_isCustomDueDateEnabled = isCustom;
+        if (!isCustom)
+        {
+            conversionSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(conversionSocio.DataAdesao, conversionSocio.TipoQuota);
+        }
+    }
+
+    // due-date logic centralized in Core.Utils.DateUtils.CalculateQuotaDueDate
+
+    private async Task ConfirmConvertToSocio()
+    {
+        if (convertingCliente is null) return;
+        isConverting = true;
+        try
+        {
+            if (convert_valorQuotasEuro.HasValue)
+            {
+                conversionSocio.ValorQuotas = (int)(convert_valorQuotasEuro.Value * 100);
+            }
+            if (!convert_isCustomDueDateEnabled)
+            {
+                conversionSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(conversionSocio.DataAdesao, conversionSocio.TipoQuota);
+            }
+            await ViewModel.ConvertClienteToSocioAsync(convertingCliente, conversionSocio);
+            Snackbar.Add(L["ConvertedSuccessfully"], Severity.Success);
+            showConvertDialog = false;
+            StateHasChanged();
+        }
+        finally
+        {
+            isConverting = false;
+        }
+    }
+
+    private void CloseConvertDialog()
+    {
+        showConvertDialog = false;
+    }
 }
+
+<!-- Convert to Socio Dialog -->
+<MudDialog @bind-Visible="showConvertDialog" Options="new DialogOptions { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium }">
+    <DialogContent>
+        <MudText Typo="Typo.h6" Class="mb-4">@L["ConvertToMember"]</MudText>
+        <MudForm>
+            <MudText Typo="Typo.subtitle2" Class="mb-2">@conversionSocio.NomeCompleto</MudText>
+
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudDatePicker @bind-Date="conversionSocio.DataAdesao"
+                                   Label="@L["JoinDate"]"
+                                   Variant="Variant.Outlined"
+                                   DateFormat="dd/MM/yyyy"
+                                   Editable="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect Value="conversionSocio.TipoQuota"
+                               ValueChanged="@(EventCallback.Factory.Create<TipoQuota>(this, OnConvertQuotaTypeChanged))"
+                               Label="@L["FeeType"]"
+                               Variant="Variant.Outlined"
+                               For="@(() => conversionSocio.TipoQuota)">
+                        <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+
+            <MudStack Spacing="2" Class="mt-3">
+                <MudSwitch Value="convert_isCustomDueDateEnabled"
+                           ValueChanged="@(EventCallback.Factory.Create<bool>(this, OnConvertCustomDueDateToggled))"
+                           Label="@L["CustomizeDueDate"]"
+                           Color="Color.Primary"
+                           For="@(() => convert_isCustomDueDateEnabled)" />
+
+                <MudDatePicker @bind-Date="conversionSocio.DataVencimentoQuotas"
+                               Label="@L["FeeDueDate"]"
+                               Variant="Variant.Outlined"
+                               DateFormat="dd/MM/yyyy"
+                               ReadOnly="@(!convert_isCustomDueDateEnabled)"
+                               Editable="true" />
+            </MudStack>
+
+            <MudNumericField T="decimal?"
+                             @bind-Value="convert_valorQuotasEuro"
+                             Label="@L["FeeAmountEuro"]"
+                             Adornment="Adornment.End"
+                             AdornmentText="?"
+                             Variant="Variant.Outlined" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(EventCallback.Factory.Create(this, CloseConvertDialog))" Class="px-6">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(EventCallback.Factory.Create(this, ConfirmConvertToSocio))" Disabled="@isConverting" Class="px-6">
+            @if (isConverting)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Converting"]</MudText>
+            }
+            else
+            {
+                <MudText>@L["Convert"]</MudText>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>

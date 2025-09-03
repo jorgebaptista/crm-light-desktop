@@ -25,26 +25,90 @@
           AddSuccessMessage="@L["EventAddedSuccessfully"]"
           UpdateSuccessMessage="@L["EventUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["EventDeletedSuccessfully"]"
-          @bind-CurrentEntity="currentEvento">
+          @bind-CurrentEntity="currentEvento"
+          @ref="crudPageRef">
     <TableHeaders>
-        <MudTh>ID</MudTh>
-        <MudTh>@L["EventType"]</MudTh>
-        <MudTh>@L["EventDate"]</MudTh>
-        <MudTh>@L["MemberPrice"]</MudTh>
-        <MudTh>@L["ClientPrice"]</MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.ID">ID</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.TipoEvento">@L["EventType"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.DataEvento">@L["EventDate"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.PrecoSocio">@L["MemberPrice"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="e => e.PrecoCliente">@L["ClientPrice"]</MudTableSortLabel>
+        </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <MudTd DataLabel="ID">
+        <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
         </MudTd>
-        <MudTd DataLabel="@L["EventType"]">
+        <MudTd DataLabel="@L["EventType"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudText Class="fw-semibold">@context.TipoEvento</MudText>
         </MudTd>
-        <MudTd DataLabel="@L["EventDate"]">@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
-        <MudTd DataLabel="@L["MemberPrice"]">@((context.PrecoSocio/100.0M).ToString("C2", CultureInfo.CurrentCulture))</MudTd>
-        <MudTd DataLabel="@L["ClientPrice"]">@((context.PrecoCliente/100.0M).ToString("C2", CultureInfo.CurrentCulture))</MudTd>
+        <MudTd DataLabel="@L["EventDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            @context.DataEvento.ToString("dd/MM/yyyy")
+        </MudTd>
+        <MudTd DataLabel="@L["MemberPrice"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            @((context.PrecoSocio/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+        </MudTd>
+        <MudTd DataLabel="@L["ClientPrice"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            @((context.PrecoCliente/100.0M).ToString("C2", CultureInfo.CurrentCulture))
+        </MudTd>
     </TableRow>
+    <ExpandableContent>
+        <MudCard Elevation="0" Class="ma-2" Style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 4px solid var(--mud-palette-primary);">
+            <MudCardContent>
+                <MudGrid Spacing="4">
+                    <!-- Event Information Section -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3">
+                            <MudIcon Icon="@Icons.Material.Filled.Event" Class="me-2" />
+                            @L["EventInformation"]
+                        </MudText>
+                        <MudDivider Class="mb-3" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["CreatedDate"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["EventStatus"]</MudText>
+                            <MudChip T="string" 
+                                     Size="Size.Small" 
+                                     Color="@GetEventStatusColor(context)"
+                                     Icon="@GetEventStatusIcon(context)"
+                                     Style="display: inline-flex; width: auto;">
+                                @GetEventStatusText(context)
+                            </MudChip>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["EventDetails"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @L["EventScheduledFor"] @context.DataEvento.ToString("dddd, dd/MM/yyyy")
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+                </MudGrid>
+            </MudCardContent>
+        </MudCard>
+    </ExpandableContent>
     <ExtraActions>
         <MudButton Size="Size.Small" 
                    Variant="Variant.Outlined" 
@@ -156,6 +220,7 @@
     private decimal? precoSocioEuro;
     private decimal? precoClienteEuro;
     private DateTime? eventoDate;
+    private CrudPage<Evento> crudPageRef = null!;
     
     // Participants modal state
     private bool showParticipantsModal = false;
@@ -167,30 +232,26 @@
     private async Task LoadEventos(List<Evento> items)
     {
         await ViewModel.LoadEventosAsync();
-        StateHasChanged(); // Force UI update after loading
+        StateHasChanged();
     }
 
     private async Task AddEvento(Evento evento)
     {
-        // Convert values before saving
         ConvertFormValuesToEntity(evento);
-        
         await ViewModel.AddEventoAsync(evento);
-        StateHasChanged(); // Force UI update
+        StateHasChanged();
     }
 
     private async Task<(Evento, bool)> UpdateEvento(Evento evento)
     {
-        // Convert values before saving
         ConvertFormValuesToEntity(evento);
-        
         return await ViewModel.UpdateEventoAsync(evento);
     }
 
     private async Task DeleteEvento(int id)
     {
         await ViewModel.DeleteEventoAsync(id);
-        StateHasChanged(); // Force UI update
+        StateHasChanged();
     }
 
     private IEnumerable<string> GetEventoSearchFields(Evento evento)
@@ -202,12 +263,10 @@
         };
     }
 
-    // Handle euro to cents conversion and date binding
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
         
-        // Update bound values when entity changes
         eventoDate = currentEvento.DataEvento;
         precoSocioEuro = currentEvento.PrecoSocio > 0 ? currentEvento.PrecoSocio / 100.0M : null;
         precoClienteEuro = currentEvento.PrecoCliente > 0 ? currentEvento.PrecoCliente / 100.0M : null;
@@ -215,13 +274,11 @@
 
     private void ConvertFormValuesToEntity(Evento evento)
     {
-        // Convert date
         if (eventoDate.HasValue)
         {
             evento.DataEvento = eventoDate.Value;
         }
         
-        // Convert euro to cents
         if (precoSocioEuro.HasValue)
         {
             evento.PrecoSocio = (int)(precoSocioEuro.Value * 100);
@@ -233,7 +290,6 @@
         }
     }
 
-    // Participants management
     private async Task ManageParticipants(int eventoId)
     {
         isLoadingParticipants = true;
@@ -259,5 +315,46 @@
         isSavingParticipants = false;
         CloseParticipantsModal();
         StateHasChanged();
+    }
+
+    private Color GetEventStatusColor(Evento evento)
+    {
+        var today = DateTime.Today;
+        var eventDate = evento.DataEvento.Date;
+        
+        if (eventDate < today)
+            return Color.Default;    // Past event
+        if (eventDate == today)
+            return Color.Warning;    // Today
+        return Color.Success;        // Future event
+    }
+
+    private string GetEventStatusIcon(Evento evento)
+    {
+        var today = DateTime.Today;
+        var eventDate = evento.DataEvento.Date;
+        
+        if (eventDate < today)
+            return Icons.Material.Filled.CheckCircle;
+        if (eventDate == today)
+            return Icons.Material.Filled.Today;
+        return Icons.Material.Filled.Schedule;
+    }
+
+    private string GetEventStatusText(Evento evento)
+    {
+        var today = DateTime.Today;
+        var eventDate = evento.DataEvento.Date;
+        
+        if (eventDate < today)
+            return L["Completed"];
+        if (eventDate == today)
+            return L["Today"];
+        
+        var daysUntil = (eventDate - today).Days;
+        if (daysUntil == 1)
+            return L["Tomorrow"];
+        
+        return $"{L["InDays"]} {daysUntil} {L["Days"]}";
     }
 }

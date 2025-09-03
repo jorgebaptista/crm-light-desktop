@@ -1,11 +1,26 @@
 @page "/socios"
 @inject CRMLight.Core.ViewModels.SociosViewModel ViewModel
+@inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject NavigationManager Nav
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
+@using Microsoft.AspNetCore.Components
+@inject CRMLight.Services.BirthdayMessageService BirthdayMessageService
+
+<div class="d-flex align-center justify-end mb-2">
+    <MudChip T="string" Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small" Class="me-2">@L["FilterBirthdaysOnly"]</MudChip>
+    <MudTooltip Text="@L["BirthdaysThisWeek"]">
+        <MudSwitch Value="ViewModel.ShowBirthdaysThisWeek"
+                   ValueChanged="@((bool val) => OnBirthdaysWeekToggled(val))"
+                   Color="Color.Secondary"
+                   ThumbIcon="@(ViewModel.ShowBirthdaysThisWeek ? Icons.Material.Filled.Cake : Icons.Material.Filled.Event)" />
+    </MudTooltip>
+</div>
+
 
 <CrudPage TEntity="Socio"
-          Items="@ViewModel.Socios"
+          Items="@ViewModel.SociosFiltered"
           OnLoad="@LoadSocios"
           OnAdd="@AddSocio"
           OnUpdate="@UpdateSocio"
@@ -13,6 +28,8 @@
           GetId="@(s => s.ID)"
           GetDisplayName="@(s => s.NomeCompleto)"
           GetSearchableFields="@GetSocioSearchFields"
+          DefaultSortBy="@(new Func<Socio, object>(s => IsBirthdayToday(s) ? 0 : 1))"
+          RowClass="@GetSocioRowClass"
           Title="@L["MembersManagement"]"
           Subtitle="@L["ManageMemberInformation"]"
           AddButtonText="@L["AddMember"]"
@@ -25,44 +42,191 @@
           AddSuccessMessage="@L["MemberAddedSuccessfully"]"
           UpdateSuccessMessage="@L["MemberUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["MemberDeletedSuccessfully"]"
-          @bind-CurrentEntity="currentSocio">
+          CurrentEntity="currentSocio"
+          CurrentEntityChanged="OnCurrentEntityChanged"
+          @ref="crudPageRef">
+    <AfterSearch>
+        @if (ViewModel.ShowBirthdaysThisWeek)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-2" Style="cursor: pointer;" @onclick="@(() => OnBirthdaysWeekToggled(false))">
+                <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-2" />
+                @L["BirthdayFilterActiveInfo"]
+            </MudAlert>
+        }
+    </AfterSearch>
     <TableHeaders>
-        <MudTh>ID</MudTh>
-        <MudTh>@L["FullName"]</MudTh>
-        <MudTh>@L["CitizenCard"]</MudTh>
-        <MudTh>NIF</MudTh>
-        <MudTh>@L["BirthDate"]</MudTh>
-        <MudTh>@L["Phone"]</MudTh>
-        <MudTh>Email</MudTh>
-        <MudTh>@L["JoinDate"]</MudTh>
-        <MudTh>@L["FeeDueDate"]</MudTh>
-        <MudTh>@L["FeeAmountEuro"]</MudTh>
-        <MudTh>@L["FeeType"]</MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Socio" SortBy="s => s.ID">ID</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Socio" SortBy="s => s.NomeCompleto">@L["FullName"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Socio" SortBy="s => s.DataNascimento">@L["BirthDate"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Socio" SortBy="s => s.Telemovel">@L["Phone"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Socio" SortBy="s => s.DataVencimentoQuotas">@L["FeeDueDate"]</MudTableSortLabel>
+        </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <MudTd DataLabel="ID">
+        <MudTd DataLabel="ID" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ID.ToString()</MudChip>
         </MudTd>
-        <MudTd DataLabel="@L["FullName"]">
-            <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
+        <MudTd DataLabel="@L["FullName"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            <MudText Class="fw-semibold">
+                @context.NomeCompleto
+                @if (IsBirthdayToday(context))
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Cake" Color="Color.Secondary" Class="ms-1" />
+                }
+            </MudText>
         </MudTd>
-        <MudTd DataLabel="@L["CitizenCard"]">@context.CartaoCidadao</MudTd>
-        <MudTd DataLabel="NIF">@context.NIF</MudTd>
-        <MudTd DataLabel="@L["BirthDate"]">@(context.DataNascimento?.ToString("dd/MM/yyyy"))</MudTd>
-        <MudTd DataLabel="@L["Phone"]">@context.Telemovel</MudTd>
-        <MudTd DataLabel="Email">@context.Email</MudTd>
-        <MudTd DataLabel="@L["JoinDate"]">@(context.DataAdesao?.ToString("dd/MM/yyyy"))</MudTd>
-        <MudTd DataLabel="@L["FeeDueDate"]">
-            <MudChip T="string" Color="@(IsQuotaOverdue(context) ? Color.Error : Color.Default)">
+        <MudTd DataLabel="@L["BirthDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            @(context.DataNascimento?.ToString("dd/MM/yyyy"))
+        </MudTd>
+        <MudTd DataLabel="@L["Phone"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
+        <MudTd DataLabel="@L["FeeDueDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            <MudChip T="string" Color="@GetQuotaDueDateColor(context)">
                 @(context.DataVencimentoQuotas?.ToString("dd/MM/yyyy"))
             </MudChip>
         </MudTd>
-        <MudTd DataLabel="@L["FeeAmountEuro"]">
-            @(context.ValorQuotas.HasValue ? (context.ValorQuotas.Value / 100.0M).ToString("C2", CultureInfo.CurrentCulture) : L["NotAvailableShort"].Value)
-        </MudTd>
-        <MudTd DataLabel="@L["FeeType"]">@context.TipoQuota</MudTd>
     </TableRow>
+    <ExtraActions Context="context">
+        <MudTooltip Text="@L["Email"]" Placement="Placement.Bottom">
+            <MudIconButton Icon="@Icons.Material.Filled.Email"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           Disabled="@string.IsNullOrWhiteSpace(context.Email)"
+                           OnClick="@(() => OpenBirthdayEmail(context))" />
+        </MudTooltip>
+    </ExtraActions>
+    <ExpandableContent>
+        <MudCard Elevation="0" Class="ma-2" Style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 4px solid var(--mud-palette-primary);">
+            <MudCardContent>
+                <MudGrid Spacing="4">
+                    <!-- Personal Information Section -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3">
+                            <MudIcon Icon="@Icons.Material.Filled.Person" Class="me-2" />
+                            @L["PersonalInformation"]
+                        </MudText>
+                        <MudDivider Class="mb-3" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["FeeType"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @GetQuotaTypeDisplayName(context.TipoQuota)
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">Email</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.Email) ? context.Email : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["CitizenCard"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.CartaoCidadao) ? context.CartaoCidadao : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">NIF</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.NIF) ? context.NIF : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["JoinDate"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(context.DataAdesao?.ToString("dd/MM/yyyy") ?? L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["FeeAmountEuro"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(context.ValorQuotas.HasValue ? (context.ValorQuotas.Value / 100.0M).ToString("C2", CultureInfo.CurrentCulture) : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["Address"]</MudText>
+                            <MudText Typo="Typo.body2" Class="fw-semibold">
+                                @(!string.IsNullOrEmpty(context.Morada) ? context.Morada : L["NotAvailableShort"])
+                            </MudText>
+                        </MudStack>
+                    </MudItem>
+
+                    <!-- Financial Information Section -->
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3 mt-4">
+                            <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" />
+                            @L["FinancialInformation"]
+                        </MudText>
+                        <MudDivider Class="mb-3" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">IBAN</MudText>
+                            <div class="d-flex align-center">
+                                <MudText Typo="Typo.body2" Class="fw-semibold" Style="font-family: monospace; flex-grow: 1;">
+                                    @(!string.IsNullOrEmpty(context.IBAN) ? context.IBAN : L["NotAvailableShort"])
+                                </MudText>
+                                @if (!string.IsNullOrEmpty(context.IBAN))
+                                {
+                                    <MudTooltip Text="@L["Copy"]" Placement="Placement.Bottom">
+                                        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" 
+                                                       Size="Size.Small" 
+                                                       OnClick="@(() => CopyToClipboard(context.IBAN))"
+                                                       Class="ml-1" />
+                                    </MudTooltip>
+                                }
+                            </div>
+                        </MudStack>
+                    </MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["MembershipStatus"]</MudText>
+                            <div>
+                                <MudChip T="string" 
+                                         Size="Size.Small" 
+                                         Color="@GetMembershipStatusColor(context)"
+                                         Icon="@GetMembershipStatusIcon(context)"
+                                         Style="display: inline-flex; width: auto;">
+                                    @GetMembershipStatusText(context)
+                                </MudChip>
+                            </div>
+                        </MudStack>
+                    </MudItem>
+                </MudGrid>
+            </MudCardContent>
+        </MudCard>
+    </ExpandableContent>
     <FormContent>
         <MudStack Spacing="3">
             <MudTextField @bind-Value="currentSocio.NomeCompleto" 
@@ -123,29 +287,55 @@
 
             <MudGrid>
                 <MudItem xs="12" md="6">
-                    <MudDatePicker @bind-Date="currentSocio.DataAdesao" 
+                    <MudDatePicker Date="@currentSocio.DataAdesao"
+                                   DateChanged="OnJoinDateChanged"
                                    Label="@L["JoinDate"]"
                                    Variant="Variant.Outlined"
                                    DateFormat="dd/MM/yyyy"
                                    Editable="true" />
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudSelect @bind-Value="currentSocio.TipoQuota" 
+                    <MudSelect Value="currentSocio.TipoQuota" 
+                               ValueChanged="@((TipoQuota type) => OnQuotaTypeChanged(type))"
                                Label="@L["FeeType"]"
                                Variant="Variant.Outlined">
                         <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
                         <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
                     </MudSelect>
                 </MudItem>
             </MudGrid>
 
             <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudDatePicker @bind-Date="currentSocio.DataVencimentoQuotas" 
-                                   Label="@L["FeeDueDate"]"
-                                   Variant="Variant.Outlined"
-                                   DateFormat="dd/MM/yyyy"
-                                   Editable="true" />
+                <MudItem xs="12">
+                    <MudStack Spacing="2">
+                        <MudSwitch Value="isCustomDueDateEnabled"
+                                   ValueChanged="@((bool isCustom) => OnCustomDueDateToggled(isCustom))"
+                                   Label="@L["CustomizeDueDate"]"
+                                   Color="Color.Primary"
+                                   ThumbIcon="@(isCustomDueDateEnabled ? Icons.Material.Filled.Edit : Icons.Material.Filled.AutoMode)" />
+                        
+                        @if (!isCustomDueDateEnabled)
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="my-2" Variant="Variant.Text">
+                                <MudText Typo="Typo.body2">
+                                    <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="me-1" />
+                                    @L["DueDateWillBeCalculated"]
+                                </MudText>
+                            </MudAlert>
+                        }
+                        
+                        <MudDatePicker @bind-Date="currentSocio.DataVencimentoQuotas"
+                                       Label="@L["FeeDueDate"]"
+                                       Variant="Variant.Outlined"
+                                       DateFormat="dd/MM/yyyy"
+                                       ReadOnly="@(!isCustomDueDateEnabled)"
+                                       HelperText="@GetDueDateHelperText()"
+                                       Adornment="Adornment.End"
+                                       AdornmentIcon="@(isCustomDueDateEnabled ? Icons.Material.Filled.Edit : Icons.Material.Filled.Calculate)"
+                                       AdornmentColor="@(isCustomDueDateEnabled ? Color.Primary : Color.Info)"
+                                       Editable="true" />
+                    </MudStack>
                 </MudItem>
                 <MudItem xs="12" md="6">
                     <MudNumericField T="decimal?" 
@@ -161,44 +351,209 @@
 </CrudPage>
 
 @code {
-    private Socio currentSocio = new() { DataAdesao = DateTime.Today };
+    private Socio currentSocio = new() { DataAdesao = DateTime.Today, TipoQuota = TipoQuota.Semestral };
     private decimal? valorQuotasEuro;
+    private bool isCustomDueDateEnabled = false;
+    private CrudPage<Socio> crudPageRef = null!;
+    [SupplyParameterFromQuery(Name = "birthdaysWeek")] public bool? BirthdaysWeekQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "focusId")] public int? FocusId { get; set; }
+    private int? highlightedSocioId;
+    private int? pendingFocusId;
 
     private async Task LoadSocios(List<Socio> items)
     {
         await ViewModel.LoadSociosAsync();
-        StateHasChanged(); // Force UI update after loading
+        // apply filter from query (if present) or existing toggle state
+        ViewModel.ShowBirthdaysThisWeek = BirthdaysWeekQuery ?? ViewModel.ShowBirthdaysThisWeek;
+        ViewModel.ApplyFilter();
+
+        if (FocusId.HasValue)
+        {
+            highlightedSocioId = FocusId.Value;
+            pendingFocusId = FocusId.Value; // defer paging until after render
+        }
+
+        StateHasChanged();
     }
 
     private async Task AddSocio(Socio socio)
     {
-        // Convert euro to cents before saving
-        if (valorQuotasEuro.HasValue)
-        {
-            socio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
-        }
-        UpdateVencimento(socio);
-        
+        PrepareSocioForSave(socio);
         await ViewModel.AddSocioAsync(socio);
-        StateHasChanged(); // Force UI update
+        StateHasChanged();
     }
 
     private async Task<(Socio, bool)> UpdateSocio(Socio socio)
     {
-        // Convert euro to cents before saving
-        if (valorQuotasEuro.HasValue)
-        {
-            socio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
-        }
-        UpdateVencimento(socio);
-        
+        PrepareSocioForSave(socio);
         return await ViewModel.UpdateSocioAsync(socio);
     }
 
     private async Task DeleteSocio(int id)
     {
         await ViewModel.DeleteSocioAsync(id);
-        StateHasChanged(); // Force UI update
+        StateHasChanged();
+    }
+
+    private void PrepareSocioForSave(Socio socio)
+    {
+        // Convert euro to cents
+        if (valorQuotasEuro.HasValue)
+        {
+            socio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
+        }
+        
+        // Apply auto-calculated due date if not custom
+        if (!isCustomDueDateEnabled)
+        {
+            socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(socio.DataAdesao, socio.TipoQuota);
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        InitializeFromCurrentSocio();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (pendingFocusId.HasValue && crudPageRef is not null)
+        {
+            try
+            {
+                crudPageRef.GoToEntity(pendingFocusId.Value);
+            }
+            catch { }
+            finally
+            {
+                pendingFocusId = null;
+            }
+        }
+    }
+
+    private Task OnJoinDateChanged(DateTime? newDate)
+    {
+        currentSocio.DataAdesao = newDate;
+        if (!isCustomDueDateEnabled)
+        {
+            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+        }
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void InitializeFromCurrentSocio()
+    {
+        // Update euro value when entity changes
+        valorQuotasEuro = currentSocio.ValorQuotas.HasValue ? currentSocio.ValorQuotas.Value / 100.0M : null;
+        
+        // Determine if current due date is custom or auto-calculated
+        UpdateCustomDueDateState();
+        
+        // Ensure due date is set if in auto mode
+        EnsureAutoDueDateIsSet();
+        
+    }
+
+    // Filtering moved to SociosViewModel
+
+    private void OnQuotaTypeChanged(TipoQuota newType)
+    {
+        currentSocio.TipoQuota = newType;
+        
+        if (!isCustomDueDateEnabled)
+        {
+            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, newType);
+        }
+        
+        StateHasChanged();
+    }
+
+    private void OnCustomDueDateToggled(bool isCustom)
+    {
+        isCustomDueDateEnabled = isCustom;
+        
+        if (!isCustom)
+        {
+            // Switching to auto mode - calculate the due date
+            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+        }
+        
+        StateHasChanged();
+    }
+
+    private Task OnBirthdaysWeekToggled(bool value)
+    {
+        ViewModel.ShowBirthdaysThisWeek = value;
+        ViewModel.ApplyFilter();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    // due-date logic centralized in Core.Utils.DateUtils.CalculateQuotaDueDate
+
+    private void UpdateCustomDueDateState()
+    {
+        if (currentSocio.DataAdesao.HasValue && currentSocio.DataVencimentoQuotas.HasValue)
+        {
+            var expectedDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+            
+            // If dates don't match (within 1 day tolerance), it's a custom date
+            isCustomDueDateEnabled = expectedDueDate.HasValue && 
+                Math.Abs((currentSocio.DataVencimentoQuotas.Value - expectedDueDate.Value).Days) > 1;
+        }
+        else
+        {
+            isCustomDueDateEnabled = false;
+        }
+    }
+
+    private void EnsureAutoDueDateIsSet()
+    {
+        if (!isCustomDueDateEnabled && currentSocio.DataAdesao.HasValue && !currentSocio.DataVencimentoQuotas.HasValue)
+        {
+            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+        }
+    }
+
+    private string GetDueDateHelperText()
+    {
+        if (isCustomDueDateEnabled)
+        {
+            return L["ManualOverride"];
+        }
+        else
+        {
+            var calculatedDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
+            if (calculatedDate.HasValue)
+            {
+                return $"{L["AutoCalculated"]}: {calculatedDate.Value:dd/MM/yyyy}";
+            }
+            else
+            {
+                return L["AutoCalculated"];
+            }
+        }
+    }
+
+    private int? GetDaysUntilDue(Socio socio)
+    {
+        if (!socio.DataVencimentoQuotas.HasValue)
+            return null;
+        return (socio.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
+    }
+
+    private string GetQuotaTypeDisplayName(TipoQuota quotaType)
+    {
+        return quotaType switch
+        {
+            TipoQuota.Semestral => L["Semestral"],
+            TipoQuota.Anual => L["Annual"],
+            TipoQuota.Bianual => L["Bianual"],
+            _ => quotaType.ToString()
+        };
     }
 
     private IEnumerable<string> GetSocioSearchFields(Socio socio)
@@ -216,31 +571,100 @@
     private string? ValidateEmail(string email)
     {
         if (string.IsNullOrWhiteSpace(email))
-            return null; // Optional field
+            return null;
 
         var emailAttribute = new EmailAddressAttribute();
         return emailAttribute.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
     }
 
-    private static bool IsQuotaOverdue(Socio socio)
-        => socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date < DateTime.Today;
-
-    // Handle euro to cents conversion and auto-calculate vencimento
-    protected override async Task OnParametersSetAsync()
+    private bool IsBirthdayToday(Socio socio)
     {
-        await base.OnParametersSetAsync();
-        
-        // Update euro value when entity changes
-        valorQuotasEuro = currentSocio.ValorQuotas.HasValue ? currentSocio.ValorQuotas.Value / 100.0M : null;
+        if (!socio.DataNascimento.HasValue) return false;
+        var d = socio.DataNascimento.Value;
+        var today = DateTime.Today;
+        return d.Month == today.Month && d.Day == today.Day;
     }
 
-    private void UpdateVencimento(Socio socio)
+    // Birthday range logic is encapsulated in SociosViewModel
+
+    private string GetSocioRowClass(Socio socio)
     {
-        if (socio.DataAdesao.HasValue)
+        var classes = new List<string>();
+        if (IsBirthdayToday(socio)) classes.Add("birthday-row");
+        if (highlightedSocioId.HasValue && socio.ID == highlightedSocioId.Value) classes.Add("highlight-row");
+        return string.Join(' ', classes);
+    }
+
+    /// <summary>
+    /// Determines the color for the quota due date chip based on time until due date
+    /// </summary>
+    /// <param name="socio">The socio to evaluate</param>
+    /// <returns>Color.Error for past due, Color.Warning for 1 month before, Color.Default otherwise</returns>
+    private Color GetQuotaDueDateColor(Socio socio)
+    {
+        var days = GetDaysUntilDue(socio);
+        if (!days.HasValue) return Color.Default;
+        if (days.Value < 0) return Color.Error;
+        if (days.Value <= 30) return Color.Warning;
+        return Color.Default;
+    }
+
+    private Color GetMembershipStatusColor(Socio socio)
+    {
+        var days = GetDaysUntilDue(socio);
+        if (!days.HasValue) return Color.Default;
+        if (days.Value < 0) return Color.Error;
+        if (days.Value <= 30) return Color.Warning;
+        return Color.Success;
+    }
+
+    private string GetMembershipStatusIcon(Socio socio)
+    {
+        var days = GetDaysUntilDue(socio);
+        if (!days.HasValue) return Icons.Material.Filled.Help;
+        if (days.Value < 0) return Icons.Material.Filled.Error;
+        if (days.Value <= 30) return Icons.Material.Filled.Warning;
+        return Icons.Material.Filled.CheckCircle;
+    }
+
+    private string GetMembershipStatusText(Socio socio)
+    {
+        var days = GetDaysUntilDue(socio);
+        if (!days.HasValue) return L["Unknown"];
+        if (days.Value < 0) return $"{L["Overdue"]} ({Math.Abs(days.Value)} {L["Days"]})";
+        if (days.Value == 0) return L["DueToday"];
+        if (days.Value <= 30) return $"{L["ExpiringSoon"]} ({days.Value} {L["Days"]})";
+        return L["Active"];
+    }
+
+    private async Task CopyToClipboard(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        try
         {
-            socio.DataVencimentoQuotas = socio.TipoQuota == TipoQuota.Semestral
-                ? socio.DataAdesao.Value.AddMonths(6)
-                : socio.DataAdesao.Value.AddYears(1);
+            await Microsoft.Maui.ApplicationModel.DataTransfer.Clipboard.Default.SetTextAsync(text);
+            Snackbar.Add(L["CopiedToClipboard"], Severity.Success);
         }
+        catch
+        {
+            Snackbar.Add(L["CopyFailed"], Severity.Error);
+        }
+    }
+
+    private void OpenBirthdayEmail(Socio socio)
+    {
+        var href = BirthdayMessageService.BuildEmailHref(socio);
+        if (!string.IsNullOrWhiteSpace(href))
+        {
+            Nav.NavigateTo(href);
+        }
+    }
+
+    private Task OnCurrentEntityChanged(Socio socio)
+    {
+        currentSocio = socio;
+        InitializeFromCurrentSocio();
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 }

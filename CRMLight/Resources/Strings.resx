@@ -90,6 +90,7 @@
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Annual" xml:space="preserve"><value>Annual</value></data>
   <data name="Semestral" xml:space="preserve"><value>Semi-annual</value></data>
+  <data name="Bianual" xml:space="preserve"><value>Biennial</value></data>
   <data name="Add" xml:space="preserve"><value>Add</value></data>
   <data name="EventType" xml:space="preserve"><value>Event Type</value></data>
   <data name="EventDate" xml:space="preserve"><value>Event Date</value></data>
@@ -173,4 +174,48 @@
   <data name="AddNewEvent" xml:space="preserve"><value>Add New Event</value></data>
   <data name="ManageEventInformation" xml:space="preserve"><value>Manage event information</value></data>
   <data name="NoChangesDetected" xml:space="preserve"><value>No changes detected</value></data>
+  <data name="CustomizeDueDate" xml:space="preserve"><value>Customize due date</value></data>
+  <data name="AutoCalculated" xml:space="preserve"><value>Auto-calculated</value></data>
+  <data name="ManualOverride" xml:space="preserve"><value>Manual override</value></data>
+  <data name="DueDateWillBeCalculated" xml:space="preserve"><value>Due date will be calculated automatically based on join date and quota type</value></data>
+  <data name="MembershipStatus" xml:space="preserve"><value>Membership Status</value></data>
+  <data name="Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Overdue" xml:space="preserve"><value>Overdue</value></data>
+  <data name="ExpiringSoon" xml:space="preserve"><value>Expiring Soon</value></data>
+  <data name="DueToday" xml:space="preserve"><value>Due Today</value></data>
+  <data name="Days" xml:space="preserve"><value>days</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="PersonalInformation" xml:space="preserve"><value>Personal Information</value></data>
+  <data name="FinancialInformation" xml:space="preserve"><value>Financial Information</value></data>
+  <data name="EventInformation" xml:space="preserve"><value>Event Information</value></data>
+  <data name="CreatedDate" xml:space="preserve"><value>Created Date</value></data>
+  <data name="EventStatus" xml:space="preserve"><value>Event Status</value></data>
+  <data name="EventDetails" xml:space="preserve"><value>Event Details</value></data>
+  <data name="EventScheduledFor" xml:space="preserve"><value>Event scheduled for</value></data>
+  <data name="Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Today" xml:space="preserve"><value>Today</value></data>
+  <data name="Tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
+  <data name="InDays" xml:space="preserve"><value>In</value></data>
+  <data name="Expand" xml:space="preserve"><value>Expand</value></data>
+  <data name="Collapse" xml:space="preserve"><value>Collapse</value></data>
+  <data name="CopiedToClipboard" xml:space="preserve"><value>Copied to clipboard</value></data>
+  <data name="CopyFailed" xml:space="preserve"><value>Copy failed</value></data>
+  <data name="Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="ConvertToMember" xml:space="preserve"><value>Convert to Member</value></data>
+  <data name="Convert" xml:space="preserve"><value>Convert</value></data>
+  <data name="Converting" xml:space="preserve"><value>Converting...</value></data>
+  <data name="ConvertedSuccessfully" xml:space="preserve"><value>Client converted to member</value></data>
+  <data name="BirthdaysToday" xml:space="preserve"><value>Birthdays Today</value></data>
+  <data name="NoBirthdaysToday" xml:space="preserve"><value>No birthdays today</value></data>
+  <data name="UpcomingBirthdays" xml:space="preserve"><value>Upcoming Birthdays</value></data>
+  <data name="BirthdaysThisWeek" xml:space="preserve"><value>Birthdays this week</value></data>
+  <data name="OnlyShowNext7DaysIncludingToday" xml:space="preserve"><value>Shows birthdays today and next 7 days</value></data>
+  <data name="BirthdayEmailTemplate" xml:space="preserve"><value>Birthday Email Template</value></data>
+  <data name="UsePlaceholders" xml:space="preserve"><value>Available placeholders: {FirstName}, {FullName}, {ClubName}</value></data>
+  <data name="Subject" xml:space="preserve"><value>Subject</value></data>
+  <data name="Body" xml:space="preserve"><value>Body</value></data>
+  <data name="FilterBirthdaysOnly" xml:space="preserve"><value>Show only birthdays</value></data>
+  <data name="BirthdayFilterActiveInfo" xml:space="preserve"><value>Showing only this week’s birthdays. Click to clear.</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved</value></data>
 </root>

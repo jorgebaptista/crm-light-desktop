@@ -1,9 +1,10 @@
+using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
 
-public class HomeViewModel(SocioService socioService, ClienteService clienteService, EventoService eventoService) : INotifyPropertyChanged
+public class HomeViewModel(SocioService socioService, EventoService eventoService) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -91,6 +92,30 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
         }
     }
 
+    private List<Socio> _aniversariantesHoje = [];
+
+    public List<Socio> AniversariantesHoje
+    {
+        get => _aniversariantesHoje;
+        private set
+        {
+            _aniversariantesHoje = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private List<UpcomingBirthday> _proximosAniversarios = [];
+
+    public List<UpcomingBirthday> ProximosAniversarios
+    {
+        get => _proximosAniversarios;
+        private set
+        {
+            _proximosAniversarios = value;
+            OnPropertyChanged();
+        }
+    }
+
     public async Task LoadDashboardDataAsync()
     {
         IsLoading = true;
@@ -100,6 +125,26 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
             // Get real member count
             var allSocios = await socioService.GetAllSociosAsync();
             MembrosAtivos = allSocios.Count;
+
+            // Birthdays today
+            var today = DateTime.Today;
+            AniversariantesHoje = [.. allSocios.Where(s => s.DataNascimento.HasValue &&
+                                                           s.DataNascimento.Value.Month == today.Month &&
+                                                           s.DataNascimento.Value.Day == today.Day)];
+
+            // Upcoming birthdays in next 7 days (excluding today)
+            ProximosAniversarios = [.. allSocios
+                .Where(s => s.DataNascimento.HasValue)
+                .Select(s => new { Socio = s, Next = CRMLight.Core.Utils.DateUtils.NextBirthday(s.DataNascimento!.Value, today) })
+                .Where(x => x.Next > today && (x.Next - today).TotalDays <= 7)
+                .Select(x => new UpcomingBirthday
+                {
+                    Id = x.Socio.ID,
+                    NomeCompleto = x.Socio.NomeCompleto,
+                    Data = x.Next,
+                    DaysUntil = (x.Next - today).Days
+                })
+                .OrderBy(x => x.DaysUntil)];
 
             // Get events this month
             var allEventos = await eventoService.GetAllEventosAsync();
@@ -149,4 +194,14 @@ public class HomeViewModel(SocioService socioService, ClienteService clienteServ
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
+
+    // NextBirthday helper moved to CRMLight.Core.Utils.DateUtils
+}
+
+public class UpcomingBirthday
+{
+    public int Id { get; set; }
+    public string NomeCompleto { get; set; } = string.Empty;
+    public DateTime Data { get; set; }
+    public int DaysUntil { get; set; }
 }

@@ -1,6 +1,7 @@
 ﻿@page "/"
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject CRMLight.Core.ViewModels.HomeViewModel ViewModel
+@inject NavigationManager Nav
 @implements IDisposable
 
 <PageTitle>@L["AppTitle"] - @L["BrandName"]</PageTitle>
@@ -205,6 +206,63 @@
         </MudPaper>
     </MudItem>
 </MudGrid>
+
+<!-- Birthdays Today -->
+@if (ViewModel.AniversariantesHoje?.Any() == true)
+{
+    <MudPaper Class="pa-4 mt-4" Elevation="2">
+        <div class="d-flex align-items-center mb-3">
+            <MudIcon Icon="@Icons.Material.Filled.Cake" 
+                     Color="Color.Secondary" 
+                     Size="Size.Medium" 
+                     Class="me-2" />
+            <MudText Typo="Typo.h6">@L["BirthdaysToday"]</MudText>
+        </div>
+        <MudStack Row="true" Spacing="1">
+            @foreach (var socio in ViewModel.AniversariantesHoje)
+            {
+                <MudChip T="string" Color="Color.Secondary" OnClick="@(() => Nav.NavigateTo($"/socios?birthdaysWeek=true&focusId={socio.ID}"))">
+                    <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-1" /> @socio.NomeCompleto
+                </MudChip>
+            }
+        </MudStack>
+    </MudPaper>
+}
+else
+{
+    <MudPaper Class="pa-4 mt-4" Elevation="1">
+        <div class="d-flex align-items-center">
+            <MudIcon Icon="@Icons.Material.Filled.Cake" 
+                     Color="Color.Default" 
+                     Size="Size.Small" 
+                     Class="me-2" />
+            <MudText Typo="Typo.body2" Class="text-muted">@L["NoBirthdaysToday"]</MudText>
+        </div>
+    </MudPaper>
+}
+
+<!-- Upcoming Birthdays (next 7 days) -->
+@if (ViewModel.ProximosAniversarios?.Any() == true)
+{
+    <MudPaper Class="pa-4 mt-4" Elevation="2">
+        <div class="d-flex align-items-center mb-3">
+            <MudIcon Icon="@Icons.Material.Filled.Event" 
+                     Color="Color.Primary" 
+                     Size="Size.Medium" 
+                     Class="me-2" />
+            <MudText Typo="Typo.h6">@L["UpcomingBirthdays"]</MudText>
+        </div>
+        <MudStack Row="true" Spacing="1">
+            @foreach (var item in ViewModel.ProximosAniversarios)
+            {
+                <MudChip T="string" Color="Color.Primary" OnClick="@(() => Nav.NavigateTo($"/socios?birthdaysWeek=true&focusId={item.Id}"))">
+                    <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-1" />
+                    @item.NomeCompleto - @L["InDays"] @item.DaysUntil @L["Days"] (@item.Data.ToString("dd/MM"))
+                </MudChip>
+            }
+        </MudStack>
+    </MudPaper>
+}
 
 @code {
     protected override async Task OnInitializedAsync()

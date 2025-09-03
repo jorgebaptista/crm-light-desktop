@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
 
-public class ClientesViewModel(ClienteService clienteService) : INotifyPropertyChanged
+public class ClientesViewModel(ClienteService clienteService, SocioService socioService) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -22,6 +22,7 @@ public class ClientesViewModel(ClienteService clienteService) : INotifyPropertyC
 
     public async Task LoadClientesAsync()
     {
+        // Load only real clientes; socios are managed separately for better UX clarity
         Clientes = await clienteService.GetAllClientesAsync();
     }
 
@@ -41,6 +42,14 @@ public class ClientesViewModel(ClienteService clienteService) : INotifyPropertyC
     public async Task DeleteClienteAsync(int clienteId)
     {
         await clienteService.DeleteClienteAsync(clienteId);
+        await LoadClientesAsync();
+    }
+
+    public async Task ConvertClienteToSocioAsync(Cliente cliente, Socio socio)
+    {
+        // Create socio and remove original cliente
+        await socioService.AddSocioAsync(socio);
+        await clienteService.DeleteClienteAsync(cliente.ID);
         await LoadClientesAsync();
     }
 
