@@ -258,6 +258,13 @@
                                                                      Variant="Variant.Outlined"
                                                                      Placeholder="0,00" />
                                                 </MudItem>
+                                                <MudItem xs="12" md="2">
+                                                    <MudDatePicker @bind-Date="GetDraft(context.ID).DataLancamento"
+                                                                   Label="@L["MovementDate"]"
+                                                                   Variant="Variant.Outlined"
+                                                                   DateFormat="dd/MM/yyyy"
+                                                                   Editable="true" />
+                                                </MudItem>
                                                 <MudItem xs="12" md="2" Class="d-flex align-items-end">
                                                     <MudButton Color="Color.Primary" 
                                                                Variant="Variant.Filled" 
@@ -283,6 +290,7 @@
                                     {
                                         <MudTable Items="@movements" Dense="true" Hover="true" Class="mb-2">
                                             <HeaderContent>
+                                                <MudTh>@L["MovementDate"]</MudTh>
                                                 <MudTh>@L["Description"]</MudTh>
                                                 <MudTh>@L["Notes"]</MudTh>
                                                 <MudTh Class="text-center">@L["Revenue"]</MudTh>
@@ -290,6 +298,9 @@
                                                 <MudTh Class="text-center">@L["Actions"]</MudTh>
                                             </HeaderContent>
                                             <RowTemplate Context="l">
+                                                <MudTd>
+                                                    @l.DataLancamento.ToString("dd/MM/yyyy")
+                                                </MudTd>
                                                 <MudTd>
                                                     <MudText Class="fw-semibold">@l.Nome</MudText>
                                                 </MudTd>
@@ -612,7 +623,8 @@
         if (string.IsNullOrEmpty(nome)) return;
         var receita = d.ReceitaEuro.HasValue ? (int)(d.ReceitaEuro.Value * 100) : 0;
         var despesa = d.DespesaEuro.HasValue ? (int)(d.DespesaEuro.Value * 100) : 0;
-        await ViewModel.AddLancamentoAsync(eventoId, nome, d.Detalhes, receita, despesa);
+        var data = d.DataLancamento.HasValue ? d.DataLancamento.Value.Date : DateTime.Today;
+        await ViewModel.AddLancamentoAsync(eventoId, nome, d.Detalhes, receita, despesa, data);
         lancDrafts[eventoId] = new LancamentoDraft();
         StateHasChanged();
     }
@@ -686,6 +698,7 @@
         public string? Detalhes { get; set; }
         public decimal? ReceitaEuro { get; set; }
         public decimal? DespesaEuro { get; set; }
+        public DateTime? DataLancamento { get; set; } = DateTime.Today;
     }
 }
 

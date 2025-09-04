@@ -749,6 +749,9 @@
   <data name="MovementDescription" xml:space="preserve">
     <value>Descrição do Movimento</value>
   </data>
+  <data name="MovementDate" xml:space="preserve">
+    <value>Data do Movimento</value>
+  </data>
   <data name="ExampleMovementDescription" xml:space="preserve">
     <value>Exemplo: Custos de transporte, compra de equipamento...</value>
   </data>

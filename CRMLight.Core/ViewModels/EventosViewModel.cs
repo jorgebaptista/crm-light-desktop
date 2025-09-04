@@ -165,7 +165,7 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
     public List<CRMLight.Core.Models.EventoLancamento> GetLancamentosFor(int eventoId)
         => _lancByEvento.TryGetValue(eventoId, out var list) ? list : [];
 
-    public async Task AddLancamentoAsync(int eventoId, string nome, string? detalhes, int receitaCents, int despesaCents)
+    public async Task AddLancamentoAsync(int eventoId, string nome, string? detalhes, int receitaCents, int despesaCents, DateTime dataLancamento)
     {
         var lanc = new CRMLight.Core.Models.EventoLancamento
         {
@@ -173,7 +173,8 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
             Nome = nome,
             Detalhes = detalhes,
             Receita = Math.Max(0, receitaCents),
-            Despesa = Math.Max(0, despesaCents)
+            Despesa = Math.Max(0, despesaCents),
+            DataLancamento = dataLancamento.Date
         };
         await eventoService.AddLancamentoAsync(lanc);
         await LoadLancamentosAsync(eventoId);

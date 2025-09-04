@@ -106,7 +106,8 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         return await context.Set<EventoLancamento>()
             .Where(l => l.EventoId == eventoId)
             .AsNoTracking()
-            .OrderBy(l => l.ID)
+            .OrderBy(l => l.DataLancamento)
+            .ThenBy(l => l.ID)
             .ToListAsync();
     }
 
@@ -126,7 +127,8 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         }
 
         if (existing.Nome == lancamento.Nome && existing.Detalhes == lancamento.Detalhes &&
-            existing.Receita == lancamento.Receita && existing.Despesa == lancamento.Despesa)
+            existing.Receita == lancamento.Receita && existing.Despesa == lancamento.Despesa &&
+            existing.DataLancamento.Date == lancamento.DataLancamento.Date)
         {
             return (existing, false);
         }
@@ -135,6 +137,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         existing.Detalhes = lancamento.Detalhes;
         existing.Receita = lancamento.Receita;
         existing.Despesa = lancamento.Despesa;
+        existing.DataLancamento = lancamento.DataLancamento;
         await context.SaveChangesAsync();
         return (existing, true);
     }

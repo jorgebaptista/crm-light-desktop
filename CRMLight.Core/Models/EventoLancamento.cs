@@ -13,6 +13,9 @@ namespace CRMLight.Core.Models
 
         public Evento Evento { get; set; } = null!;
 
+        // Date of the movement (defaults to today)
+        public DateTime DataLancamento { get; set; } = DateTime.Today;
+
         [Required]
         public string Nome { get; set; } = string.Empty;
 
