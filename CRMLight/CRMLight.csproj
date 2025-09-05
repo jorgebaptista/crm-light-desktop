@@ -68,7 +68,6 @@
 
     <ItemGroup>
       <Folder Include="Components\Shared\FormControls\" />
-      <Folder Include="Services\" />
     </ItemGroup>
 
 </Project>
