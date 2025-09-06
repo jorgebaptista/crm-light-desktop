@@ -111,6 +111,9 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
         sale.ItemId = _currentItemId;
         await equipmentService.AddSaleAsync(sale, attributes);
         await LoadSalesAsync(_currentItemId);
+        // refresh aggregates used by list view
+        _soldByItem = await equipmentService.GetSoldByItemAsync();
+        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
         // Update defs in case new was added
         AttributeDefinitions = await equipmentService.GetAttributeDefinitionsAsync();
         OnPropertyChanged(nameof(AttributeDefinitions));
@@ -118,12 +121,17 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
         OnPropertyChanged(nameof(StockLeft));
         OnPropertyChanged(nameof(TotalRevenueCents));
         OnPropertyChanged(nameof(AttributeTotals));
+        NotifyAll();
     }
 
     public async Task DeleteSaleAsync(int saleId)
     {
         await equipmentService.DeleteSaleAsync(saleId);
         await LoadSalesAsync(_currentItemId);
+        // refresh aggregates used by list view
+        _soldByItem = await equipmentService.GetSoldByItemAsync();
+        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
+        NotifyAll();
     }
 
     public async Task AddStockAsync(int itemId, int quantity, string? notes)
