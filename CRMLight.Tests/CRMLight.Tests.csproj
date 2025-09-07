@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CRMLight.Core\CRMLight.Core.csproj" />
+    <ProjectReference Include="..\CRMLight\CRMLight.csproj" />
   </ItemGroup>
 
 </Project>

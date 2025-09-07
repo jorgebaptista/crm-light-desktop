@@ -1,9 +1,12 @@
 @page "/definicoes"
 @using System.Globalization
 @using Microsoft.Maui.Storage
+@using CRMLight.Core.Services
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
+@inject ICloudBackupService CloudBackupService
+@implements IDisposable
 
 <MudStack Class="pa-4" Spacing="4">
     <MudText Typo="Typo.h4">@L["Settings"]</MudText>
@@ -26,18 +29,82 @@
             <MudButton Color="Color.Default" Variant="Variant.Outlined" OnClick="ResetEmailTemplate">@L["Reset"]</MudButton>
         </MudStack>
     </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudStack Spacing="2">
+            <MudText Typo="Typo.h6">@L["CloudBackup"]</MudText>
+            <MudText Typo="Typo.caption" Class="text-muted">@L["CloudBackupDescription"]</MudText>
+
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+                <MudChip T="string"
+                         Color="@(CloudBackupService.IsConnected ? Color.Success : Color.Default)"
+                         Variant="Variant.Outlined"
+                         Icon="@(CloudBackupService.IsConnected ? Icons.Material.Filled.CloudDone : Icons.Material.Filled.CloudOff)">
+                    @(CloudBackupService.IsConnected ? L["DriveConnected"] : L["DriveDisconnected"])
+                </MudChip>
+                @if (CloudBackupService.IsSyncInProgress)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Info">@L["SyncInProgress"]</MudText>
+                }
+                else if (CloudBackupService.LastSuccessfulSync.HasValue)
+                {
+                    <MudText Typo="Typo.caption" Class="text-muted">
+                        @L["LastSuccessfulSync"]: @CloudBackupService.LastSuccessfulSync.Value.ToLocalTime().ToString("g")
+                    </MudText>
+                }
+            </MudStack>
+
+            <MudStack Row="true" Spacing="2">
+                @if (!CloudBackupService.IsConnected)
+                {
+                    <MudButton Color="Color.Primary"
+                               Variant="Variant.Filled"
+                               Disabled="@isConnecting"
+                               OnClick="ConnectDrive">
+                        @if (isConnecting)
+                        {
+                            <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+                        }
+                        @L["ConnectToGoogleDrive"]
+                    </MudButton>
+                }
+                else
+                {
+                    <MudButton Color="Color.Primary"
+                               Variant="Variant.Filled"
+                               Disabled="@(isManualSyncing || CloudBackupService.IsSyncInProgress)"
+                               OnClick="ManualSyncAsync">
+                        @if (isManualSyncing || CloudBackupService.IsSyncInProgress)
+                        {
+                            <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+                        }
+                        @L["SyncNow"]
+                    </MudButton>
+                    <MudButton Color="Color.Default"
+                               Variant="Variant.Outlined"
+                               OnClick="DisconnectDrive">
+                        @L["DisconnectFromGoogleDrive"]
+                    </MudButton>
+                }
+            </MudStack>
+        </MudStack>
+    </MudPaper>
 </MudStack>
 
 @code {
+    private bool isConnecting;
+    private bool isManualSyncing;
     private string _culture = CultureInfo.CurrentUICulture.Name;
     private string birthdayEmailSubject = string.Empty;
     private string birthdayEmailBody = string.Empty;
 
     protected override void OnInitialized()
     {
+        base.OnInitialized();
         _culture = CultureInfo.CurrentUICulture.Name;
         birthdayEmailSubject = Preferences.Default.Get("BirthdayEmailSubject", GetDefaultSubject());
         birthdayEmailBody = Preferences.Default.Get("BirthdayEmailBody", GetDefaultBody());
+        CloudBackupService.StatusChanged += OnBackupStatusChanged;
     }
 
     private string GetDefaultSubject() => L["BirthdayEmailSubjectDefault"].Value;
@@ -68,6 +135,89 @@
         birthdayEmailBody = GetDefaultBody();
         StateHasChanged();
         return Task.CompletedTask;
+    }
+
+    private async Task ConnectDrive()
+    {
+        if (isConnecting)
+        {
+            return;
+        }
+
+        isConnecting = true;
+        StateHasChanged();
+        try
+        {
+            var success = await CloudBackupService.ConnectAsync();
+            if (success)
+            {
+                Snackbar.Add(L["DriveConnectSuccess"], Severity.Success);
+                await ManualSyncAsync();
+            }
+            else
+            {
+                Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
+        }
+        finally
+        {
+            isConnecting = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task ManualSyncAsync()
+    {
+        if (!CloudBackupService.IsConnected)
+        {
+            Snackbar.Add(L["DriveDisconnected"], Severity.Warning);
+            return;
+        }
+
+        if (isManualSyncing)
+        {
+            return;
+        }
+
+        isManualSyncing = true;
+        StateHasChanged();
+        try
+        {
+            await CloudBackupService.UploadDatabaseAsync();
+            Snackbar.Add(L["DriveSyncSuccess"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            Snackbar.Add(L["DriveSyncFailed"], Severity.Error);
+        }
+        finally
+        {
+            isManualSyncing = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task DisconnectDrive()
+    {
+        await CloudBackupService.DisconnectAsync();
+        Snackbar.Add(L["DriveDisconnectSuccess"], Severity.Info);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void OnBackupStatusChanged(object? sender, EventArgs e)
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        CloudBackupService.StatusChanged -= OnBackupStatusChanged;
     }
 }
 

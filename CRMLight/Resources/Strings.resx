@@ -378,6 +378,48 @@
   <data name="Portuguese" xml:space="preserve">
     <value>Portuguese</value>
   </data>
+  <data name="CloudBackup" xml:space="preserve">
+    <value>Cloud Backup</value>
+  </data>
+  <data name="CloudBackupDescription" xml:space="preserve">
+    <value>Connect Google Drive to keep the CRM database backed up automatically.</value>
+  </data>
+  <data name="ConnectToGoogleDrive" xml:space="preserve">
+    <value>Connect to Google Drive</value>
+  </data>
+  <data name="DisconnectFromGoogleDrive" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="SyncNow" xml:space="preserve">
+    <value>Sync Now</value>
+  </data>
+  <data name="DriveConnected" xml:space="preserve">
+    <value>Connected to Google Drive</value>
+  </data>
+  <data name="DriveDisconnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="LastSuccessfulSync" xml:space="preserve">
+    <value>Last sync</value>
+  </data>
+  <data name="SyncInProgress" xml:space="preserve">
+    <value>Sync in progress...</value>
+  </data>
+  <data name="DriveConnectSuccess" xml:space="preserve">
+    <value>Google Drive connected successfully.</value>
+  </data>
+  <data name="DriveConnectFailed" xml:space="preserve">
+    <value>Unable to connect to Google Drive.</value>
+  </data>
+  <data name="DriveDisconnectSuccess" xml:space="preserve">
+    <value>Disconnected from Google Drive.</value>
+  </data>
+  <data name="DriveSyncSuccess" xml:space="preserve">
+    <value>Database synced to Google Drive.</value>
+  </data>
+  <data name="DriveSyncFailed" xml:space="preserve">
+    <value>Unable to sync database. Please try again.</value>
+  </data>
   <data name="SearchClients" xml:space="preserve">
     <value>Search Clients</value>
   </data>

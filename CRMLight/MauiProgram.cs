@@ -2,6 +2,7 @@
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Core.ViewModels;
+using CRMLight.Services.GoogleDrive;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
@@ -62,13 +63,15 @@ public static class MauiProgram
         Directory.CreateDirectory(appDataPath);
         string databasePath = Path.Combine(appDataPath, "CRMLight.db");
 
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddDbContext<AppDbContext>((serviceProvider, options) =>
         {
             options.UseSqlite($"Data Source={databasePath}");
 #if DEBUG
             options.EnableSensitiveDataLogging(false);
             options.LogTo(message => System.Diagnostics.Debug.WriteLine($"EF Core: {message}"), LogLevel.Warning);
 #endif
+            var interceptor = serviceProvider.GetRequiredService<DriveSyncSaveChangesInterceptor>();
+            options.AddInterceptors(interceptor);
         });
     }
 
@@ -81,6 +84,12 @@ public static class MauiProgram
         services.AddScoped<BalancoService>();
         services.AddScoped<CRMLight.Services.BirthdayMessageService>();
         services.AddScoped<EquipmentService>();
+
+        services.AddSingleton<GoogleDriveOptions>();
+        services.AddSingleton<GoogleDriveBackupService>();
+        services.AddSingleton<ICloudBackupService>(sp => sp.GetRequiredService<GoogleDriveBackupService>());
+        services.AddSingleton<IDatabaseSyncCoordinator, DatabaseSyncCoordinator>();
+        services.AddSingleton<DriveSyncSaveChangesInterceptor>();
     }
 
     private static void RegisterViewModels(IServiceCollection services)

@@ -64,6 +64,8 @@
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="9.0.40" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.2" />
         <PackageReference Include="MudBlazor" Version="8.3.0" />
+        <PackageReference Include="Google.Apis.Drive.v3" Version="1.68.0.3373" />
+        <PackageReference Include="Google.Apis.Auth" Version="1.68.0" />
     </ItemGroup>
 
     <ItemGroup>

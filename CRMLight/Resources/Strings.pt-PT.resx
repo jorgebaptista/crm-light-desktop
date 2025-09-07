@@ -381,6 +381,48 @@
   <data name="Portuguese" xml:space="preserve">
     <value>Português</value>
   </data>
+  <data name="CloudBackup" xml:space="preserve">
+    <value>Cópia de segurança na cloud</value>
+  </data>
+  <data name="CloudBackupDescription" xml:space="preserve">
+    <value>Liga o Google Drive para manter a base de dados do CRM sempre salvaguardada.</value>
+  </data>
+  <data name="ConnectToGoogleDrive" xml:space="preserve">
+    <value>Ligar ao Google Drive</value>
+  </data>
+  <data name="DisconnectFromGoogleDrive" xml:space="preserve">
+    <value>Desligar</value>
+  </data>
+  <data name="SyncNow" xml:space="preserve">
+    <value>Sincronizar agora</value>
+  </data>
+  <data name="DriveConnected" xml:space="preserve">
+    <value>Ligado ao Google Drive</value>
+  </data>
+  <data name="DriveDisconnected" xml:space="preserve">
+    <value>Sem ligação</value>
+  </data>
+  <data name="LastSuccessfulSync" xml:space="preserve">
+    <value>Última sincronização</value>
+  </data>
+  <data name="SyncInProgress" xml:space="preserve">
+    <value>Sincronização em curso...</value>
+  </data>
+  <data name="DriveConnectSuccess" xml:space="preserve">
+    <value>Ligação ao Google Drive efetuada com sucesso.</value>
+  </data>
+  <data name="DriveConnectFailed" xml:space="preserve">
+    <value>Não foi possível ligar ao Google Drive.</value>
+  </data>
+  <data name="DriveDisconnectSuccess" xml:space="preserve">
+    <value>Ligação ao Google Drive terminada.</value>
+  </data>
+  <data name="DriveSyncSuccess" xml:space="preserve">
+    <value>Base de dados sincronizada com o Google Drive.</value>
+  </data>
+  <data name="DriveSyncFailed" xml:space="preserve">
+    <value>Não foi possível sincronizar a base de dados. Tenta novamente.</value>
+  </data>
   <data name="SearchClients" xml:space="preserve">
     <value>Pesquisar Clientes</value>
   </data>
