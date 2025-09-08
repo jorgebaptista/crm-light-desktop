@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using CRMLight.Core.Services;
@@ -9,10 +10,15 @@ using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Drive.v3;
+using Google.Apis.Drive.v3.Data;
+using Google.Apis.Download;
 using Google.Apis.Services;
+using Google.Apis.Upload;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Authentication;
 using Microsoft.Maui.Storage;
+using DriveFile = Google.Apis.Drive.v3.Data.File;
+using IOFile = System.IO.File;
 
 namespace CRMLight.Services.GoogleDrive;
 
@@ -22,22 +28,36 @@ public class GoogleDriveBackupService : ICloudBackupService
     private readonly GoogleDriveOptions options;
     private readonly ILogger<GoogleDriveBackupService> logger;
     private readonly GoogleAuthorizationCodeFlow authFlow;
+    private readonly SqliteSnapshotService snapshotService;
+    private readonly CloudBackupStateStore stateStore;
     private readonly SemaphoreSlim syncSemaphore = new(1, 1);
+    private readonly Random jitter = new();
     private DriveService? driveService;
     private TokenResponse? currentToken;
+    private CloudBackupState state;
+    private CloudBackupConflictInfo? conflict;
+    private CloudBackupStatus status;
+    private SqliteSnapshotResult? lastSnapshot;
+    private long bytesUploadedTotal;
+    private int uploadCount;
 
     public event EventHandler? StatusChanged;
 
-    public bool IsConnected { get; private set; }
+    public bool IsConnected => status.ConnectionState == CloudBackupConnectionState.Connected;
+    public bool IsSyncInProgress => status.SyncState == CloudBackupSyncState.Syncing;
+    public DateTimeOffset? LastSuccessfulSync => status.LastSuccessfulSyncUtc;
+    public CloudBackupStatus CurrentStatus => status;
 
-    public bool IsSyncInProgress { get; private set; }
-
-    public DateTimeOffset? LastSuccessfulSync { get; private set; }
-
-    public GoogleDriveBackupService(GoogleDriveOptions options, ILogger<GoogleDriveBackupService> logger)
+    public GoogleDriveBackupService(
+        GoogleDriveOptions options,
+        ILogger<GoogleDriveBackupService> logger,
+        SqliteSnapshotService snapshotService,
+        CloudBackupStateStore stateStore)
     {
         this.options = options;
         this.logger = logger;
+        this.snapshotService = snapshotService;
+        this.stateStore = stateStore;
 
         authFlow = new GoogleAuthorizationCodeFlow(new GoogleAuthorizationCodeFlow.Initializer
         {
@@ -49,6 +69,10 @@ public class GoogleDriveBackupService : ICloudBackupService
             Scopes = new[] { DriveService.Scope.DriveFile },
             DataStore = new SecureStorageDataStore(options.TokenStoreKey)
         });
+
+        state = stateStore.Load();
+        status = CloudBackupStatus.Disconnected();
+        UpdateStatus();
     }
 
     public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
@@ -62,7 +86,6 @@ public class GoogleDriveBackupService : ICloudBackupService
         try
         {
             var authUrl = authFlow.CreateAuthorizationCodeRequest(options.RedirectUri);
-
             var authResult = await WebAuthenticator.Default.AuthenticateAsync(new WebAuthenticatorOptions
             {
                 Url = new Uri(authUrl.Build().AbsoluteUri),
@@ -78,10 +101,21 @@ public class GoogleDriveBackupService : ICloudBackupService
             var token = await authFlow.ExchangeCodeForTokenAsync(UserId, code, options.RedirectUri, cancellationToken);
             await authFlow.DataStore.StoreAsync<TokenResponse>(UserId, token);
             currentToken = token;
-            IsConnected = true;
-            driveService = null; // Force recreation with fresh credential
-            OnStatusChanged();
-            logger.LogInformation("Google Drive connected and token stored.");
+            driveService = null;
+
+            var service = await EnsureDriveServiceAsync(cancellationToken);
+            if (service is null)
+            {
+                return false;
+            }
+
+            var fileId = await EnsureDriveFileAsync(service, cancellationToken);
+            state.FileId = fileId;
+            await RefreshRemoteMetadataAsync(service, fileId, cancellationToken);
+            state.ConsecutiveFailures = 0;
+            state.LastError = null;
+            stateStore.Save(state);
+            UpdateStatus();
             return true;
         }
         catch (TaskCanceledException)
@@ -91,38 +125,80 @@ public class GoogleDriveBackupService : ICloudBackupService
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to connect to Google Drive.");
+            state.LastError = ex.Message;
+            stateStore.Save(state);
+            UpdateStatus(CloudBackupConnectionState.ReauthRequired, CloudBackupSyncState.Error);
             return false;
         }
     }
 
     public async Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
+        try
+        {
+            if (currentToken?.AccessToken is not null)
+            {
+                await authFlow.RevokeTokenAsync(UserId, currentToken.AccessToken, cancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to revoke Google token on disconnect.");
+        }
+
         await authFlow.DataStore.DeleteAsync<TokenResponse>(UserId);
         currentToken = null;
         driveService = null;
-        IsConnected = false;
-        LastSuccessfulSync = null;
-        Preferences.Default.Remove(options.FileIdPreferenceKey);
-        OnStatusChanged();
+        conflict = null;
+        lastSnapshot = null;
+        state = stateStore.Load();
+        state.FileId = null;
+        state.LastRemoteMd5 = null;
+        state.LastRemoteModifiedUtc = null;
+        state.LastRemoteSizeBytes = null;
+        state.LastError = null;
+        state.LastSyncUtc = null;
+        state.HasPendingChanges = false;
+        stateStore.Save(state);
+        UpdateStatus(CloudBackupConnectionState.Disconnected, CloudBackupSyncState.Idle);
     }
 
     public async Task UploadDatabaseAsync(CancellationToken cancellationToken = default)
     {
+        state.HasPendingChanges = true;
+        stateStore.Save(state);
+        UpdateStatus();
+
         if (!await EnsureCredentialAsync(cancellationToken))
         {
             return;
         }
 
-        if (IsSyncInProgress)
+        var minInterval = TimeSpan.FromSeconds(Math.Max(5, state.MinUploadIntervalSeconds));
+        if (state.LastSyncUtc.HasValue)
         {
-            return;
+            var sinceLast = DateTimeOffset.UtcNow - state.LastSyncUtc.Value;
+            if (sinceLast < minInterval)
+            {
+                var wait = minInterval - sinceLast;
+                logger.LogInformation("Throttling Drive upload for {Delay} due to min interval.", wait);
+                try
+                {
+                    await Task.Delay(wait, cancellationToken);
+                }
+                catch (TaskCanceledException)
+                {
+                    return;
+                }
+            }
         }
 
         await syncSemaphore.WaitAsync(cancellationToken);
         try
         {
-            IsSyncInProgress = true;
-            OnStatusChanged();
+            UpdateStatus(connection: CloudBackupConnectionState.Connected, sync: CloudBackupSyncState.Syncing);
+            state.LastAttemptUtc = DateTimeOffset.UtcNow;
+            stateStore.Save(state);
 
             var service = await EnsureDriveServiceAsync(cancellationToken);
             if (service is null)
@@ -130,65 +206,75 @@ public class GoogleDriveBackupService : ICloudBackupService
                 return;
             }
 
-            var databasePath = ResolveDatabasePath();
-            if (!System.IO.File.Exists(databasePath))
+            var fileId = state.FileId ?? await EnsureDriveFileAsync(service, cancellationToken);
+            state.FileId = fileId;
+
+            lastSnapshot = await snapshotService.CreateSnapshotAsync(cancellationToken);
+
+            var remoteMeta = await GetDriveFileMetadataAsync(service, fileId, cancellationToken);
+            if (remoteMeta is not null && IsConflict(remoteMeta))
             {
-                logger.LogWarning("Database file not found at path {Path}.", databasePath);
+                conflict = new CloudBackupConflictInfo
+                {
+                    SnapshotPath = lastSnapshot.Path,
+                    LocalMd5 = lastSnapshot.Md5,
+                    LocalSnapshotTimeUtc = lastSnapshot.CreatedUtc,
+                    RemoteMd5 = remoteMeta.Md5Checksum,
+                    RemoteModifiedUtc = remoteMeta.ModifiedTimeDateTimeOffset,
+                    RemoteSizeBytes = remoteMeta.Size
+                };
+
+                state.HasPendingChanges = true;
+                state.LastError = "Conflict detected";
+                stateStore.Save(state);
+                UpdateStatus(CloudBackupConnectionState.Conflict, CloudBackupSyncState.Conflict);
+                logger.LogWarning("Google Drive conflict detected before upload.");
                 return;
             }
 
-            var tempPath = Path.Combine(FileSystem.CacheDirectory, $"{options.DatabaseFileName}.tmp");
-            var tempDirectory = Path.GetDirectoryName(tempPath);
-            if (!string.IsNullOrEmpty(tempDirectory))
+            var snapshot = lastSnapshot;
+            if (snapshot is null)
             {
-                System.IO.Directory.CreateDirectory(tempDirectory);
+                logger.LogWarning("Snapshot missing during upload; aborting.");
+                return;
             }
-            System.IO.File.Copy(databasePath, tempPath, overwrite: true);
+            await UploadSnapshotAsync(service, fileId, snapshot, cancellationToken);
 
-            var fileId = await EnsureDriveFileAsync(service, cancellationToken);
+            state.HasPendingChanges = false;
+            state.ConsecutiveFailures = 0;
+            state.LastError = null;
+            state.LastSyncUtc = DateTimeOffset.UtcNow;
+            state.LastLocalSnapshotMd5 = snapshot.Md5;
+            state.NextRetryUtc = null;
+            await RefreshRemoteMetadataAsync(service, fileId, cancellationToken);
+            stateStore.Save(state);
 
-            using var stream = new FileStream(tempPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-
-            var driveFile = new Google.Apis.Drive.v3.Data.File
-            {
-                Name = options.DatabaseFileName
-            };
-
-            FilesResource.UpdateMediaUpload request = service.Files.Update(driveFile, fileId, stream, "application/octet-stream");
-            request.Fields = "id, modifiedTime";
-
-            await request.UploadAsync(cancellationToken);
-
-            var updated = request.ResponseBody;
-            if (updated?.ModifiedTimeDateTimeOffset.HasValue == true)
-            {
-                LastSuccessfulSync = updated.ModifiedTimeDateTimeOffset.Value;
-            }
-            else
-            {
-                LastSuccessfulSync = DateTimeOffset.UtcNow;
-            }
-
-            try
-            {
-                System.IO.File.Delete(tempPath);
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Failed to delete temporary database copy after upload.");
-            }
-
-            OnStatusChanged();
+            conflict = null;
+            lastSnapshot = null;
+            bytesUploadedTotal += snapshot.SizeBytes;
+            uploadCount++;
+            UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+        }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Unauthorized)
+        {
+            logger.LogWarning(ex, "Google Drive returned 401. Re-authentication required.");
+            HandleReauthRequired(ex.Message);
+        }
+        catch (GoogleApiException ex) when (IsRetryable(ex.HttpStatusCode))
+        {
+            await ScheduleRetryAsync(ex.Message);
+        }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Forbidden)
+        {
+            HandleReauthRequired(ex.Message);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to upload database to Google Drive.");
-            throw;
+            await ScheduleRetryAsync(ex.Message);
         }
         finally
         {
-            IsSyncInProgress = false;
-            OnStatusChanged();
             syncSemaphore.Release();
         }
     }
@@ -201,48 +287,383 @@ public class GoogleDriveBackupService : ICloudBackupService
         }
 
         var service = await EnsureDriveServiceAsync(cancellationToken);
-        if (service is null)
+        if (service is null || string.IsNullOrWhiteSpace(state.FileId))
         {
             return null;
         }
 
-        var fileId = Preferences.Default.Get<string?>(options.FileIdPreferenceKey, null);
-        if (string.IsNullOrWhiteSpace(fileId))
+        var meta = await GetDriveFileMetadataAsync(service, state.FileId, cancellationToken);
+        return meta?.ModifiedTimeDateTimeOffset;
+    }
+
+    public CloudBackupConflictInfo? GetPendingConflict() => conflict;
+
+    public async Task ResolveConflictOverwriteRemoteAsync(CancellationToken cancellationToken = default)
+    {
+        if (conflict is null || lastSnapshot is null)
         {
-            return null;
+            return;
         }
 
+        await syncSemaphore.WaitAsync(cancellationToken);
         try
         {
-            var file = await service.Files.Get(fileId).ExecuteAsync(cancellationToken);
-            return file.ModifiedTimeDateTimeOffset;
+            var service = await EnsureDriveServiceAsync(cancellationToken);
+            if (service is null || state.FileId is null)
+            {
+                return;
+            }
+
+            await UploadSnapshotAsync(service, state.FileId, lastSnapshot, cancellationToken);
+            state.HasPendingChanges = false;
+            state.ConsecutiveFailures = 0;
+            state.LastSyncUtc = DateTimeOffset.UtcNow;
+            state.LastLocalSnapshotMd5 = lastSnapshot.Md5;
+            conflict = null;
+            await RefreshRemoteMetadataAsync(service, state.FileId, cancellationToken);
+            stateStore.Save(state);
+            TryDeleteSnapshot(lastSnapshot.Path);
+            lastSnapshot = null;
+            UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
         }
-        catch (GoogleApiException ex) when (ex.HttpStatusCode == System.Net.HttpStatusCode.NotFound)
+        finally
         {
-            Preferences.Default.Remove(options.FileIdPreferenceKey);
-            logger.LogWarning("Stored Google Drive file id no longer exists.");
+            syncSemaphore.Release();
+        }
+    }
+
+    public async Task ResolveConflictReplaceLocalAsync(CancellationToken cancellationToken = default)
+    {
+        if (state.FileId is null)
+        {
+            return;
+        }
+
+        var service = await EnsureDriveServiceAsync(cancellationToken);
+        if (service is null)
+        {
+            return;
+        }
+
+        var databasePath = GetDatabasePath();
+        var backupPath = databasePath + ".local.bak";
+        IOFile.Copy(databasePath, backupPath, overwrite: true);
+
+        await DownloadRemoteAsync(service, state.FileId, databasePath, cancellationToken);
+        await RefreshRemoteMetadataAsync(service, state.FileId, cancellationToken);
+
+        state.HasPendingChanges = false;
+        state.LastLocalSnapshotMd5 = state.LastRemoteMd5;
+        state.LastSyncUtc = DateTimeOffset.UtcNow;
+        conflict = null;
+        lastSnapshot = null;
+        stateStore.Save(state);
+        UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+    }
+
+    public async Task ResolveConflictKeepBothAsync(CancellationToken cancellationToken = default)
+    {
+        if (state.FileId is null)
+        {
+            return;
+        }
+
+        var service = await EnsureDriveServiceAsync(cancellationToken);
+        if (service is null)
+        {
+            return;
+        }
+
+        var backupFolder = Path.Combine(FileSystem.AppDataDirectory, "drive-backups");
+        Directory.CreateDirectory(backupFolder);
+        var targetPath = Path.Combine(backupFolder, $"{state.FileName}-{DateTime.UtcNow:yyyyMMddHHmm}.remote.sqlite");
+
+        await DownloadRemoteAsync(service, state.FileId, targetPath, cancellationToken);
+
+        if (lastSnapshot is null)
+        {
+            lastSnapshot = await snapshotService.CreateSnapshotAsync(cancellationToken);
+        }
+
+        await ResolveConflictOverwriteRemoteAsync(cancellationToken);
+    }
+
+    public async Task<bool> CheckRemoteForNewerCopyAsync(CancellationToken cancellationToken = default)
+    {
+        if (!state.CheckRemoteOnStartup || !await EnsureCredentialAsync(cancellationToken) || string.IsNullOrWhiteSpace(state.FileId))
+        {
+            return false;
+        }
+
+        var service = await EnsureDriveServiceAsync(cancellationToken);
+        if (service is null)
+        {
+            return false;
+        }
+
+        state.LastAttemptUtc = DateTimeOffset.UtcNow;
+        stateStore.Save(state);
+
+        var meta = await GetDriveFileMetadataAsync(service, state.FileId, cancellationToken);
+        if (meta is null || !meta.ModifiedTimeDateTimeOffset.HasValue)
+        {
+            return false;
+        }
+
+        var localPath = GetDatabasePath();
+        var localInfo = new FileInfo(localPath);
+        var localModified = localInfo.Exists ? localInfo.LastWriteTimeUtc : DateTime.MinValue;
+        var remoteModified = meta.ModifiedTimeDateTimeOffset.Value.UtcDateTime;
+        if (remoteModified <= localModified.AddSeconds(30))
+        {
+            return false;
+        }
+
+        conflict = new CloudBackupConflictInfo
+        {
+            SnapshotPath = localPath,
+            RemoteMd5 = meta.Md5Checksum,
+            RemoteModifiedUtc = meta.ModifiedTimeDateTimeOffset,
+            RemoteSizeBytes = meta.Size,
+            LocalSnapshotTimeUtc = localModified,
+            LocalMd5 = state.LastLocalSnapshotMd5
+        };
+
+        UpdateStatus(CloudBackupConnectionState.Conflict, CloudBackupSyncState.Conflict);
+        return true;
+    }
+
+    public async Task<string> ExportLocalCopyAsync(CancellationToken cancellationToken = default)
+    {
+        var exportFolder = Path.Combine(FileSystem.AppDataDirectory, "exports");
+        Directory.CreateDirectory(exportFolder);
+        var targetPath = Path.Combine(exportFolder, $"{state.FileName}-{DateTime.UtcNow:yyyyMMddHHmmss}.sqlite");
+        IOFile.Copy(GetDatabasePath(), targetPath, overwrite: true);
+        await Task.CompletedTask;
+        logger.LogInformation("Local database exported to {Path}", targetPath);
+        return targetPath;
+    }
+
+    public Task ForceRelinkAsync(CancellationToken cancellationToken = default)
+    {
+        state.FileId = null;
+        conflict = null;
+        lastSnapshot = null;
+        stateStore.Save(state);
+        UpdateStatus();
+        return Task.CompletedTask;
+    }
+
+    public async Task RestoreFromCloudAsync(CancellationToken cancellationToken = default)
+    {
+        if (state.FileId is null)
+        {
+            throw new InvalidOperationException("No Drive file linked yet.");
+        }
+
+        var service = await EnsureDriveServiceAsync(cancellationToken);
+        if (service is null)
+        {
+            return;
+        }
+
+        var databasePath = GetDatabasePath();
+        var backup = databasePath + $".{DateTime.UtcNow:yyyyMMddHHmmss}.bak";
+        IOFile.Copy(databasePath, backup, overwrite: true);
+        await DownloadRemoteAsync(service, state.FileId, databasePath, cancellationToken);
+        state.LastError = null;
+        state.HasPendingChanges = false;
+        await RefreshRemoteMetadataAsync(service, state.FileId, cancellationToken);
+        state.LastSyncUtc = DateTimeOffset.UtcNow;
+        stateStore.Save(state);
+        UpdateStatus();
+    }
+
+    private void TryDeleteSnapshot(string path)
+    {
+        try
+        {
+            if (IOFile.Exists(path))
+            {
+                IOFile.Delete(path);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogDebug(ex, "Failed to delete snapshot {SnapshotPath}", path);
+        }
+    }
+
+    public Task UpdateCheckRemoteOnStartupAsync(bool enabled)
+    {
+        state.CheckRemoteOnStartup = enabled;
+        stateStore.Save(state);
+        UpdateStatus();
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateMinUploadIntervalAsync(int seconds)
+    {
+        state.MinUploadIntervalSeconds = Math.Max(5, seconds);
+        stateStore.Save(state);
+        UpdateStatus();
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateFileLocationAsync(CloudBackupFileLocation location)
+    {
+        if (state.FileLocation != location)
+        {
+            state.FileLocation = location;
+            state.FileId = null; // force relink in new location
+            state.LastRemoteMd5 = null;
+            state.LastRemoteModifiedUtc = null;
+            state.LastRemoteSizeBytes = null;
+            stateStore.Save(state);
+            UpdateStatus();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateFileNameAsync(string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return Task.CompletedTask;
+        }
+
+        var sanitized = fileName.Trim();
+        if (!sanitized.EndsWith(".db", StringComparison.OrdinalIgnoreCase))
+        {
+            sanitized += ".db";
+        }
+
+        if (!string.Equals(state.FileName, sanitized, StringComparison.OrdinalIgnoreCase))
+        {
+            state.FileName = sanitized;
+            state.FileId = null;
+            state.LastRemoteMd5 = null;
+            state.LastRemoteModifiedUtc = null;
+            state.LastRemoteSizeBytes = null;
+            stateStore.Save(state);
+            UpdateStatus();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public CloudBackupConfiguration GetConfiguration() => new(
+        state.FileName,
+        state.FileLocation,
+        Math.Max(5, state.MinUploadIntervalSeconds),
+        state.CheckRemoteOnStartup);
+
+    private async Task DownloadRemoteAsync(DriveService service, string fileId, string targetPath, CancellationToken cancellationToken)
+    {
+        var directory = Path.GetDirectoryName(targetPath);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        using var fileStream = IOFile.Create(targetPath);
+        var request = service.Files.Get(fileId);
+        var progress = await request.DownloadAsync(fileStream, cancellationToken);
+        if (progress.Status != DownloadStatus.Completed)
+        {
+            throw new InvalidOperationException("Google Drive download did not complete successfully.");
+        }
+    }
+
+    private async Task UploadSnapshotAsync(DriveService service, string fileId, SqliteSnapshotResult snapshot, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var stream = new FileStream(snapshot.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var driveFile = new DriveFile
+            {
+                Name = state.FileName
+            };
+
+            var request = service.Files.Update(driveFile, fileId, stream, "application/octet-stream");
+            request.Fields = "id, modifiedTime, md5Checksum, size";
+            var result = await request.UploadAsync(cancellationToken);
+            if (result.Status != UploadStatus.Completed)
+            {
+                throw new InvalidOperationException("Google Drive upload did not complete successfully.");
+            }
+
+            var response = request.ResponseBody;
+            if (response != null)
+            {
+                state.LastRemoteModifiedUtc = response.ModifiedTimeDateTimeOffset;
+                state.LastRemoteMd5 = response.Md5Checksum;
+                state.LastRemoteSizeBytes = response.Size;
+                stateStore.Save(state);
+            }
+        }
+        finally
+        {
+            TryDeleteSnapshot(snapshot.Path);
+        }
+    }
+
+    private async Task<DriveFile?> GetDriveFileMetadataAsync(DriveService service, string fileId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var request = service.Files.Get(fileId);
+            request.Fields = "id, name, modifiedTime, md5Checksum, size, headRevisionId";
+            return await request.ExecuteAsync(cancellationToken);
+        }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.NotFound)
+        {
+            logger.LogWarning("Google Drive file id {FileId} vanished. Will re-link on next sync.", fileId);
+            state.FileId = null;
+            stateStore.Save(state);
             return null;
         }
     }
 
-    private async Task<bool> EnsureCredentialAsync(CancellationToken cancellationToken)
+    private bool IsConflict(DriveFile remoteMeta)
     {
-        if (IsUsingPlaceholderCredentials())
+        if (!remoteMeta.ModifiedTimeDateTimeOffset.HasValue)
         {
             return false;
         }
 
-        currentToken ??= await authFlow.LoadTokenAsync(UserId, cancellationToken);
-        if (currentToken is null)
+        if (state.LastRemoteModifiedUtc is null)
         {
-            IsConnected = false;
-            OnStatusChanged();
             return false;
         }
 
-        IsConnected = true;
-        OnStatusChanged();
+        var remoteModified = remoteMeta.ModifiedTimeDateTimeOffset.Value;
+        if (remoteModified <= state.LastRemoteModifiedUtc.Value.AddSeconds(5))
+        {
+            return false;
+        }
+
+        if (string.Equals(remoteMeta.Md5Checksum, state.LastRemoteMd5, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         return true;
+    }
+
+    private async Task RefreshRemoteMetadataAsync(DriveService service, string fileId, CancellationToken cancellationToken)
+    {
+        var meta = await GetDriveFileMetadataAsync(service, fileId, cancellationToken);
+        if (meta is null)
+        {
+            return;
+        }
+
+        state.LastRemoteModifiedUtc = meta.ModifiedTimeDateTimeOffset;
+        state.LastRemoteMd5 = meta.Md5Checksum;
+        state.LastRemoteSizeBytes = meta.Size;
+        stateStore.Save(state);
     }
 
     private async Task<DriveService?> EnsureDriveServiceAsync(CancellationToken cancellationToken)
@@ -272,8 +693,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         currentToken ??= await authFlow.LoadTokenAsync(UserId, cancellationToken);
         if (currentToken is null)
         {
-            IsConnected = false;
-            OnStatusChanged();
+            UpdateStatus(CloudBackupConnectionState.Disconnected, CloudBackupSyncState.Idle);
             return null;
         }
 
@@ -283,9 +703,7 @@ public class GoogleDriveBackupService : ICloudBackupService
             var refreshed = await credential.RefreshTokenAsync(cancellationToken);
             if (!refreshed)
             {
-                logger.LogWarning("Unable to refresh Google Drive access token.");
-                IsConnected = false;
-                OnStatusChanged();
+                HandleReauthRequired("Unable to refresh Google Drive token");
                 return null;
             }
 
@@ -293,61 +711,119 @@ public class GoogleDriveBackupService : ICloudBackupService
             currentToken = credential.Token;
         }
 
-        IsConnected = true;
-        OnStatusChanged();
+        UpdateStatus(CloudBackupConnectionState.Connected, status.SyncState);
         return credential;
+    }
+
+    private async Task<bool> EnsureCredentialAsync(CancellationToken cancellationToken)
+    {
+        if (IsUsingPlaceholderCredentials())
+        {
+            return false;
+        }
+
+        currentToken ??= await authFlow.LoadTokenAsync(UserId, cancellationToken);
+        if (currentToken is null)
+        {
+            UpdateStatus(CloudBackupConnectionState.Disconnected, CloudBackupSyncState.Idle);
+            return false;
+        }
+
+        UpdateStatus(CloudBackupConnectionState.Connected, status.SyncState);
+        return true;
     }
 
     private async Task<string> EnsureDriveFileAsync(DriveService service, CancellationToken cancellationToken)
     {
-        var storedId = Preferences.Default.Get<string?>(options.FileIdPreferenceKey, null);
-        if (!string.IsNullOrWhiteSpace(storedId))
+        if (!string.IsNullOrWhiteSpace(state.FileId))
         {
-            try
-            {
-                var file = await service.Files.Get(storedId).ExecuteAsync(cancellationToken);
-                if (file != null)
-                {
-                    return storedId;
-                }
-            }
-            catch (GoogleApiException ex) when (ex.HttpStatusCode == System.Net.HttpStatusCode.NotFound)
-            {
-                Preferences.Default.Remove(options.FileIdPreferenceKey);
-            }
+            return state.FileId;
         }
 
+        string[] spaces = state.FileLocation == CloudBackupFileLocation.AppDataFolder
+            ? new[] { "appDataFolder" }
+            : new[] { "drive" };
+
         var listRequest = service.Files.List();
-        listRequest.Q = $"name = '{options.DatabaseFileName}' and trashed = false";
-        listRequest.Spaces = "drive";
-        listRequest.Fields = "files(id, name)";
+        listRequest.Q = $"name = '{state.FileName}' and trashed = false";
+        listRequest.Spaces = string.Join(',', spaces);
+        listRequest.Fields = "files(id, name, modifiedTime, md5Checksum, size)";
         var list = await listRequest.ExecuteAsync(cancellationToken);
         var existing = list.Files?.FirstOrDefault();
         if (existing != null)
         {
-            Preferences.Default.Set(options.FileIdPreferenceKey, existing.Id);
+            state.FileId = existing.Id;
+            state.LastRemoteMd5 = existing.Md5Checksum;
+            state.LastRemoteModifiedUtc = existing.ModifiedTimeDateTimeOffset;
+            state.LastRemoteSizeBytes = existing.Size;
+            stateStore.Save(state);
             return existing.Id;
         }
 
-        var metadata = new Google.Apis.Drive.v3.Data.File
+        var metadata = new DriveFile
         {
-            Name = options.DatabaseFileName
+            Name = state.FileName
         };
+
+        if (state.FileLocation == CloudBackupFileLocation.AppDataFolder)
+        {
+            metadata.Parents = new[] { "appDataFolder" };
+        }
 
         using var emptyStream = new MemoryStream();
         var createRequest = service.Files.Create(metadata, emptyStream, "application/octet-stream");
         createRequest.Fields = "id";
         await createRequest.UploadAsync(cancellationToken);
         var created = createRequest.ResponseBody ?? throw new InvalidOperationException("Unable to create Drive file for database backup.");
-        Preferences.Default.Set(options.FileIdPreferenceKey, created.Id);
+        state.FileId = created.Id;
+        stateStore.Save(state);
         return created.Id;
     }
 
-    private static string ResolveDatabasePath()
+    private Task ScheduleRetryAsync(string errorMessage)
     {
-        var appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
-        Directory.CreateDirectory(appDataPath);
-        return Path.Combine(appDataPath, "CRMLight.db");
+        state.ConsecutiveFailures++;
+        var attempt = Math.Min(state.ConsecutiveFailures, 6);
+        var delay = TimeSpan.FromMilliseconds(Math.Min(100 * Math.Pow(2, attempt), 10_000));
+        var jitterMs = jitter.Next(0, 250);
+        state.NextRetryUtc = DateTimeOffset.UtcNow.Add(delay).AddMilliseconds(jitterMs);
+        state.LastError = errorMessage;
+        state.HasPendingChanges = true;
+        stateStore.Save(state);
+        UpdateStatus(status.ConnectionState, CloudBackupSyncState.Error);
+
+        var wait = state.NextRetryUtc.HasValue
+            ? state.NextRetryUtc.Value - DateTimeOffset.UtcNow
+            : (TimeSpan?)null;
+        if (wait.HasValue && wait.Value > TimeSpan.Zero)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(wait.Value);
+                    await UploadDatabaseAsync(CancellationToken.None);
+                }
+                catch
+                {
+                    // Retry failures will be handled by subsequent scheduling.
+                }
+            });
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void HandleReauthRequired(string errorMessage)
+    {
+        state.LastError = errorMessage;
+        stateStore.Save(state);
+        UpdateStatus(CloudBackupConnectionState.ReauthRequired, CloudBackupSyncState.Error);
+    }
+
+    private bool IsRetryable(HttpStatusCode statusCode)
+    {
+        return statusCode == HttpStatusCode.TooManyRequests || (int)statusCode >= 500;
     }
 
     private bool IsUsingPlaceholderCredentials()
@@ -356,5 +832,28 @@ public class GoogleDriveBackupService : ICloudBackupService
         return IsPlaceholder(options.ClientId) || IsPlaceholder(options.ClientSecret);
     }
 
-    private void OnStatusChanged() => StatusChanged?.Invoke(this, EventArgs.Empty);
+    private void UpdateStatus(CloudBackupConnectionState? connection = null, CloudBackupSyncState? sync = null)
+    {
+        status = new CloudBackupStatus(
+            connection ?? status.ConnectionState,
+            sync ?? status.SyncState,
+            state.LastSyncUtc,
+            state.HasPendingChanges,
+            state.LastError,
+            conflict,
+            state.LastAttemptUtc,
+            state.NextRetryUtc,
+            state.ConsecutiveFailures,
+            bytesUploadedTotal,
+            uploadCount);
+        StatusChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static string GetDatabasePath()
+    {
+        var appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
+        Directory.CreateDirectory(appDataPath);
+        return Path.Combine(appDataPath, "CRMLight.db");
+    }
+
 }

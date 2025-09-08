@@ -1,7 +1,6 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using CRMLight.Core.Services;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -57,6 +56,7 @@ public class DatabaseSyncCoordinatorTests
         public bool IsConnected { get; set; }
         public bool IsSyncInProgress { get; set; }
         public DateTimeOffset? LastSuccessfulSync { get; set; }
+        public CloudBackupStatus CurrentStatus { get; private set; } = CloudBackupStatus.Disconnected();
         public int UploadCallCount { get; private set; }
 
         public event EventHandler? StatusChanged { add { } remove { } }
@@ -73,10 +73,37 @@ public class DatabaseSyncCoordinatorTests
         public Task<DateTimeOffset?> GetRemoteLastModifiedAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<DateTimeOffset?>(null);
 
+        public Task<bool> CheckRemoteForNewerCopyAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
+
+        public CloudBackupConflictInfo? GetPendingConflict() => null;
+
+        public Task ResolveConflictOverwriteRemoteAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task ResolveConflictReplaceLocalAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task ResolveConflictKeepBothAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task<string> ExportLocalCopyAsync(CancellationToken cancellationToken = default) => Task.FromResult(string.Empty);
+
+        public Task ForceRelinkAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task RestoreFromCloudAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task UpdateCheckRemoteOnStartupAsync(bool enabled) => Task.CompletedTask;
+
+        public Task UpdateMinUploadIntervalAsync(int seconds) => Task.CompletedTask;
+
+        public Task UpdateFileLocationAsync(CloudBackupFileLocation location) => Task.CompletedTask;
+
+        public Task UpdateFileNameAsync(string fileName) => Task.CompletedTask;
+
         public async Task UploadDatabaseAsync(CancellationToken cancellationToken = default)
         {
             UploadCallCount++;
             await Task.Delay(10, cancellationToken);
         }
+
+        public CloudBackupConfiguration GetConfiguration() => new("CRMLight.db", CloudBackupFileLocation.MyDrive, 10, false);
     }
 }
