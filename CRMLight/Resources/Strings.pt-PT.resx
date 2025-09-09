@@ -423,6 +423,108 @@
   <data name="DriveSyncFailed" xml:space="preserve">
     <value>Não foi possível sincronizar a base de dados. Tenta novamente.</value>
   </data>
+  <data name="DownloadFromCloud" xml:space="preserve">
+    <value>Descarregar da cloud</value>
+  </data>
+  <data name="Pending" xml:space="preserve">
+    <value>Pendente</value>
+  </data>
+  <data name="NoPending" xml:space="preserve">
+    <value>Sem alterações pendentes</value>
+  </data>
+  <data name="LastAttempt" xml:space="preserve">
+    <value>Última tentativa</value>
+  </data>
+  <data name="NextRetry" xml:space="preserve">
+    <value>Próxima tentativa</value>
+  </data>
+  <data name="LastError" xml:space="preserve">
+    <value>Último erro</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Nenhum</value>
+  </data>
+  <data name="DriveReauthRequired" xml:space="preserve">
+    <value>É necessária nova autenticação</value>
+  </data>
+  <data name="DriveConflict" xml:space="preserve">
+    <value>Conflito detetado</value>
+  </data>
+  <data name="RemoteModified" xml:space="preserve">
+    <value>Remoto modificado</value>
+  </data>
+  <data name="RemoteChecksum" xml:space="preserve">
+    <value>Checksum remoto</value>
+  </data>
+  <data name="AdvancedSettings" xml:space="preserve">
+    <value>Definições avançadas</value>
+  </data>
+  <data name="CheckRemoteOnStartup" xml:space="preserve">
+    <value>Verificar se há versão mais recente ao iniciar</value>
+  </data>
+  <data name="MinUploadIntervalSeconds" xml:space="preserve">
+    <value>Intervalo mínimo entre envios</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>segundos</value>
+  </data>
+  <data name="FileLocation" xml:space="preserve">
+    <value>Localização do ficheiro</value>
+  </data>
+  <data name="MyDriveVisible" xml:space="preserve">
+    <value>Meu Drive (visível)</value>
+  </data>
+  <data name="AppDataHidden" xml:space="preserve">
+    <value>Pasta de dados da aplicação (oculta)</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>Nome do ficheiro</value>
+  </data>
+  <data name="DriveSettingsUpdated" xml:space="preserve">
+    <value>Configurações de backup atualizadas.</value>
+  </data>
+  <data name="DriveDownloadSuccess" xml:space="preserve">
+    <value>Base de dados descarregada do Google Drive.</value>
+  </data>
+  <data name="DriveDownloadFailed" xml:space="preserve">
+    <value>Não foi possível descarregar a base de dados do Google Drive.</value>
+  </data>
+  <data name="ExportLocalCopy" xml:space="preserve">
+    <value>Exportar cópia local</value>
+  </data>
+  <data name="ExportLocalCopySuccess" xml:space="preserve">
+    <value>Cópia local exportada para a pasta de dados da app.</value>
+  </data>
+  <data name="ExportLocalCopyFailed" xml:space="preserve">
+    <value>Não foi possível exportar a cópia local.</value>
+  </data>
+  <data name="ForceRelink" xml:space="preserve">
+    <value>Forçar nova ligação</value>
+  </data>
+  <data name="ForceRelinkSuccess" xml:space="preserve">
+    <value>Ligação ao Drive limpa. Liga novamente para criar um novo ficheiro.</value>
+  </data>
+  <data name="ForceRelinkFailed" xml:space="preserve">
+    <value>Não foi possível limpar a ligação ao Drive.</value>
+  </data>
+  <data name="RestoreFromCloud" xml:space="preserve">
+    <value>Restaurar da cloud</value>
+  </data>
+  <data name="DangerZone" xml:space="preserve">
+    <value>Zona de risco</value>
+  </data>
+  <data name="ConflictDetected" xml:space="preserve">
+    <value>Foi detetado um conflito entre a cópia local e a cloud.</value>
+  </data>
+  <data name="ReplaceCloud" xml:space="preserve">
+    <value>Substituir na cloud</value>
+  </data>
+  <data name="ReplaceLocal" xml:space="preserve">
+    <value>Substituir neste dispositivo</value>
+  </data>
+  <data name="KeepBoth" xml:space="preserve">
+    <value>Manter ambas</value>
+  </data>
   <data name="SearchClients" xml:space="preserve">
     <value>Pesquisar Clientes</value>
   </data>

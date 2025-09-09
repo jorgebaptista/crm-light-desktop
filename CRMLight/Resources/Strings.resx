@@ -420,6 +420,108 @@
   <data name="DriveSyncFailed" xml:space="preserve">
     <value>Unable to sync database. Please try again.</value>
   </data>
+  <data name="DownloadFromCloud" xml:space="preserve">
+    <value>Download from cloud</value>
+  </data>
+  <data name="Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="NoPending" xml:space="preserve">
+    <value>No pending changes</value>
+  </data>
+  <data name="LastAttempt" xml:space="preserve">
+    <value>Last attempt</value>
+  </data>
+  <data name="NextRetry" xml:space="preserve">
+    <value>Next retry</value>
+  </data>
+  <data name="LastError" xml:space="preserve">
+    <value>Last error</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="DriveReauthRequired" xml:space="preserve">
+    <value>Re-authentication required</value>
+  </data>
+  <data name="DriveConflict" xml:space="preserve">
+    <value>Conflict detected</value>
+  </data>
+  <data name="RemoteModified" xml:space="preserve">
+    <value>Remote modified</value>
+  </data>
+  <data name="RemoteChecksum" xml:space="preserve">
+    <value>Remote checksum</value>
+  </data>
+  <data name="AdvancedSettings" xml:space="preserve">
+    <value>Advanced settings</value>
+  </data>
+  <data name="CheckRemoteOnStartup" xml:space="preserve">
+    <value>Check cloud for newer copy on startup</value>
+  </data>
+  <data name="MinUploadIntervalSeconds" xml:space="preserve">
+    <value>Minimum upload interval</value>
+  </data>
+  <data name="Seconds" xml:space="preserve">
+    <value>seconds</value>
+  </data>
+  <data name="FileLocation" xml:space="preserve">
+    <value>File location</value>
+  </data>
+  <data name="MyDriveVisible" xml:space="preserve">
+    <value>My Drive (visible)</value>
+  </data>
+  <data name="AppDataHidden" xml:space="preserve">
+    <value>Hidden app data folder</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>File name</value>
+  </data>
+  <data name="DriveSettingsUpdated" xml:space="preserve">
+    <value>Backup settings updated.</value>
+  </data>
+  <data name="DriveDownloadSuccess" xml:space="preserve">
+    <value>Database downloaded from Google Drive.</value>
+  </data>
+  <data name="DriveDownloadFailed" xml:space="preserve">
+    <value>Could not download the database from Google Drive.</value>
+  </data>
+  <data name="ExportLocalCopy" xml:space="preserve">
+    <value>Export local copy</value>
+  </data>
+  <data name="ExportLocalCopySuccess" xml:space="preserve">
+    <value>Local copy exported to the app data folder.</value>
+  </data>
+  <data name="ExportLocalCopyFailed" xml:space="preserve">
+    <value>Failed to export local copy.</value>
+  </data>
+  <data name="ForceRelink" xml:space="preserve">
+    <value>Force re-link</value>
+  </data>
+  <data name="ForceRelinkSuccess" xml:space="preserve">
+    <value>Drive link cleared. Reconnect to create a new file.</value>
+  </data>
+  <data name="ForceRelinkFailed" xml:space="preserve">
+    <value>Unable to clear Drive link.</value>
+  </data>
+  <data name="RestoreFromCloud" xml:space="preserve">
+    <value>Restore from cloud</value>
+  </data>
+  <data name="DangerZone" xml:space="preserve">
+    <value>Danger zone</value>
+  </data>
+  <data name="ConflictDetected" xml:space="preserve">
+    <value>Conflict detected between local and cloud copies.</value>
+  </data>
+  <data name="ReplaceCloud" xml:space="preserve">
+    <value>Replace cloud copy</value>
+  </data>
+  <data name="ReplaceLocal" xml:space="preserve">
+    <value>Replace this device</value>
+  </data>
+  <data name="KeepBoth" xml:space="preserve">
+    <value>Keep both</value>
+  </data>
   <data name="SearchClients" xml:space="preserve">
     <value>Search Clients</value>
   </data>
