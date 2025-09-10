@@ -3,6 +3,7 @@ using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Core.ViewModels;
 using CRMLight.Services.GoogleDrive;
+using CRMLight.Services.Env;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
@@ -19,6 +20,19 @@ public static class MauiProgram
         builder
             .UseMauiApp<App>()
             .ConfigureFonts(fonts => fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular"));
+
+        // Load packaged oauth.defaults.json if present (bundled at build time)
+        try { OAuthDefaultsLoader.LoadIfPresent(); } catch { }
+
+        // Load .env overrides from app folder and user appdata (optional; no errors if missing)
+        try
+        {
+            var exeDir = AppContext.BaseDirectory;
+            var appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
+            var envPaths = new[] { Path.Combine(exeDir, ".env"), Path.Combine(appDataPath, ".env") };
+            EnvLoader.LoadFromFiles(envPaths);
+        }
+        catch { }
 
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddLocalization();
@@ -51,6 +65,10 @@ public static class MauiProgram
         // Initialize database with error handling
         InitializeDatabase(app);
 
+        // Schedule Drive startup health check
+        var startupManager = app.Services.GetRequiredService<CloudBackupStartupManager>();
+        startupManager.ScheduleStartupCheck();
+
         return app;
 #else
         throw new PlatformNotSupportedException("This application only supports Windows platform.");
@@ -73,6 +91,8 @@ public static class MauiProgram
             var interceptor = serviceProvider.GetRequiredService<DriveSyncSaveChangesInterceptor>();
             options.AddInterceptors(interceptor);
         });
+
+        services.AddSingleton(new SqliteSnapshotService(databasePath));
     }
 
     private static void RegisterServices(IServiceCollection services)
@@ -86,10 +106,12 @@ public static class MauiProgram
         services.AddScoped<EquipmentService>();
 
         services.AddSingleton<GoogleDriveOptions>();
+        services.AddSingleton<CloudBackupStateStore>();
         services.AddSingleton<GoogleDriveBackupService>();
         services.AddSingleton<ICloudBackupService>(sp => sp.GetRequiredService<GoogleDriveBackupService>());
         services.AddSingleton<IDatabaseSyncCoordinator, DatabaseSyncCoordinator>();
         services.AddSingleton<DriveSyncSaveChangesInterceptor>();
+        services.AddSingleton<CloudBackupStartupManager>();
     }
 
     private static void RegisterViewModels(IServiceCollection services)
@@ -109,6 +131,7 @@ public static class MauiProgram
             using var scope = app.Services.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             dbContext.Database.EnsureCreated();
+            dbContext.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
         }
         catch (Exception ex)
         {

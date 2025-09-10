@@ -413,3 +413,11 @@ FodyWeavers.xsd
 *.db
 *.db-shm
 *.db-wal
+
+client_secret_*.json
+credentials.json
+
+# Local environment files
+.env
+*.env
+
