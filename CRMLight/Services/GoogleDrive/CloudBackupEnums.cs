@@ -1,4 +1,4 @@
-namespace CRMLight.Services.GoogleDrive;
+﻿namespace CRMLight.Services.GoogleDrive;
 
 public enum CloudBackupConnectionState
 {

@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using CRMLight.Core.Services;
 using Microsoft.EntityFrameworkCore.Diagnostics;
