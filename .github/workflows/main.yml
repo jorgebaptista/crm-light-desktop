@@ -9,6 +9,10 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
+      CRMLIGHT_GOOGLE_CLIENT_SECRET: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_SECRET }}
+      CRMLIGHT_GOOGLE_REDIRECT_URI: ${{ secrets.CRMLIGHT_GOOGLE_REDIRECT_URI }}
 
     steps:
     - name: Checkout
@@ -33,12 +37,32 @@ jobs:
     - name: Restore
       run: dotnet restore CRMLight/CRMLight.sln
 
+    - name: Inject oauth.defaults.json (for packaged OAuth)
+      shell: pwsh
+      run: |
+        $id = "$env:CRMLIGHT_GOOGLE_CLIENT_ID"
+        $sec = "$env:CRMLIGHT_GOOGLE_CLIENT_SECRET"
+        $redir = if ("$env:CRMLIGHT_GOOGLE_REDIRECT_URI") { "$env:CRMLIGHT_GOOGLE_REDIRECT_URI" } else { "http://localhost" }
+        if (-not [string]::IsNullOrWhiteSpace($id) -and -not [string]::IsNullOrWhiteSpace($sec)) {
+          $json = @{ installed = @{ client_id = $id; client_secret = $sec; redirect_uris = @($redir) } } | ConvertTo-Json -Depth 5
+          $path = "CRMLight/Resources/Raw/oauth.defaults.json"
+          New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+          Set-Content -Path $path -Value $json -NoNewline
+          Write-Host "oauth.defaults.json written"
+        } else {
+          Write-Host "OAuth secrets not provided; skipping packaged defaults."
+        }
+
     - name: Build
       run: dotnet build CRMLight/CRMLight.sln --no-restore --configuration Debug
 
   test:
     runs-on: windows-latest
     needs: build
+    env:
+      CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
+      CRMLIGHT_GOOGLE_CLIENT_SECRET: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_SECRET }}
+      CRMLIGHT_GOOGLE_REDIRECT_URI: ${{ secrets.CRMLIGHT_GOOGLE_REDIRECT_URI }}
 
     steps:
     - name: Checkout
@@ -54,6 +78,22 @@ jobs:
 
     - name: Restore
       run: dotnet restore CRMLight/CRMLight.sln
+
+    - name: Inject oauth.defaults.json (for packaged OAuth)
+      shell: pwsh
+      run: |
+        $id = "$env:CRMLIGHT_GOOGLE_CLIENT_ID"
+        $sec = "$env:CRMLIGHT_GOOGLE_CLIENT_SECRET"
+        $redir = if ("$env:CRMLIGHT_GOOGLE_REDIRECT_URI") { "$env:CRMLIGHT_GOOGLE_REDIRECT_URI" } else { "http://localhost" }
+        if (-not [string]::IsNullOrWhiteSpace($id) -and -not [string]::IsNullOrWhiteSpace($sec)) {
+          $json = @{ installed = @{ client_id = $id; client_secret = $sec; redirect_uris = @($redir) } } | ConvertTo-Json -Depth 5
+          $path = "CRMLight/Resources/Raw/oauth.defaults.json"
+          New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+          Set-Content -Path $path -Value $json -NoNewline
+          Write-Host "oauth.defaults.json written"
+        } else {
+          Write-Host "OAuth secrets not provided; skipping packaged defaults."
+        }
 
     - name: Test
       run: dotnet test CRMLight/CRMLight.sln --configuration Debug --logger trx --results-directory TestResults
