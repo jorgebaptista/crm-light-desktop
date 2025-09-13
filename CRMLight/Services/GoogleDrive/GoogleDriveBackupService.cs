@@ -15,7 +15,6 @@ using Google.Apis.Download;
 using Google.Apis.Services;
 using Google.Apis.Upload;
 using Microsoft.Extensions.Logging;
-using Microsoft.Maui.Authentication;
 using Microsoft.Maui.Storage;
 using DriveFile = Google.Apis.Drive.v3.Data.File;
 using IOFile = System.IO.File;
@@ -85,22 +84,18 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         try
         {
-            var authUrl = authFlow.CreateAuthorizationCodeRequest(options.RedirectUri);
-            var authResult = await WebAuthenticator.Default.AuthenticateAsync(new WebAuthenticatorOptions
+            // Windows (installed app): use local loopback receiver to handle OAuth without WebAuthenticator
+            var receiver = new LocalServerCodeReceiver();
+            var installedApp = new AuthorizationCodeInstalledApp(authFlow, receiver);
+            var credential = await installedApp.AuthorizeAsync(UserId, cancellationToken);
+            if (credential?.Token is null)
             {
-                Url = new Uri(authUrl.Build().AbsoluteUri),
-                CallbackUrl = new Uri(options.RedirectUri)
-            });
-
-            if (authResult?.Properties is null || !authResult.Properties.TryGetValue("code", out var code) || string.IsNullOrWhiteSpace(code))
-            {
-                logger.LogWarning("Google Drive authentication did not return an authorization code.");
+                logger.LogWarning("Google Drive authentication did not return a token.");
                 return false;
             }
 
-            var token = await authFlow.ExchangeCodeForTokenAsync(UserId, code, options.RedirectUri, cancellationToken);
-            await authFlow.DataStore.StoreAsync<TokenResponse>(UserId, token);
-            currentToken = token;
+            await authFlow.DataStore.StoreAsync<TokenResponse>(UserId, credential.Token);
+            currentToken = credential.Token;
             driveService = null;
 
             var service = await EnsureDriveServiceAsync(cancellationToken);
@@ -580,7 +575,7 @@ public class GoogleDriveBackupService : ICloudBackupService
     {
         try
         {
-            await using var stream = new FileStream(snapshot.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            await using var stream = await OpenSnapshotStreamWithRetryAsync(snapshot.Path, cancellationToken);
             var driveFile = new DriveFile
             {
                 Name = state.FileName
@@ -606,6 +601,26 @@ public class GoogleDriveBackupService : ICloudBackupService
         finally
         {
             TryDeleteSnapshot(snapshot.Path);
+        }
+    }
+
+    private static async Task<FileStream> OpenSnapshotStreamWithRetryAsync(string path, CancellationToken cancellationToken)
+    {
+        const int maxAttempts = 20;
+        const int baseDelayMs = 50;
+        int attempts = 0;
+        while (true)
+        {
+            try
+            {
+                return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            }
+            catch (IOException) when (attempts < maxAttempts)
+            {
+                attempts++;
+                await Task.Delay(baseDelayMs * attempts, cancellationToken);
+                continue;
+            }
         }
     }
 
