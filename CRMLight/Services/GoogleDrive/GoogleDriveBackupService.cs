@@ -759,8 +759,21 @@ public class GoogleDriveBackupService : ICloudBackupService
             ? new[] { "appDataFolder" }
             : new[] { "drive" };
 
+        string? parentFolderId = null;
+        if (state.FileLocation == CloudBackupFileLocation.MyDrive)
+        {
+            parentFolderId = await EnsureDriveFolderAsync(service, options.DriveFolderName, cancellationToken);
+        }
+
         var listRequest = service.Files.List();
-        listRequest.Q = $"name = '{state.FileName}' and trashed = false";
+        if (!string.IsNullOrWhiteSpace(parentFolderId))
+        {
+            listRequest.Q = $"name = '{state.FileName}' and trashed = false and '{parentFolderId}' in parents";
+        }
+        else
+        {
+            listRequest.Q = $"name = '{state.FileName}' and trashed = false";
+        }
         listRequest.Spaces = string.Join(',', spaces);
         listRequest.Fields = "files(id, name, modifiedTime, md5Checksum, size)";
         var list = await listRequest.ExecuteAsync(cancellationToken);
@@ -784,6 +797,10 @@ public class GoogleDriveBackupService : ICloudBackupService
         {
             metadata.Parents = new[] { "appDataFolder" };
         }
+        else if (!string.IsNullOrWhiteSpace(parentFolderId))
+        {
+            metadata.Parents = new[] { parentFolderId };
+        }
 
         using var emptyStream = new MemoryStream();
         var createRequest = service.Files.Create(metadata, emptyStream, "application/octet-stream");
@@ -792,6 +809,29 @@ public class GoogleDriveBackupService : ICloudBackupService
         var created = createRequest.ResponseBody ?? throw new InvalidOperationException("Unable to create Drive file for database backup.");
         state.FileId = created.Id;
         stateStore.Save(state);
+        return created.Id;
+    }
+
+    private static async Task<string> EnsureDriveFolderAsync(DriveService service, string folderName, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(folderName)) folderName = "CRMLight";
+
+        var listReq = service.Files.List();
+        listReq.Q = $"mimeType = 'application/vnd.google-apps.folder' and name = '{folderName}' and trashed = false";
+        listReq.Spaces = "drive";
+        listReq.Fields = "files(id, name)";
+        var list = await listReq.ExecuteAsync(cancellationToken);
+        var folder = list.Files?.FirstOrDefault();
+        if (folder != null) return folder.Id;
+
+        var meta = new DriveFile
+        {
+            Name = folderName,
+            MimeType = "application/vnd.google-apps.folder"
+        };
+        var create = service.Files.Create(meta);
+        create.Fields = "id";
+        var created = await create.ExecuteAsync(cancellationToken);
         return created.Id;
     }
 
