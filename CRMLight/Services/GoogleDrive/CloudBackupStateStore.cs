@@ -56,6 +56,7 @@ public class CloudBackupStateStore
         var state = new CloudBackupState
         {
             MinUploadIntervalSeconds = Math.Max(5, options.DefaultMinUploadIntervalSeconds),
+            MaxStalenessSeconds = Math.Max(0, options.DefaultMaxStalenessSeconds),
             FileLocation = options.DefaultFileLocation,
             FileName = options.DefaultFileName,
             CheckRemoteOnStartup = options.DefaultCheckRemoteOnStartup
@@ -73,6 +74,11 @@ public class CloudBackupStateStore
         if (string.IsNullOrWhiteSpace(state.FileName))
         {
             state.FileName = options.DefaultFileName;
+        }
+
+        if (state.MaxStalenessSeconds < 0)
+        {
+            state.MaxStalenessSeconds = Math.Max(0, options.DefaultMaxStalenessSeconds);
         }
     }
 }

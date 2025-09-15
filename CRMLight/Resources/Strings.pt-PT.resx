@@ -465,6 +465,9 @@
   <data name="MinUploadIntervalSeconds" xml:space="preserve">
     <value>Intervalo mínimo entre envios</value>
   </data>
+  <data name="MaxStalenessSeconds" xml:space="preserve">
+    <value>Intervalo máximo entre envios</value>
+  </data>
   <data name="Seconds" xml:space="preserve">
     <value>segundos</value>
   </data>

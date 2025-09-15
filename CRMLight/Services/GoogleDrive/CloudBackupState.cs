@@ -16,6 +16,7 @@ public class CloudBackupState
     public DateTimeOffset? NextRetryUtc { get; set; }
     public bool CheckRemoteOnStartup { get; set; }
     public int MinUploadIntervalSeconds { get; set; } = 10;
+    public int MaxStalenessSeconds { get; set; } = 60;
     public CloudBackupFileLocation FileLocation { get; set; } = CloudBackupFileLocation.MyDrive;
     public string FileName { get; set; } = "CRMLight.db";
     public bool HasPendingChanges { get; set; }

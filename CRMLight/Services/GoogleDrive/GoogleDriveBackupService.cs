@@ -1,5 +1,7 @@
 ﻿using System;
 using System.IO;
+using System.Collections.Generic;
+using Microsoft.Data.Sqlite;
 using System.Linq;
 using System.Net;
 using System.Threading;
@@ -39,6 +41,10 @@ public class GoogleDriveBackupService : ICloudBackupService
     private SqliteSnapshotResult? lastSnapshot;
     private long bytesUploadedTotal;
     private int uploadCount;
+
+    private const string LockOwnerProp = "lock_owner";
+    private const string LockExpiresProp = "lock_expires"; // unix seconds
+    private static string MachineId => $"{Environment.MachineName}:{Environment.UserName}";
 
     public event EventHandler? StatusChanged;
 
@@ -170,20 +176,25 @@ public class GoogleDriveBackupService : ICloudBackupService
         }
 
         var minInterval = TimeSpan.FromSeconds(Math.Max(5, state.MinUploadIntervalSeconds));
+        var maxStaleness = TimeSpan.FromSeconds(Math.Max(0, state.MaxStalenessSeconds));
         if (state.LastSyncUtc.HasValue)
         {
             var sinceLast = DateTimeOffset.UtcNow - state.LastSyncUtc.Value;
             if (sinceLast < minInterval)
             {
-                var wait = minInterval - sinceLast;
-                logger.LogInformation("Throttling Drive upload for {Delay} due to min interval.", wait);
-                try
+                var forceDue = maxStaleness > TimeSpan.Zero && sinceLast >= maxStaleness;
+                if (!forceDue)
                 {
-                    await Task.Delay(wait, cancellationToken);
-                }
-                catch (TaskCanceledException)
-                {
-                    return;
+                    var wait = minInterval - sinceLast;
+                    logger.LogInformation("Throttling Drive upload for {Delay} due to min interval.", wait);
+                    try
+                    {
+                        await Task.Delay(wait, cancellationToken);
+                    }
+                    catch (TaskCanceledException)
+                    {
+                        return;
+                    }
                 }
             }
         }
@@ -201,53 +212,107 @@ public class GoogleDriveBackupService : ICloudBackupService
                 return;
             }
 
+            // Removed mtime quick-escape; we always decide by snapshot MD5
+
             var fileId = state.FileId ?? await EnsureDriveFileAsync(service, cancellationToken);
             state.FileId = fileId;
 
+            // Always snapshot to compute a consistent MD5 (WAL-safe)
             lastSnapshot = await snapshotService.CreateSnapshotAsync(cancellationToken);
-
-            var remoteMeta = await GetDriveFileMetadataAsync(service, fileId, cancellationToken);
-            if (remoteMeta is not null && IsConflict(remoteMeta))
-            {
-                conflict = new CloudBackupConflictInfo
-                {
-                    SnapshotPath = lastSnapshot.Path,
-                    LocalMd5 = lastSnapshot.Md5,
-                    LocalSnapshotTimeUtc = lastSnapshot.CreatedUtc,
-                    RemoteMd5 = remoteMeta.Md5Checksum,
-                    RemoteModifiedUtc = remoteMeta.ModifiedTimeDateTimeOffset,
-                    RemoteSizeBytes = remoteMeta.Size
-                };
-
-                state.HasPendingChanges = true;
-                state.LastError = "Conflict detected";
-                stateStore.Save(state);
-                UpdateStatus(CloudBackupConnectionState.Conflict, CloudBackupSyncState.Conflict);
-                logger.LogWarning("Google Drive conflict detected before upload.");
-                return;
-            }
-
             var snapshot = lastSnapshot;
             if (snapshot is null)
             {
                 logger.LogWarning("Snapshot missing during upload; aborting.");
                 return;
             }
-            await UploadSnapshotAsync(service, fileId, snapshot, cancellationToken);
 
+            // Fetch remote metadata to decide action by MD5
+            var remoteMeta = await GetDriveFileMetadataAsync(service, fileId, cancellationToken);
+
+            // Soft-lock: respect another machine's lease; otherwise acquire our own before push/pull
+            if (HasValidLockFromAnotherMachine(remoteMeta, out _))
+            {
+                await ReplaceLocalWithBackupAndDownloadAsync(service, fileId, ".lease", cancellationToken);
+                state.LastLocalSnapshotMd5 = remoteMeta!.Md5Checksum;
+                state.LastRemoteMd5 = remoteMeta.Md5Checksum;
+                state.LastSyncUtc = DateTimeOffset.UtcNow;
+                state.HasPendingChanges = false;
+                stateStore.Save(state);
+                TryDeleteSnapshot(snapshot.Path);
+                lastSnapshot = null;
+                UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+                return;
+            }
+
+            await SetSoftLockAsync(service, fileId, TimeSpan.FromSeconds(90), cancellationToken);
+            var lockAcquired = true;
+            var remoteMd5 = remoteMeta?.Md5Checksum;
+            var priorRemoteMd5 = state.LastRemoteMd5;
+            var priorLocalMd5 = state.LastLocalSnapshotMd5;
+            var localMd5 = snapshot.Md5;
+
+            var localChanged = string.IsNullOrWhiteSpace(priorLocalMd5) || !string.Equals(localMd5, priorLocalMd5, StringComparison.OrdinalIgnoreCase);
+            var remoteChanged = remoteMd5 != null && (string.IsNullOrWhiteSpace(priorRemoteMd5) || !string.Equals(remoteMd5, priorRemoteMd5, StringComparison.OrdinalIgnoreCase));
+
+            if (localChanged && !remoteChanged)
+            {
+                await UploadSnapshotAsync(service, fileId, snapshot, cancellationToken);
+                state.HasPendingChanges = false;
+                state.ConsecutiveFailures = 0;
+                state.LastError = null;
+                state.LastSyncUtc = DateTimeOffset.UtcNow;
+                state.LastLocalSnapshotMd5 = localMd5;
+                state.NextRetryUtc = null;
+                await RefreshRemoteMetadataAsync(service, fileId, cancellationToken);
+                stateStore.Save(state);
+
+                conflict = null;
+                lastSnapshot = null;
+                bytesUploadedTotal += snapshot.SizeBytes;
+                uploadCount++;
+                if (lockAcquired) await ClearSoftLockAsync(service, fileId, cancellationToken);
+                UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+                return;
+            }
+
+            if (!localChanged && remoteChanged)
+            {
+                // Remote changed, local didn’t: replace local from cloud, archive local DB
+                await ReplaceLocalWithBackupAndDownloadAsync(service, fileId, ".remote", cancellationToken);
+                state.LastLocalSnapshotMd5 = remoteMd5;
+                state.LastRemoteMd5 = remoteMd5;
+                state.LastSyncUtc = DateTimeOffset.UtcNow;
+                state.HasPendingChanges = false;
+                stateStore.Save(state);
+                if (lockAcquired) await ClearSoftLockAsync(service, fileId, cancellationToken);
+                TryDeleteSnapshot(snapshot.Path);
+                lastSnapshot = null;
+                UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+                return;
+            }
+
+            if (localChanged && remoteChanged)
+            {
+                // Both changed: keep both automatically → archive local snapshot, then pull remote
+                ArchiveSnapshot(snapshot, ".conflict");
+                await ReplaceLocalWithBackupAndDownloadAsync(service, fileId, ".conflict.pull", cancellationToken);
+                state.LastLocalSnapshotMd5 = remoteMd5;
+                state.LastRemoteMd5 = remoteMd5;
+                state.LastSyncUtc = DateTimeOffset.UtcNow;
+                state.HasPendingChanges = false;
+                stateStore.Save(state);
+                if (lockAcquired) await ClearSoftLockAsync(service, fileId, cancellationToken);
+                lastSnapshot = null;
+                UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+                return;
+            }
+
+            // Neither changed → nothing to do
             state.HasPendingChanges = false;
-            state.ConsecutiveFailures = 0;
-            state.LastError = null;
-            state.LastSyncUtc = DateTimeOffset.UtcNow;
-            state.LastLocalSnapshotMd5 = snapshot.Md5;
-            state.NextRetryUtc = null;
-            await RefreshRemoteMetadataAsync(service, fileId, cancellationToken);
             stateStore.Save(state);
-
-            conflict = null;
+            if (lockAcquired) await ClearSoftLockAsync(service, fileId, cancellationToken);
+            TryDeleteSnapshot(snapshot.Path);
             lastSnapshot = null;
-            bytesUploadedTotal += snapshot.SizeBytes;
-            uploadCount++;
             UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
         }
         catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Unauthorized)
@@ -383,49 +448,39 @@ public class GoogleDriveBackupService : ICloudBackupService
         await ResolveConflictOverwriteRemoteAsync(cancellationToken);
     }
 
-    public async Task<bool> CheckRemoteForNewerCopyAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> CheckRemoteForNewerCopyAsync(CancellationToken ct = default)
     {
-        if (!state.CheckRemoteOnStartup || !await EnsureCredentialAsync(cancellationToken) || string.IsNullOrWhiteSpace(state.FileId))
-        {
+        if (!state.CheckRemoteOnStartup || !await EnsureCredentialAsync(ct) || string.IsNullOrWhiteSpace(state.FileId))
             return false;
-        }
 
-        var service = await EnsureDriveServiceAsync(cancellationToken);
-        if (service is null)
-        {
-            return false;
-        }
+        var service = await EnsureDriveServiceAsync(ct);
+        if (service is null) return false;
 
         state.LastAttemptUtc = DateTimeOffset.UtcNow;
         stateStore.Save(state);
 
-        var meta = await GetDriveFileMetadataAsync(service, state.FileId, cancellationToken);
-        if (meta is null || !meta.ModifiedTimeDateTimeOffset.HasValue)
+        // Snapshot + MD5
+        var snap = await snapshotService.CreateSnapshotAsync(ct);
+        if (snap is null) return false;
+        var localMd5 = snap.Md5;
+
+        var meta = await GetDriveFileMetadataAsync(service, state.FileId, ct);
+        var remoteMd5 = meta?.Md5Checksum;
+
+        if (!string.IsNullOrWhiteSpace(remoteMd5) && !string.Equals(remoteMd5, localMd5, StringComparison.OrdinalIgnoreCase))
         {
-            return false;
+            await ReplaceLocalWithBackupAndDownloadAsync(service, state.FileId, ".startup", ct);
+            state.LastLocalSnapshotMd5 = remoteMd5;
+            state.LastRemoteMd5 = remoteMd5;
+            state.LastSyncUtc = DateTimeOffset.UtcNow;
+            state.HasPendingChanges = false;
+            stateStore.Save(state);
+            TryDeleteSnapshot(snap.Path);
+            return true;
         }
 
-        var localPath = GetDatabasePath();
-        var localInfo = new FileInfo(localPath);
-        var localModified = localInfo.Exists ? localInfo.LastWriteTimeUtc : DateTime.MinValue;
-        var remoteModified = meta.ModifiedTimeDateTimeOffset.Value.UtcDateTime;
-        if (remoteModified <= localModified.AddSeconds(30))
-        {
-            return false;
-        }
-
-        conflict = new CloudBackupConflictInfo
-        {
-            SnapshotPath = localPath,
-            RemoteMd5 = meta.Md5Checksum,
-            RemoteModifiedUtc = meta.ModifiedTimeDateTimeOffset,
-            RemoteSizeBytes = meta.Size,
-            LocalSnapshotTimeUtc = localModified,
-            LocalMd5 = state.LastLocalSnapshotMd5
-        };
-
-        UpdateStatus(CloudBackupConnectionState.Conflict, CloudBackupSyncState.Conflict);
-        return true;
+        TryDeleteSnapshot(snap.Path);
+        return false;
     }
 
     public async Task<string> ExportLocalCopyAsync(CancellationToken cancellationToken = default)
@@ -505,6 +560,14 @@ public class GoogleDriveBackupService : ICloudBackupService
         return Task.CompletedTask;
     }
 
+    public Task UpdateMaxStalenessSecondsAsync(int seconds)
+    {
+        state.MaxStalenessSeconds = Math.Max(0, seconds);
+        stateStore.Save(state);
+        UpdateStatus();
+        return Task.CompletedTask;
+    }
+
     public Task UpdateFileLocationAsync(CloudBackupFileLocation location)
     {
         if (state.FileLocation != location)
@@ -552,7 +615,8 @@ public class GoogleDriveBackupService : ICloudBackupService
         state.FileName,
         state.FileLocation,
         Math.Max(5, state.MinUploadIntervalSeconds),
-        state.CheckRemoteOnStartup);
+        state.CheckRemoteOnStartup,
+        Math.Max(0, state.MaxStalenessSeconds));
 
     private async Task DownloadRemoteAsync(DriveService service, string fileId, string targetPath, CancellationToken cancellationToken)
     {
@@ -568,6 +632,37 @@ public class GoogleDriveBackupService : ICloudBackupService
         if (progress.Status != DownloadStatus.Completed)
         {
             throw new InvalidOperationException("Google Drive download did not complete successfully.");
+        }
+    }
+
+    private async Task ReplaceLocalWithBackupAndDownloadAsync(DriveService service, string fileId, string suffix, CancellationToken cancellationToken)
+    {
+        var dbPath = GetDatabasePath();
+        var backupPath = dbPath + $"{suffix}.{DateTime.UtcNow:yyyyMMddHHmmss}.bak";
+        try
+        {
+            IOFile.Copy(dbPath, backupPath, overwrite: true);
+        }
+        catch { /* best-effort */ }
+        await DownloadRemoteAsync(service, fileId, dbPath, cancellationToken);
+    }
+
+    private void ArchiveSnapshot(SqliteSnapshotResult snapshot, string suffix)
+    {
+        try
+        {
+            var dir = Path.Combine(FileSystem.AppDataDirectory, "drive-backups");
+            Directory.CreateDirectory(dir);
+            var name = $"local{suffix}.{DateTime.UtcNow:yyyyMMddHHmmss}.sqlite";
+            var target = Path.Combine(dir, name);
+            if (IOFile.Exists(snapshot.Path))
+            {
+                IOFile.Move(snapshot.Path, target, overwrite: true);
+            }
+        }
+        catch
+        {
+            // non-fatal
         }
     }
 
@@ -629,7 +724,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         try
         {
             var request = service.Files.Get(fileId);
-            request.Fields = "id, name, modifiedTime, md5Checksum, size, headRevisionId";
+            request.Fields = "id, name, modifiedTime, md5Checksum, size, appProperties";
             return await request.ExecuteAsync(cancellationToken);
         }
         catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.NotFound)
@@ -639,6 +734,44 @@ public class GoogleDriveBackupService : ICloudBackupService
             stateStore.Save(state);
             return null;
         }
+    }
+
+    private static bool HasValidLockFromAnotherMachine(DriveFile? meta, out DateTimeOffset expiresUtc)
+    {
+        expiresUtc = default;
+        var props = meta?.AppProperties;
+        if (props == null) return false;
+        if (!props.TryGetValue(LockOwnerProp, out var owner) || string.IsNullOrWhiteSpace(owner)) return false;
+        if (owner == MachineId) return false;
+        if (!props.TryGetValue(LockExpiresProp, out var exp) || !long.TryParse(exp, out var unix)) return false;
+        expiresUtc = DateTimeOffset.FromUnixTimeSeconds(unix);
+        return expiresUtc > DateTimeOffset.UtcNow;
+    }
+
+    private async Task SetSoftLockAsync(DriveService svc, string fileId, TimeSpan lease, CancellationToken ct)
+    {
+        var props = new Dictionary<string, string>
+        {
+            [LockOwnerProp] = MachineId,
+            [LockExpiresProp] = DateTimeOffset.UtcNow.Add(lease).ToUnixTimeSeconds().ToString()
+        };
+        var update = new DriveFile { AppProperties = props };
+        var req = svc.Files.Update(update, fileId);
+        req.Fields = "id, appProperties";
+        await req.ExecuteAsync(ct);
+    }
+
+    private async Task ClearSoftLockAsync(DriveService svc, string fileId, CancellationToken ct)
+    {
+        var props = new Dictionary<string, string>
+        {
+            [LockOwnerProp] = MachineId,
+            [LockExpiresProp] = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString()
+        };
+        var update = new DriveFile { AppProperties = props };
+        var req = svc.Files.Update(update, fileId);
+        req.Fields = "id, appProperties";
+        await req.ExecuteAsync(ct);
     }
 
     private bool IsConflict(DriveFile remoteMeta)

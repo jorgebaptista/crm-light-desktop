@@ -145,7 +145,15 @@
                             <MudNumericField T="int"
                                              Value="minUploadIntervalSeconds"
                                              ValueChanged="OnMinIntervalChanged"
-                                             Label="@L["MinUploadIntervalSeconds"]"
+                             Label="@L["MinUploadIntervalSeconds"]"
+                             Adornment="Adornment.End"
+                             AdornmentText="@L["Seconds"]"
+                             Variant="Variant.Outlined" />
+
+                            <MudNumericField T="int"
+                                             Value="maxStalenessSeconds"
+                                             ValueChanged="OnMaxStalenessChanged"
+                                             Label="@L["MaxStalenessSeconds"]"
                                              Adornment="Adornment.End"
                                              AdornmentText="@L["Seconds"]"
                                              Variant="Variant.Outlined" />
@@ -196,10 +204,11 @@
     private string birthdayEmailSubject = string.Empty;
     private string birthdayEmailBody = string.Empty;
     private CloudBackupStatus backupStatus = CloudBackupStatus.Disconnected();
-    private CloudBackupConfiguration backupConfig = new("CRMLight.db", CloudBackupFileLocation.MyDrive, 10, false);
+    private CloudBackupConfiguration backupConfig = new("CRMLight.db", CloudBackupFileLocation.MyDrive, 10, false, 60);
     private CloudBackupConflictInfo? conflictInfo;
     private string fileNameInput = string.Empty;
     private int minUploadIntervalSeconds;
+    private int maxStalenessSeconds;
     private bool checkRemoteOnStartup;
     private CloudBackupFileLocation fileLocation = CloudBackupFileLocation.MyDrive;
 
@@ -333,6 +342,7 @@
         conflictInfo = CloudBackupService.GetPendingConflict();
         fileNameInput = backupConfig.FileName;
         minUploadIntervalSeconds = backupConfig.MinUploadIntervalSeconds;
+        maxStalenessSeconds = backupConfig.MaxStalenessSeconds;
         checkRemoteOnStartup = backupConfig.CheckRemoteOnStartup;
         fileLocation = backupConfig.FileLocation;
     }
@@ -382,6 +392,13 @@
     {
         minUploadIntervalSeconds = Math.Max(5, value);
         await CloudBackupService.UpdateMinUploadIntervalAsync(minUploadIntervalSeconds);
+        await RefreshBackupStatusAsync();
+    }
+
+    private async Task OnMaxStalenessChanged(int value)
+    {
+        maxStalenessSeconds = Math.Max(0, value);
+        await CloudBackupService.UpdateMaxStalenessSecondsAsync(maxStalenessSeconds);
         await RefreshBackupStatusAsync();
     }
 

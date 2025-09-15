@@ -93,6 +93,7 @@ public class DatabaseSyncCoordinatorTests
         public Task UpdateCheckRemoteOnStartupAsync(bool enabled) => Task.CompletedTask;
 
         public Task UpdateMinUploadIntervalAsync(int seconds) => Task.CompletedTask;
+        public Task UpdateMaxStalenessSecondsAsync(int seconds) => Task.CompletedTask;
 
         public Task UpdateFileLocationAsync(CloudBackupFileLocation location) => Task.CompletedTask;
 
@@ -104,6 +105,6 @@ public class DatabaseSyncCoordinatorTests
             await Task.Delay(10, cancellationToken);
         }
 
-        public CloudBackupConfiguration GetConfiguration() => new("CRMLight.db", CloudBackupFileLocation.MyDrive, 10, false);
+        public CloudBackupConfiguration GetConfiguration() => new("CRMLight.db", CloudBackupFileLocation.MyDrive, 10, false, 60);
     }
 }

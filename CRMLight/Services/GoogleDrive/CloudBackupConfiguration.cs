@@ -4,4 +4,5 @@ public record CloudBackupConfiguration(
     string FileName,
     CloudBackupFileLocation FileLocation,
     int MinUploadIntervalSeconds,
-    bool CheckRemoteOnStartup);
+    bool CheckRemoteOnStartup,
+    int MaxStalenessSeconds);

@@ -462,6 +462,9 @@
   <data name="MinUploadIntervalSeconds" xml:space="preserve">
     <value>Minimum upload interval</value>
   </data>
+  <data name="MaxStalenessSeconds" xml:space="preserve">
+    <value>Maximum staleness</value>
+  </data>
   <data name="Seconds" xml:space="preserve">
     <value>seconds</value>
   </data>
