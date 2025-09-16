@@ -57,6 +57,18 @@ public static class MauiProgram
 
         var app = builder.Build();
 
+        // Try to restore a missing local DB from Drive before EF opens it
+        try
+        {
+            var drive = app.Services.GetRequiredService<GoogleDriveBackupService>();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            // Execute on a thread-pool thread to avoid deadlocks on UI sync context
+            Task.Run(() => drive.EnsureLocalDbFromCloudIfMissingAsync(cts.Token))
+                .GetAwaiter()
+                .GetResult();
+        }
+        catch { }
+
         // Set Portuguese culture as default
         var culture = new CultureInfo("pt-PT");
         CultureInfo.DefaultThreadCurrentCulture = culture;

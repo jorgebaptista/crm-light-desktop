@@ -626,12 +626,42 @@ public class GoogleDriveBackupService : ICloudBackupService
             Directory.CreateDirectory(directory);
         }
 
-        using var fileStream = IOFile.Create(targetPath);
-        var request = service.Files.Get(fileId);
-        var progress = await request.DownloadAsync(fileStream, cancellationToken);
-        if (progress.Status != DownloadStatus.Completed)
+        var dbPath = GetDatabasePath();
+        var isMainDatabase = string.Equals(targetPath, dbPath, StringComparison.OrdinalIgnoreCase);
+
+        // Always download to a temp file first to avoid writing directly over a file that
+        // may currently be in use. If we're replacing the main DB, we'll then swap atomically
+        // with retries after clearing Sqlite pools.
+        var tmpName = $"{Path.GetFileName(targetPath)}.downloading.{DateTime.UtcNow:yyyyMMddHHmmssfff}.tmp";
+        var tempPath = string.IsNullOrEmpty(directory)
+            ? tmpName
+            : Path.Combine(directory, tmpName);
+
+        try
         {
-            throw new InvalidOperationException("Google Drive download did not complete successfully.");
+            await using (var tempStream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                var request = service.Files.Get(fileId);
+                var progress = await request.DownloadAsync(tempStream, cancellationToken);
+                if (progress.Status != DownloadStatus.Completed)
+                {
+                    throw new InvalidOperationException("Google Drive download did not complete successfully.");
+                }
+            }
+
+            if (isMainDatabase)
+            {
+                await ReplaceFileWithRetryAsync(tempPath, targetPath, cancellationToken);
+            }
+            else
+            {
+                // Non-DB targets (exports/archives) can be copied directly
+                IOFile.Copy(tempPath, targetPath, overwrite: true);
+            }
+        }
+        finally
+        {
+            try { if (IOFile.Exists(tempPath)) IOFile.Delete(tempPath); } catch { }
         }
     }
 
@@ -709,6 +739,41 @@ public class GoogleDriveBackupService : ICloudBackupService
             try
             {
                 return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            }
+            catch (IOException) when (attempts < maxAttempts)
+            {
+                attempts++;
+                await Task.Delay(baseDelayMs * attempts, cancellationToken);
+                continue;
+            }
+        }
+    }
+
+    private static async Task ReplaceFileWithRetryAsync(string tempPath, string targetPath, CancellationToken cancellationToken)
+    {
+        // Ensure all pooled Microsoft.Data.Sqlite connections are closed before replacing the file
+        // to avoid Windows file locking issues.
+        const int maxAttempts = 40;
+        const int baseDelayMs = 50;
+        int attempts = 0;
+
+        while (true)
+        {
+            try
+            {
+                SqliteConnection.ClearAllPools();
+
+                // Prefer File.Replace when destination exists for atomic swap; fall back to Copy otherwise
+                if (IOFile.Exists(targetPath))
+                {
+                    // Attempt atomic replace; no backup here as callers already created one when needed
+                    IOFile.Replace(tempPath, targetPath, destinationBackupFileName: null, ignoreMetadataErrors: true);
+                }
+                else
+                {
+                    IOFile.Copy(tempPath, targetPath);
+                }
+                return;
             }
             catch (IOException) when (attempts < maxAttempts)
             {
@@ -861,6 +926,52 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         UpdateStatus(CloudBackupConnectionState.Connected, status.SyncState);
         return credential;
+    }
+
+    // Ensures the local DB is present by pulling from Drive if possible (no upload or file creation).
+    // This is intended to run very early at app startup before EF opens the database file.
+    public async Task<bool> EnsureLocalDbFromCloudIfMissingAsync(CancellationToken cancellationToken = default)
+    {
+        var dbPath = GetDatabasePath();
+        if (IOFile.Exists(dbPath))
+        {
+            return false; // nothing to do
+        }
+
+        // Only attempt if we can silently create credentials (previous token exists)
+        var credential = await CreateCredentialAsync(cancellationToken);
+        if (credential is null)
+        {
+            return false;
+        }
+
+        // We must already have a linked Drive file id; do NOT create a new Drive file here.
+        if (string.IsNullOrWhiteSpace(state.FileId))
+        {
+            return false;
+        }
+
+        var service = await EnsureDriveServiceAsync(cancellationToken);
+        if (service is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            await DownloadRemoteAsync(service, state.FileId!, dbPath, cancellationToken);
+            await RefreshRemoteMetadataAsync(service, state.FileId!, cancellationToken);
+            state.LastSyncUtc = DateTimeOffset.UtcNow;
+            state.LastError = null;
+            stateStore.Save(state);
+            UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to restore local database from Drive on startup.");
+            return false;
+        }
     }
 
     private async Task<bool> EnsureCredentialAsync(CancellationToken cancellationToken)
