@@ -14,7 +14,7 @@ public class GoogleDriveOptions
     public string FileIdPreferenceKey { get; set; } = "GoogleDriveDatabaseFileId";
     public int DefaultMinUploadIntervalSeconds { get; set; } = 10;
     public int DefaultMaxStalenessSeconds { get; set; } = 60;
-    public bool DefaultCheckRemoteOnStartup { get; set; } = false;
+    public bool DefaultCheckRemoteOnStartup { get; set; } = true;
     public CloudBackupFileLocation DefaultFileLocation { get; set; } = CloudBackupFileLocation.MyDrive;
     public string DefaultFileName { get; set; } = "CRMLight.db";
 }

@@ -256,6 +256,29 @@ public class GoogleDriveBackupService : ICloudBackupService
 
             if (localChanged && !remoteChanged)
             {
+                // Protection: avoid overwriting a non-empty remote with a fresh/empty local
+                // when we have never recorded a local snapshot MD5 (first-time local DB).
+                var remoteSize = remoteMeta?.Size ?? state.LastRemoteSizeBytes;
+                if (string.IsNullOrWhiteSpace(priorLocalMd5)
+                    && !string.IsNullOrWhiteSpace(remoteMd5)
+                    && remoteSize.HasValue
+                    && remoteSize.Value > 0
+                    && snapshot.SizeBytes < remoteSize.Value)
+                {
+                    // Prefer pulling from remote to keep data safe
+                    await ReplaceLocalWithBackupAndDownloadAsync(service, fileId, ".protect", cancellationToken);
+                    state.LastLocalSnapshotMd5 = remoteMd5;
+                    state.LastRemoteMd5 = remoteMd5;
+                    state.LastSyncUtc = DateTimeOffset.UtcNow;
+                    state.HasPendingChanges = false;
+                    stateStore.Save(state);
+                    if (lockAcquired) await ClearSoftLockAsync(service, fileId, cancellationToken);
+                    TryDeleteSnapshot(snapshot.Path);
+                    lastSnapshot = null;
+                    UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+                    return;
+                }
+
                 await UploadSnapshotAsync(service, fileId, snapshot, cancellationToken);
                 state.HasPendingChanges = false;
                 state.ConsecutiveFailures = 0;
