@@ -483,6 +483,9 @@
   <data name="DriveSettingsUpdated" xml:space="preserve">
     <value>Backup settings updated.</value>
   </data>
+  <data name="StartupRestoreBanner" xml:space="preserve">
+    <value>Restored from cloud on startup at {0}</value>
+  </data>
   <data name="DriveDownloadSuccess" xml:space="preserve">
     <value>Database downloaded from Google Drive.</value>
   </data>

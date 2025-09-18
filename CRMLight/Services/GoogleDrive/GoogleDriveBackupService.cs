@@ -41,6 +41,7 @@ public class GoogleDriveBackupService : ICloudBackupService
     private SqliteSnapshotResult? lastSnapshot;
     private long bytesUploadedTotal;
     private int uploadCount;
+    private DateTimeOffset? lastStartupRestoreUtc;
 
     private const string LockOwnerProp = "lock_owner";
     private const string LockExpiresProp = "lock_expires"; // unix seconds
@@ -52,6 +53,7 @@ public class GoogleDriveBackupService : ICloudBackupService
     public bool IsSyncInProgress => status.SyncState == CloudBackupSyncState.Syncing;
     public DateTimeOffset? LastSuccessfulSync => status.LastSuccessfulSyncUtc;
     public CloudBackupStatus CurrentStatus => status;
+    public DateTimeOffset? LastStartupRestoreUtc => lastStartupRestoreUtc;
 
     public GoogleDriveBackupService(
         GoogleDriveOptions options,
@@ -988,6 +990,7 @@ public class GoogleDriveBackupService : ICloudBackupService
             state.LastError = null;
             stateStore.Save(state);
             UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+            lastStartupRestoreUtc = DateTimeOffset.UtcNow;
             return true;
         }
         catch (Exception ex)

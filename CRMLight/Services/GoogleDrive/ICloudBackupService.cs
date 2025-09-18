@@ -10,6 +10,7 @@ public interface ICloudBackupService
     bool IsSyncInProgress { get; }
     DateTimeOffset? LastSuccessfulSync { get; }
     CloudBackupStatus CurrentStatus { get; }
+    DateTimeOffset? LastStartupRestoreUtc { get; }
 
     event EventHandler? StatusChanged;
 

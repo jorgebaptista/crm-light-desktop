@@ -1,6 +1,7 @@
 ﻿@page "/"
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject CRMLight.Core.ViewModels.HomeViewModel ViewModel
+@inject CRMLight.Services.GoogleDrive.ICloudBackupService CloudBackupService
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -23,6 +24,18 @@
         </div>
     </div>
 </MudPaper>
+
+@* Show a small banner if we restored from cloud on startup *@
+@if (_startupRestoreUtc.HasValue)
+{
+    <MudPaper Class="pa-3 mb-3" Elevation="1">
+        <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+            <MudChip T="string" Color="Color.Success" Variant="Variant.Filled" Icon="@Icons.Material.Filled.CloudDone">
+                @string.Format(L["StartupRestoreBanner"], _startupRestoreUtc.Value.ToLocalTime().ToString("g"))
+            </MudChip>
+        </MudStack>
+    </MudPaper>
+}
 
 <!-- Real Stats Grid - Using Reusable Components -->
 <MudGrid Class="mb-4">
@@ -47,13 +60,13 @@
     </MudItem>
     
     <MudItem xs="12" md="3">
-        <StatCard Icon="@Icons.Material.Filled.Euro"
-                  IconColor="Color.Primary"
-                  Value="@($"€{ViewModel.SaldoAtual:F2}")"
-                  Label="@L["CurrentBalance"]"
-                  IsLoading="@ViewModel.IsLoading"
-                  ProgressColor="Color.Primary"
-                  ProgressValue="75" />
+        <MoneyStatCard Icon="@Icons.Material.Filled.Euro"
+                       IconColor="Color.Primary"
+                       ValueCents="@( (int)Math.Round(ViewModel.SaldoAtual * 100M) )"
+                       Label="@L["CurrentBalance"]"
+                       IsLoading="@ViewModel.IsLoading"
+                       ProgressColor="Color.Primary"
+                       ProgressValue="75" />
     </MudItem>
     
     <MudItem xs="12" md="3">
@@ -232,9 +245,12 @@ else
 }
 
 @code {
+    private DateTimeOffset? _startupRestoreUtc;
+
     protected override async Task OnInitializedAsync()
     {
         await ViewModel.LoadDashboardDataAsync();
+        _startupRestoreUtc = CloudBackupService.LastStartupRestoreUtc;
     }
 
     public void Dispose()
