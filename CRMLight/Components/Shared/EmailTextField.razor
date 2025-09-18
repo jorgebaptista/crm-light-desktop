@@ -1,0 +1,28 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudTextField T="string" @bind-Value="Value"
+              Label="@LabelText"
+              InputType="InputType.Email"
+              Variant="@Variant"
+              Immediate="@Immediate"
+              Validation="@(new Func<string, string?>(Validate))"
+              @attributes="AdditionalAttributes" />
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public Variant Variant { get; set; } = Variant.Outlined;
+    [Parameter] public bool Immediate { get; set; } = true;
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string LabelText => Label ?? L["Email"];
+
+    private string? Validate(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return null;
+        var attr = new System.ComponentModel.DataAnnotations.EmailAddressAttribute();
+        return attr.IsValid(email) ? null : L["InvalidEmailAddress"].Value;
+    }
+}

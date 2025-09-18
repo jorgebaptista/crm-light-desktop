@@ -42,180 +42,742 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="AppTitle" xml:space="preserve"><value>CRMLight</value></data>
-  <data name="Home" xml:space="preserve"><value>Home</value></data>
-  <data name="BrandName" xml:space="preserve"><value>Cool Runners Loulé</value></data>
-  <data name="AppWindowTitle" xml:space="preserve"><value>Cool Runners Loulé - CRMLight</value></data>
-  <data name="Balance" xml:space="preserve"><value>Balance</value></data>
-  <data name="Members" xml:space="preserve"><value>Members</value></data>
-  <data name="Clients" xml:space="preserve"><value>Clients</value></data>
-  <data name="Events" xml:space="preserve"><value>Events</value></data>
-  <data name="ClientsManagement" xml:space="preserve"><value>Client Management</value></data>
-  <data name="AddClient" xml:space="preserve"><value>Add New Client</value></data>
-  <data name="AddNewClient" xml:space="preserve"><value>Add New Client</value></data>
-  <data name="ManageClientInformation" xml:space="preserve"><value>Manage client information</value></data>
-  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
-  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
-  <data name="Update" xml:space="preserve"><value>Update</value></data>
-  <data name="Adding" xml:space="preserve"><value>Adding...</value></data>
-  <data name="Updating" xml:space="preserve"><value>Updating...</value></data>
-  <data name="EditClient" xml:space="preserve"><value>Edit Client</value></data>
-  <data name="ConfirmDelete" xml:space="preserve"><value>Confirm Delete</value></data>
-  <data name="ConfirmDeleteClient" xml:space="preserve"><value>Are you sure you want to delete client</value></data>
-  <data name="ClientAddedSuccessfully" xml:space="preserve"><value>Client added successfully</value></data>
-  <data name="ClientUpdatedSuccessfully" xml:space="preserve"><value>Client updated successfully</value></data>
-  <data name="ClientDeletedSuccessfully" xml:space="preserve"><value>Client deleted successfully</value></data>
-  <data name="MembersManagement" xml:space="preserve"><value>Member Management</value></data>
-  <data name="AddMember" xml:space="preserve"><value>Add New Member</value></data>
-  <data name="ManageMembersAndFees" xml:space="preserve"><value>Manage member information and fees</value></data>
-  <data name="ManageClients" xml:space="preserve"><value>Manage client information</value></data>
-  <data name="ManageEventsAndParticipants" xml:space="preserve"><value>Manage events and participants</value></data>
-  <data name="ViewMembers" xml:space="preserve"><value>View Members</value></data>
-  <data name="ViewClients" xml:space="preserve"><value>View Clients</value></data>
-  <data name="ViewEvents" xml:space="preserve"><value>View Events</value></data>
-  <data name="FullName" xml:space="preserve"><value>Full Name</value></data>
-  <data name="CitizenCard" xml:space="preserve"><value>Citizen Card</value></data>
-  <data name="BirthDate" xml:space="preserve"><value>Birth Date</value></data>
-  <data name="Address" xml:space="preserve"><value>Address</value></data>
-  <data name="Phone" xml:space="preserve"><value>Phone</value></data>
-  <data name="Email" xml:space="preserve"><value>Email</value></data>
-  <data name="IBAN" xml:space="preserve"><value>IBAN</value></data>
-  <data name="NIF" xml:space="preserve"><value>NIF</value></data>
-  <data name="JoinDate" xml:space="preserve"><value>Join Date</value></data>
-  <data name="FeeDueDate" xml:space="preserve"><value>Fee Due Date</value></data>
-  <data name="FeeAmountEuro" xml:space="preserve"><value>Fee Amount (€)</value></data>
-  <data name="FeeType" xml:space="preserve"><value>Fee Type</value></data>
-  <data name="Actions" xml:space="preserve"><value>Actions</value></data>
-  <data name="Save" xml:space="preserve"><value>Save</value></data>
-  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="Annual" xml:space="preserve"><value>Annual</value></data>
-  <data name="Semestral" xml:space="preserve"><value>Semi-annual</value></data>
-  <data name="Bianual" xml:space="preserve"><value>Biennial</value></data>
-  <data name="Add" xml:space="preserve"><value>Add</value></data>
-  <data name="EventType" xml:space="preserve"><value>Event Type</value></data>
-  <data name="EventDate" xml:space="preserve"><value>Event Date</value></data>
-  <data name="MemberPrice" xml:space="preserve"><value>Member Price (€)</value></data>
-  <data name="ClientPrice" xml:space="preserve"><value>Client Price (€)</value></data>
-  <data name="Participants" xml:space="preserve"><value>Participants</value></data>
-  <data name="ManageParticipants" xml:space="preserve"><value>Manage Participants</value></data>
-  <data name="Selected" xml:space="preserve"><value>Selected</value></data>
-  <data name="Name" xml:space="preserve"><value>Name</value></data>
-  <data name="Close" xml:space="preserve"><value>Close</value></data>
-  <data name="FinancialBalance" xml:space="preserve"><value>Financial Balance</value></data>
-  <data name="FinancialSummary" xml:space="preserve"><value>Financial Summary</value></data>
-  <data name="Event" xml:space="preserve"><value>Event</value></data>
-  <data name="Date" xml:space="preserve"><value>Date</value></data>
-  <data name="Entries" xml:space="preserve"><value>Entries</value></data>
-  <data name="Expenses" xml:space="preserve"><value>Expenses</value></data>
-  <data name="TotalBalance" xml:space="preserve"><value>Total Balance</value></data>
-  <data name="AnnualBalance" xml:space="preserve"><value>Annual Balance</value></data>
-  <data name="SelectYear" xml:space="preserve"><value>Select Year</value></data>
-  <data name="Load" xml:space="preserve"><value>Load</value></data>
-  <data name="Year" xml:space="preserve"><value>Year</value></data>
-  <data name="YearSelection" xml:space="preserve"><value>Year Selection</value></data>
-  <data name="ChooseYearForFinancialAnalysis" xml:space="preserve"><value>Choose the year for financial analysis</value></data>
-  <data name="UnexpectedError" xml:space="preserve"><value>Unexpected Error</value></data>
-  <data name="UnexpectedErrorMessage" xml:space="preserve"><value>An unexpected error has occurred. Please try again.</value></data>
-  <data name="Reload" xml:space="preserve"><value>Reload</value></data>
-  <data name="RequiredField" xml:space="preserve"><value>The {0} field is required.</value></data>
-  <data name="InvalidEmail" xml:space="preserve"><value>The {0} field must be a valid email address.</value></data>
-  <data name="RequiredFieldName" xml:space="preserve"><value>The Full Name field is required.</value></data>
-  <data name="RequiredFieldEventType" xml:space="preserve"><value>The Event Type field is required.</value></data>
-  <data name="InvalidEmailAddress" xml:space="preserve"><value>The Email field must be a valid email address.</value></data>
-  <data name="Dashboard" xml:space="preserve"><value>Dashboard</value></data>
-  <data name="ClubActivitySummary" xml:space="preserve"><value>Club activity summary</value></data>
-  <data name="ActiveMembers" xml:space="preserve"><value>Active Members</value></data>
-  <data name="EventsThisMonth" xml:space="preserve"><value>Events This Month</value></data>
-  <data name="CurrentBalance" xml:space="preserve"><value>Current Balance</value></data>
-  <data name="Growth" xml:space="preserve"><value>Growth</value></data>
-  <data name="LoadingData" xml:space="preserve"><value>Loading data...</value></data>
-  <data name="SystemLoadedStats" xml:space="preserve"><value>System loaded with {0} members and {1} events this month.</value></data>
-  <data name="EntriesThisMonth" xml:space="preserve"><value>Entries this month</value></data>
-  <data name="ExpensesThisMonth" xml:space="preserve"><value>Expenses this month</value></data>
-  <data name="ViewDetails" xml:space="preserve"><value>View Details</value></data>
-  <data name="RecentActivity" xml:space="preserve"><value>Recent Activity</value></data>
-  <data name="NotAvailableShort" xml:space="preserve"><value>N/A</value></data>
-  <data name="TechnicalDetails" xml:space="preserve"><value>Technical Details</value></data>
-  <data name="ExceptionType" xml:space="preserve"><value>Exception Type</value></data>
-  <data name="Message" xml:space="preserve"><value>Message</value></data>
-  <data name="StackTrace" xml:space="preserve"><value>Stack Trace</value></data>
-  <data name="HideDetails" xml:space="preserve"><value>Hide Details</value></data>
-  <data name="ShowDetails" xml:space="preserve"><value>Show Details</value></data>
-  <data name="FinancialTagline" xml:space="preserve"><value>Financial Control • Transparency • Athletic Performance</value></data>
-  <data name="NoMovementsFound" xml:space="preserve"><value>No movements found</value></data>
-  <data name="NoFinancialDataForYear" xml:space="preserve"><value>No financial data found for the year {0}.</value></data>
-  <data name="TryAnotherYearOrAddMovements" xml:space="preserve"><value>Try selecting a different year or add new movements.</value></data>
-  <data name="AddMovement" xml:space="preserve"><value>Add Movement</value></data>
-  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="Language" xml:space="preserve"><value>Language</value></data>
-  <data name="English" xml:space="preserve"><value>English</value></data>
-  <data name="Portuguese" xml:space="preserve"><value>Portuguese</value></data>
-  <data name="SearchClients" xml:space="preserve"><value>Search Clients</value></data>
-  <data name="SearchByNameEmailPhone" xml:space="preserve"><value>Search by name, email, or phone...</value></data>
-  <data name="ShowingClientsCount" xml:space="preserve"><value>Showing {0} of {1} clients</value></data>
-  <data name="RowsPerPage" xml:space="preserve"><value>Rows per page</value></data>
-  <data name="PageXOfY" xml:space="preserve"><value>Page {0} of {1}</value></data>
-  <data name="ConfirmDeleteGeneric" xml:space="preserve"><value>Are you sure you want to delete</value></data>
-  <data name="SearchMembers" xml:space="preserve"><value>Search Members</value></data>
-  <data name="SearchByNameEmailPhoneNIF" xml:space="preserve"><value>Search by name, email, phone, or NIF...</value></data>
-  <data name="ShowingMembersCount" xml:space="preserve"><value>Showing {0} of {1} members</value></data>
-  <data name="MemberAddedSuccessfully" xml:space="preserve"><value>Member added successfully</value></data>
-  <data name="MemberUpdatedSuccessfully" xml:space="preserve"><value>Member updated successfully</value></data>
-  <data name="MemberDeletedSuccessfully" xml:space="preserve"><value>Member deleted successfully</value></data>
-  <data name="EditMember" xml:space="preserve"><value>Edit Member</value></data>
-  <data name="ManageMemberInformation" xml:space="preserve"><value>Manage member information</value></data>
-  <data name="SearchEvents" xml:space="preserve"><value>Search Events</value></data>
-  <data name="SearchByTypeOrDate" xml:space="preserve"><value>Search by event type or date...</value></data>
-  <data name="ShowingEventsCount" xml:space="preserve"><value>Showing {0} of {1} events</value></data>
-  <data name="EventAddedSuccessfully" xml:space="preserve"><value>Event added successfully</value></data>
-  <data name="EventUpdatedSuccessfully" xml:space="preserve"><value>Event updated successfully</value></data>
-  <data name="EventDeletedSuccessfully" xml:space="preserve"><value>Event deleted successfully</value></data>
-  <data name="EditEvent" xml:space="preserve"><value>Edit Event</value></data>
-  <data name="AddNewEvent" xml:space="preserve"><value>Add New Event</value></data>
-  <data name="ManageEventInformation" xml:space="preserve"><value>Manage event information</value></data>
-  <data name="NoChangesDetected" xml:space="preserve"><value>No changes detected</value></data>
-  <data name="CustomizeDueDate" xml:space="preserve"><value>Customize due date</value></data>
-  <data name="AutoCalculated" xml:space="preserve"><value>Auto-calculated</value></data>
-  <data name="ManualOverride" xml:space="preserve"><value>Manual override</value></data>
-  <data name="DueDateWillBeCalculated" xml:space="preserve"><value>Due date will be calculated automatically based on join date and quota type</value></data>
-  <data name="MembershipStatus" xml:space="preserve"><value>Membership Status</value></data>
-  <data name="Active" xml:space="preserve"><value>Active</value></data>
-  <data name="Overdue" xml:space="preserve"><value>Overdue</value></data>
-  <data name="ExpiringSoon" xml:space="preserve"><value>Expiring Soon</value></data>
-  <data name="DueToday" xml:space="preserve"><value>Due Today</value></data>
-  <data name="Days" xml:space="preserve"><value>days</value></data>
-  <data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
-  <data name="PersonalInformation" xml:space="preserve"><value>Personal Information</value></data>
-  <data name="FinancialInformation" xml:space="preserve"><value>Financial Information</value></data>
-  <data name="EventInformation" xml:space="preserve"><value>Event Information</value></data>
-  <data name="CreatedDate" xml:space="preserve"><value>Created Date</value></data>
-  <data name="EventStatus" xml:space="preserve"><value>Event Status</value></data>
-  <data name="EventDetails" xml:space="preserve"><value>Event Details</value></data>
-  <data name="EventScheduledFor" xml:space="preserve"><value>Event scheduled for</value></data>
-  <data name="Completed" xml:space="preserve"><value>Completed</value></data>
-  <data name="Today" xml:space="preserve"><value>Today</value></data>
-  <data name="Tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
-  <data name="InDays" xml:space="preserve"><value>In</value></data>
-  <data name="Expand" xml:space="preserve"><value>Expand</value></data>
-  <data name="Collapse" xml:space="preserve"><value>Collapse</value></data>
-  <data name="CopiedToClipboard" xml:space="preserve"><value>Copied to clipboard</value></data>
-  <data name="CopyFailed" xml:space="preserve"><value>Copy failed</value></data>
-  <data name="Copy" xml:space="preserve"><value>Copy</value></data>
-  <data name="ConvertToMember" xml:space="preserve"><value>Convert to Member</value></data>
-  <data name="Convert" xml:space="preserve"><value>Convert</value></data>
-  <data name="Converting" xml:space="preserve"><value>Converting...</value></data>
-  <data name="ConvertedSuccessfully" xml:space="preserve"><value>Client converted to member</value></data>
-  <data name="BirthdaysToday" xml:space="preserve"><value>Birthdays Today</value></data>
-  <data name="NoBirthdaysToday" xml:space="preserve"><value>No birthdays today</value></data>
-  <data name="UpcomingBirthdays" xml:space="preserve"><value>Upcoming Birthdays</value></data>
-  <data name="BirthdaysThisWeek" xml:space="preserve"><value>Birthdays this week</value></data>
-  <data name="OnlyShowNext7DaysIncludingToday" xml:space="preserve"><value>Shows birthdays today and next 7 days</value></data>
-  <data name="BirthdayEmailTemplate" xml:space="preserve"><value>Birthday Email Template</value></data>
-  <data name="UsePlaceholders" xml:space="preserve"><value>Available placeholders: {FirstName}, {FullName}, {ClubName}</value></data>
-  <data name="Subject" xml:space="preserve"><value>Subject</value></data>
-  <data name="Body" xml:space="preserve"><value>Body</value></data>
-  <data name="FilterBirthdaysOnly" xml:space="preserve"><value>Show only birthdays</value></data>
-  <data name="BirthdayFilterActiveInfo" xml:space="preserve"><value>Showing only this week’s birthdays. Click to clear.</value></data>
-  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
-  <data name="Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="AppTitle" xml:space="preserve">
+    <value>CRMLight</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="BrandName" xml:space="preserve">
+    <value>Cool Runners Loulé</value>
+  </data>
+  <data name="AppWindowTitle" xml:space="preserve">
+    <value>Cool Runners Loulé - CRMLight</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>Balance</value>
+  </data>
+  <data name="Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Clients" xml:space="preserve">
+    <value>Clients</value>
+  </data>
+  <data name="Events" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="ClientsManagement" xml:space="preserve">
+    <value>Client Management</value>
+  </data>
+  <data name="AddClient" xml:space="preserve">
+    <value>Add New Client</value>
+  </data>
+  <data name="AddNewClient" xml:space="preserve">
+    <value>Add New Client</value>
+  </data>
+  <data name="ManageClientInformation" xml:space="preserve">
+    <value>Manage client information</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Update" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Adding" xml:space="preserve">
+    <value>Adding...</value>
+  </data>
+  <data name="Updating" xml:space="preserve">
+    <value>Updating...</value>
+  </data>
+  <data name="EditClient" xml:space="preserve">
+    <value>Edit Client</value>
+  </data>
+  <data name="ConfirmDelete" xml:space="preserve">
+    <value>Confirm Delete</value>
+  </data>
+  <data name="ConfirmDeleteClient" xml:space="preserve">
+    <value>Are you sure you want to delete client</value>
+  </data>
+  <data name="ClientAddedSuccessfully" xml:space="preserve">
+    <value>Client added successfully</value>
+  </data>
+  <data name="ClientUpdatedSuccessfully" xml:space="preserve">
+    <value>Client updated successfully</value>
+  </data>
+  <data name="ClientDeletedSuccessfully" xml:space="preserve">
+    <value>Client deleted successfully</value>
+  </data>
+  <data name="MembersManagement" xml:space="preserve">
+    <value>Member Management</value>
+  </data>
+  <data name="AddMember" xml:space="preserve">
+    <value>Add New Member</value>
+  </data>
+  <data name="ManageMembersAndFees" xml:space="preserve">
+    <value>Manage member information and fees</value>
+  </data>
+  <data name="ManageClients" xml:space="preserve">
+    <value>Manage client information</value>
+  </data>
+  <data name="ManageEventsAndParticipants" xml:space="preserve">
+    <value>Manage events and participants</value>
+  </data>
+  <data name="ViewMembers" xml:space="preserve">
+    <value>View Members</value>
+  </data>
+  <data name="ViewClients" xml:space="preserve">
+    <value>View Clients</value>
+  </data>
+  <data name="ViewEvents" xml:space="preserve">
+    <value>View Events</value>
+  </data>
+  <data name="FullName" xml:space="preserve">
+    <value>Full Name</value>
+  </data>
+  <data name="CitizenCard" xml:space="preserve">
+    <value>Citizen Card</value>
+  </data>
+  <data name="BirthDate" xml:space="preserve">
+    <value>Birth Date</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="IBAN" xml:space="preserve">
+    <value>IBAN</value>
+  </data>
+  <data name="NIF" xml:space="preserve">
+    <value>NIF</value>
+  </data>
+  <data name="JoinDate" xml:space="preserve">
+    <value>Join Date</value>
+  </data>
+  <data name="FeeDueDate" xml:space="preserve">
+    <value>Fee Due Date</value>
+  </data>
+  <data name="FeeAmountEuro" xml:space="preserve">
+    <value>Fee Amount (€)</value>
+  </data>
+  <data name="FeeType" xml:space="preserve">
+    <value>Fee Type</value>
+  </data>
+  <data name="Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Annual" xml:space="preserve">
+    <value>Annual</value>
+  </data>
+  <data name="Semestral" xml:space="preserve">
+    <value>Semi-annual</value>
+  </data>
+  <data name="Bianual" xml:space="preserve">
+    <value>Biennial</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="EventType" xml:space="preserve">
+    <value>Event Type</value>
+  </data>
+  <data name="EventDate" xml:space="preserve">
+    <value>Event Date</value>
+  </data>
+  <data name="MemberPrice" xml:space="preserve">
+    <value>Member Price (€)</value>
+  </data>
+  <data name="ClientPrice" xml:space="preserve">
+    <value>Client Price (€)</value>
+  </data>
+  <data name="Participants" xml:space="preserve">
+    <value>Participants</value>
+  </data>
+  <data name="ManageParticipants" xml:space="preserve">
+    <value>Manage Participants</value>
+  </data>
+  <data name="Selected" xml:space="preserve">
+    <value>Selected</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="FinancialBalance" xml:space="preserve">
+    <value>Financial Balance</value>
+  </data>
+  <data name="FinancialSummary" xml:space="preserve">
+    <value>Financial Summary</value>
+  </data>
+  <data name="Event" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="AddToEvent" xml:space="preserve">
+    <value>Add to Event</value>
+  </data>
+  <data name="SelectEvent" xml:space="preserve">
+    <value>Select Event</value>
+  </data>
+  <data name="AddedToEventSuccessfully" xml:space="preserve">
+    <value>Added to event</value>
+  </data>
+  <data name="Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Entries" xml:space="preserve">
+    <value>Entries</value>
+  </data>
+  <data name="Quotas" xml:space="preserve">
+    <value>Quotas</value>
+  </data>
+  <data name="Expenses" xml:space="preserve">
+    <value>Expenses</value>
+  </data>
+  <data name="TotalBalance" xml:space="preserve">
+    <value>Total Balance</value>
+  </data>
+  <data name="AnnualBalance" xml:space="preserve">
+    <value>Annual Balance</value>
+  </data>
+  <data name="SelectYear" xml:space="preserve">
+    <value>Select Year</value>
+  </data>
+  <data name="Load" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="Year" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="YearSelection" xml:space="preserve">
+    <value>Year Selection</value>
+  </data>
+  <data name="ChooseYearForFinancialAnalysis" xml:space="preserve">
+    <value>Choose the year for financial analysis</value>
+  </data>
+  <data name="UnexpectedError" xml:space="preserve">
+    <value>Unexpected Error</value>
+  </data>
+  <data name="UnexpectedErrorMessage" xml:space="preserve">
+    <value>An unexpected error has occurred. Please try again.</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="RequiredField" xml:space="preserve">
+    <value>The {0} field is required.</value>
+  </data>
+  <data name="InvalidEmail" xml:space="preserve">
+    <value>The {0} field must be a valid email address.</value>
+  </data>
+  <data name="RequiredFieldName" xml:space="preserve">
+    <value>The Full Name field is required.</value>
+  </data>
+  <data name="RequiredFieldEventType" xml:space="preserve">
+    <value>The Event Type field is required.</value>
+  </data>
+  <data name="InvalidEmailAddress" xml:space="preserve">
+    <value>The Email field must be a valid email address.</value>
+  </data>
+  <data name="Dashboard" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="ClubActivitySummary" xml:space="preserve">
+    <value>Club activity summary</value>
+  </data>
+  <data name="ActiveMembers" xml:space="preserve">
+    <value>Active Members</value>
+  </data>
+  <data name="EventsThisMonth" xml:space="preserve">
+    <value>Events This Month</value>
+  </data>
+  <data name="CurrentBalance" xml:space="preserve">
+    <value>Current Balance</value>
+  </data>
+  <data name="Growth" xml:space="preserve">
+    <value>Growth</value>
+  </data>
+  <data name="LoadingData" xml:space="preserve">
+    <value>Loading data...</value>
+  </data>
+  <data name="SystemLoadedStats" xml:space="preserve">
+    <value>System loaded with {0} members and {1} events this month.</value>
+  </data>
+  <data name="EntriesThisMonth" xml:space="preserve">
+    <value>Entries this month</value>
+  </data>
+  <data name="ExpensesThisMonth" xml:space="preserve">
+    <value>Expenses this month</value>
+  </data>
+  <data name="ViewDetails" xml:space="preserve">
+    <value>View Details</value>
+  </data>
+  <data name="RecentActivity" xml:space="preserve">
+    <value>Recent Activity</value>
+  </data>
+  <data name="NotAvailableShort" xml:space="preserve">
+    <value>N/A</value>
+  </data>
+  <data name="TechnicalDetails" xml:space="preserve">
+    <value>Technical Details</value>
+  </data>
+  <data name="ExceptionType" xml:space="preserve">
+    <value>Exception Type</value>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="StackTrace" xml:space="preserve">
+    <value>Stack Trace</value>
+  </data>
+  <data name="HideDetails" xml:space="preserve">
+    <value>Hide Details</value>
+  </data>
+  <data name="ShowDetails" xml:space="preserve">
+    <value>Show Details</value>
+  </data>
+  <data name="FinancialTagline" xml:space="preserve">
+    <value>Financial Control • Transparency • Athletic Performance</value>
+  </data>
+  <data name="NoMovementsFound" xml:space="preserve">
+    <value>No movements found</value>
+  </data>
+  <data name="NoFinancialDataForYear" xml:space="preserve">
+    <value>No financial data found for the year {0}.</value>
+  </data>
+  <data name="TryAnotherYearOrAddMovements" xml:space="preserve">
+    <value>Try selecting a different year or add new movements.</value>
+  </data>
+  <data name="AddMovement" xml:space="preserve">
+    <value>Add Movement</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Portuguese" xml:space="preserve">
+    <value>Portuguese</value>
+  </data>
+  <data name="SearchClients" xml:space="preserve">
+    <value>Search Clients</value>
+  </data>
+  <data name="SearchByNameEmailPhone" xml:space="preserve">
+    <value>Search by name, email, or phone...</value>
+  </data>
+  <data name="ShowingClientsCount" xml:space="preserve">
+    <value>Showing {0} of {1} clients</value>
+  </data>
+  <data name="RowsPerPage" xml:space="preserve">
+    <value>Rows per page</value>
+  </data>
+  <data name="PageXOfY" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="ConfirmDeleteGeneric" xml:space="preserve">
+    <value>Are you sure you want to delete</value>
+  </data>
+  <data name="SearchMembers" xml:space="preserve">
+    <value>Search Members</value>
+  </data>
+  <data name="SearchByNameEmailPhoneNIF" xml:space="preserve">
+    <value>Search by name, email, phone, or NIF...</value>
+  </data>
+  <data name="ShowingMembersCount" xml:space="preserve">
+    <value>Showing {0} of {1} members</value>
+  </data>
+  <data name="MemberAddedSuccessfully" xml:space="preserve">
+    <value>Member added successfully</value>
+  </data>
+  <data name="MemberUpdatedSuccessfully" xml:space="preserve">
+    <value>Member updated successfully</value>
+  </data>
+  <data name="MemberDeletedSuccessfully" xml:space="preserve">
+    <value>Member deleted successfully</value>
+  </data>
+  <data name="EditMember" xml:space="preserve">
+    <value>Edit Member</value>
+  </data>
+  <data name="ManageMemberInformation" xml:space="preserve">
+    <value>Manage member information</value>
+  </data>
+  <data name="SearchEvents" xml:space="preserve">
+    <value>Search Events</value>
+  </data>
+  <data name="SearchByTypeOrDate" xml:space="preserve">
+    <value>Search by event type or date...</value>
+  </data>
+  <data name="ShowingEventsCount" xml:space="preserve">
+    <value>Showing {0} of {1} events</value>
+  </data>
+  <data name="EventAddedSuccessfully" xml:space="preserve">
+    <value>Event added successfully</value>
+  </data>
+  <data name="EventUpdatedSuccessfully" xml:space="preserve">
+    <value>Event updated successfully</value>
+  </data>
+  <data name="EventDeletedSuccessfully" xml:space="preserve">
+    <value>Event deleted successfully</value>
+  </data>
+  <data name="EditEvent" xml:space="preserve">
+    <value>Edit Event</value>
+  </data>
+  <data name="AddNewEvent" xml:space="preserve">
+    <value>Add New Event</value>
+  </data>
+  <data name="ManageEventInformation" xml:space="preserve">
+    <value>Manage event information</value>
+  </data>
+  <data name="NoChangesDetected" xml:space="preserve">
+    <value>No changes detected</value>
+  </data>
+  <data name="CustomizeDueDate" xml:space="preserve">
+    <value>Customize due date</value>
+  </data>
+  <data name="AutoCalculated" xml:space="preserve">
+    <value>Auto-calculated</value>
+  </data>
+  <data name="ManualOverride" xml:space="preserve">
+    <value>Manual override</value>
+  </data>
+  <data name="DueDateWillBeCalculated" xml:space="preserve">
+    <value>Due date will be calculated automatically based on join date and quota type</value>
+  </data>
+  <data name="MembershipStatus" xml:space="preserve">
+    <value>Membership Status</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Overdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="ExpiringSoon" xml:space="preserve">
+    <value>Expiring Soon</value>
+  </data>
+  <data name="DueToday" xml:space="preserve">
+    <value>Due Today</value>
+  </data>
+  <data name="Days" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="PersonalInformation" xml:space="preserve">
+    <value>Personal Information</value>
+  </data>
+  <data name="FinancialInformation" xml:space="preserve">
+    <value>Financial Information</value>
+  </data>
+  <data name="EventInformation" xml:space="preserve">
+    <value>Event Information</value>
+  </data>
+  <data name="EventName" xml:space="preserve">
+    <value>Event Name</value>
+  </data>
+  <data name="CreatedDate" xml:space="preserve">
+    <value>Created Date</value>
+  </data>
+  <data name="EventStatus" xml:space="preserve">
+    <value>Event Status</value>
+  </data>
+  <data name="EventDetails" xml:space="preserve">
+    <value>Event Details</value>
+  </data>
+  <data name="EventScheduledFor" xml:space="preserve">
+    <value>Event scheduled for</value>
+  </data>
+  <data name="FinancialMovements" xml:space="preserve">
+    <value>Financial Movements</value>
+  </data>
+  <data name="Net" xml:space="preserve">
+    <value>Net</value>
+  </data>
+  <data name="MovementName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="MovementDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="InDays" xml:space="preserve">
+    <value>In</value>
+  </data>
+  <data name="Expand" xml:space="preserve">
+    <value>Expand</value>
+  </data>
+  <data name="Collapse" xml:space="preserve">
+    <value>Collapse</value>
+  </data>
+  <data name="RequiredFieldEventName" xml:space="preserve">
+    <value>The Event Name field is required.</value>
+  </data>
+  <!-- Equipment -->
+  <data name="Equipment" xml:space="preserve">
+    <value>Equipment</value>
+  </data>
+  <data name="ManageEquipmentAndSales" xml:space="preserve">
+    <value>Manage equipment and sales</value>
+  </data>
+  <data name="AddEquipment" xml:space="preserve">
+    <value>Add Equipment</value>
+  </data>
+  <data name="EditEquipment" xml:space="preserve">
+    <value>Edit Equipment</value>
+  </data>
+  <data name="SearchEquipment" xml:space="preserve">
+    <value>Search Equipment</value>
+  </data>
+  <data name="SearchByNameSku" xml:space="preserve">
+    <value>Search by name or SKU...</value>
+  </data>
+  <data name="ShowingEquipmentCount" xml:space="preserve">
+    <value>Showing {0} of {1} items</value>
+  </data>
+  <data name="EquipmentAddedSuccessfully" xml:space="preserve">
+    <value>Equipment added successfully</value>
+  </data>
+  <data name="EquipmentUpdatedSuccessfully" xml:space="preserve">
+    <value>Equipment updated successfully</value>
+  </data>
+  <data name="EquipmentDeletedSuccessfully" xml:space="preserve">
+    <value>Equipment deleted successfully</value>
+  </data>
+  <data name="Stock" xml:space="preserve">
+    <value>Stock</value>
+  </data>
+  <data name="Sales" xml:space="preserve">
+    <value>Sales</value>
+  </data>
+  <data name="When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="UnitPrice" xml:space="preserve">
+    <value>Unit Price (€)</value>
+  </data>
+  <data name="Buyer" xml:space="preserve">
+    <value>Buyer</value>
+  </data>
+  <data name="BuyerType" xml:space="preserve">
+    <value>Buyer Type</value>
+  </data>
+  <data name="Member" xml:space="preserve">
+    <value>Member</value>
+  </data>
+  <data name="Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Attributes" xml:space="preserve">
+    <value>Attributes</value>
+  </data>
+  <data name="AddSale" xml:space="preserve">
+    <value>Add Sale</value>
+  </data>
+  <data name="AttributeName" xml:space="preserve">
+    <value>Attribute Name</value>
+  </data>
+  <data name="AttributeValue" xml:space="preserve">
+    <value>Attribute Value</value>
+  </data>
+  <data name="AddAttribute" xml:space="preserve">
+    <value>Add attribute</value>
+  </data>
+  <data name="SaveSale" xml:space="preserve">
+    <value>Save Sale</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="InitialStock" xml:space="preserve">
+    <value>Initial Stock</value>
+  </data>
+  <data name="TotalSold" xml:space="preserve">
+    <value>Total Sold</value>
+  </data>
+  <data name="StockLeft" xml:space="preserve">
+    <value>Stock Left</value>
+  </data>
+  <data name="Revenue" xml:space="preserve">
+    <value>Revenue</value>
+  </data>
+  <data name="TotalsByAttribute" xml:space="preserve">
+    <value>Totals by attribute</value>
+  </data>
+  <data name="SKU" xml:space="preserve">
+    <value>SKU</value>
+  </data>
+  <data name="DefaultPrice" xml:space="preserve">
+    <value>Default Price (€)</value>
+  </data>
+  <data name="Comment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="SellEquipment" xml:space="preserve">
+    <value>Sell Equipment</value>
+  </data>
+  <data name="Sell" xml:space="preserve">
+    <value>Sell</value>
+  </data>
+  <data name="StockAdjustments" xml:space="preserve">
+    <value>Stock adjustments</value>
+  </data>
+  <data name="AddStock" xml:space="preserve">
+    <value>Add stock</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="TotalStock" xml:space="preserve">
+    <value>Total Stock</value>
+  </data>
+  <data name="CopiedToClipboard" xml:space="preserve">
+    <value>Copied to clipboard</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>Copy failed</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="ConvertToMember" xml:space="preserve">
+    <value>Convert to Member</value>
+  </data>
+  <data name="Convert" xml:space="preserve">
+    <value>Convert</value>
+  </data>
+  <data name="Converting" xml:space="preserve">
+    <value>Converting...</value>
+  </data>
+  <data name="ConvertedSuccessfully" xml:space="preserve">
+    <value>Client converted to member</value>
+  </data>
+  <data name="BirthdaysToday" xml:space="preserve">
+    <value>Birthdays Today</value>
+  </data>
+  <data name="NoBirthdaysToday" xml:space="preserve">
+    <value>No birthdays today</value>
+  </data>
+  <data name="UpcomingBirthdays" xml:space="preserve">
+    <value>Upcoming Birthdays</value>
+  </data>
+  <data name="BirthdaysThisWeek" xml:space="preserve">
+    <value>Birthdays this week</value>
+  </data>
+  <data name="OnlyShowNext7DaysIncludingToday" xml:space="preserve">
+    <value>Shows birthdays today and next 7 days</value>
+  </data>
+  <data name="BirthdayEmailTemplate" xml:space="preserve">
+    <value>Birthday Email Template</value>
+  </data>
+  <data name="UsePlaceholders" xml:space="preserve">
+    <value>Available placeholders: {FirstName}, {FullName}, {ClubName}</value>
+  </data>
+  <data name="Subject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="Body" xml:space="preserve">
+    <value>Body</value>
+  </data>
+  <data name="FilterBirthdaysOnly" xml:space="preserve">
+    <value>Show only birthdays</value>
+  </data>
+  <data name="BirthdayFilterActiveInfo" xml:space="preserve">
+    <value>Showing only this week's birthdays. Click to clear.</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <!-- Event financial improvements -->
+  <data name="ParticipantRevenue" xml:space="preserve">
+    <value>Participant Revenue</value>
+  </data>
+  <data name="AdditionalRevenue" xml:space="preserve">
+    <value>Additional Revenue</value>
+  </data>
+  <data name="TotalExpenses" xml:space="preserve">
+    <value>Total Expenses</value>
+  </data>
+  <data name="NetBalance" xml:space="preserve">
+    <value>Net Balance</value>
+  </data>
+  <data name="EventFinances" xml:space="preserve">
+    <value>Event Finances</value>
+  </data>
+  <data name="ManageAdditionalMovements" xml:space="preserve">
+    <value>Manage Additional Movements</value>
+  </data>
+  <data name="AddFinancialMovement" xml:space="preserve">
+    <value>Add Financial Movement</value>
+  </data>
+  <data name="MovementDescription" xml:space="preserve">
+    <value>Movement Description</value>
+  </data>
+  <data name="MovementDate" xml:space="preserve">
+    <value>Movement Date</value>
+  </data>
+  <data name="ExampleMovementDescription" xml:space="preserve">
+    <value>Example: Transport costs, equipment purchase...</value>
+  </data>
+  <data name="AdditionalNotes" xml:space="preserve">
+    <value>Additional Notes</value>
+  </data>
+  <data name="OptionalAdditionalDetails" xml:space="preserve">
+    <value>Optional additional details...</value>
+  </data>
+  <data name="NoAdditionalMovementsYet" xml:space="preserve">
+    <value>No additional movements yet. Use the form above to add revenue or expenses.</value>
+  </data>
+  <data name="NoParticipantsYet" xml:space="preserve">
+    <value>No participants registered yet. Click "Manage Participants" to add them.</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Expense" xml:space="preserve">
+    <value>Expense</value>
+  </data>
+  <data name="Movements" xml:space="preserve">
+    <value>Movements</value>
+  </data>
+  <data name="All" xml:space="preserve"><value>All</value></data>
+  <data name="BirthdayEmailSubjectDefault" xml:space="preserve">
+    <value>Happy Birthday, {FirstName}!</value>
+  </data>
+  <data name="BirthdayEmailBodyDefault" xml:space="preserve">
+    <value>Hi {FirstName},&#x0A;&#x0A;Wishing you a wonderful birthday!&#x0A;&#x0A;Best regards,&#x0A;{ClubName}</value>
+  </data>
 </root>

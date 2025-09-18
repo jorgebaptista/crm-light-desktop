@@ -37,12 +37,18 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
 
     public async Task AddSocioToEventoAsync(int eventoId, int socioId)
     {
+        var exists = await context.Set<EventoSocio>()
+            .AnyAsync(es => es.EventoId == eventoId && es.SocioId == socioId);
+        if (exists) return;
         var eventoSocio = new EventoSocio { EventoId = eventoId, SocioId = socioId };
         await eventoSocioRepository.CreateAsync(eventoSocio);
     }
 
     public async Task AddClienteToEventoAsync(int eventoId, int clienteId)
     {
+        var exists = await context.Set<EventoCliente>()
+            .AnyAsync(ec => ec.EventoId == eventoId && ec.ClienteId == clienteId);
+        if (exists) return;
         var eventoCliente = new EventoCliente { EventoId = eventoId, ClienteId = clienteId };
         await eventoClienteRepository.CreateAsync(eventoCliente);
     }
@@ -67,6 +73,81 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         if (eventoCliente != null)
         {
             context.Set<EventoCliente>().Remove(eventoCliente);
+            await context.SaveChangesAsync();
+        }
+    }
+
+    // Event types
+    public async Task<List<string>> GetAllEventoTiposAsync()
+    {
+        return await context.Set<EventoTipo>()
+            .AsNoTracking()
+            .Select(t => t.Nome)
+            .OrderBy(n => n)
+            .ToListAsync();
+    }
+
+    public async Task EnsureEventoTipoExistsAsync(string? nome)
+    {
+        if (string.IsNullOrWhiteSpace(nome)) return;
+        var normalized = nome.Trim();
+        var exists = await context.Set<EventoTipo>()
+            .AnyAsync(t => t.Nome.ToLower() == normalized.ToLower());
+        if (!exists)
+        {
+            context.Set<EventoTipo>().Add(new EventoTipo { Nome = normalized });
+            await context.SaveChangesAsync();
+        }
+    }
+
+    // Event incomes/expenses (lancamentos)
+    public async Task<List<EventoLancamento>> GetLancamentosAsync(int eventoId)
+    {
+        return await context.Set<EventoLancamento>()
+            .Where(l => l.EventoId == eventoId)
+            .AsNoTracking()
+            .OrderBy(l => l.DataLancamento)
+            .ThenBy(l => l.ID)
+            .ToListAsync();
+    }
+
+    public async Task<EventoLancamento> AddLancamentoAsync(EventoLancamento lancamento)
+    {
+        context.Set<EventoLancamento>().Add(lancamento);
+        await context.SaveChangesAsync();
+        return lancamento;
+    }
+
+    public async Task<(EventoLancamento lancamento, bool wasUpdated)> UpdateLancamentoAsync(EventoLancamento lancamento)
+    {
+        var existing = await context.Set<EventoLancamento>().FindAsync(lancamento.ID);
+        if (existing is null)
+        {
+            return (await AddLancamentoAsync(lancamento), true);
+        }
+
+        if (existing.Nome == lancamento.Nome && existing.Detalhes == lancamento.Detalhes &&
+            existing.Receita == lancamento.Receita && existing.Despesa == lancamento.Despesa &&
+            existing.DataLancamento.Date == lancamento.DataLancamento.Date)
+        {
+            return (existing, false);
+        }
+
+        existing.Nome = lancamento.Nome;
+        existing.Detalhes = lancamento.Detalhes;
+        existing.Receita = lancamento.Receita;
+        existing.Despesa = lancamento.Despesa;
+        existing.DataLancamento = lancamento.DataLancamento;
+        await context.SaveChangesAsync();
+        return (existing, true);
+    }
+
+    public async Task DeleteLancamentoAsync(int id)
+    {
+        var existing = await context.Set<EventoLancamento>().FindAsync(id);
+        if (existing != null)
+        {
+            context.Set<EventoLancamento>().Remove(existing);
             await context.SaveChangesAsync();
         }
     }

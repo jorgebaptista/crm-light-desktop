@@ -3,15 +3,15 @@ using CRMLight.Core.Repositories;
 
 namespace CRMLight.Core.Services;
 
-public class SocioService(IGenericRepository<Socio> repository)
+public class SocioService(IGenericRepository<Socio> repository) : CrudService<Socio>(repository)
 {
-    public async Task<List<Socio>> GetAllSociosAsync() => await repository.GetAllAsync();
+    public Task<List<Socio>> GetAllSociosAsync() => GetAllAsync();
 
-    public async Task<Socio?> GetSocioByIdAsync(int id) => await repository.GetByIdAsync(id);
+    public Task<Socio?> GetSocioByIdAsync(int id) => GetByIdAsync(id);
 
-    public async Task<Socio> AddSocioAsync(Socio socio) => await repository.CreateAsync(socio);
+    public Task<Socio> AddSocioAsync(Socio socio) => AddAsync(socio);
 
-    public async Task<(Socio socio, bool wasUpdated)> UpdateSocioAsync(Socio socio) => await repository.UpdateAsync(socio);
+    public Task<(Socio socio, bool wasUpdated)> UpdateSocioAsync(Socio socio) => UpdateAsync(socio);
 
-    public async Task<Socio?> DeleteSocioAsync(int id) => await repository.DeleteAsync(id);
+    public Task<Socio?> DeleteSocioAsync(int id) => DeleteAsync(id);
 }

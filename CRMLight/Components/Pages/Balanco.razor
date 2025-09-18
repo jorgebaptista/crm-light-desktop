@@ -1,7 +1,7 @@
 ﻿@page "/balanco"
 @inject CRMLight.Core.ViewModels.BalancoViewModel ViewModel
+@using CRMLight.Core.Services
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
-@using System.Globalization
 
 <PageTitle>@L["FinancialBalance"] - @L["BrandName"]</PageTitle>
 
@@ -71,52 +71,35 @@
     @if (ViewModel.BalancoItems.Any())
     {
         <!-- Summary Cards -->
-        <div class="row mb-4">
-            <div class="col-md-4">
-                <div class="runners-stat-card success">
-                    <div class="runners-icon">
-                        <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Size="Size.Medium" />
-                    </div>
-                    <MudText Typo="Typo.body2" Class="opacity-90 mb-1">@L["Entries"]</MudText>
-                    <MudText Typo="Typo.h4" Class="fw-bold">
-                        @((ViewModel.TotalReceitas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
-                    </MudText>
-                    <div class="runners-progress mt-2">
-                        <div class="runners-progress-bar" style="width: 85%;"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="runners-stat-card warning">
-                    <div class="runners-icon">
-                        <MudIcon Icon="@Icons.Material.Filled.TrendingDown" Size="Size.Medium" />
-                    </div>
-                    <MudText Typo="Typo.body2" Class="opacity-90 mb-1">@L["Expenses"]</MudText>
-                    <MudText Typo="Typo.h4" Class="fw-bold">
-                        @((ViewModel.TotalDespesas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
-                    </MudText>
-                    <div class="runners-progress mt-2">
-                        <div class="runners-progress-bar" style="width: 60%;"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="runners-stat-card @(ViewModel.SaldoTotal >= 0 ? "primary" : "")" 
-                     style="@(ViewModel.SaldoTotal < 0 ? "background: linear-gradient(135deg, #F44336 0%, #E57373 100%); color: white;" : "")">
-                    <div class="runners-icon">
-                        <MudIcon Icon="@(ViewModel.SaldoTotal >= 0 ? Icons.Material.Filled.AccountBalanceWallet : Icons.Material.Filled.Warning)" 
-                                 Size="Size.Medium" />
-                    </div>
-                    <MudText Typo="Typo.body2" Class="opacity-90 mb-1">@L["TotalBalance"]</MudText>
-                    <MudText Typo="Typo.h4" Class="fw-bold">
-                        @((ViewModel.SaldoTotal / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
-                    </MudText>
-                    <div class="runners-progress mt-2">
-                        <div class="runners-progress-bar" style="width: @(Math.Abs(ViewModel.SaldoTotal) > 0 ? "75" : "0")%;"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <MudGrid Class="mb-4">
+            <MudItem xs="12" md="4">
+                <MoneyStatCard Icon="@Icons.Material.Filled.TrendingUp"
+                               IconColor="Color.Success"
+                               ValueCents="ViewModel.TotalReceitas"
+                               Label="@L["Entries"]"
+                               IsLoading="false"
+                               ProgressColor="Color.Success"
+                               ProgressValue="85" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MoneyStatCard Icon="@Icons.Material.Filled.TrendingDown"
+                               IconColor="Color.Warning"
+                               ValueCents="ViewModel.TotalDespesas"
+                               Label="@L["Expenses"]"
+                               IsLoading="false"
+                               ProgressColor="Color.Warning"
+                               ProgressValue="60" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MoneyStatCard Icon="@(ViewModel.SaldoTotal >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
+                               IconColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
+                               ValueCents="ViewModel.SaldoTotal"
+                               Label="@L["TotalBalance"]"
+                               IsLoading="false"
+                               ProgressColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
+                               ProgressValue="75" />
+            </MudItem>
+        </MudGrid>
 
         <!-- Detailed Table -->
         <div class="runners-card">
@@ -128,8 +111,14 @@
                     <MudText Typo="Typo.h6" Class="mb-0 text-primary fw-bold">Movimentos Detalhados - @selectedYear</MudText>
                 </div>
 
+                <MudStack Row="true" Spacing="1" Class="mb-2 align-center">
+                    <MudChip T="string" Color="@(categoryFilter=="All" ? Color.Primary : Color.Default)" OnClick="@(()=> SetCategoryFilter("All"))">@L["All"]</MudChip>
+                    <MudChip T="string" Color="@(categoryFilter=="Quotas" ? Color.Primary : Color.Default)" OnClick="@(()=> SetCategoryFilter("Quotas"))">@L["Quotas"]</MudChip>
+                    <MudChip T="string" Color="@(categoryFilter=="Eventos" ? Color.Primary : Color.Default)" OnClick="@(()=> SetCategoryFilter("Eventos"))">@L["Events"]</MudChip>
+                    <MudChip T="string" Color="@(categoryFilter=="Equipamento" ? Color.Primary : Color.Default)" OnClick="@(()=> SetCategoryFilter("Equipamento"))">@L["Equipment"]</MudChip>
+                </MudStack>
                 <div class="runners-table">
-                    <MudTable Items="@ViewModel.BalancoItems" 
+                    <MudTable Items="@FilteredItems" 
                               Loading="@isLoading"
                               Dense="true"
                               Hover="true"
@@ -163,7 +152,7 @@
                                 @if (context.Receitas > 0)
                                 {
                                     <MudText Color="Color.Success" Class="fw-bold">
-                                        @((context.Receitas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                        @MoneyUtils.FormatEuro(context.Receitas)
                                     </MudText>
                                 }
                                 else
@@ -175,7 +164,7 @@
                                 @if (context.Despesas > 0)
                                 {
                                     <MudText Color="Color.Warning" Class="fw-bold">
-                                        @((context.Despesas / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                        @MoneyUtils.FormatEuro(context.Despesas)
                                     </MudText>
                                 }
                                 else
@@ -191,7 +180,7 @@
                                              Class="me-1" />
                                     <MudText Color="@(context.Saldo >= 0 ? Color.Success : Color.Error)" 
                                              Class="fw-bold">
-                                        @((context.Saldo / 100.0M).ToString("C2", CultureInfo.CurrentCulture))
+                                        @MoneyUtils.FormatEuro(context.Saldo)
                                     </MudText>
                                 </div>
                             </MudTd>
@@ -229,6 +218,21 @@
 @code {
     private int selectedYear = DateTime.Today.Year;
     private bool isLoading = false;
+    private string categoryFilter = "All";
+    private IEnumerable<BalancoItem> FilteredItems
+        => categoryFilter switch
+        {
+            "All" => ViewModel.BalancoItems,
+            "Quotas" => ViewModel.BalancoItems.Where(b => b.TipoEvento.Contains("Quota", StringComparison.OrdinalIgnoreCase)),
+            "Eventos" => ViewModel.BalancoItems.Where(b => !b.TipoEvento.Contains("Quota", StringComparison.OrdinalIgnoreCase)),
+            "Equipamento" => ViewModel.BalancoItems.Where(b => b.TipoEvento.StartsWith("Equipamento", StringComparison.OrdinalIgnoreCase)),
+            _ => ViewModel.BalancoItems
+        };
+
+    private void SetCategoryFilter(string value)
+    {
+        categoryFilter = value;
+    }
 
     protected override async Task OnInitializedAsync()
     {

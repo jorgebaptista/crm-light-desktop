@@ -61,7 +61,7 @@ public partial class StatCardTests : TestContext
         // Arrange & Act
         var component = RenderComponent<StatCard>(parameters => parameters
             .Add(p => p.Icon, Icons.Material.Filled.Euro)
-            .Add(p => p.Value, "�2,450.00")
+            .Add(p => p.Value, "€2,450.00")
             .Add(p => p.Label, "Saldo Atual")
             .Add(p => p.IsLoading, false)
             .Add(p => p.ShowProgress, false));

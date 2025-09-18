@@ -3,15 +3,15 @@ using CRMLight.Core.Repositories;
 
 namespace CRMLight.Core.Services;
 
-public class ClienteService(IGenericRepository<Cliente> repository)
+public class ClienteService(IGenericRepository<Cliente> repository) : CrudService<Cliente>(repository)
 {
-    public async Task<List<Cliente>> GetAllClientesAsync() => await repository.GetAllAsync();
+    public Task<List<Cliente>> GetAllClientesAsync() => GetAllAsync();
 
-    public async Task<Cliente?> GetClienteByIdAsync(int id) => await repository.GetByIdAsync(id);
+    public Task<Cliente?> GetClienteByIdAsync(int id) => GetByIdAsync(id);
 
-    public async Task<Cliente> AddClienteAsync(Cliente cliente) => await repository.CreateAsync(cliente);
+    public Task<Cliente> AddClienteAsync(Cliente cliente) => AddAsync(cliente);
 
-    public async Task<(Cliente cliente, bool wasUpdated)> UpdateClienteAsync(Cliente cliente) => await repository.UpdateAsync(cliente);
+    public Task<(Cliente cliente, bool wasUpdated)> UpdateClienteAsync(Cliente cliente) => UpdateAsync(cliente);
 
-    public async Task<Cliente?> DeleteClienteAsync(int id) => await repository.DeleteAsync(id);
+    public Task<Cliente?> DeleteClienteAsync(int id) => DeleteAsync(id);
 }

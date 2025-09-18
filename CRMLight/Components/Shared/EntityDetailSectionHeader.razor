@@ -1,0 +1,28 @@
+@if (WrapInItem)
+{
+    <MudItem xs="12">
+        <MudText Typo="Typo.h6" Color="@Color" Class="mb-3">
+            <MudIcon Icon="@Icon" Class="me-2" />
+            @Label
+        </MudText>
+        <MudDivider Class="mb-3" />
+    </MudItem>
+}
+else
+{
+    <MudText Typo="Typo.h6" Color="@Color" Class="mb-3">
+        <MudIcon Icon="@Icon" Class="me-2" />
+        @Label
+    </MudText>
+    <MudDivider Class="mb-3" />
+}
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public string Icon { get; set; } = Icons.Material.Filled.Info;
+
+    [Parameter] public Color Color { get; set; } = Color.Primary;
+
+    [Parameter] public bool WrapInItem { get; set; } = true;
+}

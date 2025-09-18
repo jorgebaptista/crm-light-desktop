@@ -1,0 +1,13 @@
+<MudCard Elevation="0" Class="ma-2 entity-detail-card">
+    <MudCardContent Class="entity-detail-card-content">
+        <MudGrid Spacing="@Spacing" Class="entity-detail-card-grid">
+            @ChildContent
+        </MudGrid>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    [Parameter] public int Spacing { get; set; } = 2;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

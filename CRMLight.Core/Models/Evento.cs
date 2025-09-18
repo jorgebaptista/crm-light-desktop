@@ -7,6 +7,9 @@ namespace CRMLight.Core.Models
         [Key]
         public int ID { get; set; }
 
+        [Required(ErrorMessage = "O campo Nome de Evento é obrigatório.")]
+        public string NomeEvento { get; set; } = string.Empty;
+
         [Required(ErrorMessage = "O campo Tipo de Evento é obrigatório.")]
         public string TipoEvento { get; set; } = string.Empty;
 
