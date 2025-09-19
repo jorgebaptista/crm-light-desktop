@@ -11,7 +11,6 @@ public class GoogleDriveOptions
     public string DatabaseFileName { get; set; } = "CRMLight.db";
     public string DriveFolderName { get; set; } = "CRMLight Backups";
     public string TokenStoreKey { get; set; } = "google_drive_token_store";
-    public string FileIdPreferenceKey { get; set; } = "GoogleDriveDatabaseFileId";
     public int DefaultMinUploadIntervalSeconds { get; set; } = 10;
     public int DefaultMaxStalenessSeconds { get; set; } = 60;
     public bool DefaultCheckRemoteOnStartup { get; set; } = true;

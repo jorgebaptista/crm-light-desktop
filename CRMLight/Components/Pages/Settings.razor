@@ -14,7 +14,7 @@
     <MudText Typo="Typo.h4">@L["Settings"]</MudText>
 
     <MudPaper Class="pa-4" Elevation="1">
-        <MudText Typo="Typo.h6" Class="mb-2">@L["Language"]</MudText>
+        <SectionSubtitle Typo="Typo.h6">@L["Language"]</SectionSubtitle>
         <MudSelect T="string" Label="@(L["Language"])" Value="_culture" ValueChanged="OnCultureChanged">
             <MudSelectItem Value='@("pt-PT")'>@L["Portuguese"]</MudSelectItem>
             <MudSelectItem Value='@("en-US")'>@L["English"]</MudSelectItem>
@@ -22,7 +22,7 @@
     </MudPaper>
 
     <MudPaper Class="pa-4" Elevation="1">
-        <MudText Typo="Typo.h6" Class="mb-2">@L["BirthdayEmailTemplate"]</MudText>
+        <SectionSubtitle Typo="Typo.h6">@L["BirthdayEmailTemplate"]</SectionSubtitle>
         <MudText Typo="Typo.caption" Class="text-muted mb-2">@L["UsePlaceholders"]</MudText>
         <MudTextField @bind-Value="birthdayEmailSubject" Label="@L["Subject"]" Variant="Variant.Outlined" />
         <MudTextField @bind-Value="birthdayEmailBody" Label="@L["Body"]" Variant="Variant.Outlined" Lines="6" Class="mt-3" />
@@ -34,7 +34,7 @@
 
     <MudPaper Class="pa-4" Elevation="1">
         <MudStack Spacing="2">
-            <MudText Typo="Typo.h6">@L["CloudBackup"]</MudText>
+            <SectionSubtitle Typo="Typo.h6">@L["CloudBackup"]</SectionSubtitle>
             <MudText Typo="Typo.caption" Class="text-muted">@L["CloudBackupDescription"]</MudText>
 
             <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">

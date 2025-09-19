@@ -45,7 +45,7 @@
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <ExpandableIdCell DataLabel="ID" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => ToggleExpandAndLoad(context))" />
+        <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => ToggleExpandAndLoad(context))" />
         <MudTd DataLabel="@L["EventName"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
             <MudText Class="fw-semibold">@context.NomeEvento</MudText>
         </MudTd>
@@ -158,9 +158,9 @@
 
                     <!-- Financial Summary Card - Much Clearer UX -->
                     <MudItem xs="12">
-                        <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-3">
+                        <SectionSubtitle Typo="Typo.h6" Color="Color.Primary">
                             <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" /> @L["EventFinances"]
-                        </MudText>
+                        </SectionSubtitle>
                         <MudDivider Class="mb-3" />
 
                         @{ 
@@ -420,7 +420,7 @@
 <!-- Participants Management Dialog -->
 <MudDialog @bind-Visible="showParticipantsModal" Options="participantsDialogOptions">
     <DialogContent>
-        <MudText Typo="Typo.h6" Class="mb-4">@L["ManageParticipants"]</MudText>
+        <SectionSubtitle Typo="Typo.h6">@L["ManageParticipants"]</SectionSubtitle>
         <MudGrid Class="mt-2">
             <MudItem xs="12" md="6">
                 <MudText Typo="Typo.subtitle1" Class="mb-2">@L["Members"]</MudText>

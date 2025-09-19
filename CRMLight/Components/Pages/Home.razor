@@ -1,7 +1,6 @@
 ﻿@page "/"
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject CRMLight.Core.ViewModels.HomeViewModel ViewModel
-@inject CRMLight.Services.GoogleDrive.ICloudBackupService CloudBackupService
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -24,18 +23,6 @@
         </div>
     </div>
 </MudPaper>
-
-@* Show a small banner if we restored from cloud on startup *@
-@if (_startupRestoreUtc.HasValue)
-{
-    <MudPaper Class="pa-3 mb-3" Elevation="1">
-        <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
-            <MudChip T="string" Color="Color.Success" Variant="Variant.Filled" Icon="@Icons.Material.Filled.CloudDone">
-                @string.Format(L["StartupRestoreBanner"], _startupRestoreUtc.Value.ToLocalTime().ToString("g"))
-            </MudChip>
-        </MudStack>
-    </MudPaper>
-}
 
 <!-- Real Stats Grid - Using Reusable Components -->
 <MudGrid Class="mb-4">
@@ -120,13 +107,7 @@
 <MudGrid>
     <MudItem xs="12" md="8">
         <MudPaper Class="pa-4" Elevation="2">
-            <div class="d-flex align-items-center mb-3">
-                <MudIcon Icon="@Icons.Material.Filled.History" 
-                         Color="Color.Secondary" 
-                         Size="Size.Medium" 
-                         Class="me-2" />
-                <MudText Typo="Typo.h6">@L["RecentActivity"]</MudText>
-            </div>
+            <SectionSubtitle Icon="@Icons.Material.Filled.History" Typo="Typo.h6">@L["RecentActivity"]</SectionSubtitle>
             
             @if (ViewModel.IsLoading)
             {
@@ -146,13 +127,7 @@
     
     <MudItem xs="12" md="4">
         <MudPaper Class="pa-4" Elevation="2">
-            <div class="d-flex align-items-center mb-3">
-                <MudIcon Icon="@Icons.Material.Filled.AccountBalance" 
-                         Color="Color.Success" 
-                         Size="Size.Medium" 
-                         Class="me-2" />
-                <MudText Typo="Typo.h6">@L["FinancialSummary"]</MudText>
-            </div>
+            <SectionSubtitle Icon="@Icons.Material.Filled.AccountBalance" Typo="Typo.h6">@L["FinancialSummary"]</SectionSubtitle>
             
             @if (ViewModel.IsLoading)
             {
@@ -162,17 +137,17 @@
             {
                 <div class="mb-3">
                     <MudText Typo="Typo.caption" Color="Color.Secondary">@L["EntriesThisMonth"]</MudText>
-                    <MudText Typo="Typo.h6" Color="Color.Success">€@ViewModel.EntradasEsteMes.ToString("F2")</MudText>
+                    <MudText Typo="Typo.h6" Color="Color.Success">@CRMLight.Core.Utils.MoneyUtils.FormatEuro(ViewModel.EntradasEsteMes)</MudText>
                 </div>
                 
                 <div class="mb-3">
                     <MudText Typo="Typo.caption" Color="Color.Secondary">@L["ExpensesThisMonth"]</MudText>
-                    <MudText Typo="Typo.h6" Color="Color.Warning">€@ViewModel.DespesasEsteMes.ToString("F2")</MudText>
+                    <MudText Typo="Typo.h6" Color="Color.Warning">@CRMLight.Core.Utils.MoneyUtils.FormatEuro(ViewModel.DespesasEsteMes)</MudText>
                 </div>
                 
                 <div class="mb-3">
                     <MudText Typo="Typo.caption" Color="Color.Secondary">@L["TotalBalance"]</MudText>
-                    <MudText Typo="Typo.h5" Color="Color.Primary" Class="fw-bold">€@ViewModel.SaldoAtual.ToString("F2")</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Primary" Class="fw-bold">@CRMLight.Core.Utils.MoneyUtils.FormatEuro(ViewModel.SaldoAtual)</MudText>
                 </div>
                 
                 <MudButton Variant="Variant.Filled" 
@@ -191,13 +166,7 @@
 @if (ViewModel.AniversariantesHoje?.Any() == true)
 {
     <MudPaper Class="pa-4 mt-4" Elevation="2">
-        <div class="d-flex align-items-center mb-3">
-            <MudIcon Icon="@Icons.Material.Filled.Cake" 
-                     Color="Color.Secondary" 
-                     Size="Size.Medium" 
-                     Class="me-2" />
-            <MudText Typo="Typo.h6">@L["BirthdaysToday"]</MudText>
-        </div>
+        <SectionSubtitle Icon="@Icons.Material.Filled.Cake" Typo="Typo.h6">@L["BirthdaysToday"]</SectionSubtitle>
         <MudStack Row="true" Spacing="1">
             @foreach (var socio in ViewModel.AniversariantesHoje)
             {
@@ -225,13 +194,7 @@ else
 @if (ViewModel.ProximosAniversarios?.Any() == true)
 {
     <MudPaper Class="pa-4 mt-4" Elevation="2">
-        <div class="d-flex align-items-center mb-3">
-            <MudIcon Icon="@Icons.Material.Filled.Event" 
-                     Color="Color.Primary" 
-                     Size="Size.Medium" 
-                     Class="me-2" />
-            <MudText Typo="Typo.h6">@L["UpcomingBirthdays"]</MudText>
-        </div>
+        <SectionSubtitle Icon="@Icons.Material.Filled.Event" Typo="Typo.h6">@L["UpcomingBirthdays"]</SectionSubtitle>
         <MudStack Row="true" Spacing="1">
             @foreach (var item in ViewModel.ProximosAniversarios)
             {
@@ -245,12 +208,9 @@ else
 }
 
 @code {
-    private DateTimeOffset? _startupRestoreUtc;
-
     protected override async Task OnInitializedAsync()
     {
         await ViewModel.LoadDashboardDataAsync();
-        _startupRestoreUtc = CloudBackupService.LastStartupRestoreUtc;
     }
 
     public void Dispose()

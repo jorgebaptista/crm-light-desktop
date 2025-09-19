@@ -486,6 +486,12 @@
   <data name="DriveSettingsUpdated" xml:space="preserve">
     <value>Configurações de backup atualizadas.</value>
   </data>
+  <data name="ID" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="DetailedMovementsForYear" xml:space="preserve">
+    <value>Movimentos Detalhados - {0}</value>
+  </data>
   <data name="StartupRestoreBanner" xml:space="preserve">
     <value>Restaurado da cloud no arranque às {0}</value>
   </data>

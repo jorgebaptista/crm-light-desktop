@@ -41,7 +41,7 @@
                                  Class="me-3" 
                                  Size="Size.Large" />
                         <div>
-                            <MudText Typo="Typo.h6" Class="mb-1 text-primary fw-bold">@L["YearSelection"]</MudText>
+                            <SectionSubtitle Typo="Typo.h6" Color="Color.Primary">@L["YearSelection"]</SectionSubtitle>
                             <MudText Typo="Typo.body2" Class="text-muted">@L["ChooseYearForFinancialAnalysis"]</MudText>
                         </div>
                     </div>
@@ -108,7 +108,7 @@
                     <MudIcon Icon="@Icons.Material.Filled.TableChart" 
                              Color="Color.Primary" 
                              Class="me-2" />
-                    <MudText Typo="Typo.h6" Class="mb-0 text-primary fw-bold">Movimentos Detalhados - @selectedYear</MudText>
+                    <SectionSubtitle Typo="Typo.h6" Color="Color.Primary">@string.Format(L["DetailedMovementsForYear"], selectedYear)</SectionSubtitle>
                 </div>
 
                 <MudStack Row="true" Spacing="1" Class="mb-2 align-center">
