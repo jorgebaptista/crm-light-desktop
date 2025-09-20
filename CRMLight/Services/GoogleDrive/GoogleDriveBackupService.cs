@@ -25,7 +25,7 @@ namespace CRMLight.Services.GoogleDrive;
 
 public class GoogleDriveBackupService : ICloudBackupService
 {
-    private const string UserId = "crm-light-user";
+    private const string GoogleDriveUserId = "crm-light-user";
     private readonly GoogleDriveOptions options;
     private readonly ILogger<GoogleDriveBackupService> logger;
     private readonly GoogleAuthorizationCodeFlow authFlow;
@@ -45,7 +45,17 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     private const string LockOwnerProp = "lock_owner";
     private const string LockExpiresProp = "lock_expires"; // unix seconds
-    private static string MachineId => $"{Environment.MachineName}:{Environment.UserName}";
+    private static string MachineId
+    {
+        get
+        {
+            using var sha256 = System.Security.Cryptography.SHA256.Create();
+            var raw = $"{Environment.MachineName}:{Environment.UserName}";
+            var bytes = System.Text.Encoding.UTF8.GetBytes(raw);
+            var hash = sha256.ComputeHash(bytes);
+            return Convert.ToHexString(hash);
+        }
+    }
 
     public event EventHandler? StatusChanged;
 
@@ -55,16 +65,20 @@ public class GoogleDriveBackupService : ICloudBackupService
     public CloudBackupStatus CurrentStatus => status;
     public DateTimeOffset? LastStartupRestoreUtc => lastStartupRestoreUtc;
 
+    private readonly IDatabasePathProvider dbPathProvider;
+
     public GoogleDriveBackupService(
         GoogleDriveOptions options,
         ILogger<GoogleDriveBackupService> logger,
         SqliteSnapshotService snapshotService,
-        CloudBackupStateStore stateStore)
+        CloudBackupStateStore stateStore,
+        IDatabasePathProvider dbPathProvider)
     {
         this.options = options;
         this.logger = logger;
         this.snapshotService = snapshotService;
         this.stateStore = stateStore;
+        this.dbPathProvider = dbPathProvider;
 
         authFlow = new GoogleAuthorizationCodeFlow(new GoogleAuthorizationCodeFlow.Initializer
         {
@@ -92,17 +106,16 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         try
         {
-            // Windows (installed app): use local loopback receiver to handle OAuth without WebAuthenticator
             var receiver = new LocalServerCodeReceiver();
             var installedApp = new AuthorizationCodeInstalledApp(authFlow, receiver);
-            var credential = await installedApp.AuthorizeAsync(UserId, cancellationToken);
+            var credential = await installedApp.AuthorizeAsync(GoogleDriveUserId, cancellationToken);
             if (credential?.Token is null)
             {
                 logger.LogWarning("Google Drive authentication did not return a token.");
                 return false;
             }
 
-            await authFlow.DataStore.StoreAsync<TokenResponse>(UserId, credential.Token);
+            await authFlow.DataStore.StoreAsync<TokenResponse>(GoogleDriveUserId, credential.Token);
             currentToken = credential.Token;
             driveService = null;
 
@@ -141,7 +154,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         {
             if (currentToken?.AccessToken is not null)
             {
-                await authFlow.RevokeTokenAsync(UserId, currentToken.AccessToken, cancellationToken);
+                await authFlow.RevokeTokenAsync(GoogleDriveUserId, currentToken.AccessToken, cancellationToken);
             }
         }
         catch (Exception ex)
@@ -149,7 +162,7 @@ public class GoogleDriveBackupService : ICloudBackupService
             logger.LogWarning(ex, "Failed to revoke Google token on disconnect.");
         }
 
-        await authFlow.DataStore.DeleteAsync<TokenResponse>(UserId);
+        await authFlow.DataStore.DeleteAsync<TokenResponse>(GoogleDriveUserId);
         currentToken = null;
         driveService = null;
         conflict = null;
@@ -430,7 +443,7 @@ public class GoogleDriveBackupService : ICloudBackupService
             return;
         }
 
-        var databasePath = GetDatabasePath();
+        var databasePath = dbPathProvider.GetDatabasePath();
         var backupPath = databasePath + ".local.bak";
         IOFile.Copy(databasePath, backupPath, overwrite: true);
 
@@ -513,7 +526,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         var exportFolder = Path.Combine(FileSystem.AppDataDirectory, "exports");
         Directory.CreateDirectory(exportFolder);
         var targetPath = Path.Combine(exportFolder, $"{state.FileName}-{DateTime.UtcNow:yyyyMMddHHmmss}.sqlite");
-        IOFile.Copy(GetDatabasePath(), targetPath, overwrite: true);
+        IOFile.Copy(dbPathProvider.GetDatabasePath(), targetPath, overwrite: true);
         await Task.CompletedTask;
         logger.LogInformation("Local database exported to {Path}", targetPath);
         return targetPath;
@@ -542,7 +555,7 @@ public class GoogleDriveBackupService : ICloudBackupService
             return;
         }
 
-        var databasePath = GetDatabasePath();
+        var databasePath = dbPathProvider.GetDatabasePath();
         var backup = databasePath + $".{DateTime.UtcNow:yyyyMMddHHmmss}.bak";
         IOFile.Copy(databasePath, backup, overwrite: true);
         await DownloadRemoteAsync(service, state.FileId, databasePath, cancellationToken);
@@ -651,7 +664,7 @@ public class GoogleDriveBackupService : ICloudBackupService
             Directory.CreateDirectory(directory);
         }
 
-        var dbPath = GetDatabasePath();
+        var dbPath = dbPathProvider.GetDatabasePath();
         var isMainDatabase = string.Equals(targetPath, dbPath, StringComparison.OrdinalIgnoreCase);
 
         // Always download to a temp file first to avoid writing directly over a file that
@@ -692,7 +705,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     private async Task ReplaceLocalWithBackupAndDownloadAsync(DriveService service, string fileId, string suffix, CancellationToken cancellationToken)
     {
-        var dbPath = GetDatabasePath();
+        var dbPath = dbPathProvider.GetDatabasePath();
         var backupPath = dbPath + $"{suffix}.{DateTime.UtcNow:yyyyMMddHHmmss}.bak";
         try
         {
@@ -928,14 +941,14 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     private async Task<UserCredential?> CreateCredentialAsync(CancellationToken cancellationToken)
     {
-        currentToken ??= await authFlow.LoadTokenAsync(UserId, cancellationToken);
+        currentToken ??= await authFlow.LoadTokenAsync(GoogleDriveUserId, cancellationToken);
         if (currentToken is null)
         {
             UpdateStatus(CloudBackupConnectionState.Disconnected, CloudBackupSyncState.Idle);
             return null;
         }
 
-        var credential = new UserCredential(authFlow, UserId, currentToken);
+        var credential = new UserCredential(authFlow, GoogleDriveUserId, currentToken);
         if (credential.Token.IsStale)
         {
             var refreshed = await credential.RefreshTokenAsync(cancellationToken);
@@ -945,7 +958,7 @@ public class GoogleDriveBackupService : ICloudBackupService
                 return null;
             }
 
-            await authFlow.DataStore.StoreAsync<TokenResponse>(UserId, credential.Token);
+            await authFlow.DataStore.StoreAsync<TokenResponse>(GoogleDriveUserId, credential.Token);
             currentToken = credential.Token;
         }
 
@@ -957,7 +970,7 @@ public class GoogleDriveBackupService : ICloudBackupService
     // This is intended to run very early at app startup before EF opens the database file.
     public async Task<bool> EnsureLocalDbFromCloudIfMissingAsync(CancellationToken cancellationToken = default)
     {
-        var dbPath = GetDatabasePath();
+        var dbPath = dbPathProvider.GetDatabasePath();
         if (IOFile.Exists(dbPath))
         {
             return false; // nothing to do
@@ -1007,7 +1020,7 @@ public class GoogleDriveBackupService : ICloudBackupService
             return false;
         }
 
-        currentToken ??= await authFlow.LoadTokenAsync(UserId, cancellationToken);
+        currentToken ??= await authFlow.LoadTokenAsync(GoogleDriveUserId, cancellationToken);
         if (currentToken is null)
         {
             UpdateStatus(CloudBackupConnectionState.Disconnected, CloudBackupSyncState.Idle);
@@ -1174,11 +1187,6 @@ public class GoogleDriveBackupService : ICloudBackupService
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private static string GetDatabasePath()
-    {
-        var appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
-        Directory.CreateDirectory(appDataPath);
-        return Path.Combine(appDataPath, "CRMLight.db");
-    }
+    
 
 }

@@ -507,6 +507,24 @@
   <data name="ExportLocalCopyFailed" xml:space="preserve">
     <value>Failed to export local copy.</value>
   </data>
+  <data name="ExportLogs" xml:space="preserve">
+    <value>Export logs</value>
+  </data>
+  <data name="ExportLogsSuccess" xml:space="preserve">
+    <value>Logs exported to {0}</value>
+  </data>
+  <data name="ExportLogsFailed" xml:space="preserve">
+    <value>Failed to export logs.</value>
+  </data>
+  <data name="OpenLogsFolder" xml:space="preserve">
+    <value>Open logs folder</value>
+  </data>
+  <data name="OpenLogsFailed" xml:space="preserve">
+    <value>Failed to open logs folder.</value>
+  </data>
+  <data name="IncludeDiagnostics" xml:space="preserve">
+    <value>Include diagnostics</value>
+  </data>
   <data name="ForceRelink" xml:space="preserve">
     <value>Force re-link</value>
   </data>

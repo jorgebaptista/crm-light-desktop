@@ -18,9 +18,10 @@ public static class EnvLoader
                     LoadFile(path);
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // Best-effort; ignore malformed lines/files
+                // Best-effort; log and ignore malformed lines/files
+                Console.Error.WriteLine($"EnvLoader: Failed to load env file '{path}': {ex.Message}");
             }
         }
     }

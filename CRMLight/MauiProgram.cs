@@ -32,7 +32,10 @@ public static class MauiProgram
             var envPaths = new[] { Path.Combine(exeDir, ".env"), Path.Combine(appDataPath, ".env") };
             EnvLoader.LoadFromFiles(envPaths);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error loading .env files: {ex.Message}");
+        }
 
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddLocalization();
@@ -89,9 +92,10 @@ public static class MauiProgram
 
     private static void ConfigureDatabase(IServiceCollection services)
     {
-        string appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
-        Directory.CreateDirectory(appDataPath);
-        string databasePath = Path.Combine(appDataPath, "CRMLight.db");
+        // Register a single source of truth for DB path and reuse it
+        var dbPathProvider = new CRMLight.Services.DatabasePathProvider();
+        var databasePath = dbPathProvider.GetDatabasePath();
+        services.AddSingleton<CRMLight.Core.Services.IDatabasePathProvider>(dbPathProvider);
 
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
         {
