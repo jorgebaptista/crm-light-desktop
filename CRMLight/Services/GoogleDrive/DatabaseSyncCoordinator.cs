@@ -11,7 +11,7 @@ public class DatabaseSyncCoordinator : IDatabaseSyncCoordinator
     private readonly ICloudBackupService backupService;
     private readonly ILogger<DatabaseSyncCoordinator> logger;
     private readonly TimeSpan debounce;
-    private readonly Lock debounceLock = new();
+    private readonly object gate = new();
     private CancellationTokenSource? debounceCts;
     private readonly SemaphoreSlim uploadLock = new(1, 1);
 
@@ -35,7 +35,7 @@ public class DatabaseSyncCoordinator : IDatabaseSyncCoordinator
         }
 
         CancellationTokenSource? previous;
-        using (debounceLock.Acquire())
+        lock (gate)
         {
             previous = debounceCts;
             debounceCts = new CancellationTokenSource();

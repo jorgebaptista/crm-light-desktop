@@ -510,6 +510,24 @@
   <data name="ExportLocalCopyFailed" xml:space="preserve">
     <value>Não foi possível exportar a cópia local.</value>
   </data>
+  <data name="ExportLogs" xml:space="preserve">
+    <value>Exportar logs</value>
+  </data>
+  <data name="ExportLogsSuccess" xml:space="preserve">
+    <value>Logs exportados para {0}</value>
+  </data>
+  <data name="ExportLogsFailed" xml:space="preserve">
+    <value>Não foi possível exportar os logs.</value>
+  </data>
+  <data name="OpenLogsFolder" xml:space="preserve">
+    <value>Abrir pasta dos logs</value>
+  </data>
+  <data name="OpenLogsFailed" xml:space="preserve">
+    <value>Não foi possível abrir a pasta de logs.</value>
+  </data>
+  <data name="IncludeDiagnostics" xml:space="preserve">
+    <value>Incluir diagnóstico</value>
+  </data>
   <data name="ForceRelink" xml:space="preserve">
     <value>Forçar nova ligação</value>
   </data>

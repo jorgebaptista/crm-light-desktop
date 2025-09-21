@@ -3,28 +3,12 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Google.Apis.Util.Store;
 using Microsoft.Maui.Storage;
-using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Services.GoogleDrive;
 
-public class SecureStorageDataStore : IDataStore
+public class SecureStorageDataStore(string keyPrefix) : IDataStore
 {
-    private readonly string _keyPrefix;
-    private readonly ILogger<SecureStorageDataStore> _logger;
-
-    public SecureStorageDataStore(string keyPrefix, ILogger<SecureStorageDataStore> logger)
-    {
-        _keyPrefix = keyPrefix;
-        _logger = logger;
-    }
-    private readonly string _keyPrefix;
-    private readonly ILogger<SecureStorageDataStore> _logger;
-
-    public SecureStorageDataStore(string keyPrefix, ILogger<SecureStorageDataStore> logger)
-    {
-        _keyPrefix = keyPrefix;
-        _logger = logger;
-    }
+    private readonly string _keyPrefix = keyPrefix;
 
     private string GetKey(string key) => $"{_keyPrefix}_{key}";
 
@@ -35,16 +19,14 @@ public class SecureStorageDataStore : IDataStore
     }
 
     public Task DeleteAsync<T>(string key)
-            // Log the exception for troubleshooting
-            _logger.LogError(ex, "SecureStorage.Remove failed for key {StorageKey}", storageKey);
-            Preferences.Default.Remove(storageKey);
+    {
+        var storageKey = GetKey(key);
+        try
         {
             SecureStorage.Default.Remove(storageKey);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            // Log the exception for troubleshooting
-            _logger.LogError(ex, "SecureStorage.Remove failed for key {StorageKey}", storageKey);
             Preferences.Default.Remove(storageKey);
         }
         return Task.CompletedTask;
@@ -52,16 +34,14 @@ public class SecureStorageDataStore : IDataStore
 
     public async Task<T?> GetAsync<T>(string key)
     {
-            // Log the exception for troubleshooting
-            _logger.LogError(ex, "SecureStorage.GetAsync failed for key {StorageKey}", storageKey);
-            json = Preferences.Default.Get(storageKey, default(string));
+        var storageKey = GetKey(key);
+        string? json = null;
+        try
         {
             json = await SecureStorage.Default.GetAsync(storageKey);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            // Log the exception for troubleshooting
-            _logger.LogError(ex, "SecureStorage.GetAsync failed for key {StorageKey}", storageKey);
             json = Preferences.Default.Get(storageKey, default(string));
         }
 
@@ -75,16 +55,14 @@ public class SecureStorageDataStore : IDataStore
 
     public async Task StoreAsync<T>(string key, T value)
     {
-            // Log the exception for troubleshooting
-            _logger.LogError(ex, "SecureStorage.SetAsync failed for key {StorageKey}", storageKey);
-            Preferences.Default.Set(storageKey, json);
+        var storageKey = GetKey(key);
+        var json = JsonSerializer.Serialize(value);
+        try
         {
             await SecureStorage.Default.SetAsync(storageKey, json);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            // Log the exception for troubleshooting
-            _logger.LogError(ex, "SecureStorage.SetAsync failed for key {StorageKey}", storageKey);
             Preferences.Default.Set(storageKey, json);
         }
     }

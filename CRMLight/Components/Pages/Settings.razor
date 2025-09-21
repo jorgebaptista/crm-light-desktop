@@ -2,12 +2,15 @@
 @using System.Globalization
 @using Microsoft.Maui.Storage
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Logging
 @using MudBlazor
 @using CRMLight.Services.GoogleDrive
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
 @inject ICloudBackupService CloudBackupService
+@inject ILogger<Settings> Logger
+@inject CRMLight.Services.Logging.LogExportService LogExportService
 @implements IDisposable
 
 <MudStack Class="pa-4" Spacing="4">
@@ -20,6 +23,8 @@
             <MudSelectItem Value='@("en-US")'>@L["English"]</MudSelectItem>
         </MudSelect>
     </MudPaper>
+
+    
 
     <MudPaper Class="pa-4" Elevation="1">
         <SectionSubtitle Typo="Typo.h6">@L["BirthdayEmailTemplate"]</SectionSubtitle>
@@ -183,10 +188,17 @@
                     <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@isRelinking" OnClick="ForceRelinkAsync">
                         @L["ForceRelink"]
                     </MudButton>
+                    <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="ExportLogsAsync">
+                        @L["ExportLogs"]
+                    </MudButton>
+                    <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="OpenLogsFolderAsync">
+                        @L["OpenLogsFolder"]
+                    </MudButton>
                     <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@(isDownloadingFromCloud || !CloudBackupService.IsConnected)" OnClick="DownloadFromCloudAsync">
                         @L["RestoreFromCloud"]
                     </MudButton>
                 </MudStack>
+                <MudCheckBox @bind-Value="includeDiagnostics" Label="@L["IncludeDiagnostics"]" />
             </MudStack>
         </MudStack>
     </MudPaper>
@@ -199,6 +211,7 @@
     private bool isExporting;
     private bool isRelinking;
     private bool isResolvingConflict;
+    private bool includeDiagnostics;
     private bool showAdvanced;
     private string _culture = CultureInfo.CurrentUICulture.Name;
     private string birthdayEmailSubject = string.Empty;
@@ -276,7 +289,7 @@
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(ex);
+            Logger.LogError(ex, "Drive connect failed");
             Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
         }
         finally
@@ -308,7 +321,7 @@
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(ex);
+            Logger.LogError(ex, "Manual sync failed");
             Snackbar.Add(L["DriveSyncFailed"], Severity.Error);
         }
         finally
@@ -440,7 +453,7 @@
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(ex);
+            Logger.LogError(ex, "Restore from cloud failed");
             Snackbar.Add(L["DriveDownloadFailed"], Severity.Error);
         }
         finally
@@ -461,7 +474,7 @@
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(ex);
+            Logger.LogError(ex, "Export local copy failed");
             Snackbar.Add(L["ExportLocalCopyFailed"], Severity.Error);
         }
         finally
@@ -482,7 +495,7 @@
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(ex);
+            Logger.LogError(ex, "Force relink failed");
             Snackbar.Add(L["ForceRelinkFailed"], Severity.Error);
         }
         finally
@@ -508,7 +521,7 @@
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(ex);
+            Logger.LogError(ex, "Resolve conflict overwrite remote failed");
             Snackbar.Add(L["DriveSyncFailed"], Severity.Error);
         }
         finally
@@ -534,7 +547,7 @@
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(ex);
+            Logger.LogError(ex, "Resolve conflict replace local failed");
             Snackbar.Add(L["DriveDownloadFailed"], Severity.Error);
         }
         finally
@@ -560,7 +573,7 @@
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine(ex);
+            Logger.LogError(ex, "Resolve conflict keep both failed");
             Snackbar.Add(L["DriveSyncFailed"], Severity.Error);
         }
         finally
@@ -569,6 +582,41 @@
             await RefreshBackupStatusAsync();
         }
     }
+    
+    private async Task ExportLogsAsync()
+    {
+        try
+        {
+            var zip = await LogExportService.ExportLogsAsync(includeDiagnostics);
+            Snackbar.Add(string.Format(L["ExportLogsSuccess"], zip), Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Export logs failed");
+            Snackbar.Add(L["ExportLogsFailed"], Severity.Error);
+        }
+    }
+
+    private Task OpenLogsFolderAsync()
+    {
+        try
+        {
+            var dir = LogExportService.GetLogsDirectory();
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = dir,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Open logs folder failed");
+            Snackbar.Add(L["OpenLogsFailed"], Severity.Error);
+        }
+        return Task.CompletedTask;
+    }
+
+    
 }
 
 
