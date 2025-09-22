@@ -37,39 +37,57 @@ public class LogExportService
             var zipPath = Path.Combine(exportRoot, $"logs-{stamp}.zip");
             if (File.Exists(zipPath)) File.Delete(zipPath);
 
-            if (!includeDiagnostics)
+            using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
             {
-                ZipFile.CreateFromDirectory(logsDirectory, zipPath, CompressionLevel.Optimal, includeBaseDirectory: false);
-                logger.LogInformation("Logs exported to {ZipPath}", zipPath);
-                await Task.CompletedTask;
-                return zipPath;
+                // Add log files with shared-read retries to avoid lock errors
+                foreach (var file in Directory.EnumerateFiles(logsDirectory, "app-*.log"))
+                {
+                    var entryName = Path.GetFileName(file);
+                    await AddFileToArchiveWithRetryAsync(archive, file, entryName);
+                }
+
+                if (includeDiagnostics)
+                {
+                    var diagEntry = archive.CreateEntry("diagnostics.txt");
+                    await using var diagStream = diagEntry.Open();
+                    var text = BuildDiagnosticsText();
+                    var bytes = System.Text.Encoding.UTF8.GetBytes(text);
+                    await diagStream.WriteAsync(bytes, 0, bytes.Length);
+                }
             }
 
-            // Include diagnostics: copy logs and add diagnostics.txt into a temp folder
-            var tempDir = Path.Combine(FileSystem.CacheDirectory, $"logs-export-{stamp}");
-            var tempLogs = Path.Combine(tempDir, "logs");
-            Directory.CreateDirectory(tempLogs);
-
-            foreach (var file in Directory.EnumerateFiles(logsDirectory, "app-*.log"))
-            {
-                var dest = Path.Combine(tempLogs, Path.GetFileName(file));
-                File.Copy(file, dest, overwrite: true);
-            }
-
-            var diagPath = Path.Combine(tempDir, "diagnostics.txt");
-            await File.WriteAllTextAsync(diagPath, BuildDiagnosticsText());
-
-            ZipFile.CreateFromDirectory(tempDir, zipPath, CompressionLevel.Optimal, includeBaseDirectory: false);
-
-            try { Directory.Delete(tempDir, recursive: true); } catch { }
-
-            logger.LogInformation("Logs + diagnostics exported to {ZipPath}", zipPath);
+            logger.LogInformation("Logs exported to {ZipPath}", zipPath);
             return zipPath;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to export logs");
             throw;
+        }
+    }
+
+    private static async Task AddFileToArchiveWithRetryAsync(ZipArchive archive, string sourcePath, string entryName)
+    {
+        const int maxAttempts = 20;
+        const int baseDelayMs = 50;
+        var attempts = 0;
+
+        while (true)
+        {
+            try
+            {
+                var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+                await using var entryStream = entry.Open();
+                await using var src = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                await src.CopyToAsync(entryStream);
+                return;
+            }
+            catch (IOException) when (attempts < maxAttempts)
+            {
+                attempts++;
+                await Task.Delay(baseDelayMs * attempts);
+                continue;
+            }
         }
     }
 
@@ -113,4 +131,3 @@ public class LogExportService
         return sb.ToString();
     }
 }
-

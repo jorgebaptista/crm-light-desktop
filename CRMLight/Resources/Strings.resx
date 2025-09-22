@@ -522,6 +522,15 @@
   <data name="OpenLogsFailed" xml:space="preserve">
     <value>Failed to open logs folder.</value>
   </data>
+  <data name="SupportAndDiagnostics" xml:space="preserve">
+    <value>Support &amp; Diagnostics</value>
+  </data>
+  <data name="EmailLogs" xml:space="preserve">
+    <value>Email logs</value>
+  </data>
+  <data name="EmailLogsFailed" xml:space="preserve">
+    <value>Failed to open email client to send logs.</value>
+  </data>
   <data name="IncludeDiagnostics" xml:space="preserve">
     <value>Include diagnostics</value>
   </data>

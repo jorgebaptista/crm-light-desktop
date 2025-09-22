@@ -1,6 +1,8 @@
 @page "/definicoes"
 @using System.Globalization
 @using Microsoft.Maui.Storage
+@using Microsoft.Maui.ApplicationModel.Communication
+@using System.Diagnostics
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.Extensions.Logging
 @using MudBlazor
@@ -188,18 +190,29 @@
                     <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@isRelinking" OnClick="ForceRelinkAsync">
                         @L["ForceRelink"]
                     </MudButton>
-                    <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="ExportLogsAsync">
-                        @L["ExportLogs"]
-                    </MudButton>
-                    <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="OpenLogsFolderAsync">
-                        @L["OpenLogsFolder"]
-                    </MudButton>
                     <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@(isDownloadingFromCloud || !CloudBackupService.IsConnected)" OnClick="DownloadFromCloudAsync">
                         @L["RestoreFromCloud"]
                     </MudButton>
                 </MudStack>
-                <MudCheckBox @bind-Value="includeDiagnostics" Label="@L["IncludeDiagnostics"]" />
             </MudStack>
+        </MudStack>
+    </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudStack Spacing="1">
+            <SectionSubtitle Typo="Typo.h6">@L["SupportAndDiagnostics"]</SectionSubtitle>
+            <MudStack Row="true" Spacing="2">
+                <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="ExportLogsAsync">
+                    @L["ExportLogs"]
+                </MudButton>
+                <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="OpenLogsFolderAsync">
+                    @L["OpenLogsFolder"]
+                </MudButton>
+                <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="EmailLogsAsync">
+                    @L["EmailLogs"]
+                </MudButton>
+            </MudStack>
+            <MudCheckBox @bind-Value="includeDiagnostics" Label="@L["IncludeDiagnostics"]" />
         </MudStack>
     </MudPaper>
 </MudStack>
@@ -602,7 +615,7 @@
         try
         {
             var dir = LogExportService.GetLogsDirectory();
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            Process.Start(new ProcessStartInfo
             {
                 FileName = dir,
                 UseShellExecute = true
@@ -614,6 +627,29 @@
             Snackbar.Add(L["OpenLogsFailed"], Severity.Error);
         }
         return Task.CompletedTask;
+    }
+
+    private async Task EmailLogsAsync()
+    {
+        try
+        {
+            var zipPath = await LogExportService.ExportLogsAsync(includeDiagnostics);
+            var message = new EmailMessage
+            {
+                Subject = "CRMLight Logs",
+                Body = "Please find attached the exported logs.",
+                To = new List<string> { "support@example.invalid" }
+            };
+            var attachments = message.Attachments ?? new List<EmailAttachment>();
+            attachments.Add(new EmailAttachment(zipPath));
+            if (message.Attachments == null) message.Attachments = attachments;
+            await Email.ComposeAsync(message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Email logs failed");
+            Snackbar.Add(L["EmailLogsFailed"], Severity.Error);
+        }
     }
 
     

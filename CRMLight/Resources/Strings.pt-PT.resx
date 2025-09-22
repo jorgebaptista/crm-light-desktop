@@ -525,6 +525,15 @@
   <data name="OpenLogsFailed" xml:space="preserve">
     <value>Não foi possível abrir a pasta de logs.</value>
   </data>
+  <data name="SupportAndDiagnostics" xml:space="preserve">
+    <value>Suporte &amp; Diagnóstico</value>
+  </data>
+  <data name="EmailLogs" xml:space="preserve">
+    <value>Enviar logs por email</value>
+  </data>
+  <data name="EmailLogsFailed" xml:space="preserve">
+    <value>Não foi possível abrir o cliente de email para enviar os logs.</value>
+  </data>
   <data name="IncludeDiagnostics" xml:space="preserve">
     <value>Incluir diagnóstico</value>
   </data>
