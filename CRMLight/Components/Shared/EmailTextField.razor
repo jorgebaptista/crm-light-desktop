@@ -1,6 +1,6 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 
-<MudTextField T="string" @bind-Value="Value"
+<MudTextField T="string" Value="@Value" ValueChanged="@OnValueChanged"
               Label="@LabelText"
               InputType="InputType.Email"
               Variant="@Variant"
@@ -17,6 +17,12 @@
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
     private string LabelText => Label ?? L["Email"];
+
+    private Task OnValueChanged(string? val)
+    {
+        Value = val;
+        return ValueChanged.InvokeAsync(val);
+    }
 
     private string? Validate(string? email)
     {

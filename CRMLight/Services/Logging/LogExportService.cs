@@ -66,6 +66,47 @@ public class LogExportService
         }
     }
 
+    // Creates a zip in the temp/cache directory for ephemeral sharing (e.g., email attachment)
+    public Task<string> CreateLogsZipInTempAsync(bool includeDiagnostics = true)
+    {
+        var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
+        var tempDir = FileSystem.CacheDirectory;
+        var zipPath = Path.Combine(tempDir, $"logs-{stamp}.zip");
+
+        return Task.Run(async () =>
+        {
+            try
+            {
+                if (File.Exists(zipPath)) try { File.Delete(zipPath); } catch { }
+                using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+                {
+                    foreach (var file in Directory.EnumerateFiles(logsDirectory, "app-*.log"))
+                    {
+                        var entryName = Path.GetFileName(file);
+                        await AddFileToArchiveWithRetryAsync(archive, file, entryName);
+                    }
+
+                    if (includeDiagnostics)
+                    {
+                        var diagEntry = archive.CreateEntry("diagnostics.txt");
+                        await using var diagStream = diagEntry.Open();
+                        var text = BuildDiagnosticsText();
+                        var bytes = System.Text.Encoding.UTF8.GetBytes(text);
+                        await diagStream.WriteAsync(bytes, 0, bytes.Length);
+                    }
+                }
+
+                logger.LogInformation("Temp logs zip created at {ZipPath}", zipPath);
+                return zipPath;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to create temp logs zip");
+                throw;
+            }
+        });
+    }
+
     private static async Task AddFileToArchiveWithRetryAsync(ZipArchive archive, string sourcePath, string entryName)
     {
         const int maxAttempts = 20;

@@ -534,6 +534,15 @@
   <data name="EmailLogsFailed" xml:space="preserve">
     <value>Não foi possível abrir o cliente de email para enviar os logs.</value>
   </data>
+  <data name="EmailLogsFallback" xml:space="preserve">
+    <value>Não foi possível abrir o email. Abrimos a pasta; anexa {0} e envia para support@example.invalid.</value>
+  </data>
+  <data name="EmailLogsDialog" xml:space="preserve">
+    <value>Abrimos a pasta dos logs. Escreve para support@example.invalid e anexa {0}.</value>
+  </data>
+  <data name="OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
   <data name="IncludeDiagnostics" xml:space="preserve">
     <value>Incluir diagnóstico</value>
   </data>

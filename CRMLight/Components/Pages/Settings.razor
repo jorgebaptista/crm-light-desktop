@@ -1,7 +1,9 @@
 @page "/definicoes"
 @using System.Globalization
 @using Microsoft.Maui.Storage
+@using System.IO
 @using Microsoft.Maui.ApplicationModel.Communication
+@using Microsoft.Maui.ApplicationModel
 @using System.Diagnostics
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.Extensions.Logging
@@ -13,6 +15,7 @@
 @inject ICloudBackupService CloudBackupService
 @inject ILogger<Settings> Logger
 @inject CRMLight.Services.Logging.LogExportService LogExportService
+@inject IDialogService DialogService
 @implements IDisposable
 
 <MudStack Class="pa-4" Spacing="4">
@@ -202,9 +205,6 @@
         <MudStack Spacing="1">
             <SectionSubtitle Typo="Typo.h6">@L["SupportAndDiagnostics"]</SectionSubtitle>
             <MudStack Row="true" Spacing="2">
-                <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="ExportLogsAsync">
-                    @L["ExportLogs"]
-                </MudButton>
                 <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="OpenLogsFolderAsync">
                     @L["OpenLogsFolder"]
                 </MudButton>
@@ -212,7 +212,6 @@
                     @L["EmailLogs"]
                 </MudButton>
             </MudStack>
-            <MudCheckBox @bind-Value="includeDiagnostics" Label="@L["IncludeDiagnostics"]" />
         </MudStack>
     </MudPaper>
 </MudStack>
@@ -224,7 +223,6 @@
     private bool isExporting;
     private bool isRelinking;
     private bool isResolvingConflict;
-    private bool includeDiagnostics;
     private bool showAdvanced;
     private string _culture = CultureInfo.CurrentUICulture.Name;
     private string birthdayEmailSubject = string.Empty;
@@ -596,20 +594,6 @@
         }
     }
     
-    private async Task ExportLogsAsync()
-    {
-        try
-        {
-            var zip = await LogExportService.ExportLogsAsync(includeDiagnostics);
-            Snackbar.Add(string.Format(L["ExportLogsSuccess"], zip), Severity.Success);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Export logs failed");
-            Snackbar.Add(L["ExportLogsFailed"], Severity.Error);
-        }
-    }
-
     private Task OpenLogsFolderAsync()
     {
         try
@@ -631,24 +615,41 @@
 
     private async Task EmailLogsAsync()
     {
+        string? zipPath = null;
         try
         {
-            var zipPath = await LogExportService.ExportLogsAsync(includeDiagnostics);
-            var message = new EmailMessage
-            {
-                Subject = "CRMLight Logs",
-                Body = "Please find attached the exported logs.",
-                To = new List<string> { "support@example.invalid" }
-            };
-            var attachments = message.Attachments ?? new List<EmailAttachment>();
-            attachments.Add(new EmailAttachment(zipPath));
-            if (message.Attachments == null) message.Attachments = attachments;
-            await Email.ComposeAsync(message);
+            zipPath = await LogExportService.CreateLogsZipInTempAsync(includeDiagnostics: true);
+            var folder = Path.GetDirectoryName(zipPath)!;
+            try { Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true }); } catch { }
+
+            var subject = Uri.EscapeDataString("CRMLight Logs");
+            var body = Uri.EscapeDataString($"Please attach the ZIP we opened (\"{Path.GetFileName(zipPath)}\") and send.");
+            var mailto = new Uri($"mailto:support@example.invalid?subject={subject}&body={body}");
+            try { await Launcher.OpenAsync(mailto); } catch { }
+
+            await DialogService.ShowMessageBox(
+                L["SupportAndDiagnostics"],
+                string.Format(L["EmailLogsDialog"], Path.GetFileName(zipPath)),
+                yesText: L["OK"],
+                cancelText: null);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Email logs failed");
-            Snackbar.Add(L["EmailLogsFailed"], Severity.Error);
+            if (!string.IsNullOrEmpty(zipPath))
+            {
+                try
+                {
+                    var folder = Path.GetDirectoryName(zipPath)!;
+                    Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
+                }
+                catch { }
+                Snackbar.Add(string.Format(L["EmailLogsFallback"], Path.GetFileName(zipPath)), Severity.Info);
+            }
+            else
+            {
+                Snackbar.Add(L["EmailLogsFailed"], Severity.Error);
+            }
         }
     }
 
