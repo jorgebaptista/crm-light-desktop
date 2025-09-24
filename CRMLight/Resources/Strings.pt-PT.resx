@@ -543,6 +543,18 @@
   <data name="OK" xml:space="preserve">
     <value>OK</value>
   </data>
+  <data name="EmailLogsSubject" xml:space="preserve">
+    <value>Logs do CRMLight</value>
+  </data>
+  <data name="EmailLogsMailBody" xml:space="preserve">
+    <value>Por favor, anexa o ZIP que abrimos (&quot;{0}&quot;) e envia.</value>
+  </data>
+  <data name="CopyEmail" xml:space="preserve">
+    <value>Copiar email</value>
+  </data>
+  <data name="EmailCopied" xml:space="preserve">
+    <value>Email de suporte copiado</value>
+  </data>
   <data name="IncludeDiagnostics" xml:space="preserve">
     <value>Incluir diagnóstico</value>
   </data>

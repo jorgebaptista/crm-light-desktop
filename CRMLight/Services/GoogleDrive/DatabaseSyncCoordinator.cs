@@ -31,6 +31,7 @@ public class DatabaseSyncCoordinator : IDatabaseSyncCoordinator
     {
         if (!backupService.IsConnected)
         {
+            logger.LogDebug("DB change detected but Drive is not connected; skipping auto-sync");
             return Task.CompletedTask;
         }
 
@@ -39,6 +40,7 @@ public class DatabaseSyncCoordinator : IDatabaseSyncCoordinator
         {
             previous = debounceCts;
             debounceCts = new CancellationTokenSource();
+            logger.LogDebug("Scheduling Drive upload in {DebounceSeconds}s", debounce.TotalSeconds);
             _ = ScheduleSyncAsync(debounceCts.Token);
         }
 

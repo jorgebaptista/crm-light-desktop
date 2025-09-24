@@ -70,8 +70,9 @@ public class LogExportService
     public Task<string> CreateLogsZipInTempAsync(bool includeDiagnostics = true)
     {
         var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
-        var tempDir = FileSystem.CacheDirectory;
-        var zipPath = Path.Combine(tempDir, $"logs-{stamp}.zip");
+        var tempRoot = Path.Combine(FileSystem.CacheDirectory, "crmlight-exports");
+        Directory.CreateDirectory(tempRoot);
+        var zipPath = Path.Combine(tempRoot, $"logs-{stamp}.zip");
 
         return Task.Run(async () =>
         {

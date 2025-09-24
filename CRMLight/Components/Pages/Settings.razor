@@ -3,6 +3,7 @@
 @using Microsoft.Maui.Storage
 @using System.IO
 @using Microsoft.Maui.ApplicationModel.Communication
+@using Microsoft.Maui.ApplicationModel.DataTransfer
 @using Microsoft.Maui.ApplicationModel
 @using System.Diagnostics
 @using Microsoft.AspNetCore.Components.Web
@@ -622,16 +623,20 @@
             var folder = Path.GetDirectoryName(zipPath)!;
             try { Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true }); } catch { }
 
-            var subject = Uri.EscapeDataString("CRMLight Logs");
-            var body = Uri.EscapeDataString($"Please attach the ZIP we opened (\"{Path.GetFileName(zipPath)}\") and send.");
+            var subject = Uri.EscapeDataString(L["EmailLogsSubject"]);
+            var body = Uri.EscapeDataString(string.Format(L["EmailLogsMailBody"], Path.GetFileName(zipPath)));
             var mailto = new Uri($"mailto:support@example.invalid?subject={subject}&body={body}");
             try { await Launcher.OpenAsync(mailto); } catch { }
 
-            await DialogService.ShowMessageBox(
+            var result = await DialogService.ShowMessageBox(
                 L["SupportAndDiagnostics"],
                 string.Format(L["EmailLogsDialog"], Path.GetFileName(zipPath)),
-                yesText: L["OK"],
-                cancelText: null);
+                yesText: L["CopyEmail"],
+                cancelText: L["OK"]);
+            if (result == true)
+            {
+                try { await Clipboard.SetTextAsync("support@example.invalid"); Snackbar.Add(L["EmailCopied"], Severity.Success); } catch { }
+            }
         }
         catch (Exception ex)
         {
