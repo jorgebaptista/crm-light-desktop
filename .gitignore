@@ -153,6 +153,11 @@ coverage*.info
 *.coverage
 *.coveragexml
 
+# Code coverage reports and artifacts
+coverage/
+coverage-*/
+TestResults/
+
 # NCrunch
 _NCrunch_*
 .*crunch*.local.xml
