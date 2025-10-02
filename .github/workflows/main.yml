@@ -8,6 +8,7 @@ on:
 
 jobs:
   build:
+    name: Build & Test
     runs-on: windows-latest
     env:
       CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
@@ -19,10 +20,12 @@ jobs:
       uses: actions/checkout@v4
 
     - name: Cache NuGet packages
-      uses: actions/cache@v3
+      uses: actions/cache@v4
       with:
-        path: ~/.nuget/packages
-        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+        path: |
+          ~/.nuget/packages
+          .nuke/temp
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/global.json') }}
         restore-keys: |
           ${{ runner.os }}-nuget-
 
@@ -33,9 +36,6 @@ jobs:
 
     - name: Install MAUI Workload
       run: dotnet workload install maui-windows
-
-    - name: Restore
-      run: dotnet restore CRMLight/CRMLight.sln
 
     - name: Inject oauth.defaults.json (for packaged OAuth)
       shell: pwsh
@@ -53,19 +53,15 @@ jobs:
           Write-Host "OAuth secrets not provided; skipping packaged defaults."
         }
 
-    - name: Build (Debug)
-      run: dotnet build CRMLight/CRMLight.sln --no-restore --configuration Debug
-    
-    - name: Build (Release for coverage)
-      run: dotnet build CRMLight/CRMLight.sln --no-restore --configuration Release
+    - name: Build & Test (NUKE)
+      run: ./build.cmd Fast
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  test:
+  format:
+    name: Code Formatting
     runs-on: windows-latest
     needs: build
-    env:
-      CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
-      CRMLIGHT_GOOGLE_CLIENT_SECRET: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_SECRET }}
-      CRMLIGHT_GOOGLE_REDIRECT_URI: ${{ secrets.CRMLIGHT_GOOGLE_REDIRECT_URI }}
 
     steps:
     - name: Checkout
@@ -76,66 +72,11 @@ jobs:
       with:
         dotnet-version: '9.0.x'
 
-    - name: Install MAUI Workload
-      run: dotnet workload install maui-windows
-
-    - name: Restore
-      run: dotnet restore CRMLight/CRMLight.sln
-
-    - name: Inject oauth.defaults.json (for packaged OAuth)
-      shell: pwsh
-      run: |
-        $id = "$env:CRMLIGHT_GOOGLE_CLIENT_ID"
-        $sec = "$env:CRMLIGHT_GOOGLE_CLIENT_SECRET"
-        $redir = if ("$env:CRMLIGHT_GOOGLE_REDIRECT_URI") { "$env:CRMLIGHT_GOOGLE_REDIRECT_URI" } else { "http://localhost" }
-        if (-not [string]::IsNullOrWhiteSpace($id) -and -not [string]::IsNullOrWhiteSpace($sec)) {
-          $json = @{ installed = @{ client_id = $id; client_secret = $sec; redirect_uris = @($redir) } } | ConvertTo-Json -Depth 5
-          $path = "CRMLight/Resources/Raw/oauth.defaults.json"
-          New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
-          Set-Content -Path $path -Value $json -NoNewline
-          Write-Host "oauth.defaults.json written"
-        } else {
-          Write-Host "OAuth secrets not provided; skipping packaged defaults."
-        }
-
-    - name: Test
-      run: dotnet test CRMLight/CRMLight.sln --configuration Debug --logger trx --results-directory TestResults --verbosity normal
-
-    - name: Upload Test Results
-      uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: test-results
-        path: TestResults/*.trx
-
-  lint:
-    runs-on: windows-latest
-    needs: build
-
-    steps:
-    - name: Checkout
-      uses: actions/checkout@v4
-
-    - name: Cache NuGet packages
-      uses: actions/cache@v3
-      with:
-        path: ~/.nuget/packages
-        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
-        restore-keys: |
-          ${{ runner.os }}-nuget-
-
-    - name: Setup .NET SDK
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '9.0.x'
-
-    - name: Restore
-      run: dotnet restore CRMLight/CRMLight.sln
-
-    - name: Format Check
-      run: dotnet format CRMLight/CRMLight.sln --verify-no-changes --verbosity normal
+    - name: Format Check (NUKE)
+      run: ./build.cmd Format
 
   security:
+    name: Security Scan
     runs-on: windows-latest
     needs: build
 
@@ -143,31 +84,19 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
 
-    - name: Cache NuGet packages
-      uses: actions/cache@v3
-      with:
-        path: ~/.nuget/packages
-        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
-        restore-keys: |
-          ${{ runner.os }}-nuget-
-
     - name: Setup .NET SDK
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: '9.0.x'
 
-    - name: Restore
-      run: dotnet restore CRMLight/CRMLight.sln
-
-    - name: Security Audit
-      run: dotnet list package --vulnerable --include-transitive
-      working-directory: CRMLight
+    - name: Security Audit (NUKE)
+      run: ./build.cmd Security
 
   coverage:
+    name: Code Coverage
     runs-on: windows-latest
     needs: build
     env:
-      THRESHOLD: '8'
       CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
       CRMLIGHT_GOOGLE_CLIENT_SECRET: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_SECRET }}
       CRMLIGHT_GOOGLE_REDIRECT_URI: ${{ secrets.CRMLIGHT_GOOGLE_REDIRECT_URI }}
@@ -177,10 +106,12 @@ jobs:
       uses: actions/checkout@v4
 
     - name: Cache NuGet packages
-      uses: actions/cache@v3
+      uses: actions/cache@v4
       with:
-        path: ~/.nuget/packages
-        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+        path: |
+          ~/.nuget/packages
+          .nuke/temp
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/global.json') }}
         restore-keys: |
           ${{ runner.os }}-nuget-
 
@@ -191,9 +122,9 @@ jobs:
 
     - name: Install MAUI Workload
       run: dotnet workload install maui-windows
-
-    - name: Restore
-      run: dotnet restore CRMLight/CRMLight.sln
+      
+    - name: Install reportgenerator
+      run: dotnet tool install -g dotnet-reportgenerator-globaltool
 
     - name: Inject oauth.defaults.json (for packaged OAuth)
       shell: pwsh
@@ -211,50 +142,28 @@ jobs:
           Write-Host "OAuth secrets not provided; skipping packaged defaults."
         }
 
-    - name: Build (Release)
-      run: dotnet build CRMLight/CRMLight.sln --no-restore --configuration Release
-
-    - name: Test with coverage (cobertura)
-      run: |
-        dotnet test CRMLight.Tests/CRMLight.Tests.csproj -c Release --no-build -p:CollectCoverage=true -p:CoverletOutputFormat=cobertura -p:CoverletOutput=coverage/
-        dotnet test CRMLight.UI.Tests/CRMLight.UI.Tests.csproj -c Release --no-build -p:CollectCoverage=true -p:CoverletOutputFormat=cobertura -p:CoverletOutput=coverage-ui/
-
-    - name: ReportGenerator
-      uses: danielpalme/ReportGenerator-GitHub-Action@v5
-      with:
-        reports: 'coverage/coverage.cobertura.xml;coverage-ui/coverage.cobertura.xml'
-        targetdir: 'coverage-report'
-        reporttypes: 'Html;TextSummary;XmlSummary'
-
-    - name: Enforce coverage threshold
-      shell: pwsh
-      run: |
-        $summary = Get-Content coverage-report\Summary.xml
-        [xml]$xml = $summary
-        $lineRate = [double]$xml.Report.Summary.linecoverage
-        $percent = [math]::Round($lineRate, 2)
-        Write-Host "📊 Line coverage: $percent%"
-        if ($percent -lt [double]$env:THRESHOLD) {
-          Write-Error "❌ Coverage $percent% is below threshold $($env:THRESHOLD)%"
-        } else {
-          Write-Host "✅ Coverage $percent% meets threshold $($env:THRESHOLD)%"
-        }
+    - name: Coverage (NUKE)
+      run: ./build.cmd Coverage --coverage-threshold 90
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Add coverage summary to job summary
       if: always()
       shell: pwsh
       run: |
-        $summaryText = Get-Content coverage-report\Summary.txt -Raw
-        $emoji = "📊"
-        $header = "## $emoji Code Coverage Report"
-        $codeBlock = "``````text`n$summaryText`n``````"
-        $reportLink = "[📋 View detailed HTML report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
-        $fullSummary = "$header`n`n$codeBlock`n`n$reportLink"
-        $fullSummary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding UTF8
+        if (Test-Path coverage-summary\Summary.txt) {
+          $summaryText = Get-Content coverage-summary\Summary.txt -Raw
+          $emoji = "📊"
+          $header = "## $emoji Code Coverage Report"
+          $codeBlock = "``````text`n$summaryText`n``````"
+          $reportLink = "[📋 View detailed HTML report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          $fullSummary = "$header`n`n$codeBlock`n`n$reportLink"
+          $fullSummary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding UTF8
+        }
 
     - name: Upload coverage artifact
       uses: actions/upload-artifact@v4
       if: always()
       with:
         name: coverage-report
-        path: coverage-report
+        path: coverage-summary
