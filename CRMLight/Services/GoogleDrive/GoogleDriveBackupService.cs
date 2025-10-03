@@ -1187,6 +1187,6 @@ public class GoogleDriveBackupService : ICloudBackupService
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    
+
 
 }

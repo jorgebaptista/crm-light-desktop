@@ -312,7 +312,7 @@ public class EquipmentModelsTests
     {
         // Arrange
         var item = new EquipmentItem { ID = 1, Name = "T-Shirt" };
-        
+
         var sizeDefinition = new EquipmentAttributeDefinition { ID = 1, Name = "Size" };
         var colorDefinition = new EquipmentAttributeDefinition { ID = 2, Name = "Color" };
 
@@ -393,8 +393,8 @@ public class EquipmentModelsTests
         };
 
         // Calculate stock: Initial + entries - sales
-        var totalStock = item.InitialStock + 
-                        stockEntry1.QuantityChange + 
+        var totalStock = item.InitialStock +
+                        stockEntry1.QuantityChange +
                         stockEntry2.QuantityChange;
         var totalSold = sale1.Quantity + sale2.Quantity;
         var expectedAvailable = totalStock - totalSold;

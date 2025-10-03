@@ -48,7 +48,7 @@ public class EventoTipoTests
     {
         // Arrange
         var longName = new string('A', 500);
-        
+
         // Act
         var eventoTipo = new EventoTipo
         {
