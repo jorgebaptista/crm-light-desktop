@@ -18,7 +18,8 @@ using static Nuke.Common.Tools.DotNet.DotNetTasks;
     OnPushBranches = new[] { "main" },
     OnPullRequestBranches = new[] { "main" },
     InvokedTargets = new[] { nameof(CI) },
-    EnableGitHubToken = true)]
+    EnableGitHubToken = true,
+    AutoGenerate = false)]  // Disabled: Using existing main.yml workflow
 class Build : NukeBuild
 {
     /// <summary>
@@ -137,11 +138,7 @@ class Build : NukeBuild
                 .EnableNoBuild()
                 .EnableNoRestore()
                 .SetDataCollector("XPlat Code Coverage")
-                .SetResultsDirectory(CoverageDirectory)
-                .SetProperty("CollectCoverage", true)
-                .SetProperty("CoverletOutputFormat", "cobertura")
-                .SetProperty("CoverletOutput", CoverageDirectory / "")
-                .SetProperty("Exclude", "[xunit.*]*,[*.Tests]*"));
+                .SetResultsDirectory(CoverageDirectory));
 
             // Run tests with coverage for UI test project
             DotNetTest(s => s
@@ -150,11 +147,7 @@ class Build : NukeBuild
                 .EnableNoBuild()
                 .EnableNoRestore()
                 .SetDataCollector("XPlat Code Coverage")
-                .SetResultsDirectory(CoverageDirectory / "ui")
-                .SetProperty("CollectCoverage", true)
-                .SetProperty("CoverletOutputFormat", "cobertura")
-                .SetProperty("CoverletOutput", CoverageDirectory / "ui" / "")
-                .SetProperty("Exclude", "[xunit.*]*,[*.Tests]*"));
+                .SetResultsDirectory(CoverageDirectory / "ui"));
 
             // Find the coverage file
             var coverageFile = CoverageDirectory.GlobFiles("**/coverage.cobertura.xml").FirstOrDefault();
@@ -166,10 +159,11 @@ class Build : NukeBuild
 
             // Generate report
             Serilog.Log.Information("📈 Generating coverage report...");
-            DotNet($"reportgenerator " +
+            ProcessTasks.StartProcess("reportgenerator",
                 $"-reports:{coverageFile} " +
                 $"-targetdir:{CoverageSummaryDirectory} " +
-                $"-reporttypes:TextSummary;Html");
+                $"-reporttypes:TextSummary;Html")
+                .AssertZeroExitCode();
 
             // Display summary
             var summaryFile = CoverageSummaryDirectory / "Summary.txt";
