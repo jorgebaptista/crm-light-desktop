@@ -319,9 +319,10 @@ public class SociosViewModelTests
 
         var socioRepo = new GenericRepository<Socio>(db);
         var socioService = new SocioService(socioRepo);
-        var viewModel = new SociosViewModel(socioService);
-
-        viewModel.ShowBirthdaysThisWeek = false;
+        var viewModel = new SociosViewModel(socioService)
+        {
+            ShowBirthdaysThisWeek = false
+        };
 
         var eventRaised = false;
         viewModel.PropertyChanged += (sender, e) => eventRaised = true;

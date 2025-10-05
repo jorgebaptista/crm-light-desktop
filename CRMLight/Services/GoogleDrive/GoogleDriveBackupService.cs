@@ -1,23 +1,15 @@
-﻿using System;
-using System.IO;
-using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
-using System.Linq;
-using System.Net;
-using System.Threading;
-using System.Threading.Tasks;
-using CRMLight.Core.Services;
+﻿using CRMLight.Core.Services;
 using Google;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
-using Google.Apis.Drive.v3;
-using Google.Apis.Drive.v3.Data;
 using Google.Apis.Download;
+using Google.Apis.Drive.v3;
 using Google.Apis.Services;
 using Google.Apis.Upload;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
-using Microsoft.Maui.Storage;
+using System.Net;
 using DriveFile = Google.Apis.Drive.v3.Data.File;
 using IOFile = System.IO.File;
 
@@ -890,17 +882,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         }
 
         var remoteModified = remoteMeta.ModifiedTimeDateTimeOffset.Value;
-        if (remoteModified <= state.LastRemoteModifiedUtc.Value.AddSeconds(5))
-        {
-            return false;
-        }
-
-        if (string.Equals(remoteMeta.Md5Checksum, state.LastRemoteMd5, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        return true;
+        return remoteModified > state.LastRemoteModifiedUtc.Value.AddSeconds(5) && !string.Equals(remoteMeta.Md5Checksum, state.LastRemoteMd5, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task RefreshRemoteMetadataAsync(DriveService service, string fileId, CancellationToken cancellationToken)
@@ -1049,14 +1031,9 @@ public class GoogleDriveBackupService : ICloudBackupService
         }
 
         var listRequest = service.Files.List();
-        if (!string.IsNullOrWhiteSpace(parentFolderId))
-        {
-            listRequest.Q = $"name = '{state.FileName}' and trashed = false and '{parentFolderId}' in parents";
-        }
-        else
-        {
-            listRequest.Q = $"name = '{state.FileName}' and trashed = false";
-        }
+        listRequest.Q = !string.IsNullOrWhiteSpace(parentFolderId)
+            ? $"name = '{state.FileName}' and trashed = false and '{parentFolderId}' in parents"
+            : $"name = '{state.FileName}' and trashed = false";
         listRequest.Spaces = string.Join(',', spaces);
         listRequest.Fields = "files(id, name, modifiedTime, md5Checksum, size)";
         var list = await listRequest.ExecuteAsync(cancellationToken);

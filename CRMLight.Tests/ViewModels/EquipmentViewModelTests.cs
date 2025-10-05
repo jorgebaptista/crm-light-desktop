@@ -160,7 +160,7 @@ public class EquipmentViewModelTests
             SocioId = socio.ID,
             When = DateTime.Today
         };
-        await equipmentService.AddSaleAsync(sale, new List<(string Name, string Value)>());
+        await equipmentService.AddSaleAsync(sale, []);
 
         var viewModel = new EquipmentViewModel(equipmentService, socioService, clienteService, eventoService);
 
@@ -210,8 +210,8 @@ public class EquipmentViewModelTests
             When = DateTime.Today
         };
 
-        await equipmentService.AddSaleAsync(sale1, new List<(string Name, string Value)>());
-        await equipmentService.AddSaleAsync(sale2, new List<(string Name, string Value)>());
+        await equipmentService.AddSaleAsync(sale1, []);
+        await equipmentService.AddSaleAsync(sale2, []);
 
         var viewModel = new EquipmentViewModel(equipmentService, socioService, clienteService, eventoService);
         await viewModel.LoadSalesAsync(item.ID);
@@ -251,7 +251,7 @@ public class EquipmentViewModelTests
             SocioId = socio.ID,
             When = DateTime.Today
         };
-        await equipmentService.AddSaleAsync(sale, new List<(string Name, string Value)>());
+        await equipmentService.AddSaleAsync(sale, []);
 
         var viewModel = new EquipmentViewModel(equipmentService, socioService, clienteService, eventoService);
         await viewModel.LoadSalesAsync(item.ID);
@@ -295,8 +295,8 @@ public class EquipmentViewModelTests
             When = DateTime.Today
         };
 
-        await equipmentService.AddSaleAsync(sale1, new List<(string Name, string Value)>());
-        await equipmentService.AddSaleAsync(sale2, new List<(string Name, string Value)>());
+        await equipmentService.AddSaleAsync(sale1, []);
+        await equipmentService.AddSaleAsync(sale2, []);
 
         var viewModel = new EquipmentViewModel(equipmentService, socioService, clienteService, eventoService);
         await viewModel.LoadSalesAsync(item.ID);
@@ -378,7 +378,7 @@ public class EquipmentViewModelTests
             SocioId = socio.ID,
             When = DateTime.Today
         };
-        await equipmentService.AddSaleAsync(sale, new List<(string Name, string Value)>());
+        await equipmentService.AddSaleAsync(sale, []);
 
         var viewModel = new EquipmentViewModel(equipmentService, socioService, clienteService, eventoService);
         await viewModel.LoadSalesAsync(item.ID);
@@ -452,7 +452,7 @@ public class EquipmentViewModelTests
             SocioId = socio.ID,
             When = DateTime.Today
         };
-        await equipmentService.AddSaleAsync(sale, new List<(string Name, string Value)>());
+        await equipmentService.AddSaleAsync(sale, []);
 
         var viewModel = new EquipmentViewModel(equipmentService, socioService, clienteService, eventoService);
         await viewModel.LoadAsync();
@@ -491,7 +491,7 @@ public class EquipmentViewModelTests
             SocioId = socio.ID,
             When = DateTime.Today
         };
-        await equipmentService.AddSaleAsync(sale1, new List<(string Name, string Value)> { ("Size", "Large") });
+        await equipmentService.AddSaleAsync(sale1, [("Size", "Large")]);
 
         // Sale 2: 2 items with Size=Small
         var sale2 = new EquipmentSale
@@ -502,7 +502,7 @@ public class EquipmentViewModelTests
             SocioId = socio.ID,
             When = DateTime.Today
         };
-        await equipmentService.AddSaleAsync(sale2, new List<(string Name, string Value)> { ("Size", "Small") });
+        await equipmentService.AddSaleAsync(sale2, [("Size", "Small")]);
 
         var viewModel = new EquipmentViewModel(equipmentService, socioService, clienteService, eventoService);
         await viewModel.LoadSalesAsync(item.ID);

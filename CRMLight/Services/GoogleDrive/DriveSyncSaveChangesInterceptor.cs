@@ -1,6 +1,4 @@
-﻿using System.Threading;
-using System.Threading.Tasks;
-using CRMLight.Core.Services;
+﻿using CRMLight.Core.Services;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace CRMLight.Services.GoogleDrive;

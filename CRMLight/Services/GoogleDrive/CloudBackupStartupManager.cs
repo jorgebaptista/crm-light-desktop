@@ -1,8 +1,4 @@
-﻿using System;
-using System.Threading.Tasks;
-using Microsoft.Maui.ApplicationModel;
-
-namespace CRMLight.Services.GoogleDrive;
+﻿namespace CRMLight.Services.GoogleDrive;
 
 public class CloudBackupStartupManager
 {

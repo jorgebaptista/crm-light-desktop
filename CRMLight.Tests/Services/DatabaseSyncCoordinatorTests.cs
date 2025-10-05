@@ -1,9 +1,5 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
 
 namespace CRMLight.Tests.Services;
 

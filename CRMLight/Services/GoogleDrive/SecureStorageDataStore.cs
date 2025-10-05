@@ -1,8 +1,5 @@
-﻿using System;
+﻿using Google.Apis.Util.Store;
 using System.Text.Json;
-using System.Threading.Tasks;
-using Google.Apis.Util.Store;
-using Microsoft.Maui.Storage;
 
 namespace CRMLight.Services.GoogleDrive;
 
@@ -45,12 +42,7 @@ public class SecureStorageDataStore(string keyPrefix) : IDataStore
             json = Preferences.Default.Get(storageKey, default(string));
         }
 
-        if (string.IsNullOrWhiteSpace(json))
-        {
-            return default;
-        }
-
-        return JsonSerializer.Deserialize<T>(json);
+        return string.IsNullOrWhiteSpace(json) ? default : JsonSerializer.Deserialize<T>(json);
     }
 
     public async Task StoreAsync<T>(string key, T value)

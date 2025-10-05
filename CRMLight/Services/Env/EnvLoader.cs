@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-
-namespace CRMLight.Services.Env;
+﻿namespace CRMLight.Services.Env;
 
 public static class EnvLoader
 {

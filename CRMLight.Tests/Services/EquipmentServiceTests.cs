@@ -258,7 +258,7 @@ public class EquipmentServiceTests
         };
 
         // Act
-        await service.AddSaleAsync(sale, new List<(string Name, string Value)>());
+        await service.AddSaleAsync(sale, []);
         var sales = await service.GetSalesForItemAsync(item.ID);
 
         // Assert
@@ -280,7 +280,7 @@ public class EquipmentServiceTests
         await service.AddItemAsync(item);
 
         var sale = new EquipmentSale { ItemId = item.ID, Quantity = 2, UnitPriceCents = 1000 };
-        await service.AddSaleAsync(sale, new List<(string Name, string Value)>());
+        await service.AddSaleAsync(sale, []);
 
         var sales = await service.GetSalesForItemAsync(item.ID);
         var saleId = sales[0].ID;
@@ -308,8 +308,8 @@ public class EquipmentServiceTests
         var sale1 = new EquipmentSale { ItemId = item.ID, Quantity = 2, UnitPriceCents = 1000 };
         var sale2 = new EquipmentSale { ItemId = item.ID, Quantity = 3, UnitPriceCents = 1500 };
 
-        await service.AddSaleAsync(sale1, new List<(string Name, string Value)>());
-        await service.AddSaleAsync(sale2, new List<(string Name, string Value)>());
+        await service.AddSaleAsync(sale1, []);
+        await service.AddSaleAsync(sale2, []);
 
         // Act
         var sales = await service.GetSalesForItemAsync(item.ID);
@@ -384,9 +384,9 @@ public class EquipmentServiceTests
         var sale2 = new EquipmentSale { ItemId = item1.ID, Quantity = 3, UnitPriceCents = 1000 };
         var sale3 = new EquipmentSale { ItemId = item2.ID, Quantity = 7, UnitPriceCents = 1000 };
 
-        await service.AddSaleAsync(sale1, new List<(string Name, string Value)>());
-        await service.AddSaleAsync(sale2, new List<(string Name, string Value)>());
-        await service.AddSaleAsync(sale3, new List<(string Name, string Value)>());
+        await service.AddSaleAsync(sale1, []);
+        await service.AddSaleAsync(sale2, []);
+        await service.AddSaleAsync(sale3, []);
 
         // Act
         var soldByItem = await service.GetSoldByItemAsync();
@@ -498,9 +498,9 @@ public class EquipmentServiceTests
         var sale2 = new EquipmentSale { ItemId = item.ID, Quantity = 1, UnitPriceCents = 1000 };
         var sale3 = new EquipmentSale { ItemId = item.ID, Quantity = 1, UnitPriceCents = 1000 };
 
-        await service.AddSaleAsync(sale1, new List<(string Name, string Value)> { ("Size", "Small") });
-        await service.AddSaleAsync(sale2, new List<(string Name, string Value)> { ("Size", "Medium") });
-        await service.AddSaleAsync(sale3, new List<(string Name, string Value)> { ("Size", "Small") }); // Duplicate
+        await service.AddSaleAsync(sale1, [("Size", "Small")]);
+        await service.AddSaleAsync(sale2, [("Size", "Medium")]);
+        await service.AddSaleAsync(sale3, [("Size", "Small")]); // Duplicate
 
         // Act
         var suggestions = await service.GetAttributeValueSuggestionsAsync(item.ID, "Size");

@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace CRMLight.Services.GoogleDrive;
+﻿namespace CRMLight.Services.GoogleDrive;
 
 public class CloudBackupConflictInfo
 {
