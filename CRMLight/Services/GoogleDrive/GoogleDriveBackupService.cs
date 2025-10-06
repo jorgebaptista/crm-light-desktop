@@ -37,6 +37,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     private const string LockOwnerProp = "lock_owner";
     private const string LockExpiresProp = "lock_expires"; // unix seconds
+
     private static string MachineId
     {
         get
@@ -1163,7 +1164,4 @@ public class GoogleDriveBackupService : ICloudBackupService
             uploadCount);
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
-
-
-
 }

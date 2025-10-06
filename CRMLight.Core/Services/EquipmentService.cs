@@ -15,6 +15,7 @@ public class EquipmentService
         this.context = context;
         this.logger = logger;
     }
+
     // Items
     public async Task<List<EquipmentItem>> GetAllItemsAsync() =>
         await context.Set<EquipmentItem>().AsNoTracking().OrderBy(i => i.Name).ToListAsync();

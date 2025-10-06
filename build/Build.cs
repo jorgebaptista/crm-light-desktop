@@ -16,7 +16,7 @@ using static Nuke.Common.Tools.DotNet.DotNetTasks;
     InvokedTargets = new[] { nameof(CI) },
     EnableGitHubToken = true,
     AutoGenerate = false)]  // Disabled: Using existing main.yml workflow
-class Build : NukeBuild
+internal class Build : NukeBuild
 {
     /// <summary>
     /// CRMLight Build System
@@ -35,24 +35,24 @@ class Build : NukeBuild
     public static int Main() => Execute<Build>(x => x.Compile);
 
     [Parameter("Configuration to build - Default is 'Debug' (local) or 'Release' (server)")]
-    readonly Configuration Configuration = IsLocalBuild ? Configuration.Debug : Configuration.Release;
+    private readonly Configuration Configuration = IsLocalBuild ? Configuration.Debug : Configuration.Release;
 
     [Parameter("Skip running tests")]
-    readonly bool SkipTests;
+    private readonly bool SkipTests;
 
     [Parameter("Coverage threshold percentage (default: 90)")]
-    readonly int CoverageThreshold = 90;
+    private readonly int CoverageThreshold = 90;
 
-    [Solution] readonly Solution Solution;
+    [Solution] private readonly Solution Solution;
 
-    AbsolutePath SourceDirectory => RootDirectory / "CRMLight";
-    AbsolutePath TestsDirectory => RootDirectory / "CRMLight.Tests";
-    AbsolutePath UITestsDirectory => RootDirectory / "CRMLight.UI.Tests";
-    AbsolutePath CoverageDirectory => RootDirectory / "coverage";
-    AbsolutePath CoverageSummaryDirectory => RootDirectory / "coverage-summary";
-    AbsolutePath TestResultsDirectory => RootDirectory / "TestResults";
+    private AbsolutePath SourceDirectory => RootDirectory / "CRMLight";
+    private AbsolutePath TestsDirectory => RootDirectory / "CRMLight.Tests";
+    private AbsolutePath UITestsDirectory => RootDirectory / "CRMLight.UI.Tests";
+    private AbsolutePath CoverageDirectory => RootDirectory / "coverage";
+    private AbsolutePath CoverageSummaryDirectory => RootDirectory / "coverage-summary";
+    private AbsolutePath TestResultsDirectory => RootDirectory / "TestResults";
 
-    Target Banner => _ => _
+    private Target Banner => _ => _
         .Before(Clean)
         .Executes(() =>
         {
@@ -62,7 +62,7 @@ class Build : NukeBuild
             Serilog.Log.Information("Configuration: {Configuration}", Configuration);
         });
 
-    Target Clean => _ => _
+    private Target Clean => _ => _
         .Before(Restore)
         .Executes(() =>
         {
@@ -76,7 +76,7 @@ class Build : NukeBuild
             Serilog.Log.Information("✅ Clean completed");
         });
 
-    Target Restore => _ => _
+    private Target Restore => _ => _
         .DependsOn(Banner)
         .Executes(() =>
         {
@@ -86,7 +86,7 @@ class Build : NukeBuild
             Serilog.Log.Information("✅ Restore completed");
         });
 
-    Target Compile => _ => _
+    private Target Compile => _ => _
         .DependsOn(Restore)
         .Executes(() =>
         {
@@ -98,7 +98,7 @@ class Build : NukeBuild
             Serilog.Log.Information("✅ Build completed successfully");
         });
 
-    Target Test => _ => _
+    private Target Test => _ => _
         .DependsOn(Compile)
         .Executes(() =>
         {
@@ -117,7 +117,7 @@ class Build : NukeBuild
             Serilog.Log.Information("✅ All tests passed");
         });
 
-    Target Coverage => _ => _
+    private Target Coverage => _ => _
         .DependsOn(Compile)
         .Executes(() =>
         {
@@ -194,7 +194,7 @@ class Build : NukeBuild
             Serilog.Log.Information("✅ Coverage analysis completed");
         });
 
-    Target Format => _ => _
+    private Target Format => _ => _
         .Executes(() =>
         {
             Serilog.Log.Information("🎨 Checking code formatting...");
@@ -202,7 +202,7 @@ class Build : NukeBuild
             Serilog.Log.Information("✅ Code formatting is correct");
         });
 
-    Target FormatFix => _ => _
+    private Target FormatFix => _ => _
         .Executes(() =>
         {
             Serilog.Log.Information("🎨 Applying code formatting...");
@@ -210,7 +210,7 @@ class Build : NukeBuild
             Serilog.Log.Information("✅ Formatting applied");
         });
 
-    Target Security => _ => _
+    private Target Security => _ => _
         .Executes(() =>
         {
             Serilog.Log.Information("🔒 Running security vulnerability scan...");
@@ -223,21 +223,21 @@ class Build : NukeBuild
             Serilog.Log.Information("✅ Security scan completed");
         });
 
-    Target Fast => _ => _
+    private Target Fast => _ => _
         .DependsOn(Compile, Test)
         .Executes(() =>
         {
             Serilog.Log.Information("✅ Fast build completed!");
         });
 
-    Target CI => _ => _
+    private Target CI => _ => _
         .DependsOn(Compile, Test, Coverage, Format, Security)
         .Executes(() =>
         {
             Serilog.Log.Information("✅ CI pipeline completed successfully!");
         });
 
-    Target Full => _ => _
+    private Target Full => _ => _
         .DependsOn(Compile, Test, Coverage, Format, Security)
         .Executes(() =>
         {

@@ -19,4 +19,3 @@ public class DatabasePathProvider : IDatabasePathProvider
         return Path.Combine(GetDatabaseDirectory(), DatabaseFileName);
     }
 }
-

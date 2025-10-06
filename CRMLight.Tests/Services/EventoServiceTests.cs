@@ -162,7 +162,7 @@ public class EventoServiceTests
         Assert.Null(deleted);
     }
 
-    #endregion
+    #endregion Basic CRUD Tests
 
     #region Participant Management Tests
 
@@ -426,7 +426,7 @@ public class EventoServiceTests
         Assert.Contains(result, s => s.NomeCompleto == "Socio 3");
     }
 
-    #endregion
+    #endregion Participant Management Tests
 
     #region EventoTipo Tests
 
@@ -519,7 +519,7 @@ public class EventoServiceTests
         Assert.Equal("Treino", result[0]); // Should be trimmed
     }
 
-    #endregion
+    #endregion EventoTipo Tests
 
     #region Lancamento Tests
 
@@ -784,5 +784,5 @@ public class EventoServiceTests
         Assert.Equal(20000, finalDespesa); // Only medalhas
     }
 
-    #endregion
+    #endregion Lancamento Tests
 }

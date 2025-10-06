@@ -68,7 +68,7 @@ public class EquipmentModelsTests
         Assert.Null(item.PriceClienteCents);
     }
 
-    #endregion
+    #endregion EquipmentItem Tests
 
     #region EquipmentSale Tests
 
@@ -159,7 +159,7 @@ public class EquipmentModelsTests
         Assert.IsType<List<EquipmentSaleAttributeValue>>(sale.Attributes);
     }
 
-    #endregion
+    #endregion EquipmentSale Tests
 
     #region EquipmentSaleAttributeValue Tests
 
@@ -204,7 +204,7 @@ public class EquipmentModelsTests
         Assert.Same(definition, attribute.Definition);
     }
 
-    #endregion
+    #endregion EquipmentSaleAttributeValue Tests
 
     #region EquipmentStockEntry Tests
 
@@ -260,7 +260,7 @@ public class EquipmentModelsTests
         Assert.Equal(-10, entry.QuantityChange);
     }
 
-    #endregion
+    #endregion EquipmentStockEntry Tests
 
     #region EquipmentAttributeDefinition Tests
 
@@ -303,7 +303,7 @@ public class EquipmentModelsTests
         Assert.Equal("", definition.Name);
     }
 
-    #endregion
+    #endregion EquipmentAttributeDefinition Tests
 
     #region Integration Tests
 
@@ -405,5 +405,5 @@ public class EquipmentModelsTests
         Assert.Equal(105, expectedAvailable); // 140 - 35
     }
 
-    #endregion
+    #endregion Integration Tests
 }
