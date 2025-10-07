@@ -1,16 +1,21 @@
 ﻿using CRMLight.Core.Models;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Services;
 
-public class BirthdayMessageService(IStringLocalizer<CRMLight.Resources.Strings> L)
+public class BirthdayMessageService(IStringLocalizer<CRMLight.Resources.Strings> L, ILogger<BirthdayMessageService>? logger = null)
 {
     private const string SubjectKey = "BirthdayEmailSubject";
     private const string BodyKey = "BirthdayEmailBody";
 
     public string BuildEmailHref(Socio socio)
     {
-        if (string.IsNullOrWhiteSpace(socio.Email)) return string.Empty;
+        if (string.IsNullOrWhiteSpace(socio.Email))
+        {
+            logger?.LogWarning("Attempted to build birthday email for socio {Nome}, but email is empty", socio.NomeCompleto);
+            return string.Empty;
+        }
 
         var subjectTemplate = Preferences.Default.Get(SubjectKey, L["BirthdayEmailSubjectDefault"].Value);
         var bodyTemplate = Preferences.Default.Get(BodyKey, L["BirthdayEmailBodyDefault"].Value);
@@ -20,7 +25,9 @@ public class BirthdayMessageService(IStringLocalizer<CRMLight.Resources.Strings>
 
         var subjectEnc = Uri.EscapeDataString(subject);
         var bodyEnc = Uri.EscapeDataString(body);
-        return $"mailto:{socio.Email}?subject={subjectEnc}&body={bodyEnc}";
+        var href = $"mailto:{socio.Email}?subject={subjectEnc}&body={bodyEnc}";
+        logger?.LogDebug("Built birthday email href for socio {Nome}", socio.NomeCompleto);
+        return href;
     }
 
     private string Format(string template, Socio socio)

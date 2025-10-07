@@ -1,22 +1,33 @@
 using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class EquipmentService(AppDbContext context)
+public class EquipmentService
 {
+    private readonly AppDbContext context;
+    private readonly ILogger<EquipmentService>? logger;
+
+    public EquipmentService(AppDbContext context, ILogger<EquipmentService>? logger = null)
+    {
+        this.context = context;
+        this.logger = logger;
+    }
     // Items
     public async Task<List<EquipmentItem>> GetAllItemsAsync() =>
         await context.Set<EquipmentItem>().AsNoTracking().OrderBy(i => i.Name).ToListAsync();
 
     public async Task<EquipmentItem> AddItemAsync(EquipmentItem item)
     {
+        logger?.LogInformation("Adding equipment item {Name}", item.Name);
         context.Set<EquipmentItem>().Add(item);
         await context.SaveChangesAsync();
         // Record initial stock entry
         if (item.InitialStock != 0)
         {
+            logger?.LogInformation("Recording initial stock {Qty} for item {ItemId}", item.InitialStock, item.ID);
             context.Set<EquipmentStockEntry>().Add(new EquipmentStockEntry
             {
                 ItemId = item.ID,
@@ -33,6 +44,7 @@ public class EquipmentService(AppDbContext context)
         var existing = await context.Set<EquipmentItem>().FindAsync(item.ID);
         if (existing is null)
         {
+            logger?.LogWarning("Updating non-existent item {ItemId}; creating instead", item.ID);
             context.Set<EquipmentItem>().Add(item);
             await context.SaveChangesAsync();
             return (item, true);
@@ -43,8 +55,10 @@ public class EquipmentService(AppDbContext context)
             existing.PriceClienteCents == item.PriceClienteCents &&
             existing.InitialStock == item.InitialStock && existing.Comment == item.Comment)
         {
+            logger?.LogWarning("No changes detected for item {ItemId}", item.ID);
             return (existing, false);
         }
+        logger?.LogInformation("Updating equipment item {ItemId}", item.ID);
         existing.Name = item.Name;
         existing.Sku = item.Sku;
         existing.DefaultPriceCents = item.DefaultPriceCents;
@@ -61,8 +75,13 @@ public class EquipmentService(AppDbContext context)
         var existing = await context.Set<EquipmentItem>().FindAsync(id);
         if (existing != null)
         {
+            logger?.LogInformation("Deleting equipment item {ItemId}", id);
             context.Set<EquipmentItem>().Remove(existing);
             await context.SaveChangesAsync();
+        }
+        else
+        {
+            logger?.LogWarning("Attempted to delete non-existent equipment item {ItemId}", id);
         }
     }
 
@@ -102,6 +121,7 @@ public class EquipmentService(AppDbContext context)
         {
             await EnsureAttributeDefinitionExistsAsync(name);
         }
+        logger?.LogInformation("Adding sale for item {ItemId} Qty {Qty}", sale.ItemId, sale.Quantity);
         context.Set<EquipmentSale>().Add(sale);
         await context.SaveChangesAsync();
 
@@ -124,8 +144,13 @@ public class EquipmentService(AppDbContext context)
         var existing = await context.Set<EquipmentSale>().FindAsync(saleId);
         if (existing != null)
         {
+            logger?.LogInformation("Deleting sale {SaleId}", saleId);
             context.Set<EquipmentSale>().Remove(existing);
             await context.SaveChangesAsync();
+        }
+        else
+        {
+            logger?.LogWarning("Attempted to delete non-existent sale {SaleId}", saleId);
         }
     }
 
@@ -154,6 +179,7 @@ public class EquipmentService(AppDbContext context)
 
     public async Task<EquipmentStockEntry> AddStockEntryAsync(int itemId, int quantityChange, string? notes)
     {
+        logger?.LogInformation("Adding stock entry {Qty} for item {ItemId}", quantityChange, itemId);
         var entry = new EquipmentStockEntry { ItemId = itemId, QuantityChange = quantityChange, Notes = notes };
         context.Set<EquipmentStockEntry>().Add(entry);
         await context.SaveChangesAsync();

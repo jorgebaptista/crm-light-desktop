@@ -1,15 +1,26 @@
 using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class BalancoService(AppDbContext context)
+public class BalancoService
 {
+    private readonly AppDbContext context;
+    private readonly ILogger<BalancoService>? logger;
+
+    public BalancoService(AppDbContext context, ILogger<BalancoService>? logger = null)
+    {
+        this.context = context;
+        this.logger = logger;
+    }
+
     public async Task<List<BalancoItem>> GetBalancoAnualAsync(int year)
     {
         var startDate = new DateTime(year, 1, 1);
         var endDate = new DateTime(year, 12, 31, 23, 59, 59);
+        logger?.LogInformation("Building annual balance for {Year} ({Start}..{End})", year, startDate, endDate);
 
         var socios = await context.Set<Socio>()
             .Where(s => s.DataAdesao.HasValue && s.DataAdesao.Value >= startDate && s.DataAdesao.Value <= endDate)
@@ -22,6 +33,7 @@ public class BalancoService(AppDbContext context)
                 .ThenInclude(ec => ec.Cliente)
             .Where(e => e.DataEvento >= startDate && e.DataEvento <= endDate)
             .ToListAsync();
+        logger?.LogDebug("Balance sources: {SociosCount} socios, {EventosCount} eventos", socios.Count, eventos.Count);
 
         var balancoItems = new List<BalancoItem>();
 
@@ -56,7 +68,9 @@ public class BalancoService(AppDbContext context)
             });
         }
 
-        return [.. balancoItems.OrderBy(b => b.DataEvento)];
+        var result = balancoItems.OrderBy(b => b.DataEvento).ToList();
+        logger?.LogInformation("Built {Count} balance items for {Year}", result.Count, year);
+        return result;
     }
 }
 

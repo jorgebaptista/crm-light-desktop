@@ -19,8 +19,6 @@ public class CloudBackupState
     public int MaxStalenessSeconds { get; set; } = 60;
     public CloudBackupFileLocation FileLocation { get; set; } = CloudBackupFileLocation.MyDrive;
     public string FileName { get; set; } = "CRMLight.db";
-    public bool HasPendingChanges { get; set; }
-        = false;
-    public int ConsecutiveFailures { get; set; }
-        = 0;
+    public bool HasPendingChanges { get; set; } = false;
+    public int ConsecutiveFailures { get; set; } = 0;
 }

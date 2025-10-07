@@ -32,10 +32,41 @@ public static class MauiProgram
             var envPaths = new[] { Path.Combine(exeDir, ".env"), Path.Combine(appDataPath, ".env") };
             EnvLoader.LoadFromFiles(envPaths);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error loading .env files: {ex.Message}");
+        }
 
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddLocalization();
+
+        // Configure logging to file (and debug in DEBUG)
+        var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
+        var logsDir = Path.Combine(appData, "logs");
+        Directory.CreateDirectory(logsDir);
+        var logFilePath = Path.Combine(logsDir, $"app-{DateTime.Now:yyyyMMdd}.log");
+        try
+        {
+            var toDelete = Directory.EnumerateFiles(logsDir, "app-*.log")
+                .Select(p => new FileInfo(p))
+                .OrderByDescending(f => f.CreationTimeUtc)
+                .Skip(7);
+            foreach (var f in toDelete) { try { f.Delete(); } catch { } }
+        }
+        catch { }
+        builder.Logging.ClearProviders();
+        builder.Logging.AddProvider(new CRMLight.Services.Logging.FileLoggerProvider(logFilePath,
+#if DEBUG
+            LogLevel.Debug
+#else
+            LogLevel.Information
+#endif
+        ));
+#if DEBUG
+        builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Information);
+#else
+        builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+#endif
 
         // Configure database
         ConfigureDatabase(builder.Services);
@@ -52,7 +83,6 @@ public static class MauiProgram
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
         builder.Logging.AddDebug();
-        builder.Logging.SetMinimumLevel(LogLevel.Warning);
 #endif
 
         var app = builder.Build();
@@ -81,6 +111,21 @@ public static class MauiProgram
         var startupManager = app.Services.GetRequiredService<CloudBackupStartupManager>();
         startupManager.ScheduleStartupCheck();
 
+        // Hook unhandled exceptions to log
+        try
+        {
+            var rootLogger = app.Services.GetRequiredService<ILogger<MauiApp>>();
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            {
+                try { rootLogger.LogError(e.ExceptionObject as Exception, "Unhandled exception"); } catch { }
+            };
+            TaskScheduler.UnobservedTaskException += (_, e) =>
+            {
+                try { rootLogger.LogError(e.Exception, "Unobserved task exception"); } catch { }
+            };
+        }
+        catch { }
+
         return app;
 #else
         throw new PlatformNotSupportedException("This application only supports Windows platform.");
@@ -89,16 +134,18 @@ public static class MauiProgram
 
     private static void ConfigureDatabase(IServiceCollection services)
     {
-        string appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
-        Directory.CreateDirectory(appDataPath);
-        string databasePath = Path.Combine(appDataPath, "CRMLight.db");
+        // Register a single source of truth for DB path and reuse it
+        var dbPathProvider = new CRMLight.Services.DatabasePathProvider();
+        var databasePath = dbPathProvider.GetDatabasePath();
+        services.AddSingleton<CRMLight.Core.Services.IDatabasePathProvider>(dbPathProvider);
 
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
         {
             options.UseSqlite($"Data Source={databasePath}");
+            var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
+            options.UseLoggerFactory(loggerFactory);
 #if DEBUG
             options.EnableSensitiveDataLogging(false);
-            options.LogTo(message => System.Diagnostics.Debug.WriteLine($"EF Core: {message}"), LogLevel.Warning);
 #endif
             var interceptor = serviceProvider.GetRequiredService<DriveSyncSaveChangesInterceptor>();
             options.AddInterceptors(interceptor);
@@ -116,6 +163,7 @@ public static class MauiProgram
         services.AddScoped<BalancoService>();
         services.AddScoped<CRMLight.Services.BirthdayMessageService>();
         services.AddScoped<EquipmentService>();
+        services.AddSingleton<CRMLight.Services.Logging.LogExportService>();
 
         services.AddSingleton<GoogleDriveOptions>();
         services.AddSingleton<CloudBackupStateStore>();

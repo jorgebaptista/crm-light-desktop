@@ -22,7 +22,8 @@ public class SqliteSnapshotService
     public async Task<SqliteSnapshotResult> CreateSnapshotAsync(CancellationToken cancellationToken = default)
     {
         Directory.CreateDirectory(snapshotRoot);
-        var snapshotPath = Path.Combine(snapshotRoot, $"db-upload-{DateTime.UtcNow:yyyyMMddHHmmssfff}.sqlite");
+        var uniqueId = Guid.NewGuid().ToString("N");
+        var snapshotPath = Path.Combine(snapshotRoot, $"db-snapshot-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{uniqueId}.sqlite");
 
         await using (var source = new SqliteConnection($"Data Source={databasePath};Mode=ReadWrite"))
         {
