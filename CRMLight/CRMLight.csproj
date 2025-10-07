@@ -35,6 +35,9 @@
         <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'tizen'">6.5</SupportedOSPlatformVersion>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+        
+        <!-- Disable ReadyToRun for CI builds -->
+        <PublishReadyToRun>false</PublishReadyToRun>
     </PropertyGroup>
 
     <ItemGroup>
