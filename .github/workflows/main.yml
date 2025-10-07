@@ -61,7 +61,6 @@ jobs:
   format:
     name: Code Formatting
     runs-on: windows-latest
-    needs: build
 
     steps:
     - name: Checkout
@@ -78,7 +77,6 @@ jobs:
   security:
     name: Security Scan
     runs-on: windows-latest
-    needs: build
 
     steps:
     - name: Checkout
