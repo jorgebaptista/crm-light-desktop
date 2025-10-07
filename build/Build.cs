@@ -229,6 +229,7 @@ internal partial class Build : NukeBuild
         });
 
     private Target Security => _ => _
+        .DependsOn(Restore)
         .Executes(() =>
         {
             Serilog.Log.Information("🔒 Running security vulnerability scan...");
