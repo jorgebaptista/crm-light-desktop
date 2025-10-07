@@ -3,7 +3,7 @@
 
 <MudDialog @bind-Visible="VisibleInternal" Options="@DialogOptions">
     <DialogContent>
-        <MudText Typo="Typo.h6" Class="mb-3">@L[TitleKey]</MudText>
+        <SectionSubtitle Typo="Typo.h6">@L[TitleKey]</SectionSubtitle>
         <MudSelect T="int?" @bind-Value="SelectedEventoIdInternal" Label="@L["SelectEvent"]" Variant="Variant.Outlined">
             @foreach (var evento in Eventos)
             {

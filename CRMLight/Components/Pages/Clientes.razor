@@ -32,7 +32,7 @@
           @ref="crudPageRef">
     <TableHeaders>
         <MudTh>
-            <MudTableSortLabel T="Cliente" SortBy="c => c.ID">ID</MudTableSortLabel>
+            <MudTableSortLabel T="Cliente" SortBy="c => c.ID">@L["ID"]</MudTableSortLabel>
         </MudTh>
         <MudTh>
             <MudTableSortLabel T="Cliente" SortBy="c => c.NomeCompleto">@L["FullName"]</MudTableSortLabel>
@@ -46,7 +46,7 @@
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <ExpandableIdCell DataLabel="ID" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => crudPageRef?.ToggleExpand(context.ID))" />
+        <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => crudPageRef?.ToggleExpand(context.ID))" />
         <MudTd DataLabel="@L["FullName"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
         </MudTd>
@@ -300,7 +300,7 @@
 <!-- Convert to Socio Dialog -->
 <MudDialog @bind-Visible="showConvertDialog" Options="new DialogOptions { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium }">
     <DialogContent>
-        <MudText Typo="Typo.h6" Class="mb-4">@L["ConvertToMember"]</MudText>
+        <SectionSubtitle Typo="Typo.h6">@L["ConvertToMember"]</SectionSubtitle>
         <MudForm>
             <MudText Typo="Typo.subtitle2" Class="mb-2">@conversionSocio.NomeCompleto</MudText>
 

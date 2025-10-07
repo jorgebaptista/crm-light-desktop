@@ -2,6 +2,8 @@
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Core.ViewModels;
+using CRMLight.Services.GoogleDrive;
+using CRMLight.Services.Env;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
@@ -18,6 +20,19 @@ public static class MauiProgram
         builder
             .UseMauiApp<App>()
             .ConfigureFonts(fonts => fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular"));
+
+        // Load packaged oauth.defaults.json if present (bundled at build time)
+        try { OAuthDefaultsLoader.LoadIfPresent(); } catch { }
+
+        // Load .env overrides from app folder and user appdata (optional; no errors if missing)
+        try
+        {
+            var exeDir = AppContext.BaseDirectory;
+            var appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
+            var envPaths = new[] { Path.Combine(exeDir, ".env"), Path.Combine(appDataPath, ".env") };
+            EnvLoader.LoadFromFiles(envPaths);
+        }
+        catch { }
 
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddLocalization();
@@ -42,6 +57,18 @@ public static class MauiProgram
 
         var app = builder.Build();
 
+        // Try to restore a missing local DB from Drive before EF opens it
+        try
+        {
+            var drive = app.Services.GetRequiredService<GoogleDriveBackupService>();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            // Execute on a thread-pool thread to avoid deadlocks on UI sync context
+            Task.Run(() => drive.EnsureLocalDbFromCloudIfMissingAsync(cts.Token))
+                .GetAwaiter()
+                .GetResult();
+        }
+        catch { }
+
         // Set Portuguese culture as default
         var culture = new CultureInfo("pt-PT");
         CultureInfo.DefaultThreadCurrentCulture = culture;
@@ -49,6 +76,10 @@ public static class MauiProgram
 
         // Initialize database with error handling
         InitializeDatabase(app);
+
+        // Schedule Drive startup health check
+        var startupManager = app.Services.GetRequiredService<CloudBackupStartupManager>();
+        startupManager.ScheduleStartupCheck();
 
         return app;
 #else
@@ -62,14 +93,18 @@ public static class MauiProgram
         Directory.CreateDirectory(appDataPath);
         string databasePath = Path.Combine(appDataPath, "CRMLight.db");
 
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddDbContext<AppDbContext>((serviceProvider, options) =>
         {
             options.UseSqlite($"Data Source={databasePath}");
 #if DEBUG
             options.EnableSensitiveDataLogging(false);
             options.LogTo(message => System.Diagnostics.Debug.WriteLine($"EF Core: {message}"), LogLevel.Warning);
 #endif
+            var interceptor = serviceProvider.GetRequiredService<DriveSyncSaveChangesInterceptor>();
+            options.AddInterceptors(interceptor);
         });
+
+        services.AddSingleton(new SqliteSnapshotService(databasePath));
     }
 
     private static void RegisterServices(IServiceCollection services)
@@ -81,6 +116,14 @@ public static class MauiProgram
         services.AddScoped<BalancoService>();
         services.AddScoped<CRMLight.Services.BirthdayMessageService>();
         services.AddScoped<EquipmentService>();
+
+        services.AddSingleton<GoogleDriveOptions>();
+        services.AddSingleton<CloudBackupStateStore>();
+        services.AddSingleton<GoogleDriveBackupService>();
+        services.AddSingleton<ICloudBackupService>(sp => sp.GetRequiredService<GoogleDriveBackupService>());
+        services.AddSingleton<IDatabaseSyncCoordinator, DatabaseSyncCoordinator>();
+        services.AddSingleton<DriveSyncSaveChangesInterceptor>();
+        services.AddSingleton<CloudBackupStartupManager>();
     }
 
     private static void RegisterViewModels(IServiceCollection services)
@@ -100,6 +143,7 @@ public static class MauiProgram
             using var scope = app.Services.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             dbContext.Database.EnsureCreated();
+            dbContext.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
         }
         catch (Exception ex)
         {

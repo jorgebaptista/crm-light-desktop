@@ -56,7 +56,7 @@
     </AfterSearch>
     <TableHeaders>
         <MudTh>
-            <MudTableSortLabel T="Socio" SortBy="s => s.ID">ID</MudTableSortLabel>
+            <MudTableSortLabel T="Socio" SortBy="s => s.ID">@L["ID"]</MudTableSortLabel>
         </MudTh>
         <MudTh>
             <MudTableSortLabel T="Socio" SortBy="s => s.NomeCompleto">@L["FullName"]</MudTableSortLabel>
@@ -73,7 +73,7 @@
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
-        <ExpandableIdCell DataLabel="ID" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => crudPageRef?.ToggleExpand(context.ID))" />
+        <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => crudPageRef?.ToggleExpand(context.ID))" />
         <MudTd DataLabel="@L["FullName"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudText Class="fw-semibold">
                 @context.NomeCompleto

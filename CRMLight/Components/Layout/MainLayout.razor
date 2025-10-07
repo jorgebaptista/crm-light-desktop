@@ -4,6 +4,8 @@
 @using MudBlazor
 @namespace CRMLight.Components.Layout
 @inherits LayoutComponentBase
+@inject CRMLight.Services.GoogleDrive.ICloudBackupService CloudBackupService
+@inject ISnackbar Snackbar
 
 <MudThemeProvider Theme="CleanTheme" />
 <MudPopoverProvider />
@@ -86,6 +88,7 @@
 
 @code {
     [Inject] private IStringLocalizer<CRMLight.Resources.Strings> L { get; set; } = default!;
+    private bool _startupNotified;
 
     private MudTheme CleanTheme = new()
     {
@@ -110,4 +113,26 @@
             AppbarHeight = "64px"
         }
     };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_startupNotified)
+        {
+            try
+            {
+                var restoredAt = CloudBackupService.LastStartupRestoreUtc;
+                if (restoredAt.HasValue)
+                {
+                    var text = string.Format(L["StartupRestoreBanner"], restoredAt.Value.ToLocalTime().ToString("g"));
+                    Snackbar.Add(text, Severity.Info);
+                }
+            }
+            catch { }
+            finally
+            {
+                _startupNotified = true;
+            }
+        }
+        await base.OnAfterRenderAsync(firstRender);
+    }
 }

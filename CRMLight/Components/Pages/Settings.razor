@@ -1,15 +1,20 @@
 @page "/definicoes"
 @using System.Globalization
 @using Microsoft.Maui.Storage
+@using Microsoft.AspNetCore.Components.Web
+@using MudBlazor
+@using CRMLight.Services.GoogleDrive
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
+@inject ICloudBackupService CloudBackupService
+@implements IDisposable
 
 <MudStack Class="pa-4" Spacing="4">
     <MudText Typo="Typo.h4">@L["Settings"]</MudText>
 
     <MudPaper Class="pa-4" Elevation="1">
-        <MudText Typo="Typo.h6" Class="mb-2">@L["Language"]</MudText>
+        <SectionSubtitle Typo="Typo.h6">@L["Language"]</SectionSubtitle>
         <MudSelect T="string" Label="@(L["Language"])" Value="_culture" ValueChanged="OnCultureChanged">
             <MudSelectItem Value='@("pt-PT")'>@L["Portuguese"]</MudSelectItem>
             <MudSelectItem Value='@("en-US")'>@L["English"]</MudSelectItem>
@@ -17,7 +22,7 @@
     </MudPaper>
 
     <MudPaper Class="pa-4" Elevation="1">
-        <MudText Typo="Typo.h6" Class="mb-2">@L["BirthdayEmailTemplate"]</MudText>
+        <SectionSubtitle Typo="Typo.h6">@L["BirthdayEmailTemplate"]</SectionSubtitle>
         <MudText Typo="Typo.caption" Class="text-muted mb-2">@L["UsePlaceholders"]</MudText>
         <MudTextField @bind-Value="birthdayEmailSubject" Label="@L["Subject"]" Variant="Variant.Outlined" />
         <MudTextField @bind-Value="birthdayEmailBody" Label="@L["Body"]" Variant="Variant.Outlined" Lines="6" Class="mt-3" />
@@ -26,18 +31,195 @@
             <MudButton Color="Color.Default" Variant="Variant.Outlined" OnClick="ResetEmailTemplate">@L["Reset"]</MudButton>
         </MudStack>
     </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudStack Spacing="2">
+            <SectionSubtitle Typo="Typo.h6">@L["CloudBackup"]</SectionSubtitle>
+            <MudText Typo="Typo.caption" Class="text-muted">@L["CloudBackupDescription"]</MudText>
+
+            <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                <MudChip T="string"
+                         Color="@GetConnectionColor()"
+                         Variant="Variant.Filled"
+                         Icon="@GetConnectionIcon()">
+                    @GetConnectionLabel()
+                </MudChip>
+                <MudChip T="string"
+                         Color="@(backupStatus.HasPendingChanges ? Color.Warning : Color.Success)"
+                         Variant="Variant.Outlined"
+                         Icon="@(backupStatus.HasPendingChanges ? Icons.Material.Filled.SyncProblem : Icons.Material.Filled.Done)">
+                    @(backupStatus.HasPendingChanges ? L["Pending"] : L["NoPending"])
+                </MudChip>
+                <MudChip T="string" Color="Color.Info" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.History">
+                    @L["LastSuccessfulSync"]: @FormatTimestamp(backupStatus.LastSuccessfulSyncUtc)
+                </MudChip>
+            </MudStack>
+
+            <MudStack Spacing="1">
+                <MudText Typo="Typo.caption">@L["LastAttempt"]: @FormatTimestamp(backupStatus.LastAttemptUtc)</MudText>
+                <MudText Typo="Typo.caption">@L["NextRetry"]: @FormatTimestamp(backupStatus.NextRetryUtc)</MudText>
+                <MudText Typo="Typo.caption" Color="@(string.IsNullOrWhiteSpace(backupStatus.LastError) ? Color.Default : Color.Error)">
+                    @L["LastError"]: @(string.IsNullOrWhiteSpace(backupStatus.LastError) ? L["None"] : backupStatus.LastError)
+                </MudText>
+            </MudStack>
+
+            @if (conflictInfo is not null)
+            {
+                <MudAlert Severity="Severity.Warning">
+                    <MudText Typo="Typo.subtitle2" Class="mb-1">@L["ConflictDetected"]</MudText>
+                    <MudText Typo="Typo.caption">
+                        @L["RemoteModified"]: @FormatTimestamp(conflictInfo.RemoteModifiedUtc)
+                    </MudText>
+                    <MudText Typo="Typo.caption">
+                        @L["RemoteChecksum"]: @(conflictInfo.RemoteMd5 ?? L["Unknown"])
+                    </MudText>
+                    <MudStack Row="true" Spacing="1" Class="mt-2">
+                        <MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="@isResolvingConflict" OnClick="ResolveConflictOverwrite">
+                            @L["ReplaceCloud"]
+                        </MudButton>
+                        <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@isResolvingConflict" OnClick="ResolveConflictReplaceLocal">
+                            @L["ReplaceLocal"]
+                        </MudButton>
+                        <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Disabled="@isResolvingConflict" OnClick="ResolveConflictKeepBoth">
+                            @L["KeepBoth"]
+                        </MudButton>
+                    </MudStack>
+                </MudAlert>
+            }
+
+            <MudStack Row="true" Spacing="2">
+                @if (!CloudBackupService.IsConnected)
+                {
+                    <MudButton Color="Color.Primary"
+                               Variant="Variant.Filled"
+                               Disabled="@isConnecting"
+                               OnClick="ConnectDrive">
+                        @if (isConnecting)
+                        {
+                            <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+                        }
+                        @L["ConnectToGoogleDrive"]
+                    </MudButton>
+                }
+                else
+                {
+                    <MudButton Color="Color.Primary"
+                               Variant="Variant.Filled"
+                               Disabled="@(isManualSyncing || CloudBackupService.IsSyncInProgress)"
+                               OnClick="ManualSyncAsync">
+                        @if (isManualSyncing || CloudBackupService.IsSyncInProgress)
+                        {
+                            <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+                        }
+                        @L["SyncNow"]
+                    </MudButton>
+                    <MudButton Color="Color.Secondary"
+                               Variant="Variant.Outlined"
+                               Disabled="@isDownloadingFromCloud"
+                               OnClick="DownloadFromCloudAsync">
+                        @if (isDownloadingFromCloud)
+                        {
+                            <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+                        }
+                        @L["DownloadFromCloud"]
+                    </MudButton>
+                    <MudButton Color="Color.Default"
+                               Variant="Variant.Outlined"
+                               OnClick="DisconnectDrive">
+                        @L["DisconnectFromGoogleDrive"]
+                    </MudButton>
+                }
+            </MudStack>
+
+            <MudExpansionPanels Elevation="0">
+                <MudExpansionPanel Text="@L["AdvancedSettings"]"
+                                   @bind-Expanded="showAdvanced">
+                    <ChildContent>
+                        <MudStack Spacing="2">
+                            <MudSwitch T="bool"
+                                       Value="checkRemoteOnStartup"
+                                       ValueChanged="OnCheckRemoteChanged"
+                                       Color="Color.Primary"
+                                       Label="@L["CheckRemoteOnStartup"]" />
+
+                            <MudNumericField T="int"
+                                             Value="minUploadIntervalSeconds"
+                                             ValueChanged="OnMinIntervalChanged"
+                             Label="@L["MinUploadIntervalSeconds"]"
+                             Adornment="Adornment.End"
+                             AdornmentText="@L["Seconds"]"
+                             Variant="Variant.Outlined" />
+
+                            <MudNumericField T="int"
+                                             Value="maxStalenessSeconds"
+                                             ValueChanged="OnMaxStalenessChanged"
+                                             Label="@L["MaxStalenessSeconds"]"
+                                             Adornment="Adornment.End"
+                                             AdornmentText="@L["Seconds"]"
+                                             Variant="Variant.Outlined" />
+
+                            <MudSelect T="CloudBackupFileLocation" Label="@L["FileLocation"]" Value="fileLocation" ValueChanged="OnFileLocationChanged">
+                                <MudSelectItem Value="CloudBackupFileLocation.MyDrive">@L["MyDriveVisible"]</MudSelectItem>
+                                <MudSelectItem Value="CloudBackupFileLocation.AppDataFolder">@L["AppDataHidden"]</MudSelectItem>
+                            </MudSelect>
+
+                            <MudTextField @bind-Value="fileNameInput"
+                                          Label="@L["FileName"]"
+                                          Variant="Variant.Outlined"
+                                          OnBlur="SaveFileNameAsync" />
+                        </MudStack>
+                    </ChildContent>
+                </MudExpansionPanel>
+            </MudExpansionPanels>
+
+            <MudDivider />
+
+            <MudStack Spacing="1">
+                <MudText Typo="Typo.subtitle2" Color="Color.Error">@L["DangerZone"]</MudText>
+                <MudStack Row="true" Spacing="2">
+                    <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Disabled="@isExporting" OnClick="ExportLocalCopyAsync">
+                        @L["ExportLocalCopy"]
+                    </MudButton>
+                    <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@isRelinking" OnClick="ForceRelinkAsync">
+                        @L["ForceRelink"]
+                    </MudButton>
+                    <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@(isDownloadingFromCloud || !CloudBackupService.IsConnected)" OnClick="DownloadFromCloudAsync">
+                        @L["RestoreFromCloud"]
+                    </MudButton>
+                </MudStack>
+            </MudStack>
+        </MudStack>
+    </MudPaper>
 </MudStack>
 
 @code {
+    private bool isConnecting;
+    private bool isManualSyncing;
+    private bool isDownloadingFromCloud;
+    private bool isExporting;
+    private bool isRelinking;
+    private bool isResolvingConflict;
+    private bool showAdvanced;
     private string _culture = CultureInfo.CurrentUICulture.Name;
     private string birthdayEmailSubject = string.Empty;
     private string birthdayEmailBody = string.Empty;
+    private CloudBackupStatus backupStatus = CloudBackupStatus.Disconnected();
+    private CloudBackupConfiguration backupConfig = new("CRMLight.db", CloudBackupFileLocation.MyDrive, 10, false, 60);
+    private CloudBackupConflictInfo? conflictInfo;
+    private string fileNameInput = string.Empty;
+    private int minUploadIntervalSeconds;
+    private int maxStalenessSeconds;
+    private bool checkRemoteOnStartup;
+    private CloudBackupFileLocation fileLocation = CloudBackupFileLocation.MyDrive;
 
     protected override void OnInitialized()
     {
+        base.OnInitialized();
         _culture = CultureInfo.CurrentUICulture.Name;
         birthdayEmailSubject = Preferences.Default.Get("BirthdayEmailSubject", GetDefaultSubject());
         birthdayEmailBody = Preferences.Default.Get("BirthdayEmailBody", GetDefaultBody());
+        LoadBackupStateFromService();
+        CloudBackupService.StatusChanged += OnBackupStatusChanged;
     }
 
     private string GetDefaultSubject() => L["BirthdayEmailSubjectDefault"].Value;
@@ -68,6 +250,324 @@
         birthdayEmailBody = GetDefaultBody();
         StateHasChanged();
         return Task.CompletedTask;
+    }
+
+    private async Task ConnectDrive()
+    {
+        if (isConnecting)
+        {
+            return;
+        }
+
+        isConnecting = true;
+        StateHasChanged();
+        try
+        {
+            var success = await CloudBackupService.ConnectAsync();
+            if (success)
+            {
+                Snackbar.Add(L["DriveConnectSuccess"], Severity.Success);
+                await ManualSyncAsync();
+            }
+            else
+            {
+                Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
+        }
+        finally
+        {
+            isConnecting = false;
+            await RefreshBackupStatusAsync();
+        }
+    }
+
+    private async Task ManualSyncAsync()
+    {
+        if (!CloudBackupService.IsConnected)
+        {
+            Snackbar.Add(L["DriveDisconnected"], Severity.Warning);
+            return;
+        }
+
+        if (isManualSyncing)
+        {
+            return;
+        }
+
+        isManualSyncing = true;
+        StateHasChanged();
+        try
+        {
+            await CloudBackupService.UploadDatabaseAsync();
+            Snackbar.Add(L["DriveSyncSuccess"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            Snackbar.Add(L["DriveSyncFailed"], Severity.Error);
+        }
+        finally
+        {
+            isManualSyncing = false;
+            await RefreshBackupStatusAsync();
+        }
+    }
+
+    private async Task DisconnectDrive()
+    {
+        await CloudBackupService.DisconnectAsync();
+        Snackbar.Add(L["DriveDisconnectSuccess"], Severity.Info);
+        await RefreshBackupStatusAsync();
+    }
+
+    private void OnBackupStatusChanged(object? sender, EventArgs e)
+    {
+        _ = RefreshBackupStatusAsync();
+    }
+
+    public void Dispose()
+    {
+        CloudBackupService.StatusChanged -= OnBackupStatusChanged;
+    }
+
+    private void LoadBackupStateFromService()
+    {
+        backupStatus = CloudBackupService.CurrentStatus;
+        backupConfig = CloudBackupService.GetConfiguration();
+        conflictInfo = CloudBackupService.GetPendingConflict();
+        fileNameInput = backupConfig.FileName;
+        minUploadIntervalSeconds = backupConfig.MinUploadIntervalSeconds;
+        maxStalenessSeconds = backupConfig.MaxStalenessSeconds;
+        checkRemoteOnStartup = backupConfig.CheckRemoteOnStartup;
+        fileLocation = backupConfig.FileLocation;
+    }
+
+    private Task RefreshBackupStatusAsync()
+    {
+        LoadBackupStateFromService();
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private Color GetConnectionColor() => backupStatus.ConnectionState switch
+    {
+        CloudBackupConnectionState.Connected => Color.Success,
+        CloudBackupConnectionState.ReauthRequired => Color.Warning,
+        CloudBackupConnectionState.Conflict => Color.Error,
+        _ => Color.Default
+    };
+
+    private string GetConnectionIcon() => backupStatus.ConnectionState switch
+    {
+        CloudBackupConnectionState.Connected => Icons.Material.Filled.CloudDone,
+        CloudBackupConnectionState.ReauthRequired => Icons.Material.Filled.LockReset,
+        CloudBackupConnectionState.Conflict => Icons.Material.Filled.CloudOff,
+        _ => Icons.Material.Filled.CloudOff
+    };
+
+    private string GetConnectionLabel() => backupStatus.ConnectionState switch
+    {
+        CloudBackupConnectionState.Connected => L["DriveConnected"],
+        CloudBackupConnectionState.ReauthRequired => L["DriveReauthRequired"],
+        CloudBackupConnectionState.Conflict => L["DriveConflict"],
+        _ => L["DriveDisconnected"]
+    };
+
+    private string FormatTimestamp(DateTimeOffset? value)
+        => value.HasValue ? value.Value.ToLocalTime().ToString("g") : L["None"];
+
+    private async Task OnCheckRemoteChanged(bool value)
+    {
+        checkRemoteOnStartup = value;
+        await CloudBackupService.UpdateCheckRemoteOnStartupAsync(value);
+        Snackbar.Add(L["DriveSettingsUpdated"], Severity.Success);
+        await RefreshBackupStatusAsync();
+    }
+
+    private async Task OnMinIntervalChanged(int value)
+    {
+        minUploadIntervalSeconds = Math.Max(5, value);
+        await CloudBackupService.UpdateMinUploadIntervalAsync(minUploadIntervalSeconds);
+        await RefreshBackupStatusAsync();
+    }
+
+    private async Task OnMaxStalenessChanged(int value)
+    {
+        maxStalenessSeconds = Math.Max(0, value);
+        await CloudBackupService.UpdateMaxStalenessSecondsAsync(maxStalenessSeconds);
+        await RefreshBackupStatusAsync();
+    }
+
+    private async Task OnFileLocationChanged(CloudBackupFileLocation location)
+    {
+        fileLocation = location;
+        await CloudBackupService.UpdateFileLocationAsync(location);
+        Snackbar.Add(L["DriveSettingsUpdated"], Severity.Info);
+        await RefreshBackupStatusAsync();
+    }
+
+    private async Task SaveFileNameAsync(FocusEventArgs _)
+    {
+        if (string.IsNullOrWhiteSpace(fileNameInput))
+        {
+            fileNameInput = backupConfig.FileName;
+            return;
+        }
+
+        await CloudBackupService.UpdateFileNameAsync(fileNameInput);
+        Snackbar.Add(L["DriveSettingsUpdated"], Severity.Success);
+        await RefreshBackupStatusAsync();
+    }
+
+    private async Task DownloadFromCloudAsync()
+    {
+        if (!CloudBackupService.IsConnected)
+        {
+            Snackbar.Add(L["DriveDisconnected"], Severity.Warning);
+            return;
+        }
+
+        isDownloadingFromCloud = true;
+        StateHasChanged();
+        try
+        {
+            await CloudBackupService.RestoreFromCloudAsync();
+            Snackbar.Add(L["DriveDownloadSuccess"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            Snackbar.Add(L["DriveDownloadFailed"], Severity.Error);
+        }
+        finally
+        {
+            isDownloadingFromCloud = false;
+            await RefreshBackupStatusAsync();
+        }
+    }
+
+    private async Task ExportLocalCopyAsync()
+    {
+        isExporting = true;
+        StateHasChanged();
+        try
+        {
+            var path = await CloudBackupService.ExportLocalCopyAsync();
+            Snackbar.Add($"{L["ExportLocalCopySuccess"]} ({path})", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            Snackbar.Add(L["ExportLocalCopyFailed"], Severity.Error);
+        }
+        finally
+        {
+            isExporting = false;
+            await RefreshBackupStatusAsync();
+        }
+    }
+
+    private async Task ForceRelinkAsync()
+    {
+        isRelinking = true;
+        StateHasChanged();
+        try
+        {
+            await CloudBackupService.ForceRelinkAsync();
+            Snackbar.Add(L["ForceRelinkSuccess"], Severity.Info);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            Snackbar.Add(L["ForceRelinkFailed"], Severity.Error);
+        }
+        finally
+        {
+            isRelinking = false;
+            await RefreshBackupStatusAsync();
+        }
+    }
+
+    private async Task ResolveConflictOverwrite()
+    {
+        if (conflictInfo is null)
+        {
+            return;
+        }
+
+        isResolvingConflict = true;
+        StateHasChanged();
+        try
+        {
+            await CloudBackupService.ResolveConflictOverwriteRemoteAsync();
+            Snackbar.Add(L["DriveSyncSuccess"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            Snackbar.Add(L["DriveSyncFailed"], Severity.Error);
+        }
+        finally
+        {
+            isResolvingConflict = false;
+            await RefreshBackupStatusAsync();
+        }
+    }
+
+    private async Task ResolveConflictReplaceLocal()
+    {
+        if (conflictInfo is null)
+        {
+            return;
+        }
+
+        isResolvingConflict = true;
+        StateHasChanged();
+        try
+        {
+            await CloudBackupService.ResolveConflictReplaceLocalAsync();
+            Snackbar.Add(L["DriveDownloadSuccess"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            Snackbar.Add(L["DriveDownloadFailed"], Severity.Error);
+        }
+        finally
+        {
+            isResolvingConflict = false;
+            await RefreshBackupStatusAsync();
+        }
+    }
+
+    private async Task ResolveConflictKeepBoth()
+    {
+        if (conflictInfo is null)
+        {
+            return;
+        }
+
+        isResolvingConflict = true;
+        StateHasChanged();
+        try
+        {
+            await CloudBackupService.ResolveConflictKeepBothAsync();
+            Snackbar.Add(L["DriveSyncSuccess"], Severity.Info);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            Snackbar.Add(L["DriveSyncFailed"], Severity.Error);
+        }
+        finally
+        {
+            isResolvingConflict = false;
+            await RefreshBackupStatusAsync();
+        }
     }
 }
 
