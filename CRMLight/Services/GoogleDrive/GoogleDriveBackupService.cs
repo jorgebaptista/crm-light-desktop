@@ -88,6 +88,55 @@ public class GoogleDriveBackupService : ICloudBackupService
         UpdateStatus();
     }
 
+    // Uploads an arbitrary file to Drive under a nested folder path inside My Drive.
+    // Returns the created file id or null if not connected.
+    public async Task<string?> UploadAttachmentAsync(string localPath, IEnumerable<string> folderSegments, CancellationToken cancellationToken = default)
+    {
+        if (!File.Exists(localPath))
+            throw new FileNotFoundException("Attachment file not found", localPath);
+
+        // Only proceed if we have a stored credential; do not prompt here.
+        var credential = await CreateCredentialAsync(cancellationToken);
+        if (credential is null)
+        {
+            logger.LogInformation("Skipping attachment upload because Drive is not connected.");
+            return null;
+        }
+
+        var service = await EnsureDriveServiceAsync(cancellationToken);
+        if (service is null) return null;
+
+        var parentId = (string?)null;
+        // Ensure root attachments folder
+        parentId = await EnsureDriveFolderAsync(service, options.AttachmentsRootFolderName, cancellationToken);
+
+        // Ensure nested folders
+        foreach (var seg in folderSegments)
+        {
+            if (string.IsNullOrWhiteSpace(seg)) continue;
+            parentId = await EnsureDriveFolderAsync(service, seg, cancellationToken, parentId);
+        }
+
+        var meta = new DriveFile
+        {
+            Name = Path.GetFileName(localPath),
+            Parents = string.IsNullOrWhiteSpace(parentId) ? null : new[] { parentId }
+        };
+
+        await using var stream = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var create = service.Files.Create(meta, stream, "application/pdf");
+        create.Fields = "id, name";
+        var result = await create.UploadAsync(cancellationToken);
+        if (result.Status != UploadStatus.Completed)
+        {
+            logger.LogWarning("Attachment upload status: {Status}", result.Status);
+            return null;
+        }
+
+        var created = create.ResponseBody;
+        return created?.Id;
+    }
+
     public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
     {
         if (IsUsingPlaceholderCredentials())
@@ -1066,6 +1115,27 @@ public class GoogleDriveBackupService : ICloudBackupService
         var created = createRequest.ResponseBody ?? throw new InvalidOperationException("Unable to create Drive file for database backup.");
         state.FileId = created.Id;
         stateStore.Save(state);
+        return created.Id;
+    }
+
+    private async Task<string?> EnsureDriveFolderAsync(DriveService service, string name, CancellationToken cancellationToken, string? parentId = null)
+    {
+        // Find existing
+        var list = service.Files.List();
+        list.Q = parentId is null
+            ? $"name = '{name.Replace("'", "\\'")}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+            : $"name = '{name.Replace("'", "\\'")}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and '{parentId}' in parents";
+        list.Spaces = "drive";
+        list.Fields = "files(id, name)";
+        var found = await list.ExecuteAsync(cancellationToken);
+        var folder = found.Files?.FirstOrDefault();
+        if (folder != null) return folder.Id;
+
+        var meta = new DriveFile { Name = name, MimeType = "application/vnd.google-apps.folder" };
+        if (parentId != null) meta.Parents = new[] { parentId };
+        var create = service.Files.Create(meta);
+        create.Fields = "id, name";
+        var created = await create.ExecuteAsync(cancellationToken);
         return created.Id;
     }
 

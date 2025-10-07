@@ -14,4 +14,8 @@ public class GoogleDriveOptions
     public bool DefaultCheckRemoteOnStartup { get; set; } = true;
     public CloudBackupFileLocation DefaultFileLocation { get; set; } = CloudBackupFileLocation.MyDrive;
     public string DefaultFileName { get; set; } = "CRMLight.db";
+
+    // Root folder for non-DB attachments (e.g., receipts)
+    public string AttachmentsRootFolderName { get; set; } =
+        Environment.GetEnvironmentVariable("CRMLIGHT_DRIVE_ATTACHMENTS_ROOT") ?? "CRMLight Attachments";
 }

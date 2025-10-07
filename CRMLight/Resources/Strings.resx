@@ -1030,4 +1030,29 @@
   <data name="ClubTagline" xml:space="preserve">
     <value>Sports promotion club</value>
   </data>
+  <!-- Club profile settings -->
+  <data name="ClubProfile" xml:space="preserve">
+    <value>Club Profile</value>
+  </data>
+  <data name="ClubName" xml:space="preserve">
+    <value>Club Name</value>
+  </data>
+  <data name="Tagline" xml:space="preserve">
+    <value>Tagline</value>
+  </data>
+  <data name="TaxNumber" xml:space="preserve">
+    <value>Tax Number</value>
+  </data>
+  <data name="AddressLine1" xml:space="preserve">
+    <value>Address Line 1</value>
+  </data>
+  <data name="AddressLine2" xml:space="preserve">
+    <value>Address Line 2</value>
+  </data>
+  <data name="CityPostal" xml:space="preserve">
+    <value>City / Postal</value>
+  </data>
+  <data name="DefaultPlace" xml:space="preserve">
+    <value>Default Place</value>
+  </data>
 </root>

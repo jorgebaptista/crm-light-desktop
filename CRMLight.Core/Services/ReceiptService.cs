@@ -1,0 +1,47 @@
+using CRMLight.Core.Data;
+using CRMLight.Core.Models;
+using CRMLight.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace CRMLight.Core.Services;
+
+public class ReceiptService
+{
+    private readonly AppDbContext _db;
+    private readonly IGenericRepository<Receipt> _repo;
+    private readonly ILogger<ReceiptService>? _logger;
+
+    public ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, ILogger<ReceiptService>? logger = null)
+    {
+        _db = db;
+        _repo = repo;
+        _logger = logger;
+    }
+
+    public async Task<string> GetNextReceiptNumberAsync(int year, CancellationToken ct = default)
+    {
+        var prefix = $"{year}-";
+        var lastForYear = await _db.Receipts
+            .AsNoTracking()
+            .Where(r => r.Number.StartsWith(prefix))
+            .OrderByDescending(r => r.Number)
+            .Select(r => r.Number)
+            .FirstOrDefaultAsync(ct);
+
+        int nextSeq = 1;
+        if (!string.IsNullOrWhiteSpace(lastForYear) && lastForYear.Length > prefix.Length)
+        {
+            var part = lastForYear[prefix.Length..];
+            if (int.TryParse(part, out var n)) nextSeq = n + 1;
+        }
+
+        var number = $"{prefix}{nextSeq:0000}";
+        _logger?.LogInformation("Generated receipt number {Number}", number);
+        return number;
+    }
+
+    public async Task<Receipt> AddAsync(Receipt r) => await _repo.CreateAsync(r);
+    public async Task<(Receipt receipt, bool wasUpdated)> UpdateAsync(Receipt r) => await _repo.UpdateAsync(r);
+    public async Task<Receipt?> GetByIdAsync(int id) => await _repo.GetByIdAsync(id);
+}

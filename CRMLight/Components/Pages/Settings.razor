@@ -33,6 +33,36 @@
     
 
     <MudPaper Class="pa-4" Elevation="1">
+        <SectionSubtitle Typo="Typo.h6">@L["ClubProfile"]</SectionSubtitle>
+        <MudGrid>
+            <MudItem xs="12" md="6">
+                <MudTextField @bind-Value="clubName" Label="@L["ClubName"]" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField @bind-Value="clubTagline" Label="@L["Tagline"]" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField @bind-Value="clubNif" Label="@L["TaxNumber"]" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField @bind-Value="clubDefaultPlace" Label="@L["DefaultPlace"]" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField @bind-Value="clubAddr1" Label="@L["AddressLine1"]" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField @bind-Value="clubAddr2" Label="@L["AddressLine2"]" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField @bind-Value="clubCityPostal" Label="@L["CityPostal"]" Variant="Variant.Outlined" />
+            </MudItem>
+        </MudGrid>
+        <MudStack Row="true" Spacing="2" Class="mt-3">
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveClubProfile">@L["Save"]</MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="1">
         <SectionSubtitle Typo="Typo.h6">@L["BirthdayEmailTemplate"]</SectionSubtitle>
         <MudText Typo="Typo.caption" Class="text-muted mb-2">@L["UsePlaceholders"]</MudText>
         <MudTextField @bind-Value="birthdayEmailSubject" Label="@L["Subject"]" Variant="Variant.Outlined" />
@@ -236,6 +266,14 @@
     private int maxStalenessSeconds;
     private bool checkRemoteOnStartup;
     private CloudBackupFileLocation fileLocation = CloudBackupFileLocation.MyDrive;
+    [Inject] private CRMLight.Services.Env.ClubProfileSettingsStore ClubStore { get; set; } = null!;
+    private string clubName = string.Empty;
+    private string clubTagline = string.Empty;
+    private string clubNif = string.Empty;
+    private string clubAddr1 = string.Empty;
+    private string clubAddr2 = string.Empty;
+    private string clubCityPostal = string.Empty;
+    private string clubDefaultPlace = string.Empty;
 
     protected override void OnInitialized()
     {
@@ -245,6 +283,15 @@
         birthdayEmailBody = Preferences.Default.Get("BirthdayEmailBody", GetDefaultBody());
         LoadBackupStateFromService();
         CloudBackupService.StatusChanged += OnBackupStatusChanged;
+
+        var s = ClubStore.Get();
+        clubName = s.ClubName;
+        clubTagline = s.Tagline;
+        clubNif = s.ClubNif;
+        clubAddr1 = s.AddressLine1;
+        clubAddr2 = s.AddressLine2;
+        clubCityPostal = s.CityPostal;
+        clubDefaultPlace = s.DefaultPlace;
     }
 
     private string GetDefaultSubject() => L["BirthdayEmailSubjectDefault"].Value;
@@ -274,6 +321,22 @@
         birthdayEmailSubject = GetDefaultSubject();
         birthdayEmailBody = GetDefaultBody();
         StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task SaveClubProfile()
+    {
+        ClubStore.Save(new CRMLight.Services.Env.ClubProfileSettings
+        {
+            ClubName = clubName,
+            Tagline = clubTagline,
+            ClubNif = clubNif,
+            AddressLine1 = clubAddr1,
+            AddressLine2 = clubAddr2,
+            CityPostal = clubCityPostal,
+            DefaultPlace = clubDefaultPlace
+        });
+        Snackbar.Add(L["Saved"], Severity.Success);
         return Task.CompletedTask;
     }
 

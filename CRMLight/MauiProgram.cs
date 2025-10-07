@@ -164,10 +164,13 @@ public static class MauiProgram
         services.AddScoped<BalancoService>();
         services.AddScoped<CRMLight.Services.BirthdayMessageService>();
         services.AddScoped<CRMLight.Services.Pdf.ReceiptPdfService>();
+        services.AddScoped<CRMLight.Core.Services.ReceiptService>();
+        services.AddScoped<CRMLight.Services.Pdf.ReceiptManager>();
         services.AddScoped<EquipmentService>();
         services.AddSingleton<CRMLight.Services.Logging.LogExportService>();
 
         services.AddSingleton<GoogleDriveOptions>();
+        services.AddSingleton<CRMLight.Services.Env.ClubProfileSettingsStore>();
         services.AddSingleton<CloudBackupStateStore>();
         services.AddSingleton<GoogleDriveBackupService>();
         services.AddSingleton<ICloudBackupService>(sp => sp.GetRequiredService<GoogleDriveBackupService>());

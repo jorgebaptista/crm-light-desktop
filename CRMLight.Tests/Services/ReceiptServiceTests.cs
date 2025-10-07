@@ -1,0 +1,53 @@
+using CRMLight.Core.Data;
+using CRMLight.Core.Models;
+using CRMLight.Core.Repositories;
+using CRMLight.Core.Services;
+using CRMLight.Tests.TestHelpers;
+
+namespace CRMLight.Tests.Services;
+
+public class ReceiptServiceTests
+{
+    [Fact]
+    public async Task GetNextReceiptNumber_IncrementsWithinYear()
+    {
+        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
+        await using var _ = conn;
+
+        var repo = new GenericRepository<Receipt>(db);
+        var service = new ReceiptService(db, repo);
+
+        var socio = new Socio { NomeCompleto = "Tester" };
+        db.Socios.Add(socio);
+        await db.SaveChangesAsync();
+
+        db.Receipts.AddRange(
+            new Receipt { SocioId = socio.ID, Number = "2025-0001", IssueDate = new DateTime(2025,1,10), AmountCents = 1000, Place = "X", FilePath = "a.pdf" },
+            new Receipt { SocioId = socio.ID, Number = "2025-0002", IssueDate = new DateTime(2025,2,11), AmountCents = 1000, Place = "X", FilePath = "b.pdf" }
+        );
+        await db.SaveChangesAsync();
+
+        var num = await service.GetNextReceiptNumberAsync(2025);
+        Assert.Equal("2025-0003", num);
+    }
+
+    [Fact]
+    public async Task GetNextReceiptNumber_ResetsNewYear()
+    {
+        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
+        await using var _ = conn;
+
+        var repo = new GenericRepository<Receipt>(db);
+        var service = new ReceiptService(db, repo);
+
+        var socio = new Socio { NomeCompleto = "Tester" };
+        db.Socios.Add(socio);
+        await db.SaveChangesAsync();
+
+        db.Receipts.Add(new Receipt { SocioId = socio.ID, Number = "2024-0050", IssueDate = new DateTime(2024,12,31), AmountCents = 1000, Place = "X", FilePath = "a.pdf" });
+        await db.SaveChangesAsync();
+
+        var num = await service.GetNextReceiptNumberAsync(2025);
+        Assert.Equal("2025-0001", num);
+    }
+}

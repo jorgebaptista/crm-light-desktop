@@ -1033,4 +1033,29 @@
   <data name="ClubTagline" xml:space="preserve">
     <value>Clube desportivo para a promoção da atividade física</value>
   </data>
+  <!-- Club profile settings -->
+  <data name="ClubProfile" xml:space="preserve">
+    <value>Perfil do Clube</value>
+  </data>
+  <data name="ClubName" xml:space="preserve">
+    <value>Nome do Clube</value>
+  </data>
+  <data name="Tagline" xml:space="preserve">
+    <value>Slogan</value>
+  </data>
+  <data name="TaxNumber" xml:space="preserve">
+    <value>Número de Contribuinte</value>
+  </data>
+  <data name="AddressLine1" xml:space="preserve">
+    <value>Morada (Linha 1)</value>
+  </data>
+  <data name="AddressLine2" xml:space="preserve">
+    <value>Morada (Linha 2)</value>
+  </data>
+  <data name="CityPostal" xml:space="preserve">
+    <value>Cidade / Código Postal</value>
+  </data>
+  <data name="DefaultPlace" xml:space="preserve">
+    <value>Local por Defeito</value>
+  </data>
 </root>

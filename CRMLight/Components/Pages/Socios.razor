@@ -617,6 +617,7 @@
     }
 
     [Inject] private CRMLight.Services.Pdf.ReceiptPdfService PdfService { get; set; } = null!;
+    [Inject] private CRMLight.Services.Pdf.ReceiptManager ReceiptManager { get; set; } = null!;
     [Inject] private CRMLight.Core.Services.SocioRenewalService RenewalService { get; set; } = null!;
     [Inject] private ILogger<Socios> Logger { get; set; } = null!;
 
@@ -650,16 +651,9 @@
             {
                 try
                 {
-                    var req = new CRMLight.Services.Pdf.ReceiptPdfService.ReceiptRequest(
-                        Socio: updated,
-                        AmountCents: (int)Math.Round((renewAmountEuro ?? 0m) * 100m),
-                        Reference: renewReference ?? string.Empty,
-                        Place: renewPlace,
-                        IssueDate: now
-                    );
-
-                    var path = await PdfService.GenerateSocioReceiptAsync(req);
-                    Snackbar.Add(string.Format(L["ReceiptSavedTo"], path), Severity.Success);
+                    var amountCents = (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
+                    var result = await ReceiptManager.CreateForSocioAsync(updated, amountCents, renewReference ?? string.Empty, renewPlace, now);
+                    Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
                 }
                 catch (Exception ex)
                 {
