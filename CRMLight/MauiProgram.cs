@@ -158,10 +158,12 @@ public static class MauiProgram
     {
         services.AddMudServices();
         services.AddScoped<SocioService>();
+        services.AddScoped<SocioRenewalService>();
         services.AddScoped<ClienteService>();
         services.AddScoped<EventoService>();
         services.AddScoped<BalancoService>();
         services.AddScoped<CRMLight.Services.BirthdayMessageService>();
+        services.AddScoped<CRMLight.Services.Pdf.ReceiptPdfService>();
         services.AddScoped<EquipmentService>();
         services.AddSingleton<CRMLight.Services.Logging.LogExportService>();
 

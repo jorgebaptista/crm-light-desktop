@@ -5,6 +5,7 @@
 @inject NavigationManager Nav
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components
+@using Microsoft.Extensions.Logging
 @inject CRMLight.Services.BirthdayMessageService BirthdayMessageService
 @inject CRMLight.Core.Services.EventoService EventoService
 
@@ -107,6 +108,13 @@
                            Color="Color.Secondary"
                            Size="Size.Small"
                            OnClick="@(() => OpenAddToEventDialogAsync(context))" />
+        </MudTooltip>
+
+        <MudTooltip Text="@L["RenewMembership"]" Placement="Placement.Bottom">
+            <MudIconButton Icon="@Icons.Material.Filled.ReceiptLong"
+                           Color="Color.Success"
+                           Size="Size.Small"
+                           OnClick="@(() => OpenRenewDialog(context))" />
         </MudTooltip>
     </ExtraActions>
     <ExpandableContent>
@@ -304,6 +312,14 @@
     private int? selectedEventId;
     private Socio? socioToAdd;
     private List<Evento> availableEvents = new();
+
+    // Renewal dialog state
+    private bool showRenewDialog;
+    private Socio? socioToRenew;
+    private decimal? renewAmountEuro;
+    private bool renewGenerateReceipt = true;
+    private string? renewReference;
+    private string renewPlace = "Loulé";
 
     private async Task LoadSocios(List<Socio> items)
     {
@@ -599,6 +615,73 @@
         StateHasChanged();
         return Task.CompletedTask;
     }
+
+    [Inject] private CRMLight.Services.Pdf.ReceiptPdfService PdfService { get; set; } = null!;
+    [Inject] private CRMLight.Core.Services.SocioRenewalService RenewalService { get; set; } = null!;
+    [Inject] private ILogger<Socios> Logger { get; set; } = null!;
+
+    private void OpenRenewDialog(Socio socio)
+    {
+        socioToRenew = socio;
+        renewAmountEuro = socio.ValorQuotas.HasValue ? socio.ValorQuotas.Value / 100.0m : 0m;
+        var quotaName = GetQuotaTypeDisplayName(socio.TipoQuota);
+        var year = DateTime.Today.Year;
+        renewReference = $"Quota {quotaName} {year}";
+        renewPlace = "Loulé";
+        renewGenerateReceipt = true;
+        showRenewDialog = true;
+        StateHasChanged();
+    }
+
+    private async Task ConfirmRenewAsync()
+    {
+        if (socioToRenew is null)
+        {
+            showRenewDialog = false;
+            return;
+        }
+
+        try
+        {
+            var now = DateTime.Now;
+            var (updated, newDue) = await RenewalService.RenewAsync(socioToRenew, now);
+
+            if (renewGenerateReceipt)
+            {
+                try
+                {
+                    var req = new CRMLight.Services.Pdf.ReceiptPdfService.ReceiptRequest(
+                        Socio: updated,
+                        AmountCents: (int)Math.Round((renewAmountEuro ?? 0m) * 100m),
+                        Reference: renewReference ?? string.Empty,
+                        Place: renewPlace,
+                        IssueDate: now
+                    );
+
+                    var path = await PdfService.GenerateSocioReceiptAsync(req);
+                    Snackbar.Add(string.Format(L["ReceiptSavedTo"], path), Severity.Success);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "Failed to generate receipt PDF for socio {SocioId}", socioToRenew.ID);
+                    Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
+                }
+            }
+
+            Snackbar.Add(L["MembershipRenewed"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to renew membership for socio {SocioId}", socioToRenew.ID);
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
+        finally
+        {
+            showRenewDialog = false;
+            await ViewModel.LoadSociosAsync();
+            StateHasChanged();
+        }
+    }
 }
 
 <!-- Add to Event Dialog (Socio) -->
@@ -610,6 +693,32 @@
                   OnConfirm="@ConfirmAddToEventAsync"
                   OnCancel="@(() => showAddToEventDialog = false)"
                   EventoFormatter="@(e => $"{e.NomeEvento} ({e.DataEvento:dd/MM/yyyy})")" />
+
+<!-- Renew Quotas Dialog -->
+<MudDialog @bind-Visible="showRenewDialog">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["RenewMembership"]</SectionSubtitle>
+
+        <MudStack Spacing="3">
+            <MudTextField Label="@L["Reference"]" @bind-Value="renewReference" Variant="Variant.Outlined" />
+
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudNumericField T="decimal?" @bind-Value="renewAmountEuro" Label="@L["FeeAmountEuro"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField Label="@L["Place"]" @bind-Value="renewPlace" Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+
+            <MudSwitch @bind-Value="renewGenerateReceipt" Label="@L["GenerateReceipt"]" Color="Color.Primary" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => showRenewDialog = false)">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@ConfirmRenewAsync">@L["Renew"]</MudButton>
+    </DialogActions>
+</MudDialog>
 
 
 

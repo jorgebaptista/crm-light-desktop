@@ -984,4 +984,50 @@
   <data name="BirthdayEmailBodyDefault" xml:space="preserve">
     <value>Hi {FirstName},&#x0A;&#x0A;Wishing you a wonderful birthday!&#x0A;&#x0A;Best regards,&#x0A;{ClubName}</value>
   </data>
+  <!-- Membership renewal + receipts -->
+  <data name="RenewMembership" xml:space="preserve">
+    <value>Renew Membership</value>
+  </data>
+  <data name="Renew" xml:space="preserve">
+    <value>Renew</value>
+  </data>
+  <data name="GenerateReceipt" xml:space="preserve">
+    <value>Generate Receipt (PDF)</value>
+  </data>
+  <data name="Reference" xml:space="preserve">
+    <value>Reference</value>
+  </data>
+  <data name="Place" xml:space="preserve">
+    <value>Place</value>
+  </data>
+  <data name="ReceiptSavedTo" xml:space="preserve">
+    <value>Receipt saved to {0}</value>
+  </data>
+  <data name="ReceiptGenerationFailed" xml:space="preserve">
+    <value>Failed to generate receipt</value>
+  </data>
+  <data name="MembershipRenewed" xml:space="preserve">
+    <value>Membership renewed</value>
+  </data>
+  <data name="Receipt" xml:space="preserve">
+    <value>Receipt</value>
+  </data>
+  <data name="ReceivedFrom" xml:space="preserve">
+    <value>Received from</value>
+  </data>
+  <data name="TaxNumberAbbrev" xml:space="preserve">
+    <value>Tax no.</value>
+  </data>
+  <data name="AmountTextLabel" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Regarding" xml:space="preserve">
+    <value>Regarding</value>
+  </data>
+  <data name="Signature" xml:space="preserve">
+    <value>Signature</value>
+  </data>
+  <data name="ClubTagline" xml:space="preserve">
+    <value>Sports promotion club</value>
+  </data>
 </root>

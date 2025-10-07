@@ -987,4 +987,50 @@
   <data name="BirthdayEmailBodyDefault" xml:space="preserve">
     <value>Olá {PrimeiroNome},&#x0A;&#x0A;Muitos parabéns! Esperamos que tenhas um dia fantástico.&#x0A;&#x0A;Cumprimentos,&#x0A;{Clube}</value>
   </data>
+  <!-- Renovação de quotas + recibos -->
+  <data name="RenewMembership" xml:space="preserve">
+    <value>Renovar Quotas</value>
+  </data>
+  <data name="Renew" xml:space="preserve">
+    <value>Renovar</value>
+  </data>
+  <data name="GenerateReceipt" xml:space="preserve">
+    <value>Gerar Recibo (PDF)</value>
+  </data>
+  <data name="Reference" xml:space="preserve">
+    <value>Referente a</value>
+  </data>
+  <data name="Place" xml:space="preserve">
+    <value>Local</value>
+  </data>
+  <data name="ReceiptSavedTo" xml:space="preserve">
+    <value>Recibo guardado em {0}</value>
+  </data>
+  <data name="ReceiptGenerationFailed" xml:space="preserve">
+    <value>Falha ao gerar recibo</value>
+  </data>
+  <data name="MembershipRenewed" xml:space="preserve">
+    <value>Quota renovada</value>
+  </data>
+  <data name="Receipt" xml:space="preserve">
+    <value>Recibo</value>
+  </data>
+  <data name="ReceivedFrom" xml:space="preserve">
+    <value>Recebemos de</value>
+  </data>
+  <data name="TaxNumberAbbrev" xml:space="preserve">
+    <value>N.º Contribuinte</value>
+  </data>
+  <data name="AmountTextLabel" xml:space="preserve">
+    <value>a quantia de</value>
+  </data>
+  <data name="Regarding" xml:space="preserve">
+    <value>Referente a</value>
+  </data>
+  <data name="Signature" xml:space="preserve">
+    <value>Assinatura</value>
+  </data>
+  <data name="ClubTagline" xml:space="preserve">
+    <value>Clube desportivo para a promoção da atividade física</value>
+  </data>
 </root>
