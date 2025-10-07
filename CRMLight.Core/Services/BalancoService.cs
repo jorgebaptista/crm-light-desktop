@@ -5,16 +5,10 @@ using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class BalancoService
+public class BalancoService(AppDbContext context, ILogger<BalancoService>? logger = null)
 {
-    private readonly AppDbContext context;
-    private readonly ILogger<BalancoService>? logger;
-
-    public BalancoService(AppDbContext context, ILogger<BalancoService>? logger = null)
-    {
-        this.context = context;
-        this.logger = logger;
-    }
+    private readonly AppDbContext context = context;
+    private readonly ILogger<BalancoService>? logger = logger;
 
     public async Task<List<BalancoItem>> GetBalancoAnualAsync(int year)
     {

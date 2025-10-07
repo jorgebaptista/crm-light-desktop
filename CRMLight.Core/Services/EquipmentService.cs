@@ -5,16 +5,10 @@ using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class EquipmentService
+public class EquipmentService(AppDbContext context, ILogger<EquipmentService>? logger = null)
 {
-    private readonly AppDbContext context;
-    private readonly ILogger<EquipmentService>? logger;
-
-    public EquipmentService(AppDbContext context, ILogger<EquipmentService>? logger = null)
-    {
-        this.context = context;
-        this.logger = logger;
-    }
+    private readonly AppDbContext context = context;
+    private readonly ILogger<EquipmentService>? logger = logger;
 
     // Items
     public async Task<List<EquipmentItem>> GetAllItemsAsync() =>

@@ -5,7 +5,9 @@ using Nuke.Common.ProjectModel;
 using Nuke.Common.Tooling;
 using Nuke.Common.Tools.DotNet;
 using Nuke.Common.Utilities.Collections;
+using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using static Nuke.Common.Tools.DotNet.DotNetTasks;
 
 [GitHubActions(
@@ -16,7 +18,7 @@ using static Nuke.Common.Tools.DotNet.DotNetTasks;
     InvokedTargets = new[] { nameof(CI) },
     EnableGitHubToken = true,
     AutoGenerate = false)]  // Disabled: Using existing main.yml workflow
-internal class Build : NukeBuild
+internal partial class Build : NukeBuild
 {
     /// <summary>
     /// CRMLight Build System
@@ -44,6 +46,9 @@ internal class Build : NukeBuild
     private readonly int CoverageThreshold = 90;
 
     [Solution] private readonly Solution Solution;
+
+    [GeneratedRegex(@"(\d+\.?\d*)%")]
+    private static partial Regex PercentageRegex();
 
     private AbsolutePath SourceDirectory => RootDirectory / "CRMLight";
     private AbsolutePath TestsDirectory => RootDirectory / "CRMLight.Tests";
@@ -190,10 +195,10 @@ internal class Build : NukeBuild
                 Serilog.Log.Information("────────────────────────────────────────────────────────────");
 
                 // Check Core coverage threshold
-                var coreLine = summary.Split('\n').FirstOrDefault(l => l.Contains("CRMLight.Core"));
-                if (coreLine != null && coreLine.Contains("%"))
+                var coreLine = summary.Split('\n').FirstOrDefault(l => l.Contains("CRMLight.Core", StringComparison.Ordinal));
+                if (coreLine != null && coreLine.Contains('%'))
                 {
-                    var percentMatch = System.Text.RegularExpressions.Regex.Match(coreLine, @"(\d+\.?\d*)%");
+                    var percentMatch = PercentageRegex().Match(coreLine);
                     if (percentMatch.Success && double.TryParse(percentMatch.Groups[1].Value, out var coverage))
                     {
                         if (coverage >= CoverageThreshold)

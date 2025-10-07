@@ -32,7 +32,7 @@ public class SecureStorageDataStore(string keyPrefix) : IDataStore
     public async Task<T?> GetAsync<T>(string key)
     {
         var storageKey = GetKey(key);
-        string? json = null;
+        string? json;
         try
         {
             json = await SecureStorage.Default.GetAsync(storageKey);

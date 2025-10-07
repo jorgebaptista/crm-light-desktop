@@ -42,10 +42,9 @@ public class GoogleDriveBackupService : ICloudBackupService
     {
         get
         {
-            using var sha256 = System.Security.Cryptography.SHA256.Create();
             var raw = $"{Environment.MachineName}:{Environment.UserName}";
             var bytes = System.Text.Encoding.UTF8.GetBytes(raw);
-            var hash = sha256.ComputeHash(bytes);
+            var hash = System.Security.Cryptography.SHA256.HashData(bytes);
             return Convert.ToHexString(hash);
         }
     }
@@ -80,7 +79,7 @@ public class GoogleDriveBackupService : ICloudBackupService
                 ClientId = options.ClientId,
                 ClientSecret = options.ClientSecret
             },
-            Scopes = new[] { DriveService.Scope.DriveFile },
+            Scopes = [DriveService.Scope.DriveFile],
             DataStore = new SecureStorageDataStore(options.TokenStoreKey)
         });
 
@@ -471,10 +470,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         await DownloadRemoteAsync(service, state.FileId, targetPath, cancellationToken);
 
-        if (lastSnapshot is null)
-        {
-            lastSnapshot = await snapshotService.CreateSnapshotAsync(cancellationToken);
-        }
+        lastSnapshot ??= await snapshotService.CreateSnapshotAsync(cancellationToken);
 
         await ResolveConflictOverwriteRemoteAsync(cancellationToken);
     }
@@ -708,7 +704,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         await DownloadRemoteAsync(service, fileId, dbPath, cancellationToken);
     }
 
-    private void ArchiveSnapshot(SqliteSnapshotResult snapshot, string suffix)
+    private static void ArchiveSnapshot(SqliteSnapshotResult snapshot, string suffix)
     {
         try
         {
@@ -844,7 +840,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         return expiresUtc > DateTimeOffset.UtcNow;
     }
 
-    private async Task SetSoftLockAsync(DriveService svc, string fileId, TimeSpan lease, CancellationToken ct)
+    private static async Task SetSoftLockAsync(DriveService svc, string fileId, TimeSpan lease, CancellationToken ct)
     {
         var props = new Dictionary<string, string>
         {
@@ -857,7 +853,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         await req.ExecuteAsync(ct);
     }
 
-    private async Task ClearSoftLockAsync(DriveService svc, string fileId, CancellationToken ct)
+    private static async Task ClearSoftLockAsync(DriveService svc, string fileId, CancellationToken ct)
     {
         var props = new Dictionary<string, string>
         {
@@ -1022,8 +1018,8 @@ public class GoogleDriveBackupService : ICloudBackupService
         }
 
         string[] spaces = state.FileLocation == CloudBackupFileLocation.AppDataFolder
-            ? new[] { "appDataFolder" }
-            : new[] { "drive" };
+            ? ["appDataFolder"]
+            : ["drive"];
 
         string? parentFolderId = null;
         if (state.FileLocation == CloudBackupFileLocation.MyDrive)
@@ -1056,11 +1052,11 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         if (state.FileLocation == CloudBackupFileLocation.AppDataFolder)
         {
-            metadata.Parents = new[] { "appDataFolder" };
+            metadata.Parents = ["appDataFolder"];
         }
         else if (!string.IsNullOrWhiteSpace(parentFolderId))
         {
-            metadata.Parents = new[] { parentFolderId };
+            metadata.Parents = [parentFolderId];
         }
 
         using var emptyStream = new MemoryStream();
@@ -1137,7 +1133,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         UpdateStatus(CloudBackupConnectionState.ReauthRequired, CloudBackupSyncState.Error);
     }
 
-    private bool IsRetryable(HttpStatusCode statusCode)
+    private static bool IsRetryable(HttpStatusCode statusCode)
     {
         return statusCode == HttpStatusCode.TooManyRequests || (int)statusCode >= 500;
     }
