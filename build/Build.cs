@@ -81,8 +81,21 @@ internal class Build : NukeBuild
         .Executes(() =>
         {
             Serilog.Log.Information("📦 Restoring packages...");
+
+            // In Release mode, restore MAUI project with runtime first
+            // This ensures the runtime pack is downloaded for MAUI
+            if (Configuration == Configuration.Release)
+            {
+                Serilog.Log.Information("📦 Restoring MAUI project with win-x64 runtime for Release build...");
+                DotNetRestore(s => s
+                    .SetProjectFile(SourceDirectory / "CRMLight.csproj")
+                    .SetRuntime("win-x64"));
+            }
+
+            // Restore entire solution (this will use existing packages)
             DotNetRestore(s => s
                 .SetProjectFile(Solution));
+
             Serilog.Log.Information("✅ Restore completed");
         });
 
