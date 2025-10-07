@@ -9,6 +9,7 @@ public partial class MudBlazorIntegrationTests : TestContext
     public MudBlazorIntegrationTests()
     {
         Services.AddMudServices();
+        JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     [Fact]

@@ -9,6 +9,7 @@ public partial class SimpleFormTests : TestContext
     public SimpleFormTests()
     {
         Services.AddMudServices();
+        JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     [Fact]
