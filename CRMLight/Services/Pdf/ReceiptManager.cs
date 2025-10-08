@@ -43,17 +43,7 @@ public class ReceiptManager
 
         var number = await _receipts.GetNextReceiptNumberAsync(issueDate.Year, ct);
 
-        var req = new ReceiptPdfService.ReceiptRequest(
-            Socio: socio,
-            AmountCents: amountCents,
-            Reference: reference,
-            Place: place,
-            IssueDate: issueDate,
-            ReceiptNumber: number
-        );
-
-        var path = await _pdf.GenerateSocioReceiptAsync(req, ct);
-
+        // Create receipt record first to get an ID
         var rec = new Receipt
         {
             SocioId = socio.ID,
@@ -61,9 +51,27 @@ public class ReceiptManager
             IssueDate = issueDate,
             AmountCents = amountCents,
             Reference = reference,
-            Place = req.Place,
-            FilePath = path
+            Place = place,
+            FilePath = string.Empty // temporary, will be updated after PDF generation
         };
+
+        rec = await _receipts.AddAsync(rec);
+
+        // Now generate PDF with the receipt ID
+        var req = new ReceiptPdfService.ReceiptRequest(
+            Socio: socio,
+            AmountCents: amountCents,
+            Reference: reference,
+            Place: place,
+            IssueDate: issueDate,
+            ReceiptNumber: number,
+            ReceiptId: rec.ID
+        );
+
+        var path = await _pdf.GenerateSocioReceiptAsync(req, ct);
+
+        // Update receipt with file path and MD5
+        rec.FilePath = path;
 
         try
         {
@@ -74,7 +82,7 @@ public class ReceiptManager
         }
         catch { }
 
-        rec = await _receipts.AddAsync(rec);
+        await _receipts.UpdateAsync(rec);
         try { await _receipts.AddAuditAsync(rec.ID, "Generated", $"Number={number}; AmountCents={amountCents}; Reference={reference}", ct); } catch { }
 
         try
@@ -99,7 +107,7 @@ public class ReceiptManager
         var r = await _receipts.GetWithSocioAsync(receiptId, ct);
         if (r is null || r.Socio is null) return null;
 
-        // Generate a stamped copy with same details and number
+        // Generate a stamped copy with same details, number, and ID (preserves original receipt identity)
         var req = new ReceiptPdfService.ReceiptRequest(
             Socio: r.Socio,
             AmountCents: r.AmountCents,
@@ -107,6 +115,7 @@ public class ReceiptManager
             Place: r.Place ?? string.Empty,
             IssueDate: r.IssueDate,
             ReceiptNumber: r.Number,
+            ReceiptId: r.ID,
             WatermarkText: watermarkText
         );
 

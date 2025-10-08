@@ -73,6 +73,7 @@ public class ReceiptService
     public async Task<Receipt?> GetWithSocioAsync(int id, CancellationToken ct = default)
     {
         return await _db.Receipts
+            .AsNoTracking()
             .Include(r => r.Socio)
             .FirstOrDefaultAsync(r => r.ID == id, ct);
     }
