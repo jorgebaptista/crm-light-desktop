@@ -60,7 +60,8 @@ public class ReceiptPdfService
 
         // Build document
         var euroFormatted = MoneyUtils.FormatEuro(request.AmountCents);
-        var amountText = euroFormatted; // Placeholder; can be replaced with humanized words in the future
+        var amountWords = CRMLight.Core.Utils.MoneyWordsPt.ToEurosWords(request.AmountCents, includeCents: true);
+        var amountText = $"{amountWords} ({euroFormatted})";
 
         var club = _clubStore.Get();
         var brandName = string.IsNullOrWhiteSpace(club.ClubName) ? _L["BrandName"].Value : club.ClubName;

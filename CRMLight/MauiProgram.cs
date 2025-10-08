@@ -170,6 +170,7 @@ public static class MauiProgram
         services.AddSingleton<CRMLight.Services.Logging.LogExportService>();
 
         services.AddSingleton<GoogleDriveOptions>();
+        services.AddSingleton<CRMLight.Services.Env.ClubProfileOptions>();
         services.AddSingleton<CRMLight.Services.Env.ClubProfileSettingsStore>();
         services.AddSingleton<CloudBackupStateStore>();
         services.AddSingleton<GoogleDriveBackupService>();

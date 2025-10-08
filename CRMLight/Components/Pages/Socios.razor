@@ -8,6 +8,9 @@
 @using Microsoft.Extensions.Logging
 @inject CRMLight.Services.BirthdayMessageService BirthdayMessageService
 @inject CRMLight.Core.Services.EventoService EventoService
+@inject CRMLight.Core.Services.ReceiptService ReceiptService
+@using System.Diagnostics
+@using Microsoft.Maui.ApplicationModel
 
 <div class="d-flex align-center justify-end mb-2">
     <MudChip T="string" Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small" Class="me-2">@L["FilterBirthdaysOnly"]</MudChip>
@@ -177,6 +180,44 @@
                     </ValueContent>
                 </EntityDetailField>
             </MudItem>
+
+            <EntityDetailSectionHeader Label="@L["Receipts"]" Icon="@Icons.Material.Filled.ReceiptLong" />
+            <MudItem xs="12">
+                @{
+                    receiptsBySocioId.TryGetValue(context.ID, out var receipts);
+                    receipts ??= new List<Receipt>();
+                }
+                @if (receipts.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="text-muted">@L["NoReceiptsYet"]</MudText>
+                }
+                else
+                {
+                    <MudTable T="Receipt" Items="@receipts" Dense="true">
+                        <HeaderContent>
+                            <MudTh>@L["Number"]</MudTh>
+                            <MudTh>@L["Date"]</MudTh>
+                            <MudTh>@L["Amount"]</MudTh>
+                            <MudTh>@L["Actions"]</MudTh>
+                        </HeaderContent>
+                        <RowTemplate Context="r">
+                            <MudTd>@r.Number</MudTd>
+                            <MudTd>@r.IssueDate.ToString("dd/MM/yyyy")</MudTd>
+                            <MudTd>@(MoneyUtils.FormatEuro(r.AmountCents))</MudTd>
+                            <MudTd>
+                                <MudStack Row="true" Spacing="1">
+                                    <MudTooltip Text="@L["Open"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => OpenReceiptFile(r))" />
+                                    </MudTooltip>
+                                    <MudTooltip Text="@L["OpenInDrive"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cloud" Disabled="@string.IsNullOrWhiteSpace(r.DriveFileId)" OnClick="@(() => OpenReceiptInDrive(r))" />
+                                    </MudTooltip>
+                                </MudStack>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
+            </MudItem>
         </EntityDetailCard>
     </ExpandableContent>
     <FormContent>
@@ -319,7 +360,12 @@
     private decimal? renewAmountEuro;
     private bool renewGenerateReceipt = true;
     private string? renewReference;
-    private string renewPlace = "Loulé";
+    private TipoQuota renewSelectedQuotaType = TipoQuota.Semestral;
+    private bool showOpenFolderDialog;
+    private string? lastReceiptPath;
+
+    // Receipts cache by socio
+    private readonly Dictionary<int, List<Receipt>> receiptsBySocioId = new();
 
     private async Task LoadSocios(List<Socio> items)
     {
@@ -327,7 +373,15 @@
         // apply filter from query (if present) or existing toggle state
         ViewModel.ShowBirthdaysThisWeek = BirthdaysWeekQuery ?? ViewModel.ShowBirthdaysThisWeek;
         ViewModel.ApplyFilter();
-
+        // Prefetch receipts for all loaded socios (kept small in this app)
+        try
+        {
+            var ids = ViewModel.Socios.Select(s => s.ID).ToList();
+            var map = await ReceiptService.GetBySocioIdsAsync(ids);
+            receiptsBySocioId.Clear();
+            foreach (var kv in map) receiptsBySocioId[kv.Key] = kv.Value;
+        }
+        catch { }
         if (FocusId.HasValue)
         {
             highlightedSocioId = FocusId.Value;
@@ -628,7 +682,7 @@
         var quotaName = GetQuotaTypeDisplayName(socio.TipoQuota);
         var year = DateTime.Today.Year;
         renewReference = $"Quota {quotaName} {year}";
-        renewPlace = "Loulé";
+        renewSelectedQuotaType = socio.TipoQuota;
         renewGenerateReceipt = true;
         showRenewDialog = true;
         StateHasChanged();
@@ -645,15 +699,24 @@
         try
         {
             var now = DateTime.Now;
+            // Apply quota type and amount changes before renew
+            socioToRenew.TipoQuota = renewSelectedQuotaType;
+            socioToRenew.ValorQuotas = (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
             var (updated, newDue) = await RenewalService.RenewAsync(socioToRenew, now);
 
             if (renewGenerateReceipt)
             {
                 try
                 {
-                    var amountCents = (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
-                    var result = await ReceiptManager.CreateForSocioAsync(updated, amountCents, renewReference ?? string.Empty, renewPlace, now);
+                    var amountCents = updated.ValorQuotas ?? (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
+                    var result = await ReceiptManager.CreateForSocioAsync(updated, amountCents, renewReference ?? string.Empty, string.Empty, now);
+                    lastReceiptPath = result.filePath;
                     Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
+                    showOpenFolderDialog = true;
+                    // refresh cache for receipts of this socio
+                    receiptsBySocioId.Remove(updated.ID);
+                    var list = await ReceiptService.GetBySocioAsync(updated.ID);
+                    receiptsBySocioId[updated.ID] = list;
                 }
                 catch (Exception ex)
                 {
@@ -675,6 +738,48 @@
             await ViewModel.LoadSociosAsync();
             StateHasChanged();
         }
+    }
+
+    private void OpenReceiptFile(Receipt r)
+    {
+        try
+        {
+            var path = r.FilePath;
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            {
+                Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+            }
+        }
+        catch { }
+    }
+
+    private void OpenReceiptInDrive(Receipt r)
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(r.DriveFileId))
+            {
+                var url = $"https://drive.google.com/file/d/{r.DriveFileId}/view";
+                Launcher.OpenAsync(url);
+            }
+        }
+        catch { }
+    }
+
+    private Task OpenReceiptFolder()
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(lastReceiptPath))
+            {
+                var folder = Path.GetDirectoryName(lastReceiptPath) ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(folder))
+                    Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
+            }
+        }
+        catch { }
+        finally { showOpenFolderDialog = false; }
+        return Task.CompletedTask;
     }
 }
 
@@ -701,7 +806,11 @@
                     <MudNumericField T="decimal?" @bind-Value="renewAmountEuro" Label="@L["FeeAmountEuro"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudTextField Label="@L["Place"]" @bind-Value="renewPlace" Variant="Variant.Outlined" />
+                    <MudSelect @bind-Value="renewSelectedQuotaType" Label="@L["FeeType"]" Variant="Variant.Outlined">
+                        <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
+                    </MudSelect>
                 </MudItem>
             </MudGrid>
 
@@ -712,6 +821,19 @@
         <MudButton OnClick="@(() => showRenewDialog = false)">@L["Cancel"]</MudButton>
         <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@ConfirmRenewAsync">@L["Renew"]</MudButton>
     </DialogActions>
+</MudDialog>
+
+<!-- Open Folder Prompt -->
+<MudDialog @bind-Visible="showOpenFolderDialog">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["ReceiptGenerated"]</SectionSubtitle>
+        <MudText>@(lastReceiptPath)</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => showOpenFolderDialog = false)">@L["Close"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@OpenReceiptFolder">@L["OpenFolder"]</MudButton>
+    </DialogActions>
+    
 </MudDialog>
 
 

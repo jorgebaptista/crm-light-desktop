@@ -44,4 +44,20 @@ public class ReceiptService
     public async Task<Receipt> AddAsync(Receipt r) => await _repo.CreateAsync(r);
     public async Task<(Receipt receipt, bool wasUpdated)> UpdateAsync(Receipt r) => await _repo.UpdateAsync(r);
     public async Task<Receipt?> GetByIdAsync(int id) => await _repo.GetByIdAsync(id);
+
+    public async Task<List<Receipt>> GetBySocioAsync(int socioId, CancellationToken ct = default)
+    {
+        return await _db.Receipts
+            .AsNoTracking()
+            .Where(r => r.SocioId == socioId)
+            .OrderByDescending(r => r.IssueDate)
+            .ToListAsync(ct);
+    }
+
+    public async Task<Dictionary<int, List<Receipt>>> GetBySocioIdsAsync(IEnumerable<int> socioIds, CancellationToken ct = default)
+    {
+        var ids = socioIds.Distinct().ToList();
+        var list = await _db.Receipts.AsNoTracking().Where(r => ids.Contains(r.SocioId)).ToListAsync(ct);
+        return list.GroupBy(r => r.SocioId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.IssueDate).ToList());
+    }
 }

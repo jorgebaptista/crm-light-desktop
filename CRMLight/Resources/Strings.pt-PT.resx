@@ -1009,6 +1009,30 @@
   <data name="ReceiptGenerationFailed" xml:space="preserve">
     <value>Falha ao gerar recibo</value>
   </data>
+  <data name="ReceiptGenerated" xml:space="preserve">
+    <value>Recibo Gerado</value>
+  </data>
+  <data name="OpenFolder" xml:space="preserve">
+    <value>Abrir Pasta</value>
+  </data>
+  <data name="Receipts" xml:space="preserve">
+    <value>Recibos</value>
+  </data>
+  <data name="NoReceiptsYet" xml:space="preserve">
+    <value>Ainda não há recibos</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Abrir</value>
+  </data>
+  <data name="OpenInDrive" xml:space="preserve">
+    <value>Abrir no Drive</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>Número</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>Valor</value>
+  </data>
   <data name="MembershipRenewed" xml:space="preserve">
     <value>Quota renovada</value>
   </data>
