@@ -27,16 +27,19 @@ public class ReceiptPdfService
     private readonly CRMLight.Services.Env.ClubProfileSettingsStore _clubStore;
     private readonly IStringLocalizer<CRMLight.Resources.Strings> _L;
     private readonly ILogger<ReceiptPdfService>? _logger;
+    private readonly CRMLight.Services.Env.PathRules _paths;
 
     public ReceiptPdfService(IDatabasePathProvider dbPathProvider,
         CRMLight.Services.Env.ClubProfileSettingsStore clubStore,
         IStringLocalizer<CRMLight.Resources.Strings> localizer,
-        ILogger<ReceiptPdfService>? logger = null)
+        ILogger<ReceiptPdfService>? logger = null,
+        CRMLight.Services.Env.PathRules? paths = null)
     {
         _dbPathProvider = dbPathProvider;
         _clubStore = clubStore;
         _L = localizer;
         _logger = logger;
+        _paths = paths ?? new CRMLight.Services.Env.PathRules(dbPathProvider);
     }
 
     public async Task<string> GenerateSocioReceiptAsync(ReceiptRequest request, CancellationToken ct = default)
@@ -44,11 +47,10 @@ public class ReceiptPdfService
         QuestPDF.Settings.License = LicenseType.Community;
         QuestPDF.Settings.EnableDebugging = false; // Disable debug borders
 
-        // Prepare output directory under local DB folder
+        // Prepare output directory under local DB folder (centralized rules)
         var baseDir = _dbPathProvider.GetDatabaseDirectory();
-        var anexosDir = Path.Combine(baseDir, "anexos", "recibos", request.IssueDate.Year.ToString());
-        Directory.CreateDirectory(anexosDir);
-
+        var anexosDir = _paths.GetReceiptsDir(request.IssueDate.Year);
+        
         var safeName = SanitizeFileName(request.Socio.NomeCompleto);
         var fileName = $"Recibo_Socio{request.Socio.ID}_{safeName}_{request.IssueDate:yyyyMMdd_HHmmss}.pdf";
         var filePath = Path.Combine(anexosDir, fileName);
@@ -77,7 +79,7 @@ public class ReceiptPdfService
         
         // Page & margins
         const float pageMargin = 28;
-        const float contentTopPadding = 12;           // spacing after header
+        const float contentTopPadding = 15;           // spacing after header
         
         // Header layout
         const float headerLogoWidth = 90;
@@ -140,35 +142,26 @@ public class ReceiptPdfService
         // Colors
         var lightGrey = QColors.Grey.Lighten2;
 
-        // Resolve assets with tolerant names (case-insensitive) from wwwroot
+        // Resolve assets: try local attachments/assets first, then wwwroot; case-insensitive
         string? FindAsset(params string[] names)
         {
-            // Look in wwwroot folder (bundled with app)
-            var wwwrootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot");
-            if (!Directory.Exists(wwwrootPath))
+            string? TryRoot(string root)
             {
-                _logger?.LogWarning("wwwroot directory does not exist: {Path}", wwwrootPath);
+                if (!Directory.Exists(root)) return null;
+                var files = Directory.GetFiles(root, "*.*", SearchOption.AllDirectories);
+                foreach (var name in names)
+                {
+                    var match = files.FirstOrDefault(f => string.Equals(Path.GetFileName(f), name, StringComparison.OrdinalIgnoreCase));
+                    if (match is not null) return match;
+                }
                 return null;
             }
 
-            var existingFiles = Directory.GetFiles(wwwrootPath, "*.*", SearchOption.AllDirectories);
-            _logger?.LogDebug("Searching for assets in wwwroot: {Path}", wwwrootPath);
-            _logger?.LogDebug("Files in wwwroot: {Files}", string.Join(", ", existingFiles.Select(Path.GetFileName)));
+            var localAssets = TryRoot(_paths.GetAssetsDir());
+            if (localAssets is not null) return localAssets;
 
-            foreach (var name in names)
-            {
-                // Try case-insensitive match in wwwroot and subdirectories
-                var match = existingFiles.FirstOrDefault(f =>
-                    string.Equals(Path.GetFileName(f), name, StringComparison.OrdinalIgnoreCase));
-                if (match != null)
-                {
-                    _logger?.LogDebug("Found asset (case-insensitive match): {Path}", match);
-                    return match;
-                }
-            }
-
-            _logger?.LogWarning("Asset not found in wwwroot. Tried: {Names}", string.Join(", ", names));
-            return null;
+            var wwwrootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+            return TryRoot(wwwrootPath);
         }
 
         // Layout

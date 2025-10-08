@@ -1030,6 +1030,9 @@
   <data name="ViewAll" xml:space="preserve">
     <value>View all</value>
   </data>
+  <data name="Generating" xml:space="preserve">
+    <value>Generating</value>
+  </data>
   <data name="Number" xml:space="preserve">
     <value>Number</value>
   </data>
@@ -1038,6 +1041,9 @@
   </data>
   <data name="Search" xml:space="preserve">
     <value>Search</value>
+  </data>
+  <data name="AlreadyRenewedOrNotDue" xml:space="preserve">
+    <value>Membership appears active or not yet due.</value>
   </data>
   <data name="MembershipRenewed" xml:space="preserve">
     <value>Membership renewed</value>

@@ -23,6 +23,14 @@ public class ReceiptManager
 
     public async Task<(Receipt receipt, string filePath)> CreateForSocioAsync(Socio socio, int amountCents, string reference, string place, DateTime issueDate, CancellationToken ct = default)
     {
+        // Idempotency: do not create duplicates for same socio/date/amount/reference
+        var existing = await _receipts.FindSimilarAsync(socio.ID, amountCents, reference, issueDate, ct);
+        if (existing is not null && File.Exists(existing.FilePath))
+        {
+            _logger?.LogInformation("Using existing receipt {Number} for socio {SocioId}", existing.Number, socio.ID);
+            return (existing, existing.FilePath);
+        }
+
         var number = await _receipts.GetNextReceiptNumberAsync(issueDate.Year, ct);
 
         var req = new ReceiptPdfService.ReceiptRequest(

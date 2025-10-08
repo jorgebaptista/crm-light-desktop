@@ -1,12 +1,26 @@
 @page "/recibos"
 @using CRMLight.Core.Models
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
+@inject NavigationManager Nav
+@using QuestPDF.Fluent
+@using QuestPDF.Infrastructure
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 
 <MudStack Class="pa-4" Spacing="3">
     <MudText Typo="Typo.h4">@L["Receipts"]</MudText>
 
-    <MudTextField @bind-Value="search" Label="@L["Search"]" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+    <MudGrid Class="mb-2">
+        <MudItem xs="12" md="5">
+            <MudTextField @bind-Value="search" Label="@L["Search"]" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudDateRangePicker @bind-DateRange="range" Label="@L["Date"]" Variant="Variant.Outlined" />
+        </MudItem>
+        <MudItem xs="12" md="4" Class="d-flex align-center justify-end">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="me-2" OnClick="ExportCsv">CSV</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ExportPdf">PDF</MudButton>
+        </MudItem>
+    </MudGrid>
 
     <MudPaper Class="pa-0" Elevation="2">
         <MudTable T="Receipt" Items="@Filtered" Dense="false" Hover="true" RowsPerPage="15">
@@ -38,13 +52,21 @@
 @code {
     private List<Receipt> all = new();
     private string? search;
+    private MudBlazor.DateRange? range;
+    [SupplyParameterFromQuery(Name = "socioId")] public int? SocioIdFilter { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         all = await ReceiptService.GetAllWithSocioAsync();
+        if (SocioIdFilter.HasValue)
+        {
+            all = all.Where(r => r.SocioId == SocioIdFilter.Value).ToList();
+        }
     }
 
-    private IEnumerable<Receipt> Filtered => string.IsNullOrWhiteSpace(search) ? all : all.Where(Match);
+    private IEnumerable<Receipt> Filtered
+        => (string.IsNullOrWhiteSpace(search) ? all : all.Where(Match))
+           .Where(InRange);
 
     private bool Match(Receipt r)
     {
@@ -53,6 +75,17 @@
             || (r.Socio?.NomeCompleto?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
             || (r.Reference?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
             || r.IssueDate.ToString("dd/MM/yyyy").Contains(s, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool InRange(Receipt r)
+    {
+        if (range is null) return true;
+        var from = range.Start?.Date;
+        var to = range.End?.Date;
+        var d = r.IssueDate.Date;
+        if (from.HasValue && d < from.Value) return false;
+        if (to.HasValue && d > to.Value) return false;
+        return true;
     }
 
     private void OpenLocal(Receipt r)
@@ -64,5 +97,66 @@
     {
         try { if (!string.IsNullOrWhiteSpace(r.DriveFileId)) Microsoft.Maui.ApplicationModel.Launcher.OpenAsync($"https://drive.google.com/file/d/{r.DriveFileId}/view"); } catch { }
     }
-}
 
+    private async Task ExportCsv()
+    {
+        var lines = new List<string> { "Number,Date,Socio,Amount,Reference" };
+        foreach (var r in Filtered)
+            lines.Add($"\"{r.Number}\",{r.IssueDate:yyyy-MM-dd},\"{r.Socio?.NomeCompleto}\",{r.AmountCents/100.0:0.00},\"{r.Reference}\"");
+        var content = string.Join(Environment.NewLine, lines);
+
+        var baseDir = new CRMLight.Services.Env.PathRules(new CRMLight.Services.DatabasePathProvider()).GetExportsDir();
+        var path = Path.Combine(baseDir, $"recibos_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+        await File.WriteAllTextAsync(path, content);
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = baseDir, UseShellExecute = true }); } catch { }
+    }
+
+    private async Task ExportPdf()
+    {
+        QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+        var exportDir = new CRMLight.Services.Env.PathRules(new CRMLight.Services.DatabasePathProvider()).GetExportsDir();
+        var path = Path.Combine(exportDir, $"recibos_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+
+        var data = Filtered.ToList();
+        var doc = QuestPDF.Fluent.Document.Create(c =>
+        {
+            c.Page(p =>
+            {
+                p.Size(QuestPDF.Helpers.PageSizes.A4);
+                p.Margin(20);
+                p.DefaultTextStyle(s => s.FontSize(10));
+                p.Header().Text(L["Receipts"]).FontSize(16).SemiBold();
+                p.Content().Table(t =>
+                {
+                    t.ColumnsDefinition(cols =>
+                    {
+                        cols.RelativeColumn(); // Number
+                        cols.RelativeColumn(); // Date
+                        cols.RelativeColumn(); // Socio
+                        cols.RelativeColumn(); // Amount
+                        cols.RelativeColumn(); // Reference
+                    });
+                    t.Header(h =>
+                    {
+                        h.Cell().Padding(4).Text(L["Number"]).SemiBold();
+                        h.Cell().Padding(4).Text(L["Date"]).SemiBold();
+                        h.Cell().Padding(4).Text(L["FullName"]).SemiBold();
+                        h.Cell().Padding(4).Text(L["Amount"]).SemiBold();
+                        h.Cell().Padding(4).Text(L["Reference"]).SemiBold();
+                    });
+                    foreach (var r in data)
+                    {
+                        t.Cell().Padding(4).Text(r.Number);
+                        t.Cell().Padding(4).Text(r.IssueDate.ToString("dd/MM/yyyy"));
+                        t.Cell().Padding(4).Text(r.Socio?.NomeCompleto);
+                        t.Cell().Padding(4).Text(CRMLight.Core.Utils.MoneyUtils.FormatEuro(r.AmountCents));
+                        t.Cell().Padding(4).Text(r.Reference);
+                    }
+                });
+            });
+        });
+
+        await Task.Run(() => doc.GeneratePdf(path));
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = exportDir, UseShellExecute = true }); } catch { }
+    }
+}

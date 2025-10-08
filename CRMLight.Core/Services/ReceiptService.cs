@@ -69,4 +69,17 @@ public class ReceiptService
             .OrderByDescending(r => r.IssueDate)
             .ToListAsync(ct);
     }
+
+    public async Task<Receipt?> FindSimilarAsync(int socioId, int amountCents, string reference, DateTime issueDate, CancellationToken ct = default)
+    {
+        var refNorm = (reference ?? string.Empty).Trim();
+        var date = issueDate.Date;
+        return await _db.Receipts.AsNoTracking()
+            .Where(r => r.SocioId == socioId
+                        && r.AmountCents == amountCents
+                        && (r.Reference ?? "").Trim() == refNorm
+                        && r.IssueDate.Date == date)
+            .OrderByDescending(r => r.ID)
+            .FirstOrDefaultAsync(ct);
+    }
 }

@@ -726,6 +726,17 @@
             // Apply quota type and amount changes before renew
             socioToRenew.TipoQuota = renewSelectedQuotaType;
             socioToRenew.ValorQuotas = (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
+
+            // Safeguard: if due date still in future and type/amount didn't change, block
+            if (socioToRenew.DataVencimentoQuotas.HasValue
+                && socioToRenew.DataVencimentoQuotas.Value.Date > DateTime.Today
+                && socioToRenew.TipoQuota == currentSocio.TipoQuota
+                && socioToRenew.ValorQuotas == currentSocio.ValorQuotas)
+            {
+                Snackbar.Add(L["AlreadyRenewedOrNotDue"], Severity.Warning);
+                isGeneratingReceipt = false;
+                return;
+            }
             var (updated, newDue) = await RenewalService.RenewAsync(socioToRenew, now);
 
             if (renewGenerateReceipt)
@@ -898,7 +909,11 @@
                 </MudItem>
             </MudGrid>
 
-            <MudSwitch @bind-Value="renewGenerateReceipt" Label="@L["GenerateReceipt"]" Color="Color.Primary" />
+                    <MudSwitch @bind-Value="renewGenerateReceipt" Label="@L["GenerateReceipt"]" Color="Color.Primary" />
+                    @if (isGeneratingReceipt)
+                    {
+                        <MudText Typo="Typo.caption" Class="text-muted">@L["Generating"]...</MudText>
+                    }
         </MudStack>
     </DialogContent>
     <DialogActions>
@@ -949,6 +964,10 @@
                 </MudItem>
             </MudGrid>
             <MudTextField Label="@L["Reference"]" @bind-Value="create_reference" Variant="Variant.Outlined" />
+            @if (isGeneratingReceipt)
+            {
+                <MudText Typo="Typo.caption" Class="text-muted">@L["Generating"]...</MudText>
+            }
         </MudStack>
     </DialogContent>
     <DialogActions>

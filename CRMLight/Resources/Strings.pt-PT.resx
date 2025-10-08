@@ -1030,6 +1030,12 @@
   <data name="OpenInDrive" xml:space="preserve">
     <value>Abrir no Drive</value>
   </data>
+  <data name="ViewAll" xml:space="preserve">
+    <value>Ver todos</value>
+  </data>
+  <data name="Generating" xml:space="preserve">
+    <value>A gerar</value>
+  </data>
   <data name="Number" xml:space="preserve">
     <value>Número</value>
   </data>
@@ -1038,6 +1044,9 @@
   </data>
   <data name="Search" xml:space="preserve">
     <value>Pesquisar</value>
+  </data>
+  <data name="AlreadyRenewedOrNotDue" xml:space="preserve">
+    <value>A quota parece ativa ou ainda não está vencida.</value>
   </data>
   <data name="MembershipRenewed" xml:space="preserve">
     <value>Quota renovada</value>
