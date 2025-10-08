@@ -19,6 +19,7 @@ public class ReceiptPdfService
         string Place,
         DateTime IssueDate,
         string? ReceiptNumber = null,
+        int? ReceiptId = null,
         string? SignatureImagePath = null,
         string? StampImagePath = null,
         string? FooterNote = null,
@@ -53,7 +54,9 @@ public class ReceiptPdfService
         var anexosDir = _paths.GetReceiptsDir(request.IssueDate.Year);
         
         var safeName = SanitizeFileName(request.Socio.NomeCompleto);
-        var fileName = $"Recibo_Socio{request.Socio.ID}_{safeName}_{request.IssueDate:yyyyMMdd_HHmmss}.pdf";
+        var receiptIdPart = request.ReceiptId.HasValue ? $"_R{request.ReceiptId.Value}" : "";
+        var suffix = !string.IsNullOrWhiteSpace(request.WatermarkText) ? "_ANULADO" : "";
+        var fileName = $"Recibo_Socio{request.Socio.ID}_{safeName}{receiptIdPart}_{request.IssueDate:yyyyMMdd_HHmmss}{suffix}.pdf";
         var filePath = Path.Combine(anexosDir, fileName);
 
         _logger?.LogInformation("Generating receipt PDF for socio {SocioId} at {FilePath}", request.Socio.ID, filePath);

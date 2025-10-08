@@ -8,6 +8,8 @@ namespace CRMLight.Core.Repositories
 
         Task<T?> GetByIdAsync(int id);
 
+        Task<T?> GetByIdUntrackedAsync(int id);
+
         Task<T> CreateAsync(T entity);
 
         Task<(T entity, bool wasUpdated)> UpdateAsync(T entity);

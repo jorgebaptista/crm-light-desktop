@@ -415,9 +415,6 @@
     // Void receipt dialog (Socio page)
     private bool showVoidReceiptDialog;
     private Receipt? voidReceipt;
-    private bool voidReceiptAdjustMembership = true;
-    private bool voidReceiptStampPdf = true;
-    private TipoQuota voidReceiptQuotaType = TipoQuota.Semestral;
     private bool isVoidingReceiptBusy;
 
     private async Task LoadSocios(List<Socio> items)
@@ -769,25 +766,43 @@
         try
         {
             isEditingReceiptBusy = true;
+            
+            // Fetch a fresh, untracked socio instance to avoid EF Core tracking issues
+            var socio = await SocioService.GetSocioByIdUntrackedAsync(editingReceipt.SocioId);
+            if (socio is null) { showEditReceiptDialog = false; return; }
+            
             var newAmountCents = (int)Math.Round((editReceiptAmountEuro ?? 0m) * 100m);
             var now = editingReceipt.IssueDate; // keep original issue date
-            var result = await ReceiptManager.CreateForSocioAsync(currentSocio, newAmountCents, editReceiptReference ?? string.Empty, editingReceipt.Place ?? string.Empty, now, true);
+            
+            // First, stamp the old receipt as voided (regenerates PDF with watermark)
+            await ReceiptManager.StampAsVoidedAsync(editingReceipt.ID, "ANULADO");
+            
+            // Then create the new receipt with updated values
+            var result = await ReceiptManager.CreateForSocioAsync(socio, newAmountCents, editReceiptReference ?? string.Empty, editingReceipt.Place ?? string.Empty, now, true);
             var newReceipt = result.receipt;
             await ReceiptService.AddAuditAsync(newReceipt.ID, "Regenerated", $"From={editingReceipt.Number}; OldAmount={editingReceipt.AmountCents}; OldRef={editingReceipt.Reference}");
             await ReceiptService.MarkVoidedAsync(editingReceipt.ID, $"Replaced by {newReceipt.Number}");
 
             if (editReceiptAdjustDueDate)
             {
-                var baseDate = currentSocio.DataVencimentoQuotas.HasValue && currentSocio.DataVencimentoQuotas.Value.Date > now.Date
-                    ? currentSocio.DataVencimentoQuotas.Value
+                var baseDate = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > now.Date
+                    ? socio.DataVencimentoQuotas.Value
                     : now;
-                currentSocio.TipoQuota = editReceiptQuotaType;
-                currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseDate, editReceiptQuotaType);
-                await SocioService.UpdateSocioAsync(currentSocio);
+                socio.TipoQuota = editReceiptQuotaType;
+                socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseDate, editReceiptQuotaType);
+                await SocioService.UpdateSocioAsync(socio);
+                
+                // Update currentSocio to reflect the changes in the UI
+                if (currentSocio.ID == socio.ID)
+                {
+                    currentSocio.TipoQuota = socio.TipoQuota;
+                    currentSocio.DataVencimentoQuotas = socio.DataVencimentoQuotas;
+                }
             }
 
-            var list = await ReceiptService.GetBySocioAsync(currentSocio.ID);
-            receiptsBySocioId[currentSocio.ID] = list;
+            var list = await ReceiptService.GetBySocioAsync(socio.ID);
+            receiptsBySocioId[socio.ID] = list;
+            StateHasChanged();
             Snackbar.Add(L["ReceiptRegenerated"], Severity.Success);
         }
         catch
@@ -804,9 +819,6 @@
     private void OpenVoidReceiptDialog(Receipt r)
     {
         voidReceipt = r;
-        voidReceiptAdjustMembership = true;
-        voidReceiptStampPdf = true;
-        voidReceiptQuotaType = currentSocio.TipoQuota;
         showVoidReceiptDialog = true;
     }
 
@@ -816,29 +828,39 @@
         try
         {
             isVoidingReceiptBusy = true;
-            if (voidReceiptStampPdf)
-                await ReceiptManager.StampAsVoidedAsync(voidReceipt.ID, "ANULADO");
+            
+            // Fetch a fresh, untracked socio instance to avoid EF Core tracking issues
+            var socio = await SocioService.GetSocioByIdUntrackedAsync(voidReceipt.SocioId);
+            if (socio is null) { showVoidReceiptDialog = false; return; }
+            
+            // Always stamp and void
+            await ReceiptManager.StampAsVoidedAsync(voidReceipt.ID, "ANULADO");
             await ReceiptService.MarkVoidedAsync(voidReceipt.ID, "Manual void via Socio UI");
 
-            if (voidReceiptAdjustMembership)
+            // Always roll back membership per quota type
+            if (socio.DataVencimentoQuotas.HasValue)
             {
-                if (currentSocio.DataVencimentoQuotas.HasValue)
+                var months = socio.TipoQuota switch
                 {
-                    var months = voidReceiptQuotaType switch
-                    {
-                        TipoQuota.Semestral => 6,
-                        TipoQuota.Anual => 12,
-                        TipoQuota.Bianual => 24,
-                        _ => 6
-                    };
-                    var newDue = currentSocio.DataVencimentoQuotas.Value.AddMonths(-months);
-                    if (newDue.Date < DateTime.Today) currentSocio.DataVencimentoQuotas = null; else currentSocio.DataVencimentoQuotas = newDue;
-                    await SocioService.UpdateSocioAsync(currentSocio);
+                    TipoQuota.Semestral => 6,
+                    TipoQuota.Anual => 12,
+                    TipoQuota.Bianual => 24,
+                    _ => 6
+                };
+                var newDue = socio.DataVencimentoQuotas.Value.AddMonths(-months);
+                socio.DataVencimentoQuotas = newDue.Date < DateTime.Today ? null : newDue;
+                await SocioService.UpdateSocioAsync(socio);
+                
+                // Update currentSocio to reflect the changes in the UI
+                if (currentSocio.ID == socio.ID)
+                {
+                    currentSocio.DataVencimentoQuotas = socio.DataVencimentoQuotas;
                 }
             }
 
-            var list = await ReceiptService.GetBySocioAsync(currentSocio.ID);
-            receiptsBySocioId[currentSocio.ID] = list;
+            var list = await ReceiptService.GetBySocioAsync(socio.ID);
+            receiptsBySocioId[socio.ID] = list;
+            StateHasChanged();
             Snackbar.Add(L["ReceiptVoided"], Severity.Warning);
         }
         catch
@@ -1166,17 +1188,12 @@
 <MudDialog @bind-Visible="showVoidReceiptDialog">
     <DialogContent>
         <SectionSubtitle Typo="Typo.h6">@L["VoidReceipt"]</SectionSubtitle>
-        <MudStack Spacing="2">
-            <MudCheckBox T="bool" @bind-Value="voidReceiptStampPdf" Label="@L["StampAsVoided"]" />
-            <MudCheckBox T="bool" @bind-Value="voidReceiptAdjustMembership" Label="@L["AdjustMembership"]" />
-            @if (voidReceiptAdjustMembership)
-            {
-                <MudSelect T="TipoQuota" Value="voidReceiptQuotaType" ValueChanged="@(v => voidReceiptQuotaType = v)" Label="@L["FeeType"]" Variant="Variant.Outlined">
-                    <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
-                    <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
-                    <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
-                </MudSelect>
-            }
+        <MudText Typo="Typo.body2">@L["ConfirmVoidReceipt"]</MudText>
+        <MudStack Spacing="1" Class="mt-2">
+            <MudText Typo="Typo.caption">@L["Number"]: @voidReceipt?.Number</MudText>
+            <MudText Typo="Typo.caption">@L["Date"]: @voidReceipt?.IssueDate.ToString("dd/MM/yyyy")</MudText>
+            <MudText Typo="Typo.caption">@L["Amount"]: @(voidReceipt is null ? "" : MoneyUtils.FormatEuro(voidReceipt.AmountCents))</MudText>
+            <MudText Typo="Typo.caption">@L["Reference"]: @voidReceipt?.Reference</MudText>
         </MudStack>
     </DialogContent>
     <DialogActions>

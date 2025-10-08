@@ -19,6 +19,15 @@ namespace CRMLight.Core.Repositories
             return await _dbSet.FindAsync(id);
         }
 
+        public async Task<T?> GetByIdUntrackedAsync(int id)
+        {
+            var idProperty = typeof(T).GetProperty("ID");
+            if (idProperty == null) return null;
+
+            return await _dbSet.AsNoTracking()
+                .FirstOrDefaultAsync(e => EF.Property<int>(e, "ID") == id);
+        }
+
         public async Task<T> CreateAsync(T entity)
         {
             _dbSet.Add(entity);

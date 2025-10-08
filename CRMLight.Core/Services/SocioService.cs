@@ -9,6 +9,8 @@ public class SocioService(IGenericRepository<Socio> repository) : CrudService<So
 
     public Task<Socio?> GetSocioByIdAsync(int id) => GetByIdAsync(id);
 
+    public Task<Socio?> GetSocioByIdUntrackedAsync(int id) => Repo.GetByIdUntrackedAsync(id);
+
     public Task<Socio> AddSocioAsync(Socio socio) => AddAsync(socio);
 
     public Task<(Socio socio, bool wasUpdated)> UpdateSocioAsync(Socio socio) => UpdateAsync(socio);

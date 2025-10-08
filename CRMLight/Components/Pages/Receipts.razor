@@ -92,18 +92,12 @@
     <MudDialog @bind-Visible="showVoidDialog">
         <DialogContent>
             <SectionSubtitle Typo="Typo.h6">@L["VoidReceipt"]</SectionSubtitle>
-            <MudText Typo="Typo.body2">@L["ConfirmVoidReceipt"]: @voidTarget?.Number — @voidTarget?.Socio?.NomeCompleto</MudText>
-            <MudStack Spacing="2" Class="mt-2">
-                <MudCheckBox T="bool" @bind-Value="voidStampPdf" Label="@L["StampAsVoided"]" />
-                <MudCheckBox T="bool" @bind-Value="voidAdjustMembership" Label="@L["AdjustMembership"]" />
-                @if (voidAdjustMembership)
-                {
-                    <MudSelect T="CRMLight.Core.Models.TipoQuota" Value="voidQuotaType" ValueChanged="@(v => voidQuotaType = v)" Label="@L["FeeType"]" Variant="Variant.Outlined">
-                        <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
-                        <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
-                        <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
-                    </MudSelect>
-                }
+            <MudText Typo="Typo.body2">@L["ConfirmVoidReceipt"]</MudText>
+            <MudStack Spacing="1" Class="mt-2">
+                <MudText Typo="Typo.caption">@L["Number"]: @voidTarget?.Number</MudText>
+                <MudText Typo="Typo.caption">@L["Date"]: @voidTarget?.IssueDate.ToString("dd/MM/yyyy")</MudText>
+                <MudText Typo="Typo.caption">@L["Amount"]: @(voidTarget is null ? "" : CRMLight.Core.Utils.MoneyUtils.FormatEuro(voidTarget.AmountCents))</MudText>
+                <MudText Typo="Typo.caption">@L["Reference"]: @voidTarget?.Reference</MudText>
             </MudStack>
         </DialogContent>
         <DialogActions>
@@ -138,9 +132,6 @@
     // Void dialog state
     private bool showVoidDialog;
     private Receipt? voidTarget;
-    private bool voidAdjustMembership = true;
-    private CRMLight.Core.Models.TipoQuota voidQuotaType = CRMLight.Core.Models.TipoQuota.Semestral;
-    private bool voidStampPdf = true;
     private bool isVoidingBusy;
 
     protected override async Task OnInitializedAsync()
@@ -261,9 +252,6 @@
     private void OpenVoidDialog(Receipt r)
     {
         voidTarget = r;
-        voidAdjustMembership = true;
-        voidStampPdf = true;
-        voidQuotaType = r.Socio?.TipoQuota ?? CRMLight.Core.Models.TipoQuota.Semestral;
         showVoidDialog = true;
     }
 
@@ -273,27 +261,22 @@
         try
         {
             isVoidingBusy = true;
-            if (voidStampPdf)
-                await ReceiptManager.StampAsVoidedAsync(voidTarget.ID, "ANULADO");
+            await ReceiptManager.StampAsVoidedAsync(voidTarget.ID, "ANULADO");
 
             await ReceiptService.MarkVoidedAsync(voidTarget.ID, "Manual void via UI");
-
-            if (voidAdjustMembership && voidTarget.Socio is not null)
+            if (voidTarget.Socio is not null && voidTarget.Socio.DataVencimentoQuotas.HasValue)
             {
                 var socio = voidTarget.Socio;
-                if (socio.DataVencimentoQuotas.HasValue)
+                var months = socio.TipoQuota switch
                 {
-                    var months = voidQuotaType switch
-                    {
-                        CRMLight.Core.Models.TipoQuota.Semestral => 6,
-                        CRMLight.Core.Models.TipoQuota.Anual => 12,
-                        CRMLight.Core.Models.TipoQuota.Bianual => 24,
-                        _ => 6
-                    };
-                    var newDue = socio.DataVencimentoQuotas.Value.AddMonths(-months);
-                    if (newDue.Date < DateTime.Today) socio.DataVencimentoQuotas = null; else socio.DataVencimentoQuotas = newDue;
-                    await SocioService.UpdateSocioAsync(socio);
-                }
+                    CRMLight.Core.Models.TipoQuota.Semestral => 6,
+                    CRMLight.Core.Models.TipoQuota.Anual => 12,
+                    CRMLight.Core.Models.TipoQuota.Bianual => 24,
+                    _ => 6
+                };
+                var newDue = socio.DataVencimentoQuotas.Value.AddMonths(-months);
+                socio.DataVencimentoQuotas = newDue.Date < DateTime.Today ? null : newDue;
+                await SocioService.UpdateSocioAsync(socio);
             }
 
             all = await ReceiptService.GetAllWithSocioAsync();
@@ -317,20 +300,28 @@
         {
             isEditingBusy = true;
             var r = await ReceiptService.GetWithSocioAsync(editing.ID);
-            if (r?.Socio is null) { showEditDialog = false; return; }
+            if (r is null || r.Socio is null) { showEditDialog = false; return; }
+            
+            // Fetch a fresh, untracked instance of the socio to avoid EF Core tracking issues
+            // Using untracked version to prevent conflicts in the change tracker
+            var socio = await SocioService.GetSocioByIdUntrackedAsync(r.SocioId);
+            if (socio is null) { showEditDialog = false; return; }
 
             var newAmountCents = (int)Math.Round((editAmountEuro ?? 0m) * 100m);
             var newRef = editReference ?? string.Empty;
             var issueDate = r.IssueDate; // keep original issue date
 
-            var result = await ReceiptManager.CreateForSocioAsync(r.Socio, newAmountCents, newRef, r.Place ?? string.Empty, issueDate, true);
+            // First, stamp the old receipt as voided (regenerates PDF with watermark)
+            await ReceiptManager.StampAsVoidedAsync(r.ID, "ANULADO");
+            
+            // Then create the new receipt with updated values
+            var result = await ReceiptManager.CreateForSocioAsync(socio, newAmountCents, newRef, r.Place ?? string.Empty, issueDate, true);
             var newReceipt = result.receipt;
             await ReceiptService.AddAuditAsync(newReceipt.ID, "Regenerated", $"From={r.Number}; OldAmount={r.AmountCents}; OldRef={r.Reference}");
             await ReceiptService.MarkVoidedAsync(r.ID, $"Replaced by {newReceipt.Number}");
 
             if (editAdjustDueDate)
             {
-                var socio = r.Socio;
                 socio.TipoQuota = editQuotaType;
                 var baseDate = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > issueDate.Date
                     ? socio.DataVencimentoQuotas.Value
