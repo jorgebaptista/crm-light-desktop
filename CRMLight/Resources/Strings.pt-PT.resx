@@ -1157,4 +1157,10 @@
   <data name="DefaultPlace" xml:space="preserve">
     <value>Local por Defeito</value>
   </data>
+  <data name="ReceiptPdfNotFound" xml:space="preserve">
+    <value>Ficheiro PDF do recibo não encontrado</value>
+  </data>
+  <data name="ReceiptNotInDrive" xml:space="preserve">
+    <value>Recibo não carregado no Drive</value>
+  </data>
 </root>

@@ -225,11 +225,15 @@
                             <MudTd>@(MoneyUtils.FormatEuro(r.AmountCents))</MudTd>
                             <MudTd>
                                 <MudStack Row="true" Spacing="1">
-                                    <MudTooltip Text="@L["Open"]">
-                                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => OpenReceiptFile(r))" />
+                                    <MudTooltip Text="@(CanOpenReceiptFile(r) ? L["Open"] : L["ReceiptPdfNotFound"])">
+                                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" 
+                                                       Disabled="@(!CanOpenReceiptFile(r))"
+                                                       OnClick="@(() => OpenReceiptFile(r))" />
                                     </MudTooltip>
-                                    <MudTooltip Text="@L["OpenInDrive"]">
-                                        <MudIconButton Icon="@Icons.Material.Filled.Cloud" Disabled="@string.IsNullOrWhiteSpace(r.DriveFileId)" OnClick="@(() => OpenReceiptInDrive(r))" />
+                                    <MudTooltip Text="@(CanOpenReceiptInDrive(r) ? L["OpenInDrive"] : L["ReceiptNotInDrive"])">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cloud" 
+                                                       Disabled="@(!CanOpenReceiptInDrive(r))" 
+                                                       OnClick="@(() => OpenReceiptInDrive(r))" />
                                     </MudTooltip>
                                     <MudTooltip Text="@L["EditRenewal"]">
                                         <MudIconButton Icon="@Icons.Material.Filled.Edit" Disabled="@r.IsVoided" OnClick="@(() => OpenEditReceiptDialog(r))" />
@@ -471,9 +475,7 @@
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
                 showOpenFolderDialog = true;
                 // Refresh receipts cache
-                receiptsBySocioId.Remove(socio.ID);
-                var list = await ReceiptService.GetBySocioAsync(socio.ID);
-                receiptsBySocioId[socio.ID] = list;
+                await RebuildReceiptsCacheForSocioAsync(socio.ID);
             }
         }
         catch (Exception ex)
@@ -817,8 +819,7 @@
                 currentSocio.DataVencimentoQuotas = socio.DataVencimentoQuotas;
             }
 
-            var list = await ReceiptService.GetBySocioAsync(socio.ID);
-            receiptsBySocioId[socio.ID] = list;
+            await RebuildReceiptsCacheForSocioAsync(socio.ID);
             await ViewModel.LoadSociosAsync();
             StateHasChanged();
             Snackbar.Add(L["ReceiptRegenerated"], Severity.Success);
@@ -921,8 +922,7 @@
                 }
             }
 
-            var list = await ReceiptService.GetBySocioAsync(socio.ID);
-            receiptsBySocioId[socio.ID] = list;
+            await RebuildReceiptsCacheForSocioAsync(socio.ID);
             await ViewModel.LoadSociosAsync();
             StateHasChanged();
             Snackbar.Add(L["ReceiptVoided"], Severity.Warning);
@@ -974,9 +974,7 @@
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
                 showOpenFolderDialog = true;
                 // refresh cache for receipts of this socio
-                receiptsBySocioId.Remove(updated.ID);
-                var list = await ReceiptService.GetBySocioAsync(updated.ID);
-                receiptsBySocioId[updated.ID] = list;
+                await RebuildReceiptsCacheForSocioAsync(updated.ID);
             }
             catch (Exception ex)
             {
@@ -1000,31 +998,55 @@
         }
     }
 
+    private bool CanOpenReceiptFile(Receipt r)
+    {
+        return !string.IsNullOrWhiteSpace(r.FilePath) && File.Exists(r.FilePath);
+    }
+
+    private bool CanOpenReceiptInDrive(Receipt r)
+    {
+        return !string.IsNullOrWhiteSpace(r.DriveFileId);
+    }
+
     private void OpenReceiptFile(Receipt r)
     {
         try
         {
-            var path = r.FilePath;
-            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            if (!CanOpenReceiptFile(r))
             {
-                Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+                Snackbar.Add(L["ReceiptPdfNotFound"], Severity.Warning);
+                return;
             }
+            
+            lastReceiptPath = r.FilePath;
+            lastDriveId = r.DriveFileId;
+            showOpenFolderDialog = true;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open receipt file for receipt {ReceiptId}", r.ID);
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
     }
 
     private void OpenReceiptInDrive(Receipt r)
     {
         try
         {
-            if (!string.IsNullOrWhiteSpace(r.DriveFileId))
+            if (!CanOpenReceiptInDrive(r))
             {
-                var url = $"https://drive.google.com/file/d/{r.DriveFileId}/view";
-                showOpenFolderDialog = false;
-                Launcher.OpenAsync(url);
+                Snackbar.Add(L["ReceiptNotInDrive"], Severity.Warning);
+                return;
             }
+            
+            var url = $"https://drive.google.com/file/d/{r.DriveFileId}/view";
+            Launcher.OpenAsync(url);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open receipt in Drive for receipt {ReceiptId}", r.ID);
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
     }
 
     private Task OpenReceiptDirect()
@@ -1034,9 +1056,26 @@
             if (!string.IsNullOrWhiteSpace(lastReceiptPath) && File.Exists(lastReceiptPath))
                 Process.Start(new ProcessStartInfo { FileName = lastReceiptPath, UseShellExecute = true });
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open receipt direct");
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
         finally { showOpenFolderDialog = false; }
         return Task.CompletedTask;
+    }
+
+    private async Task RebuildReceiptsCacheForSocioAsync(int socioId)
+    {
+        try
+        {
+            var list = await ReceiptService.GetBySocioAsync(socioId);
+            receiptsBySocioId[socioId] = list;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to rebuild receipts cache for socio {SocioId}", socioId);
+        }
     }
 
     private bool HasAnyReceipt(int socioId)
@@ -1047,7 +1086,7 @@
     private void OpenLatestReceiptForSocio(Socio socio)
     {
         if (!receiptsBySocioId.TryGetValue(socio.ID, out var list) || list.Count == 0) return;
-        var latest = list.OrderByDescending(r => r.IssueDate).FirstOrDefault();
+        var latest = list.FirstOrDefault(); // Already ordered by descending ID from service
         if (latest is null) return;
         OpenReceiptFile(latest);
     }

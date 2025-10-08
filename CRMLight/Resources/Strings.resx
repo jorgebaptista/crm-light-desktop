@@ -1154,4 +1154,10 @@
   <data name="DefaultPlace" xml:space="preserve">
     <value>Default Place</value>
   </data>
+  <data name="ReceiptPdfNotFound" xml:space="preserve">
+    <value>Receipt PDF file not found</value>
+  </data>
+  <data name="ReceiptNotInDrive" xml:space="preserve">
+    <value>Receipt not uploaded to Drive</value>
+  </data>
 </root>
