@@ -21,7 +21,8 @@ public class ReceiptPdfService
         string? ReceiptNumber = null,
         string? SignatureImagePath = null,
         string? StampImagePath = null,
-        string? FooterNote = null);
+        string? FooterNote = null,
+        string? WatermarkText = null);
 
     private readonly IDatabasePathProvider _dbPathProvider;
     private readonly CRMLight.Services.Env.ClubProfileSettingsStore _clubStore;
@@ -172,6 +173,14 @@ public class ReceiptPdfService
                 page.Size(QuestPDF.Helpers.PageSizes.A4);
                 page.Margin(pageMargin);
                 page.DefaultTextStyle(x => x.FontSize(defaultBodyFontSize));
+
+                if (!string.IsNullOrWhiteSpace(request.WatermarkText))
+                {
+                    page.Background().AlignCenter().AlignMiddle().Rotate(-30).Text(request.WatermarkText!)
+                        .FontSize(96)
+                        .Bold()
+                        .FontColor(QColors.Grey.Lighten2);
+                }
 
                 page.Header().Row(row =>
                 {

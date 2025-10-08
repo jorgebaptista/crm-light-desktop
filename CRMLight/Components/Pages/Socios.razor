@@ -9,6 +9,7 @@
 @inject CRMLight.Services.BirthdayMessageService BirthdayMessageService
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
+@inject CRMLight.Core.Services.SocioService SocioService
 @using System.Diagnostics
 @using Microsoft.Maui.ApplicationModel
 
@@ -213,7 +214,13 @@
                             <MudTh>@L["Actions"]</MudTh>
                         </HeaderContent>
                         <RowTemplate Context="r">
-                            <MudTd>@r.Number</MudTd>
+                            <MudTd>
+                                @r.Number
+                                @if (r.IsVoided)
+                                {
+                                    <MudChip T="string" Size="MudBlazor.Size.Small" Color="Color.Error" Variant="Variant.Outlined" Class="ms-2">@L["Voided"]</MudChip>
+                                }
+                            </MudTd>
                             <MudTd>@r.IssueDate.ToString("dd/MM/yyyy")</MudTd>
                             <MudTd>@(MoneyUtils.FormatEuro(r.AmountCents))</MudTd>
                             <MudTd>
@@ -223,6 +230,12 @@
                                     </MudTooltip>
                                     <MudTooltip Text="@L["OpenInDrive"]">
                                         <MudIconButton Icon="@Icons.Material.Filled.Cloud" Disabled="@string.IsNullOrWhiteSpace(r.DriveFileId)" OnClick="@(() => OpenReceiptInDrive(r))" />
+                                    </MudTooltip>
+                                    <MudTooltip Text="@L["EditRenewal"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Disabled="@r.IsVoided" OnClick="@(() => OpenEditReceiptDialog(r))" />
+                                    </MudTooltip>
+                                    <MudTooltip Text="@L["VoidReceipt"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" Disabled="@r.IsVoided" OnClick="@(() => OpenVoidReceiptDialog(r))" />
                                     </MudTooltip>
                                 </MudStack>
                             </MudTd>
@@ -370,7 +383,7 @@
     private bool showRenewDialog;
     private Socio? socioToRenew;
     private decimal? renewAmountEuro;
-    private bool renewGenerateReceipt = true;
+    
     private string? renewReference;
     private TipoQuota renewSelectedQuotaType = TipoQuota.Semestral;
     private bool showOpenFolderDialog;
@@ -389,6 +402,23 @@
     private decimal? create_amountEuro;
     private TipoQuota create_selectedQuotaType = TipoQuota.Semestral;
     private string? create_reference;
+
+    // Edit receipt dialog (Socio page)
+    private bool showEditReceiptDialog;
+    private Receipt? editingReceipt;
+    private decimal? editReceiptAmountEuro;
+    private string? editReceiptReference;
+    private TipoQuota editReceiptQuotaType = TipoQuota.Semestral;
+    private bool editReceiptAdjustDueDate;
+    private bool isEditingReceiptBusy;
+
+    // Void receipt dialog (Socio page)
+    private bool showVoidReceiptDialog;
+    private Receipt? voidReceipt;
+    private bool voidReceiptAdjustMembership = true;
+    private bool voidReceiptStampPdf = true;
+    private TipoQuota voidReceiptQuotaType = TipoQuota.Semestral;
+    private bool isVoidingReceiptBusy;
 
     private async Task LoadSocios(List<Socio> items)
     {
@@ -716,11 +746,110 @@
         var year = DateTime.Today.Year;
         renewReference = $"Quota {quotaName} {year}";
         renewSelectedQuotaType = socio.TipoQuota;
-        renewGenerateReceipt = true;
+        
         renewActiveWarning = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > DateTime.Today;
         renewAcknowledgeProceed = false;
         showRenewDialog = true;
         StateHasChanged();
+    }
+
+    private void OpenEditReceiptDialog(Receipt r)
+    {
+        editingReceipt = r;
+        editReceiptAmountEuro = r.AmountCents / 100.0m;
+        editReceiptReference = r.Reference;
+        editReceiptQuotaType = currentSocio.TipoQuota;
+        editReceiptAdjustDueDate = false;
+        showEditReceiptDialog = true;
+    }
+
+    private async Task ConfirmEditReceiptAsync()
+    {
+        if (editingReceipt is null || currentSocio is null) { showEditReceiptDialog = false; return; }
+        try
+        {
+            isEditingReceiptBusy = true;
+            var newAmountCents = (int)Math.Round((editReceiptAmountEuro ?? 0m) * 100m);
+            var now = editingReceipt.IssueDate; // keep original issue date
+            var result = await ReceiptManager.CreateForSocioAsync(currentSocio, newAmountCents, editReceiptReference ?? string.Empty, editingReceipt.Place ?? string.Empty, now, true);
+            var newReceipt = result.receipt;
+            await ReceiptService.AddAuditAsync(newReceipt.ID, "Regenerated", $"From={editingReceipt.Number}; OldAmount={editingReceipt.AmountCents}; OldRef={editingReceipt.Reference}");
+            await ReceiptService.MarkVoidedAsync(editingReceipt.ID, $"Replaced by {newReceipt.Number}");
+
+            if (editReceiptAdjustDueDate)
+            {
+                var baseDate = currentSocio.DataVencimentoQuotas.HasValue && currentSocio.DataVencimentoQuotas.Value.Date > now.Date
+                    ? currentSocio.DataVencimentoQuotas.Value
+                    : now;
+                currentSocio.TipoQuota = editReceiptQuotaType;
+                currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseDate, editReceiptQuotaType);
+                await SocioService.UpdateSocioAsync(currentSocio);
+            }
+
+            var list = await ReceiptService.GetBySocioAsync(currentSocio.ID);
+            receiptsBySocioId[currentSocio.ID] = list;
+            Snackbar.Add(L["ReceiptRegenerated"], Severity.Success);
+        }
+        catch
+        {
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
+        finally
+        {
+            isEditingReceiptBusy = false;
+            showEditReceiptDialog = false;
+        }
+    }
+
+    private void OpenVoidReceiptDialog(Receipt r)
+    {
+        voidReceipt = r;
+        voidReceiptAdjustMembership = true;
+        voidReceiptStampPdf = true;
+        voidReceiptQuotaType = currentSocio.TipoQuota;
+        showVoidReceiptDialog = true;
+    }
+
+    private async Task ConfirmVoidReceiptAsync()
+    {
+        if (voidReceipt is null || currentSocio is null) { showVoidReceiptDialog = false; return; }
+        try
+        {
+            isVoidingReceiptBusy = true;
+            if (voidReceiptStampPdf)
+                await ReceiptManager.StampAsVoidedAsync(voidReceipt.ID, "ANULADO");
+            await ReceiptService.MarkVoidedAsync(voidReceipt.ID, "Manual void via Socio UI");
+
+            if (voidReceiptAdjustMembership)
+            {
+                if (currentSocio.DataVencimentoQuotas.HasValue)
+                {
+                    var months = voidReceiptQuotaType switch
+                    {
+                        TipoQuota.Semestral => 6,
+                        TipoQuota.Anual => 12,
+                        TipoQuota.Bianual => 24,
+                        _ => 6
+                    };
+                    var newDue = currentSocio.DataVencimentoQuotas.Value.AddMonths(-months);
+                    if (newDue.Date < DateTime.Today) currentSocio.DataVencimentoQuotas = null; else currentSocio.DataVencimentoQuotas = newDue;
+                    await SocioService.UpdateSocioAsync(currentSocio);
+                }
+            }
+
+            var list = await ReceiptService.GetBySocioAsync(currentSocio.ID);
+            receiptsBySocioId[currentSocio.ID] = list;
+            Snackbar.Add(L["ReceiptVoided"], Severity.Warning);
+        }
+        catch
+        {
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
+        finally
+        {
+            isVoidingReceiptBusy = false;
+            showVoidReceiptDialog = false;
+        }
     }
 
     private async Task ConfirmRenewAsync()
@@ -749,27 +878,24 @@
             }
             var (updated, newDue) = await RenewalService.RenewAsync(socioToRenew, now);
 
-            if (renewGenerateReceipt)
+            // Always generate a receipt for renewals
+            try
             {
-                try
-                {
-                    var amountCents = updated.ValorQuotas ?? (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
-                    var result = await ReceiptManager.CreateForSocioAsync(updated, amountCents, renewReference ?? string.Empty, string.Empty, now, true);
-                    lastReceiptPath = result.filePath;
-                    lastDriveId = result.receipt.DriveFileId;
-                    Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
-                    showOpenFolderDialog = true;
-                    // Do not auto-open Drive; user can open from the Receipts list
-                    // refresh cache for receipts of this socio
-                    receiptsBySocioId.Remove(updated.ID);
-                    var list = await ReceiptService.GetBySocioAsync(updated.ID);
-                    receiptsBySocioId[updated.ID] = list;
-                }
-                catch (Exception ex)
-                {
-                    Logger.LogError(ex, "Failed to generate receipt PDF for socio {SocioId}", socioToRenew.ID);
-                    Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
-                }
+                var amountCents = updated.ValorQuotas ?? (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
+                var result = await ReceiptManager.CreateForSocioAsync(updated, amountCents, renewReference ?? string.Empty, string.Empty, now, true);
+                lastReceiptPath = result.filePath;
+                lastDriveId = result.receipt.DriveFileId;
+                Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
+                showOpenFolderDialog = true;
+                // refresh cache for receipts of this socio
+                receiptsBySocioId.Remove(updated.ID);
+                var list = await ReceiptService.GetBySocioAsync(updated.ID);
+                receiptsBySocioId[updated.ID] = list;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to generate receipt PDF for socio {SocioId}", socioToRenew.ID);
+                Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
             }
 
             Snackbar.Add(L["MembershipRenewed"], Severity.Success);
@@ -937,7 +1063,6 @@
                 </MudItem>
             </MudGrid>
 
-                    <MudSwitch @bind-Value="renewGenerateReceipt" Label="@L["GenerateReceipt"]" Color="Color.Primary" />
                     @if (isGeneratingReceipt)
                     {
                         <MudText Typo="Typo.caption" Class="text-muted">@L["Generating"]...</MudText>
@@ -1010,5 +1135,60 @@
     </DialogActions>
 </MudDialog>
 
+<!-- Edit Receipt Dialog (Socio page) -->
+<MudDialog @bind-Visible="showEditReceiptDialog">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["EditRenewal"]</SectionSubtitle>
+        <MudStack Spacing="3">
+            <MudNumericField T="decimal?" @bind-Value="editReceiptAmountEuro" Label="@L["FeeAmountEuro"]" Variant="Variant.Outlined" Adornment="Adornment.End" AdornmentText="€" />
+            <MudTextField @bind-Value="editReceiptReference" Label="@L["Reference"]" Variant="Variant.Outlined" />
+            <MudSelect T="TipoQuota" Value="editReceiptQuotaType" ValueChanged="@(v => editReceiptQuotaType = v)" Label="@L["FeeType"]" Variant="Variant.Outlined">
+                <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
+                <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+                <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
+            </MudSelect>
+            <MudSwitch @bind-Value="editReceiptAdjustDueDate" Color="Color.Primary" Label="@L["AdjustDueDate"]" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => showEditReceiptDialog = false)">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@isEditingReceiptBusy" OnClick="@ConfirmEditReceiptAsync">
+            @if (isEditingReceiptBusy)
+            {
+                <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+            }
+            @L["Regenerate"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<!-- Void Receipt Dialog (Socio page) -->
+<MudDialog @bind-Visible="showVoidReceiptDialog">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["VoidReceipt"]</SectionSubtitle>
+        <MudStack Spacing="2">
+            <MudCheckBox T="bool" @bind-Value="voidReceiptStampPdf" Label="@L["StampAsVoided"]" />
+            <MudCheckBox T="bool" @bind-Value="voidReceiptAdjustMembership" Label="@L["AdjustMembership"]" />
+            @if (voidReceiptAdjustMembership)
+            {
+                <MudSelect T="TipoQuota" Value="voidReceiptQuotaType" ValueChanged="@(v => voidReceiptQuotaType = v)" Label="@L["FeeType"]" Variant="Variant.Outlined">
+                    <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
+                    <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+                    <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
+                </MudSelect>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => showVoidReceiptDialog = false)">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="@isVoidingReceiptBusy" OnClick="@ConfirmVoidReceiptAsync">
+            @if (isVoidingReceiptBusy)
+            {
+                <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+            }
+            @L["Void"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
 
 

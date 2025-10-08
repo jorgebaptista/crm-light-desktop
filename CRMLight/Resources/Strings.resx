@@ -1087,6 +1087,18 @@
   <data name="MustConfirmProceedActive" xml:space="preserve">
     <value>Please confirm you want to proceed despite active membership.</value>
   </data>
+  <data name="ConfirmVoidReceipt" xml:space="preserve">
+    <value>Are you sure you want to void this receipt?</value>
+  </data>
+  <data name="StampAsVoided" xml:space="preserve">
+    <value>Stamp PDF as voided</value>
+  </data>
+  <data name="AdjustMembership" xml:space="preserve">
+    <value>Adjust membership due date</value>
+  </data>
+  <data name="Void" xml:space="preserve">
+    <value>Void</value>
+  </data>
   <data name="ReceivedFrom" xml:space="preserve">
     <value>Received from</value>
   </data>

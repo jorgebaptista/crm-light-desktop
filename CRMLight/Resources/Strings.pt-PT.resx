@@ -1090,6 +1090,18 @@
   <data name="MustConfirmProceedActive" xml:space="preserve">
     <value>Confirma que pretendes continuar apesar da quota ativa.</value>
   </data>
+  <data name="ConfirmVoidReceipt" xml:space="preserve">
+    <value>Tens a certeza que queres anular este recibo?</value>
+  </data>
+  <data name="StampAsVoided" xml:space="preserve">
+    <value>Carimbar PDF como anulado</value>
+  </data>
+  <data name="AdjustMembership" xml:space="preserve">
+    <value>Ajustar data de vencimento</value>
+  </data>
+  <data name="Void" xml:space="preserve">
+    <value>Anular</value>
+  </data>
   <data name="ReceivedFrom" xml:space="preserve">
     <value>Recebemos de</value>
   </data>

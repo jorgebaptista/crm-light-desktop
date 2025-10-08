@@ -93,4 +93,53 @@ public class ReceiptManager
 
         return (rec, path);
     }
+
+    public async Task<Receipt?> StampAsVoidedAsync(int receiptId, string watermarkText = "ANULADO", CancellationToken ct = default)
+    {
+        var r = await _receipts.GetWithSocioAsync(receiptId, ct);
+        if (r is null || r.Socio is null) return null;
+
+        // Generate a stamped copy with same details and number
+        var req = new ReceiptPdfService.ReceiptRequest(
+            Socio: r.Socio,
+            AmountCents: r.AmountCents,
+            Reference: r.Reference ?? string.Empty,
+            Place: r.Place ?? string.Empty,
+            IssueDate: r.IssueDate,
+            ReceiptNumber: r.Number,
+            WatermarkText: watermarkText
+        );
+
+        var stampedPath = await _pdf.GenerateSocioReceiptAsync(req, ct);
+
+        try
+        {
+            await using var stream = new FileStream(stampedPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var md5 = System.Security.Cryptography.MD5.Create();
+            var hash = await md5.ComputeHashAsync(stream, ct);
+            r.Md5 = Convert.ToHexString(hash);
+        }
+        catch { }
+
+        r.FilePath = stampedPath;
+        await _receipts.UpdateAsync(r);
+
+        try
+        {
+            var driveId = await _drive.UploadAttachmentAsync(stampedPath, new[] { "Receipts", r.IssueDate.Year.ToString() }, ct);
+            if (!string.IsNullOrWhiteSpace(driveId))
+            {
+                r.DriveFileId = driveId;
+                await _receipts.UpdateAsync(r);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to upload voided receipt to Drive.");
+        }
+
+        try { await _receipts.AddAuditAsync(r.ID, "StampedVoided", $"Watermark={watermarkText}", ct); } catch { }
+
+        return r;
+    }
 }
