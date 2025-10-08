@@ -73,8 +73,9 @@
                     <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
                     <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
                 </MudSelect>
-
-                <MudSwitch @bind-Value="editAdjustDueDate" Color="Color.Primary" Label="@L["AdjustDueDate"]" />
+                <MudSwitch Value="editStartDateEnabled" ValueChanged="@((bool v) => OnEditStartDateToggled(v))" Color="Color.Primary" Label="@L["EditStartDate"]" />
+                <MudDatePicker Date="@editStartDate" DateChanged="@((DateTime? d) => OnEditStartDateChanged(d))" Label="@L["StartDate"]" Disabled="@(!editStartDateEnabled)" HelperText="@(!editStartDateEnabled ? L["AutomaticallyCalculated"].Value : null)" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
+                <MudTextField Value="@(editNewDuePreview?.ToString("dd/MM/yyyy"))" Label="@L["NewFeeDueDate"]" Variant="Variant.Outlined" Disabled="true" HelperText="@L["AutomaticallyCalculated"]" />
             </MudStack>
         </DialogContent>
         <DialogActions>
@@ -125,9 +126,11 @@
     private decimal? editAmountEuro;
     private string? editReference;
     private CRMLight.Core.Models.TipoQuota editQuotaType = CRMLight.Core.Models.TipoQuota.Semestral;
-    private bool editAdjustDueDate;
     private bool isEditingBusy;
     private string editingTitle => editing is null ? string.Empty : $"{editing.Number} — {editing.Socio?.NomeCompleto} — {editing.IssueDate:dd/MM/yyyy}";
+    private bool editStartDateEnabled;
+    private DateTime? editStartDate;
+    private DateTime? editNewDuePreview;
 
     // Void dialog state
     private bool showVoidDialog;
@@ -244,8 +247,11 @@
         editing = r;
         editAmountEuro = r.AmountCents / 100.0m;
         editReference = r.Reference;
-        editQuotaType = r.Socio?.TipoQuota ?? CRMLight.Core.Models.TipoQuota.Semestral;
-        editAdjustDueDate = false;
+        var quotaFromReference = DetectQuotaTypeFromReference(r.Reference);
+        editQuotaType = quotaFromReference ?? r.Socio?.TipoQuota ?? CRMLight.Core.Models.TipoQuota.Semestral;
+        editStartDateEnabled = false;
+        editStartDate = r.IssueDate.Date;
+        UpdateEditPreview();
         showEditDialog = true;
     }
 
@@ -300,10 +306,8 @@
         {
             isEditingBusy = true;
             var r = await ReceiptService.GetWithSocioAsync(editing.ID);
-            if (r is null || r.Socio is null) { showEditDialog = false; return; }
-            
-            // Fetch a fresh, untracked instance of the socio to avoid EF Core tracking issues
-            // Using untracked version to prevent conflicts in the change tracker
+            if (r is null) { showEditDialog = false; return; }
+            // Use a fresh socio instance
             var socio = await SocioService.GetSocioByIdUntrackedAsync(r.SocioId);
             if (socio is null) { showEditDialog = false; return; }
 
@@ -320,15 +324,19 @@
             await ReceiptService.AddAuditAsync(newReceipt.ID, "Regenerated", $"From={r.Number}; OldAmount={r.AmountCents}; OldRef={r.Reference}");
             await ReceiptService.MarkVoidedAsync(r.ID, $"Replaced by {newReceipt.Number}");
 
-            if (editAdjustDueDate)
+            // Revert last, then apply new using optional start date
+            var oldType = socio.TipoQuota;
+            if (socio.DataVencimentoQuotas.HasValue)
             {
-                socio.TipoQuota = editQuotaType;
-                var baseDate = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > issueDate.Date
-                    ? socio.DataVencimentoQuotas.Value
-                    : issueDate;
-                socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseDate, editQuotaType);
-                await SocioService.UpdateSocioAsync(socio);
+                var monthsOld = oldType switch { CRMLight.Core.Models.TipoQuota.Semestral => 6, CRMLight.Core.Models.TipoQuota.Anual => 12, CRMLight.Core.Models.TipoQuota.Bianual => 24, _ => 6 };
+                var reverted = socio.DataVencimentoQuotas.Value.AddMonths(-monthsOld);
+                socio.DataVencimentoQuotas = reverted.Date < DateTime.Today ? null : reverted;
             }
+            socio.TipoQuota = editQuotaType;
+            var start = (editStartDateEnabled && editStartDate.HasValue) ? editStartDate.Value.Date : issueDate.Date;
+            var baseAdd = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > start ? socio.DataVencimentoQuotas.Value : start;
+            socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, editQuotaType);
+            await SocioService.UpdateSocioAsync(socio);
 
             all = await ReceiptService.GetAllWithSocioAsync();
             Snackbar.Add(L["ReceiptRegenerated"], Severity.Success);
@@ -347,5 +355,65 @@
     private void OnEditQuotaTypeChanged(CRMLight.Core.Models.TipoQuota v)
     {
         editQuotaType = v;
+        var year = (editing?.IssueDate.Year) ?? DateTime.Today.Year;
+        editReference = $"Quota {QuotaDisplay(v)} {year}";
+        UpdateEditPreview();
+    }
+
+    private void OnEditStartDateToggled(bool enabled)
+    {
+        editStartDateEnabled = enabled;
+        UpdateEditPreview();
+    }
+
+    private void OnEditStartDateChanged(DateTime? d)
+    {
+        editStartDate = d;
+        UpdateEditPreview();
+    }
+
+    private void UpdateEditPreview()
+    {
+        try
+        {
+            if (editing?.Socio is null)
+            {
+                editNewDuePreview = null;
+                return;
+            }
+            var socio = editing.Socio;
+            var tempDue = socio.DataVencimentoQuotas;
+            var oldType = socio.TipoQuota;
+            if (tempDue.HasValue)
+            {
+                var monthsOld = oldType switch { CRMLight.Core.Models.TipoQuota.Semestral => 6, CRMLight.Core.Models.TipoQuota.Anual => 12, CRMLight.Core.Models.TipoQuota.Bianual => 24, _ => 6 };
+                tempDue = tempDue.Value.AddMonths(-monthsOld);
+                if (tempDue.Value.Date < DateTime.Today) tempDue = null;
+            }
+            var start = (editStartDateEnabled && editStartDate.HasValue) ? editStartDate.Value.Date : editing.IssueDate.Date;
+            var baseAdd = (tempDue.HasValue && tempDue.Value.Date > start) ? tempDue.Value : start;
+            editNewDuePreview = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, editQuotaType);
+        }
+        catch { editNewDuePreview = null; }
+        StateHasChanged();
+    }
+
+    private static string QuotaDisplay(CRMLight.Core.Models.TipoQuota t)
+        => t switch
+        {
+            CRMLight.Core.Models.TipoQuota.Semestral => "Semestral",
+            CRMLight.Core.Models.TipoQuota.Anual => "Anual",
+            CRMLight.Core.Models.TipoQuota.Bianual => "Bianual",
+            _ => "Semestral"
+        };
+
+    private static CRMLight.Core.Models.TipoQuota? DetectQuotaTypeFromReference(string? reference)
+    {
+        if (string.IsNullOrWhiteSpace(reference)) return null;
+        var normalized = reference.Trim().ToLowerInvariant();
+        if (normalized.Contains("bianual")) return CRMLight.Core.Models.TipoQuota.Bianual;
+        if (normalized.Contains("anual")) return CRMLight.Core.Models.TipoQuota.Anual;
+        if (normalized.Contains("semestral")) return CRMLight.Core.Models.TipoQuota.Semestral;
+        return null;
     }
 }

@@ -1102,6 +1102,18 @@
   <data name="Void" xml:space="preserve">
     <value>Anular</value>
   </data>
+  <data name="EditStartDate" xml:space="preserve">
+    <value>Editar data de início</value>
+  </data>
+  <data name="StartDate" xml:space="preserve">
+    <value>Data de Início</value>
+  </data>
+  <data name="NewFeeDueDate" xml:space="preserve">
+    <value>Nova Data de Vencimento</value>
+  </data>
+  <data name="AutomaticallyCalculated" xml:space="preserve">
+    <value>Calculado automaticamente</value>
+  </data>
   <data name="ReceivedFrom" xml:space="preserve">
     <value>Recebemos de</value>
   </data>

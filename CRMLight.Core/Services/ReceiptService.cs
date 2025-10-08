@@ -50,7 +50,7 @@ public class ReceiptService
         return await _db.Receipts
             .AsNoTracking()
             .Where(r => r.SocioId == socioId)
-            .OrderByDescending(r => r.IssueDate)
+            .OrderByDescending(r => r.ID)
             .ToListAsync(ct);
     }
 
@@ -58,7 +58,7 @@ public class ReceiptService
     {
         var ids = socioIds.Distinct().ToList();
         var list = await _db.Receipts.AsNoTracking().Where(r => ids.Contains(r.SocioId)).ToListAsync(ct);
-        return list.GroupBy(r => r.SocioId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.IssueDate).ToList());
+        return list.GroupBy(r => r.SocioId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.ID).ToList());
     }
 
     public async Task<List<Receipt>> GetAllWithSocioAsync(CancellationToken ct = default)
@@ -66,7 +66,7 @@ public class ReceiptService
         return await _db.Receipts
             .AsNoTracking()
             .Include(r => r.Socio)
-            .OrderByDescending(r => r.IssueDate)
+            .OrderByDescending(r => r.ID)
             .ToListAsync(ct);
     }
 

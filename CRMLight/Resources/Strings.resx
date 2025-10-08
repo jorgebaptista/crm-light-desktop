@@ -1099,6 +1099,18 @@
   <data name="Void" xml:space="preserve">
     <value>Void</value>
   </data>
+  <data name="EditStartDate" xml:space="preserve">
+    <value>Edit start date</value>
+  </data>
+  <data name="StartDate" xml:space="preserve">
+    <value>Start Date</value>
+  </data>
+  <data name="NewFeeDueDate" xml:space="preserve">
+    <value>New Due Date</value>
+  </data>
+  <data name="AutomaticallyCalculated" xml:space="preserve">
+    <value>Calculated automatically</value>
+  </data>
   <data name="ReceivedFrom" xml:space="preserve">
     <value>Received from</value>
   </data>
