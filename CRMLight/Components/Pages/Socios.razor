@@ -367,6 +367,13 @@
     // Receipts cache by socio
     private readonly Dictionary<int, List<Receipt>> receiptsBySocioId = new();
 
+    // After-create receipt dialog state
+    private bool showCreateReceiptDialog;
+    private Socio? socioJustAdded;
+    private decimal? create_amountEuro;
+    private TipoQuota create_selectedQuotaType = TipoQuota.Semestral;
+    private string? create_reference;
+
     private async Task LoadSocios(List<Socio> items)
     {
         await ViewModel.LoadSociosAsync();
@@ -411,6 +418,16 @@
     {
         PrepareSocioForSave(socio);
         await ViewModel.AddSocioAsync(socio);
+        try
+        {
+            // Seed dialog for immediate receipt
+            socioJustAdded = socio;
+            create_amountEuro = socio.ValorQuotas.HasValue ? socio.ValorQuotas.Value / 100.0m : valorQuotasEuro;
+            create_selectedQuotaType = socio.TipoQuota;
+            create_reference = $"Quota {GetQuotaTypeDisplayName(socio.TipoQuota)} {DateTime.Today.Year}";
+            showCreateReceiptDialog = true;
+        }
+        catch { }
         StateHasChanged();
 }
 
@@ -713,6 +730,7 @@
                     lastReceiptPath = result.filePath;
                     Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
                     showOpenFolderDialog = true;
+                    // Do not auto-open Drive; user can open from the Receipts list
                     // refresh cache for receipts of this socio
                     receiptsBySocioId.Remove(updated.ID);
                     var list = await ReceiptService.GetBySocioAsync(updated.ID);
@@ -781,6 +799,60 @@
         finally { showOpenFolderDialog = false; }
         return Task.CompletedTask;
     }
+
+    private async Task ConfirmCreateReceiptAsync()
+    {
+        if (socioJustAdded is null)
+        {
+            showCreateReceiptDialog = false;
+            return;
+        }
+
+        try
+        {
+            // Ensure latest amount + quota stored on socio
+            socioJustAdded.TipoQuota = create_selectedQuotaType;
+            socioJustAdded.ValorQuotas = (int)Math.Round((create_amountEuro ?? 0m) * 100m);
+            var now = DateTime.Now;
+            var amountCents = socioJustAdded.ValorQuotas ?? 0;
+            var result = await ReceiptManager.CreateForSocioAsync(socioJustAdded, amountCents, create_reference ?? string.Empty, string.Empty, now);
+            lastReceiptPath = result.filePath;
+            Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
+            showOpenFolderDialog = true;
+            // Do not auto-open Drive; user can open from the Receipts list
+
+            // refresh receipts cache
+            receiptsBySocioId.Remove(socioJustAdded.ID);
+            var list = await ReceiptService.GetBySocioAsync(socioJustAdded.ID);
+            receiptsBySocioId[socioJustAdded.ID] = list;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to generate receipt after create for socio {SocioId}", socioJustAdded.ID);
+            Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
+        }
+        finally
+        {
+            showCreateReceiptDialog = false;
+            StateHasChanged();
+        }
+    }
+
+    private void OnRenewQuotaTypeChanged(TipoQuota t)
+    {
+        renewSelectedQuotaType = t;
+        var year = DateTime.Today.Year;
+        renewReference = $"Quota {GetQuotaTypeDisplayName(t)} {year}";
+        StateHasChanged();
+    }
+
+    private void OnCreateQuotaTypeChanged(TipoQuota t)
+    {
+        create_selectedQuotaType = t;
+        var year = DateTime.Today.Year;
+        create_reference = $"Quota {GetQuotaTypeDisplayName(t)} {year}";
+        StateHasChanged();
+    }
 }
 
 <!-- Add to Event Dialog (Socio) -->
@@ -806,7 +878,7 @@
                     <MudNumericField T="decimal?" @bind-Value="renewAmountEuro" Label="@L["FeeAmountEuro"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudSelect @bind-Value="renewSelectedQuotaType" Label="@L["FeeType"]" Variant="Variant.Outlined">
+                    <MudSelect Value="renewSelectedQuotaType" ValueChanged="@((TipoQuota v) => OnRenewQuotaTypeChanged(v))" Label="@L["FeeType"]" Variant="Variant.Outlined">
                         <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
                         <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
                         <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
@@ -834,6 +906,33 @@
         <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@OpenReceiptFolder">@L["OpenFolder"]</MudButton>
     </DialogActions>
     
+</MudDialog>
+
+<!-- Create Receipt After Add Dialog -->
+<MudDialog @bind-Visible="showCreateReceiptDialog">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["GenerateReceipt"]</SectionSubtitle>
+
+        <MudStack Spacing="3">
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudNumericField T="decimal?" @bind-Value="create_amountEuro" Label="@L["FeeAmountEuro"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect Value="create_selectedQuotaType" ValueChanged="@((TipoQuota v) => OnCreateQuotaTypeChanged(v))" Label="@L["FeeType"]" Variant="Variant.Outlined">
+                        <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+            <MudTextField Label="@L["Reference"]" @bind-Value="create_reference" Variant="Variant.Outlined" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => showCreateReceiptDialog = false)">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@ConfirmCreateReceiptAsync">@L["GenerateReceipt"]</MudButton>
+    </DialogActions>
 </MudDialog>
 
 

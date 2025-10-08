@@ -1,6 +1,5 @@
 using CRMLight.Core.Models;
 using CRMLight.Core.Services;
-using CRMLight.Services.Env;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
 
@@ -11,15 +10,13 @@ public class ReceiptManager
     private readonly ReceiptPdfService _pdf;
     private readonly ReceiptService _receipts;
     private readonly GoogleDriveBackupService _drive;
-    private readonly ClubProfileOptions _club;
     private readonly ILogger<ReceiptManager>? _logger;
 
-    public ReceiptManager(ReceiptPdfService pdf, ReceiptService receipts, GoogleDriveBackupService drive, ClubProfileOptions club, ILogger<ReceiptManager>? logger = null)
+    public ReceiptManager(ReceiptPdfService pdf, ReceiptService receipts, GoogleDriveBackupService drive, ILogger<ReceiptManager>? logger = null)
     {
         _pdf = pdf;
         _receipts = receipts;
         _drive = drive;
-        _club = club;
         _logger = logger;
     }
 
@@ -31,7 +28,7 @@ public class ReceiptManager
             Socio: socio,
             AmountCents: amountCents,
             Reference: reference,
-            Place: string.IsNullOrWhiteSpace(place) ? _club.DefaultPlace : place,
+            Place: place,
             IssueDate: issueDate,
             ReceiptNumber: number
         );
@@ -68,4 +65,3 @@ public class ReceiptManager
         return (rec, path);
     }
 }
-

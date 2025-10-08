@@ -20,7 +20,8 @@ public class ReceiptPdfService
         DateTime IssueDate,
         string? ReceiptNumber = null,
         string? SignatureImagePath = null,
-        string? StampImagePath = null);
+        string? StampImagePath = null,
+        string? FooterNote = null);
 
     private readonly IDatabasePathProvider _dbPathProvider;
     private readonly CRMLight.Services.Env.ClubProfileSettingsStore _clubStore;
@@ -41,6 +42,7 @@ public class ReceiptPdfService
     public async Task<string> GenerateSocioReceiptAsync(ReceiptRequest request, CancellationToken ct = default)
     {
         QuestPDF.Settings.License = LicenseType.Community;
+        QuestPDF.Settings.EnableDebugging = false; // Disable debug borders
 
         // Prepare output directory under local DB folder
         var baseDir = _dbPathProvider.GetDatabaseDirectory();
@@ -50,11 +52,6 @@ public class ReceiptPdfService
         var safeName = SanitizeFileName(request.Socio.NomeCompleto);
         var fileName = $"Recibo_Socio{request.Socio.ID}_{safeName}_{request.IssueDate:yyyyMMdd_HHmmss}.pdf";
         var filePath = Path.Combine(anexosDir, fileName);
-
-        // Default asset location: allow user to simply drop images next to DB
-        var assetsDir = Path.Combine(baseDir, "anexos", "assets");
-        var signaturePath = request.SignatureImagePath ?? Path.Combine(assetsDir, "assinatura.png");
-        var stampPath = request.StampImagePath ?? Path.Combine(assetsDir, "carimbo.png");
 
         _logger?.LogInformation("Generating receipt PDF for socio {SocioId} at {FilePath}", request.Socio.ID, filePath);
 
@@ -74,7 +71,55 @@ public class ReceiptPdfService
         var regardingLabel = _L["Regarding"].Value;        // Referente a
         var signatureLabel = _L["Signature"].Value;        // Assinatura
 
-        var placeAndDate = $"{request.Place}, {request.IssueDate:dd 'de' MMMM 'de' yyyy}";
+        // Layout metrics
+        const float pageMargin = 28;
+        const float headerLogoWidth = 90;     // a bit wider so club block starts further right
+        const float headerClubPaddingLeft = 16; // spacing between logo and club block
+        const float rightBlockWidth = 180;    // room for Euro row
+        const float underlineThickness = 0.8f;
+        const float fieldGap = 12;
+        const float dateTopGap = 4;          // extra gap before date underline
+        const float stampMaxWidth = 200;     // even bigger stamp
+        const float signMaxWidth = 140;      // signature stays same size
+        const float euroRowTopGap = 6;       // more gap above Euro row
+        const float signatureLabelWidth = 70; // space for signature label on left
+        const float euroLabelSize = 16;      // Euro label font size
+        const float euroValueSize = 18;      // Amount font size
+        const float titleSize = 24;          // Club title
+        const float taglineSize = 11;        // Slogan size
+        const float detailsSize = 10;        // Address/NIF
+        var lightGrey = QColors.Grey.Lighten2;
+
+        // Resolve assets with tolerant names (case-insensitive) from wwwroot
+        string? FindAsset(params string[] names)
+        {
+            // Look in wwwroot folder (bundled with app)
+            var wwwrootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+            if (!Directory.Exists(wwwrootPath))
+            {
+                _logger?.LogWarning("wwwroot directory does not exist: {Path}", wwwrootPath);
+                return null;
+            }
+
+            var existingFiles = Directory.GetFiles(wwwrootPath, "*.*", SearchOption.AllDirectories);
+            _logger?.LogDebug("Searching for assets in wwwroot: {Path}", wwwrootPath);
+            _logger?.LogDebug("Files in wwwroot: {Files}", string.Join(", ", existingFiles.Select(Path.GetFileName)));
+
+            foreach (var name in names)
+            {
+                // Try case-insensitive match in wwwroot and subdirectories
+                var match = existingFiles.FirstOrDefault(f =>
+                    string.Equals(Path.GetFileName(f), name, StringComparison.OrdinalIgnoreCase));
+                if (match != null)
+                {
+                    _logger?.LogDebug("Found asset (case-insensitive match): {Path}", match);
+                    return match;
+                }
+            }
+
+            _logger?.LogWarning("Asset not found in wwwroot. Tried: {Names}", string.Join(", ", names));
+            return null;
+        }
 
         // Layout
         var doc = Document.Create(container =>
@@ -82,46 +127,54 @@ public class ReceiptPdfService
             container.Page(page =>
             {
                 page.Size(QuestPDF.Helpers.PageSizes.A4);
-                page.Margin(30);
+                page.Margin(pageMargin);
                 page.DefaultTextStyle(x => x.FontSize(11));
 
                 page.Header().Row(row =>
                 {
-                    row.ConstantItem(80).AlignLeft().AlignMiddle().Element(e =>
+                    // Logo left
+                    row.ConstantItem(headerLogoWidth).AlignLeft().AlignMiddle().Element(e =>
                     {
                         var logoPath = _clubStore.GetPackagedLogoPath();
                         if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
                         {
-                            e.Image(logoPath);
+                            e.Image(logoPath).FitWidth();
                         }
                     });
 
-                    row.RelativeItem().Column(col =>
+                    // Club block with spacing from logo
+                    row.RelativeItem().PaddingLeft(headerClubPaddingLeft).Column(col =>
                     {
-                        col.Item().Text(brandName).FontSize(22).SemiBold().FontColor(QColors.Black);
-                        col.Item().Text(string.IsNullOrWhiteSpace(club.Tagline) ? (_L["ClubTagline"].Value ?? string.Empty) : club.Tagline)
-                            .FontSize(10).FontColor(QColors.Grey.Darken2);
+                        col.Item().Text(brandName).FontSize(titleSize).SemiBold().FontColor(QColors.Black);
+                        var slogan = string.IsNullOrWhiteSpace(club.Tagline) ? (_L["ClubTagline"].Value ?? string.Empty) : club.Tagline;
+                        if (!string.IsNullOrWhiteSpace(slogan))
+                            col.Item().Text(slogan).FontSize(taglineSize).SemiBold().FontColor(QColors.Grey.Darken2);
                         if (!string.IsNullOrWhiteSpace(club.ClubNif))
-                            col.Item().Text($"Contribuinte nº {club.ClubNif}");
+                            col.Item().Text($"Contribuinte nº {club.ClubNif}").FontSize(detailsSize);
                         if (!string.IsNullOrWhiteSpace(club.AddressLine1))
-                            col.Item().Text(club.AddressLine1);
+                            col.Item().Text(club.AddressLine1).FontSize(detailsSize);
                         if (!string.IsNullOrWhiteSpace(club.AddressLine2))
-                            col.Item().Text(club.AddressLine2);
+                            col.Item().Text(club.AddressLine2).FontSize(detailsSize);
                         if (!string.IsNullOrWhiteSpace(club.CityPostal))
-                            col.Item().Text(club.CityPostal);
+                            col.Item().Text(club.CityPostal).FontSize(detailsSize);
                     });
 
-                    row.ConstantItem(160).Column(col =>
+                    // Right block: receipt + number + Euro label and amount in one row
+                    row.ConstantItem(rightBlockWidth).Column(col =>
                     {
                         col.Item().AlignRight().Text(receiptLabel).FontSize(16).SemiBold();
                         if (!string.IsNullOrWhiteSpace(request.ReceiptNumber))
                             col.Item().AlignRight().Text($"Nº {request.ReceiptNumber}");
-                        col.Item().AlignRight().Text("Euro");
-                        col.Item().AlignRight().Text(euroFormatted).FontSize(16).Bold();
+                        col.Item().PaddingTop(euroRowTopGap).Row(r =>
+                        {
+                            r.RelativeItem().AlignRight().Text("Euro").FontSize(euroLabelSize);
+                            r.ConstantItem(4).Text("");
+                            r.AutoItem().AlignRight().Text(euroFormatted).FontSize(euroValueSize).Bold();
+                        });
                     });
                 });
 
-                page.Content().PaddingVertical(10).Column(col =>
+                page.Content().PaddingTop(12).Column(col =>
                 {
                     void Line(string label, string value)
                     {
@@ -130,54 +183,87 @@ public class ReceiptPdfService
                             text.Span(label + ": ").SemiBold();
                             text.Span(value);
                         });
-                        col.Item().LineHorizontal(0.5f);
-                        col.Item().PaddingBottom(10);
+                        col.Item().PaddingTop(2).LineHorizontal(underlineThickness).LineColor(lightGrey);
+                        col.Item().PaddingBottom(fieldGap);
                     }
 
                     Line(receivedFromLabel, request.Socio.NomeCompleto);
                     Line(addressLabel, request.Socio.Morada ?? string.Empty);
                     Line(taxShortLabel, request.Socio.NIF ?? string.Empty);
-                    Line(amountTextLabel, amountText);
+                    // Capitalize the first letter of amount label (e.g., "A quantia de")
+                    var amountLabelCap = !string.IsNullOrEmpty(amountTextLabel) ? char.ToUpper(amountTextLabel[0]) + amountTextLabel[1..] : amountTextLabel;
+                    Line(amountLabelCap, amountText);
                     Line(regardingLabel, request.Reference);
 
-                    // If caller didn't pass place, take default from settings
-                    var outputPlace = string.IsNullOrWhiteSpace(request.Place) ? club.DefaultPlace : request.Place;
-                    col.Item().Text($"{outputPlace}, {request.IssueDate:dd 'de' MMMM 'de' yyyy}");
-                    col.Item().LineHorizontal(0.5f);
-                    col.Item().PaddingBottom(18);
+                    col.Item().PaddingTop(36); // More space before date/signature section
 
                     col.Item().Row(r =>
                     {
-                        r.RelativeItem().Text(""); // spacer
-
-                        r.ConstantItem(260).Column(s =>
+                        // Left side: Date and location
+                        r.RelativeItem().Column(left =>
                         {
-                            // Stamp image (optional)
-                            if (File.Exists(stampPath))
-                            {
-                                s.Item().AlignRight().Image(stampPath);
-                            }
-                            else
-                            {
-                                s.Item().AlignRight().Border(1).Padding(5).Text("Carimbo").FontSize(9).Italic();
-                            }
+                            var outputPlace = string.IsNullOrWhiteSpace(request.Place) ? club.DefaultPlace : request.Place;
+                            var dateText = $"{outputPlace},  {request.IssueDate:dd 'de' MMMM 'de' yyyy}";
+                            left.Item().Text(dateText);
+                            left.Item().PaddingTop(dateTopGap).Width(200).LineHorizontal(1f).LineColor(QColors.Black);
+                        });
 
-                            // Signature image (optional)
-                            if (File.Exists(signaturePath))
+                        // Right side: Stamp overlapping signature with label
+                        r.ConstantItem(280).AlignTop().Row(rightRow =>
+                        {
+                            // Signature label on the left - aligned to middle of the stack
+                            rightRow.ConstantItem(signatureLabelWidth).AlignMiddle().Text(signatureLabel).FontSize(10).Italic();
+                            
+                            // Stamp and signature stacked/overlapping on the right
+                            rightRow.RelativeItem().AlignRight().Column(stackCol =>
                             {
-                                s.Item().AlignRight().Image(signaturePath);
-                            }
-                            else
-                            {
-                                s.Item().AlignRight().Border(1).Padding(5).Text(_L["Signature"].Value).FontSize(9).Italic();
-                            }
+                                // Load both images first
+                                var stampResolved = FindAsset("carimbo.png", "Carimbo.png", "carimbo.PNG", "CARIMBO.PNG");
+                                var signResolved = FindAsset("assinatura.png", "Assinatura.png", "assinatura.PNG", "ASSINATURA.PNG", "assunatura.png");
 
-                            s.Item().AlignRight().Text(signatureLabel).FontSize(10).Italic();
+                                // Create a container for overlapping stamp on signature
+                                stackCol.Item().Layers(layers =>
+                                {
+                                    // Bottom layer: Signature (positioned lower)
+                                    layers.Layer().AlignRight().AlignBottom().Column(signCol =>
+                                    {
+                                        if (!string.IsNullOrWhiteSpace(signResolved) && File.Exists(signResolved))
+                                        {
+                                            signCol.Item().Width(signMaxWidth).Image(signResolved).FitWidth();
+                                            _logger?.LogInformation("Using signature image: {Path}", signResolved);
+                                        }
+                                        else
+                                        {
+                                            signCol.Item().Width(signMaxWidth).Height(60).Padding(6).Text(_L["Signature"].Value).FontSize(9).Italic();
+                                            _logger?.LogWarning("Signature image not found, using placeholder");
+                                        }
+                                        
+                                        // Line under signature
+                                        signCol.Item().PaddingTop(2).Width(signMaxWidth).LineHorizontal(0.8f).LineColor(QColors.Black);
+                                    });
+
+                                    // Top layer: Stamp (overlapping on top and positioned higher)
+                                    layers.PrimaryLayer().AlignRight().AlignTop().PaddingTop(-10).Element(stampEl =>
+                                    {
+                                        if (!string.IsNullOrWhiteSpace(stampResolved) && File.Exists(stampResolved))
+                                        {
+                                            stampEl.Width(stampMaxWidth).Image(stampResolved).FitWidth();
+                                            _logger?.LogInformation("Using stamp image: {Path}", stampResolved);
+                                        }
+                                        else
+                                        {
+                                            stampEl.Width(90).Height(90).Padding(6).Text("Carimbo").FontSize(9).Italic();
+                                            _logger?.LogWarning("Stamp image not found, using placeholder");
+                                        }
+                                    });
+                                });
+                            });
                         });
                     });
                 });
 
-                page.Footer().AlignCenter().Text("[RODAPÉ_GRÁFICA_INFO]").FontSize(8);
+                if (!string.IsNullOrWhiteSpace(request.FooterNote))
+                    page.Footer().AlignCenter().Text(request.FooterNote).FontSize(8).FontColor(QColors.Grey.Darken1);
             });
         });
 
