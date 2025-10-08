@@ -1,23 +1,15 @@
-﻿using System;
-using System.IO;
-using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
-using System.Linq;
-using System.Net;
-using System.Threading;
-using System.Threading.Tasks;
-using CRMLight.Core.Services;
+﻿using CRMLight.Core.Services;
 using Google;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
-using Google.Apis.Drive.v3;
-using Google.Apis.Drive.v3.Data;
 using Google.Apis.Download;
+using Google.Apis.Drive.v3;
 using Google.Apis.Services;
 using Google.Apis.Upload;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
-using Microsoft.Maui.Storage;
+using System.Net;
 using DriveFile = Google.Apis.Drive.v3.Data.File;
 using IOFile = System.IO.File;
 
@@ -45,14 +37,14 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     private const string LockOwnerProp = "lock_owner";
     private const string LockExpiresProp = "lock_expires"; // unix seconds
+
     private static string MachineId
     {
         get
         {
-            using var sha256 = System.Security.Cryptography.SHA256.Create();
             var raw = $"{Environment.MachineName}:{Environment.UserName}";
             var bytes = System.Text.Encoding.UTF8.GetBytes(raw);
-            var hash = sha256.ComputeHash(bytes);
+            var hash = System.Security.Cryptography.SHA256.HashData(bytes);
             return Convert.ToHexString(hash);
         }
     }
@@ -87,7 +79,7 @@ public class GoogleDriveBackupService : ICloudBackupService
                 ClientId = options.ClientId,
                 ClientSecret = options.ClientSecret
             },
-            Scopes = new[] { DriveService.Scope.DriveFile },
+            Scopes = [DriveService.Scope.DriveFile],
             DataStore = new SecureStorageDataStore(options.TokenStoreKey)
         });
 
@@ -478,10 +470,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         await DownloadRemoteAsync(service, state.FileId, targetPath, cancellationToken);
 
-        if (lastSnapshot is null)
-        {
-            lastSnapshot = await snapshotService.CreateSnapshotAsync(cancellationToken);
-        }
+        lastSnapshot ??= await snapshotService.CreateSnapshotAsync(cancellationToken);
 
         await ResolveConflictOverwriteRemoteAsync(cancellationToken);
     }
@@ -715,7 +704,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         await DownloadRemoteAsync(service, fileId, dbPath, cancellationToken);
     }
 
-    private void ArchiveSnapshot(SqliteSnapshotResult snapshot, string suffix)
+    private static void ArchiveSnapshot(SqliteSnapshotResult snapshot, string suffix)
     {
         try
         {
@@ -851,7 +840,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         return expiresUtc > DateTimeOffset.UtcNow;
     }
 
-    private async Task SetSoftLockAsync(DriveService svc, string fileId, TimeSpan lease, CancellationToken ct)
+    private static async Task SetSoftLockAsync(DriveService svc, string fileId, TimeSpan lease, CancellationToken ct)
     {
         var props = new Dictionary<string, string>
         {
@@ -864,7 +853,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         await req.ExecuteAsync(ct);
     }
 
-    private async Task ClearSoftLockAsync(DriveService svc, string fileId, CancellationToken ct)
+    private static async Task ClearSoftLockAsync(DriveService svc, string fileId, CancellationToken ct)
     {
         var props = new Dictionary<string, string>
         {
@@ -890,17 +879,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         }
 
         var remoteModified = remoteMeta.ModifiedTimeDateTimeOffset.Value;
-        if (remoteModified <= state.LastRemoteModifiedUtc.Value.AddSeconds(5))
-        {
-            return false;
-        }
-
-        if (string.Equals(remoteMeta.Md5Checksum, state.LastRemoteMd5, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        return true;
+        return remoteModified > state.LastRemoteModifiedUtc.Value.AddSeconds(5) && !string.Equals(remoteMeta.Md5Checksum, state.LastRemoteMd5, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task RefreshRemoteMetadataAsync(DriveService service, string fileId, CancellationToken cancellationToken)
@@ -1039,8 +1018,8 @@ public class GoogleDriveBackupService : ICloudBackupService
         }
 
         string[] spaces = state.FileLocation == CloudBackupFileLocation.AppDataFolder
-            ? new[] { "appDataFolder" }
-            : new[] { "drive" };
+            ? ["appDataFolder"]
+            : ["drive"];
 
         string? parentFolderId = null;
         if (state.FileLocation == CloudBackupFileLocation.MyDrive)
@@ -1049,14 +1028,9 @@ public class GoogleDriveBackupService : ICloudBackupService
         }
 
         var listRequest = service.Files.List();
-        if (!string.IsNullOrWhiteSpace(parentFolderId))
-        {
-            listRequest.Q = $"name = '{state.FileName}' and trashed = false and '{parentFolderId}' in parents";
-        }
-        else
-        {
-            listRequest.Q = $"name = '{state.FileName}' and trashed = false";
-        }
+        listRequest.Q = !string.IsNullOrWhiteSpace(parentFolderId)
+            ? $"name = '{state.FileName}' and trashed = false and '{parentFolderId}' in parents"
+            : $"name = '{state.FileName}' and trashed = false";
         listRequest.Spaces = string.Join(',', spaces);
         listRequest.Fields = "files(id, name, modifiedTime, md5Checksum, size)";
         var list = await listRequest.ExecuteAsync(cancellationToken);
@@ -1078,11 +1052,11 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         if (state.FileLocation == CloudBackupFileLocation.AppDataFolder)
         {
-            metadata.Parents = new[] { "appDataFolder" };
+            metadata.Parents = ["appDataFolder"];
         }
         else if (!string.IsNullOrWhiteSpace(parentFolderId))
         {
-            metadata.Parents = new[] { parentFolderId };
+            metadata.Parents = [parentFolderId];
         }
 
         using var emptyStream = new MemoryStream();
@@ -1159,7 +1133,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         UpdateStatus(CloudBackupConnectionState.ReauthRequired, CloudBackupSyncState.Error);
     }
 
-    private bool IsRetryable(HttpStatusCode statusCode)
+    private static bool IsRetryable(HttpStatusCode statusCode)
     {
         return statusCode == HttpStatusCode.TooManyRequests || (int)statusCode >= 500;
     }
@@ -1186,7 +1160,4 @@ public class GoogleDriveBackupService : ICloudBackupService
             uploadCount);
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
-
-    
-
 }

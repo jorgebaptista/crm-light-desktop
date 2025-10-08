@@ -1,17 +1,8 @@
-﻿using System;
-using System.Threading.Tasks;
-using Microsoft.Maui.ApplicationModel;
+﻿namespace CRMLight.Services.GoogleDrive;
 
-namespace CRMLight.Services.GoogleDrive;
-
-public class CloudBackupStartupManager
+public class CloudBackupStartupManager(ICloudBackupService backupService)
 {
-    private readonly ICloudBackupService backupService;
-
-    public CloudBackupStartupManager(ICloudBackupService backupService)
-    {
-        this.backupService = backupService;
-    }
+    private readonly ICloudBackupService backupService = backupService;
 
     public void ScheduleStartupCheck()
     {

@@ -1,18 +1,11 @@
-﻿using System;
-using System.Text.Json;
-using Microsoft.Maui.Storage;
+﻿using System.Text.Json;
 
 namespace CRMLight.Services.GoogleDrive;
 
-public class CloudBackupStateStore
+public class CloudBackupStateStore(GoogleDriveOptions options)
 {
     private const string StatePreferenceKey = "CloudBackupState";
-    private readonly GoogleDriveOptions options;
-
-    public CloudBackupStateStore(GoogleDriveOptions options)
-    {
-        this.options = options;
-    }
+    private readonly GoogleDriveOptions options = options;
 
     public CloudBackupState Load()
     {
@@ -46,7 +39,7 @@ public class CloudBackupStateStore
         Preferences.Default.Set(StatePreferenceKey, json);
     }
 
-    public void Clear()
+    public static void Clear()
     {
         Preferences.Default.Remove(StatePreferenceKey);
     }

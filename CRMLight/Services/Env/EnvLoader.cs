@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-
-namespace CRMLight.Services.Env;
+﻿namespace CRMLight.Services.Env;
 
 public static class EnvLoader
 {
@@ -31,14 +27,14 @@ public static class EnvLoader
         foreach (var rawLine in File.ReadAllLines(path))
         {
             var line = rawLine?.Trim();
-            if (string.IsNullOrEmpty(line) || line.StartsWith("#")) continue;
+            if (string.IsNullOrEmpty(line) || line.StartsWith('#')) continue;
 
             // Support KEY=VALUE and quotes
             var idx = line.IndexOf('=');
             if (idx <= 0) continue;
             var key = line[..idx].Trim();
             var value = line[(idx + 1)..].Trim();
-            if ((value.StartsWith("\"") && value.EndsWith("\"")) || (value.StartsWith("'") && value.EndsWith("'")))
+            if ((value.StartsWith('"') && value.EndsWith('"')) || (value.StartsWith('\'') && value.EndsWith('\'')))
             {
                 value = value[1..^1];
             }
@@ -49,4 +45,3 @@ public static class EnvLoader
         }
     }
 }
-

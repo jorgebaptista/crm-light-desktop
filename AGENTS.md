@@ -1,4 +1,4 @@
-CRMLight – Agent Guidance
+# CRMLight – Agent Guidance
 
 Purpose
 
@@ -51,7 +51,7 @@ Coding Standards
 
 - C# 12 features allowed; `Nullable` is enabled.
 - Descriptive names; avoid one-letter variable names.
-- Keep diffs minimal and focused; do not refactor unrelated areas.
+- Keep diffs minimal and focused; do not refactor unrelated areas UNLESS ASKED.
 - Follow existing patterns (e.g., money conversion to cents/euros at boundaries).
 
 Logging
@@ -75,9 +75,11 @@ Required Workflow (Always)
 
 1) Update localization keys for any new UI text (en + pt-PT).
 2) Keep nomenclature and components consistent (StatCard/MoneyStatCard/CrudPage/localizer).
-3) Run build and tests locally:
-   - `dotnet build CRMLight/CRMLight.sln`
-   - `dotnet test CRMLight/CRMLight.sln`
+3) Run build and tests locally using the NUKE automation scripts:
+  - `./build.ps1 Fast` (Windows PowerShell)
+  - `./build.sh Fast` (Linux/macOS/Git Bash)
+  - `build.cmd Fast` (Windows CMD)
+  This will build the solution and run all tests in one step.
 4) Fix all build errors and MudBlazor analyzer warnings (e.g., MUD0002) before finishing.
 5) Ensure no unused or duplicate assets were introduced.
 
@@ -108,3 +110,11 @@ Important
 - Always use `IStringLocalizer` for UI text; never hardcode strings in Razor files.
 - Follow the established folder structure and naming conventions for all new components and assets.
 - Keep component logic encapsulated and avoid duplicating code across components.
+
+Documentation
+
+- Most things either do not need documentation or are documented in code.
+- If you think something could really use documentation it most likely can be added as a paragraph in an existing doc file.
+- Do not create new documentation files unless absolutely necessary.
+- For any new documentation, follow the style and tone of existing docs. Make it concise and to the point. No overly verbose explanations.
+- Prefer linking to official docs for third-party libraries rather than duplicating explanations.

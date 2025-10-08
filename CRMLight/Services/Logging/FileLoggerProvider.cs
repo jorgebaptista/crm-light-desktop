@@ -1,22 +1,19 @@
-using System.Collections.Concurrent;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Services.Logging;
 
-public sealed class FileLoggerProvider : ILoggerProvider
+public sealed partial class FileLoggerProvider(string logFilePath, LogLevel minimumLevel = LogLevel.Information) : ILoggerProvider
 {
-    private readonly string logFilePath;
-    private readonly LogLevel minimumLevel;
-    private readonly object sync = new();
-    private StreamWriter? writer;
+    private readonly string logFilePath = logFilePath;
+    private readonly LogLevel minimumLevel = minimumLevel;
+    private readonly Lock sync = new();
+    private StreamWriter? writer = InitializeWriter(logFilePath);
     private bool disposed;
 
-    public FileLoggerProvider(string logFilePath, LogLevel minimumLevel = LogLevel.Information)
+    private static StreamWriter InitializeWriter(string logFilePath)
     {
-        this.logFilePath = logFilePath;
-        this.minimumLevel = minimumLevel;
         Directory.CreateDirectory(Path.GetDirectoryName(logFilePath)!);
-        writer = new StreamWriter(new FileStream(logFilePath, FileMode.Append, FileAccess.Write, FileShare.Read))
+        return new StreamWriter(new FileStream(logFilePath, FileMode.Append, FileAccess.Write, FileShare.Read))
         {
             AutoFlush = true
         };
@@ -43,16 +40,10 @@ public sealed class FileLoggerProvider : ILoggerProvider
         }
     }
 
-    private sealed class FileLogger : ILogger
+    private sealed class FileLogger(FileLoggerProvider provider, string category) : ILogger
     {
-        private readonly FileLoggerProvider provider;
-        private readonly string category;
-
-        public FileLogger(FileLoggerProvider provider, string category)
-        {
-            this.provider = provider;
-            this.category = category;
-        }
+        private readonly FileLoggerProvider provider = provider;
+        private readonly string category = category;
 
         public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
 
@@ -72,9 +63,11 @@ public sealed class FileLoggerProvider : ILoggerProvider
         }
     }
 
-    private sealed class NullScope : IDisposable
+    private sealed partial class NullScope : IDisposable
     {
         public static readonly NullScope Instance = new();
-        public void Dispose() { }
+
+        public void Dispose()
+        { }
     }
 }

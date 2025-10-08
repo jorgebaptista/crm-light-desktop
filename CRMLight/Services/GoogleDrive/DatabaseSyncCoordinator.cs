@@ -1,30 +1,20 @@
-﻿using System;
-using System.Threading;
-using System.Threading.Tasks;
-using CRMLight.Core.Services;
+﻿using CRMLight.Core.Services;
 using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Services.GoogleDrive;
 
-public class DatabaseSyncCoordinator : IDatabaseSyncCoordinator
+public class DatabaseSyncCoordinator(ICloudBackupService backupService, ILogger<DatabaseSyncCoordinator> logger, TimeSpan debounceInterval) : IDatabaseSyncCoordinator
 {
-    private readonly ICloudBackupService backupService;
-    private readonly ILogger<DatabaseSyncCoordinator> logger;
-    private readonly TimeSpan debounce;
-    private readonly object gate = new();
+    private readonly ICloudBackupService backupService = backupService;
+    private readonly ILogger<DatabaseSyncCoordinator> logger = logger;
+    private readonly TimeSpan debounce = debounceInterval;
+    private readonly Lock gate = new();
     private CancellationTokenSource? debounceCts;
     private readonly SemaphoreSlim uploadLock = new(1, 1);
 
     public DatabaseSyncCoordinator(ICloudBackupService backupService, ILogger<DatabaseSyncCoordinator> logger)
         : this(backupService, logger, TimeSpan.FromSeconds(3))
     {
-    }
-
-    public DatabaseSyncCoordinator(ICloudBackupService backupService, ILogger<DatabaseSyncCoordinator> logger, TimeSpan debounceInterval)
-    {
-        this.backupService = backupService;
-        this.logger = logger;
-        debounce = debounceInterval;
     }
 
     public Task NotifyDatabaseChangedAsync()

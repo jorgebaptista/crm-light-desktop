@@ -1,4 +1,4 @@
-using CRMLight.Core.Services;
+﻿using CRMLight.Core.Services;
 
 namespace CRMLight.Services;
 
@@ -19,4 +19,3 @@ public class DatabasePathProvider : IDatabasePathProvider
         return Path.Combine(GetDatabaseDirectory(), DatabaseFileName);
     }
 }
-

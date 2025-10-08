@@ -1,10 +1,9 @@
+﻿using CRMLight.Core.Services;
+using CRMLight.Services.GoogleDrive;
+using Microsoft.Extensions.Logging;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using CRMLight.Core.Services;
-using CRMLight.Services.GoogleDrive;
-using Microsoft.Extensions.Logging;
-using Microsoft.Maui.Storage;
 
 namespace CRMLight.Services.Logging;
 
@@ -52,7 +51,7 @@ public class LogExportService
                     await using var diagStream = diagEntry.Open();
                     var text = BuildDiagnosticsText();
                     var bytes = System.Text.Encoding.UTF8.GetBytes(text);
-                    await diagStream.WriteAsync(bytes, 0, bytes.Length);
+                    await diagStream.WriteAsync(bytes);
                 }
             }
 
@@ -93,7 +92,7 @@ public class LogExportService
                         await using var diagStream = diagEntry.Open();
                         var text = BuildDiagnosticsText();
                         var bytes = System.Text.Encoding.UTF8.GetBytes(text);
-                        await diagStream.WriteAsync(bytes, 0, bytes.Length);
+                        await diagStream.WriteAsync(bytes);
                     }
                 }
 
@@ -156,7 +155,7 @@ public class LogExportService
             var state = stateStore.Load();
             sb.AppendLine();
             sb.AppendLine("CloudBackupState (sanitized):");
-            string Mask(string? s) => string.IsNullOrEmpty(s) ? "" : (s.Length <= 6 ? new string('*', s.Length) : new string('*', s.Length - 4) + s[^4..]);
+            static string Mask(string? s) => string.IsNullOrEmpty(s) ? "" : (s.Length <= 6 ? new string('*', s.Length) : new string('*', s.Length - 4) + s[^4..]);
             sb.AppendLine($"  FileName: {state.FileName}");
             sb.AppendLine($"  FileLocation: {state.FileLocation}");
             sb.AppendLine($"  CheckRemoteOnStartup: {state.CheckRemoteOnStartup}");

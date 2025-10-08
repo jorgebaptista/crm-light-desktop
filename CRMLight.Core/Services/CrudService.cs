@@ -3,16 +3,10 @@ using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class CrudService<T> where T : class
+public class CrudService<T>(IGenericRepository<T> repository, ILogger<CrudService<T>>? logger = null) where T : class
 {
-    protected readonly IGenericRepository<T> Repo;
-    private readonly ILogger<CrudService<T>>? logger;
-
-    public CrudService(IGenericRepository<T> repository, ILogger<CrudService<T>>? logger = null)
-    {
-        Repo = repository;
-        this.logger = logger;
-    }
+    protected readonly IGenericRepository<T> Repo = repository;
+    private readonly ILogger<CrudService<T>>? logger = logger;
 
     public async Task<List<T>> GetAllAsync()
     {

@@ -1,9 +1,5 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
 
 namespace CRMLight.Tests.Services;
 
@@ -60,7 +56,8 @@ public class DatabaseSyncCoordinatorTests
         public DateTimeOffset? LastStartupRestoreUtc { get; } = null;
         public int UploadCallCount { get; private set; }
 
-        public event EventHandler? StatusChanged { add { } remove { } }
+        public event EventHandler? StatusChanged
+        { add { } remove { } }
 
         public Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
             => Task.FromResult(true);
@@ -94,6 +91,7 @@ public class DatabaseSyncCoordinatorTests
         public Task UpdateCheckRemoteOnStartupAsync(bool enabled) => Task.CompletedTask;
 
         public Task UpdateMinUploadIntervalAsync(int seconds) => Task.CompletedTask;
+
         public Task UpdateMaxStalenessSecondsAsync(int seconds) => Task.CompletedTask;
 
         public Task UpdateFileLocationAsync(CloudBackupFileLocation location) => Task.CompletedTask;

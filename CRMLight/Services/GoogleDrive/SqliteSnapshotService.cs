@@ -1,23 +1,12 @@
-﻿using System;
-using System.IO;
+﻿using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
-using Microsoft.Maui.Storage;
 
 namespace CRMLight.Services.GoogleDrive;
 
-public class SqliteSnapshotService
+public class SqliteSnapshotService(string databasePath, string? snapshotDirectory = null)
 {
-    private readonly string databasePath;
-    private readonly string snapshotRoot;
-
-    public SqliteSnapshotService(string databasePath, string? snapshotDirectory = null)
-    {
-        this.databasePath = databasePath;
-        snapshotRoot = snapshotDirectory ?? Path.Combine(FileSystem.CacheDirectory, "crmlight-snapshots");
-    }
+    private readonly string databasePath = databasePath;
+    private readonly string snapshotRoot = snapshotDirectory ?? Path.Combine(FileSystem.CacheDirectory, "crmlight-snapshots");
 
     public async Task<SqliteSnapshotResult> CreateSnapshotAsync(CancellationToken cancellationToken = default)
     {
