@@ -71,23 +71,73 @@ public class ReceiptPdfService
         var regardingLabel = _L["Regarding"].Value;        // Referente a
         var signatureLabel = _L["Signature"].Value;        // Assinatura
 
-        // Layout metrics
+        // =====================================================================
+        // LAYOUT CONFIGURATION - All adjustable parameters in one place
+        // =====================================================================
+        
+        // Page & margins
         const float pageMargin = 28;
-        const float headerLogoWidth = 90;     // a bit wider so club block starts further right
-        const float headerClubPaddingLeft = 16; // spacing between logo and club block
-        const float rightBlockWidth = 180;    // room for Euro row
+        const float contentTopPadding = 12;           // spacing after header
+        
+        // Header layout
+        const float headerLogoWidth = 90;
+        const float headerClubPaddingLeft = 18;       // spacing between logo and club block
+        const float rightBlockWidth = 180;            // room for receipt number + Euro amount
+        const float euroRowTopGap = 8;                 // spacing above Euro row in header
+        
+        // Font sizes
+        const float titleSize = 24;                   // club name
+        const float taglineSize = 11;                 // club tagline
+        const float detailsSize = 10;                 // address/NIF in header
+        const float receiptNumberSize = 16;           // "Recibo" title font size
+        const float euroLabelSize = 16;               // "Euro" label
+        const float euroValueSize = 18;               // amount value
+        const float euroLabelSpacing = 4;             // gap between "Euro" label and value
+        const float signatureLabelSize = 10;          // "Assinatura" label
+        const float defaultBodyFontSize = 11;         // default text size for body
+        const float footerFontSize = 8;               // footer note font size
+        
+        // Field lines (Recebemos de, Morada, etc.)
         const float underlineThickness = 0.8f;
-        const float fieldGap = 12;
-        const float dateTopGap = 4;          // extra gap before date underline
-        const float stampMaxWidth = 200;     // even bigger stamp
-        const float signMaxWidth = 140;      // signature stays same size
-        const float euroRowTopGap = 6;       // more gap above Euro row
-        const float signatureLabelWidth = 70; // space for signature label on left
-        const float euroLabelSize = 16;      // Euro label font size
-        const float euroValueSize = 18;      // Amount font size
-        const float titleSize = 24;          // Club title
-        const float taglineSize = 11;        // Slogan size
-        const float detailsSize = 10;        // Address/NIF
+        const float fieldGap = 12;                    // spacing between fields
+        const float fieldUnderlinePaddingTop = 2;
+        
+        // Date/Signature section
+        const float dateSignatureSectionTopGap = 36;  // space above date/signature section
+        const float dateUnderlineWidth = 175;         // width of line under date
+        const float dateUnderlineThickness = 0.8f;    // thickness of line under date
+        const float dateUnderlinePaddingTop = 4;      // space before date underline
+        
+        // Signature section layout
+        const float signatureLabelWidth = 75;         // width reserved for "Assinatura:" label
+        const float signatureSectionWidth = 280;      // total width of signature area
+        
+        // Stamp (carimbo) settings
+        const float stampMaxWidth = 175;              // carimbo image width
+        const float stampTopPadding = -50;            // adjust to move stamp up/down relative to signature
+        const float stampRightPadding = 0;            // horizontal offset for stamp (positive moves it left when aligned right)
+        const float stampLeftPadding = 20;             // additional left padding for stamp (positive moves it right)
+        const float stampPlaceholderWidth = 90;       // placeholder size if stamp not found
+        const float stampPlaceholderHeight = 90;
+        const float stampPlaceholderPadding = 6;      // internal padding for placeholder text
+        const float stampPlaceholderFontSize = 9;
+        
+        // Signature image settings
+        const float signMaxWidth = 140;               // signature image width
+        const float signatureTopPadding = -16;        // adjust to move signature image up/down
+        const float signatureUnderlineThickness = 0.5f; // line under signature
+        const float signatureUnderlinePaddingTop = 0; // space before signature underline
+        const float signaturePlaceholderHeight = 60;  // placeholder size if signature not found
+        const float signaturePlaceholderPadding = 6;  // internal padding for placeholder text
+        const float signaturePlaceholderFontSize = 9;
+        
+        // Alignment of signature section
+        const float signatureLabelTopPadding = 0;     // adjust to move "Assinatura:" label up/down
+        const float signatureStackTopPadding = 0;     // adjust to move entire stamp+signature stack up/down
+        const float signatureLabelLeftPadding = 25;   // horizontal offset for "Assinatura:" label
+        const float signatureStackRightPadding = 0;   // horizontal offset for image stack (negative = move left, positive = move right)
+        
+        // Colors
         var lightGrey = QColors.Grey.Lighten2;
 
         // Resolve assets with tolerant names (case-insensitive) from wwwroot
@@ -128,7 +178,7 @@ public class ReceiptPdfService
             {
                 page.Size(QuestPDF.Helpers.PageSizes.A4);
                 page.Margin(pageMargin);
-                page.DefaultTextStyle(x => x.FontSize(11));
+                page.DefaultTextStyle(x => x.FontSize(defaultBodyFontSize));
 
                 page.Header().Row(row =>
                 {
@@ -162,19 +212,19 @@ public class ReceiptPdfService
                     // Right block: receipt + number + Euro label and amount in one row
                     row.ConstantItem(rightBlockWidth).Column(col =>
                     {
-                        col.Item().AlignRight().Text(receiptLabel).FontSize(16).SemiBold();
+                        col.Item().AlignRight().Text(receiptLabel).FontSize(receiptNumberSize).SemiBold();
                         if (!string.IsNullOrWhiteSpace(request.ReceiptNumber))
                             col.Item().AlignRight().Text($"Nº {request.ReceiptNumber}");
                         col.Item().PaddingTop(euroRowTopGap).Row(r =>
                         {
                             r.RelativeItem().AlignRight().Text("Euro").FontSize(euroLabelSize);
-                            r.ConstantItem(4).Text("");
+                            r.ConstantItem(euroLabelSpacing).Text("");
                             r.AutoItem().AlignRight().Text(euroFormatted).FontSize(euroValueSize).Bold();
                         });
                     });
                 });
 
-                page.Content().PaddingTop(12).Column(col =>
+                page.Content().PaddingTop(contentTopPadding).Column(col =>
                 {
                     void Line(string label, string value)
                     {
@@ -183,7 +233,7 @@ public class ReceiptPdfService
                             text.Span(label + ": ").SemiBold();
                             text.Span(value);
                         });
-                        col.Item().PaddingTop(2).LineHorizontal(underlineThickness).LineColor(lightGrey);
+                        col.Item().PaddingTop(fieldUnderlinePaddingTop).LineHorizontal(underlineThickness).LineColor(lightGrey);
                         col.Item().PaddingBottom(fieldGap);
                     }
 
@@ -195,37 +245,37 @@ public class ReceiptPdfService
                     Line(amountLabelCap, amountText);
                     Line(regardingLabel, request.Reference);
 
-                    col.Item().PaddingTop(36); // More space before date/signature section
+                    col.Item().PaddingTop(dateSignatureSectionTopGap);
 
                     col.Item().Row(r =>
                     {
                         // Left side: Date and location
-                        r.RelativeItem().Column(left =>
+                        r.RelativeItem().AlignTop().Column(left =>
                         {
                             var outputPlace = string.IsNullOrWhiteSpace(request.Place) ? club.DefaultPlace : request.Place;
                             var dateText = $"{outputPlace},  {request.IssueDate:dd 'de' MMMM 'de' yyyy}";
                             left.Item().Text(dateText);
-                            left.Item().PaddingTop(dateTopGap).Width(200).LineHorizontal(1f).LineColor(QColors.Black);
+                            left.Item().PaddingTop(dateUnderlinePaddingTop).Width(dateUnderlineWidth).LineHorizontal(dateUnderlineThickness).LineColor(QColors.Black);
                         });
 
-                        // Right side: Stamp overlapping signature with label
-                        r.ConstantItem(280).AlignTop().Row(rightRow =>
+                        // Right side: Stamp overlapping signature with label - all at same height
+                        r.ConstantItem(signatureSectionWidth).AlignTop().Row(rightRow =>
                         {
-                            // Signature label on the left - aligned to middle of the stack
-                            rightRow.ConstantItem(signatureLabelWidth).AlignMiddle().Text(signatureLabel).FontSize(10).Italic();
+                            // Signature label on the left - aligned to top to match date height
+                            rightRow.ConstantItem(signatureLabelWidth).AlignTop().PaddingTop(signatureLabelTopPadding).PaddingLeft(signatureLabelLeftPadding).Text(signatureLabel).FontSize(signatureLabelSize).Italic();
                             
-                            // Stamp and signature stacked/overlapping on the right
-                            rightRow.RelativeItem().AlignRight().Column(stackCol =>
+                            // Stamp and signature stacked/overlapping on the right - aligned to top
+                            rightRow.RelativeItem().AlignRight().AlignTop().PaddingTop(signatureStackTopPadding).PaddingRight(signatureStackRightPadding).Column(stackCol =>
                             {
                                 // Load both images first
                                 var stampResolved = FindAsset("carimbo.png", "Carimbo.png", "carimbo.PNG", "CARIMBO.PNG");
                                 var signResolved = FindAsset("assinatura.png", "Assinatura.png", "assinatura.PNG", "ASSINATURA.PNG", "assunatura.png");
 
-                                // Create a container for overlapping stamp on signature
-                                stackCol.Item().Layers(layers =>
+                                // Create a container for overlapping stamp on signature - starts at top
+                                stackCol.Item().AlignTop().Layers(layers =>
                                 {
-                                    // Bottom layer: Signature (positioned lower)
-                                    layers.Layer().AlignRight().AlignBottom().Column(signCol =>
+                                    // Bottom layer: Signature
+                                    layers.Layer().AlignRight().AlignTop().PaddingTop(signatureTopPadding).Column(signCol =>
                                     {
                                         if (!string.IsNullOrWhiteSpace(signResolved) && File.Exists(signResolved))
                                         {
@@ -234,25 +284,25 @@ public class ReceiptPdfService
                                         }
                                         else
                                         {
-                                            signCol.Item().Width(signMaxWidth).Height(60).Padding(6).Text(_L["Signature"].Value).FontSize(9).Italic();
+                                            signCol.Item().Width(signMaxWidth).Height(signaturePlaceholderHeight).Padding(signaturePlaceholderPadding).Text(_L["Signature"].Value).FontSize(signaturePlaceholderFontSize).Italic();
                                             _logger?.LogWarning("Signature image not found, using placeholder");
                                         }
                                         
                                         // Line under signature
-                                        signCol.Item().PaddingTop(2).Width(signMaxWidth).LineHorizontal(0.8f).LineColor(QColors.Black);
+                                        signCol.Item().PaddingTop(signatureUnderlinePaddingTop).Width(signMaxWidth).LineHorizontal(signatureUnderlineThickness).LineColor(QColors.Black);
                                     });
 
-                                    // Top layer: Stamp (overlapping on top and positioned higher)
-                                    layers.PrimaryLayer().AlignRight().AlignTop().PaddingTop(-10).Element(stampEl =>
+                                    // Top layer: Stamp (overlapping on top of signature)
+                                    layers.PrimaryLayer().AlignRight().AlignTop().PaddingTop(stampTopPadding).PaddingRight(stampRightPadding).Element(stampEl =>
                                     {
                                         if (!string.IsNullOrWhiteSpace(stampResolved) && File.Exists(stampResolved))
                                         {
-                                            stampEl.Width(stampMaxWidth).Image(stampResolved).FitWidth();
+                                            stampEl.PaddingLeft(stampLeftPadding).Width(stampMaxWidth).Image(stampResolved).FitWidth();
                                             _logger?.LogInformation("Using stamp image: {Path}", stampResolved);
                                         }
                                         else
                                         {
-                                            stampEl.Width(90).Height(90).Padding(6).Text("Carimbo").FontSize(9).Italic();
+                                            stampEl.PaddingLeft(stampLeftPadding).Width(stampPlaceholderWidth).Height(stampPlaceholderHeight).Padding(stampPlaceholderPadding).Text("Carimbo").FontSize(stampPlaceholderFontSize).Italic();
                                             _logger?.LogWarning("Stamp image not found, using placeholder");
                                         }
                                     });
@@ -263,7 +313,7 @@ public class ReceiptPdfService
                 });
 
                 if (!string.IsNullOrWhiteSpace(request.FooterNote))
-                    page.Footer().AlignCenter().Text(request.FooterNote).FontSize(8).FontColor(QColors.Grey.Darken1);
+                    page.Footer().AlignCenter().Text(request.FooterNote).FontSize(footerFontSize).FontColor(QColors.Grey.Darken1);
             });
         });
 
