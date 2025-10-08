@@ -377,6 +377,8 @@
     private string? lastReceiptPath;
     private string? lastDriveId;
     private bool isGeneratingReceipt;
+    private bool renewActiveWarning;
+    private bool renewAcknowledgeProceed;
 
     // Receipts cache by socio
     private readonly Dictionary<int, List<Receipt>> receiptsBySocioId = new();
@@ -715,6 +717,8 @@
         renewReference = $"Quota {quotaName} {year}";
         renewSelectedQuotaType = socio.TipoQuota;
         renewGenerateReceipt = true;
+        renewActiveWarning = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > DateTime.Today;
+        renewAcknowledgeProceed = false;
         showRenewDialog = true;
         StateHasChanged();
     }
@@ -735,13 +739,11 @@
             socioToRenew.TipoQuota = renewSelectedQuotaType;
             socioToRenew.ValorQuotas = (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
 
-            // Safeguard: if due date still in future and type/amount didn't change, block
-            if (socioToRenew.DataVencimentoQuotas.HasValue
-                && socioToRenew.DataVencimentoQuotas.Value.Date > DateTime.Today
-                && socioToRenew.TipoQuota == currentSocio.TipoQuota
-                && socioToRenew.ValorQuotas == currentSocio.ValorQuotas)
+            // If membership still active, require explicit confirmation
+            var isActive = socioToRenew.DataVencimentoQuotas.HasValue && socioToRenew.DataVencimentoQuotas.Value.Date > DateTime.Today;
+            if (isActive && !renewAcknowledgeProceed)
             {
-                Snackbar.Add(L["AlreadyRenewedOrNotDue"], Severity.Warning);
+                Snackbar.Add(L["MustConfirmProceedActive"], Severity.Warning);
                 isGeneratingReceipt = false;
                 return;
             }
@@ -912,6 +914,14 @@
         <SectionSubtitle Typo="Typo.h6">@L["RenewMembership"]</SectionSubtitle>
 
         <MudStack Spacing="3">
+            @if (renewActiveWarning)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined">
+                    <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="me-1" />
+                    @L["MembershipStillActiveWarning"]
+                </MudAlert>
+                <MudCheckBox T="bool" @bind-Value="renewAcknowledgeProceed" Label="@L["ProceedAnyway"]" />
+            }
             <MudTextField Label="@L["Reference"]" @bind-Value="renewReference" Variant="Variant.Outlined" />
 
             <MudGrid>
@@ -936,7 +946,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="@(() => showRenewDialog = false)" Disabled="@isGeneratingReceipt">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@isGeneratingReceipt" OnClick="@ConfirmRenewAsync">
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(isGeneratingReceipt || (renewActiveWarning && !renewAcknowledgeProceed))" OnClick="@ConfirmRenewAsync">
             @if (isGeneratingReceipt)
             {
                 <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />

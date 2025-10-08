@@ -3,6 +3,7 @@
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Core.Services.SocioService SocioService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
+@inject ISnackbar Snackbar
 @inject NavigationManager Nav
 @using QuestPDF.Fluent
 @using QuestPDF.Infrastructure
@@ -35,7 +36,13 @@
                 <MudTh>@L["Actions"]</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd DataLabel="@L["Number"]">@context.Number</MudTd>
+                <MudTd DataLabel="@L["Number"]">
+                    @context.Number
+                    @if (context.IsVoided)
+                    {
+                        <MudChip T="string" Size="MudBlazor.Size.Small" Color="Color.Error" Variant="Variant.Outlined" Class="ms-2">@L["Voided"]</MudChip>
+                    }
+                </MudTd>
                 <MudTd DataLabel="@L["Date"]">@context.IssueDate.ToString("dd/MM/yyyy")</MudTd>
                 <MudTd DataLabel="@L["FullName"]">@context.Socio?.NomeCompleto</MudTd>
                 <MudTd DataLabel="@L["Amount"]">@CRMLight.Core.Utils.MoneyUtils.FormatEuro(context.AmountCents)</MudTd>
@@ -44,8 +51,8 @@
                     <MudStack Row="true" Spacing="1">
                         <MudTooltip Text="@L["Open"]"><MudIconButton Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => OpenLocal(context))" /></MudTooltip>
                         <MudTooltip Text="@L["OpenInDrive"]"><MudIconButton Icon="@Icons.Material.Filled.Cloud" Disabled="@string.IsNullOrWhiteSpace(context.DriveFileId)" OnClick="@(() => OpenDrive(context))" /></MudTooltip>
-                        <MudTooltip Text="@L["EditRenewal"]"><MudIconButton Icon="@Icons.Material.Filled.Edit" OnClick="@(() => OpenEditDialog(context))" /></MudTooltip>
-                        <MudTooltip Text="@L["VoidReceipt"]"><MudIconButton Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" OnClick="@(() => VoidReceiptAsync(context))" /></MudTooltip>
+                        <MudTooltip Text="@L["EditRenewal"]"><MudIconButton Icon="@Icons.Material.Filled.Edit" Disabled="@context.IsVoided" OnClick="@(() => OpenEditDialog(context))" /></MudTooltip>
+                        <MudTooltip Text="@L["VoidReceipt"]"><MudIconButton Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" Disabled="@context.IsVoided" OnClick="@(() => VoidReceiptAsync(context))" /></MudTooltip>
                     </MudStack>
                 </MudTd>
             </RowTemplate>
@@ -61,7 +68,7 @@
                 <MudNumericField T="decimal?" @bind-Value="editAmountEuro" Label="@L["FeeAmountEuro"]" Variant="Variant.Outlined" Adornment="Adornment.End" AdornmentText="€" />
                 <MudTextField @bind-Value="editReference" Label="@L["Reference"]" Variant="Variant.Outlined" />
 
-                <MudSelect T="CRMLight.Core.Models.TipoQuota" Value="editQuotaType" Label="@L["FeeType"]" Variant="Variant.Outlined" ValueChanged="@((CRMLight.Core.Models.TipoQuota v) => editQuotaType = v)">
+                <MudSelect T="CRMLight.Core.Models.TipoQuota" Value="editQuotaType" Label="@L["FeeType"]" Variant="Variant.Outlined" ValueChanged="@OnEditQuotaTypeChanged">
                     <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
                     <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
                     <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
@@ -236,13 +243,20 @@
             {
                 var socio = r.Socio;
                 socio.TipoQuota = editQuotaType;
-                socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(issueDate, editQuotaType);
+                var baseDate = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > issueDate.Date
+                    ? socio.DataVencimentoQuotas.Value
+                    : issueDate;
+                socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseDate, editQuotaType);
                 await SocioService.UpdateSocioAsync(socio);
             }
 
             all = await ReceiptService.GetAllWithSocioAsync();
+            Snackbar.Add(L["ReceiptRegenerated"], Severity.Success);
         }
-        catch { }
+        catch
+        {
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
         finally
         {
             isEditingBusy = false;
@@ -254,5 +268,11 @@
     {
         await ReceiptService.MarkVoidedAsync(r.ID, "Manual void");
         all = await ReceiptService.GetAllWithSocioAsync();
+        Snackbar.Add(L["ReceiptVoided"], Severity.Warning);
+    }
+
+    private void OnEditQuotaTypeChanged(CRMLight.Core.Models.TipoQuota v)
+    {
+        editQuotaType = v;
     }
 }

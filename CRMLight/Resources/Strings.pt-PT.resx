@@ -1072,6 +1072,24 @@
   <data name="VoidReceipt" xml:space="preserve">
     <value>Anular Recibo</value>
   </data>
+  <data name="Voided" xml:space="preserve">
+    <value>Anulado</value>
+  </data>
+  <data name="ReceiptVoided" xml:space="preserve">
+    <value>Recibo anulado</value>
+  </data>
+  <data name="ReceiptRegenerated" xml:space="preserve">
+    <value>Recibo regenerado</value>
+  </data>
+  <data name="MembershipStillActiveWarning" xml:space="preserve">
+    <value>A quota parece ativa. Tens a certeza que queres renovar novamente?</value>
+  </data>
+  <data name="ProceedAnyway" xml:space="preserve">
+    <value>Prosseguir mesmo assim</value>
+  </data>
+  <data name="MustConfirmProceedActive" xml:space="preserve">
+    <value>Confirma que pretendes continuar apesar da quota ativa.</value>
+  </data>
   <data name="ReceivedFrom" xml:space="preserve">
     <value>Recebemos de</value>
   </data>
