@@ -1018,6 +1018,9 @@
   <data name="ViewInDrive" xml:space="preserve">
     <value>Ver no Drive</value>
   </data>
+  <data name="OpenReceipt" xml:space="preserve">
+    <value>Abrir Recibo</value>
+  </data>
   <data name="Receipts" xml:space="preserve">
     <value>Recibos</value>
   </data>
@@ -1053,6 +1056,21 @@
   </data>
   <data name="Receipt" xml:space="preserve">
     <value>Recibo</value>
+  </data>
+  <data name="ViewReceipt" xml:space="preserve">
+    <value>Ver Recibo</value>
+  </data>
+  <data name="EditRenewal" xml:space="preserve">
+    <value>Editar Renovação</value>
+  </data>
+  <data name="Regenerate" xml:space="preserve">
+    <value>Regenerar</value>
+  </data>
+  <data name="AdjustDueDate" xml:space="preserve">
+    <value>Ajustar data de vencimento</value>
+  </data>
+  <data name="VoidReceipt" xml:space="preserve">
+    <value>Anular Recibo</value>
   </data>
   <data name="ReceivedFrom" xml:space="preserve">
     <value>Recebemos de</value>

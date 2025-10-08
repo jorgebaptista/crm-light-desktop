@@ -1051,6 +1051,24 @@
   <data name="Receipt" xml:space="preserve">
     <value>Receipt</value>
   </data>
+  <data name="ViewReceipt" xml:space="preserve">
+    <value>View Receipt</value>
+  </data>
+  <data name="OpenReceipt" xml:space="preserve">
+    <value>Open Receipt</value>
+  </data>
+  <data name="EditRenewal" xml:space="preserve">
+    <value>Edit Renewal</value>
+  </data>
+  <data name="Regenerate" xml:space="preserve">
+    <value>Regenerate</value>
+  </data>
+  <data name="AdjustDueDate" xml:space="preserve">
+    <value>Adjust Due Date</value>
+  </data>
+  <data name="VoidReceipt" xml:space="preserve">
+    <value>Void Receipt</value>
+  </data>
   <data name="ReceivedFrom" xml:space="preserve">
     <value>Received from</value>
   </data>

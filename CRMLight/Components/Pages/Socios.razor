@@ -119,6 +119,14 @@
                            Size="Size.Small"
                            OnClick="@(() => OpenRenewDialog(context))" />
         </MudTooltip>
+
+        <MudTooltip Text="@L["ViewReceipt"]" Placement="Placement.Bottom">
+            <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           Disabled="@(!HasAnyReceipt(context.ID))"
+                           OnClick="@(() => OpenLatestReceiptForSocio(context))" />
+        </MudTooltip>
     </ExtraActions>
     <ExpandableContent>
         <EntityDetailCard>
@@ -744,7 +752,7 @@
                 try
                 {
                     var amountCents = updated.ValorQuotas ?? (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
-                    var result = await ReceiptManager.CreateForSocioAsync(updated, amountCents, renewReference ?? string.Empty, string.Empty, now);
+                    var result = await ReceiptManager.CreateForSocioAsync(updated, amountCents, renewReference ?? string.Empty, string.Empty, now, true);
                     lastReceiptPath = result.filePath;
                     lastDriveId = result.receipt.DriveFileId;
                     Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
@@ -798,26 +806,36 @@
             if (!string.IsNullOrWhiteSpace(r.DriveFileId))
             {
                 var url = $"https://drive.google.com/file/d/{r.DriveFileId}/view";
+                showOpenFolderDialog = false;
                 Launcher.OpenAsync(url);
             }
         }
         catch { }
     }
 
-    private Task OpenReceiptFolder()
+    private Task OpenReceiptDirect()
     {
         try
         {
-            if (!string.IsNullOrWhiteSpace(lastReceiptPath))
-            {
-                var folder = Path.GetDirectoryName(lastReceiptPath) ?? string.Empty;
-                if (!string.IsNullOrWhiteSpace(folder))
-                    Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
-            }
+            if (!string.IsNullOrWhiteSpace(lastReceiptPath) && File.Exists(lastReceiptPath))
+                Process.Start(new ProcessStartInfo { FileName = lastReceiptPath, UseShellExecute = true });
         }
         catch { }
         finally { showOpenFolderDialog = false; }
         return Task.CompletedTask;
+    }
+
+    private bool HasAnyReceipt(int socioId)
+    {
+        return receiptsBySocioId.TryGetValue(socioId, out var list) && list.Count > 0;
+    }
+
+    private void OpenLatestReceiptForSocio(Socio socio)
+    {
+        if (!receiptsBySocioId.TryGetValue(socio.ID, out var list) || list.Count == 0) return;
+        var latest = list.OrderByDescending(r => r.IssueDate).FirstOrDefault();
+        if (latest is null) return;
+        OpenReceiptFile(latest);
     }
 
     private async Task ConfirmCreateReceiptAsync()
@@ -940,7 +958,7 @@
         {
             <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => OpenReceiptInDrive(new Receipt { DriveFileId = lastDriveId }))">@L["ViewInDrive"]</MudButton>
         }
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@OpenReceiptFolder">@L["OpenFolder"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@OpenReceiptDirect">@L["OpenReceipt"]</MudButton>
     </DialogActions>
     
 </MudDialog>

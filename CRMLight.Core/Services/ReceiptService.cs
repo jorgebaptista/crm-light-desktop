@@ -70,6 +70,13 @@ public class ReceiptService
             .ToListAsync(ct);
     }
 
+    public async Task<Receipt?> GetWithSocioAsync(int id, CancellationToken ct = default)
+    {
+        return await _db.Receipts
+            .Include(r => r.Socio)
+            .FirstOrDefaultAsync(r => r.ID == id, ct);
+    }
+
     public async Task<Receipt?> FindSimilarAsync(int socioId, int amountCents, string reference, DateTime issueDate, CancellationToken ct = default)
     {
         var refNorm = (reference ?? string.Empty).Trim();
@@ -81,5 +88,27 @@ public class ReceiptService
                         && r.IssueDate.Date == date)
             .OrderByDescending(r => r.ID)
             .FirstOrDefaultAsync(ct);
+    }
+
+    public async Task AddAuditAsync(int receiptId, string action, string? details = null, CancellationToken ct = default)
+    {
+        var entry = new ReceiptAudit { ReceiptId = receiptId, Action = action, Details = details, CreatedUtc = DateTime.UtcNow };
+        _db.ReceiptAudits.Add(entry);
+        await _db.SaveChangesAsync(ct);
+        _logger?.LogInformation("Receipt audit: {Action} for receipt {ReceiptId} - {Details}", action, receiptId, details);
+    }
+
+    public async Task<Receipt?> MarkVoidedAsync(int id, string? reason = null, CancellationToken ct = default)
+    {
+        var receipt = await _db.Receipts.FirstOrDefaultAsync(r => r.ID == id, ct);
+        if (receipt is null) return null;
+        if (!receipt.IsVoided)
+        {
+            receipt.IsVoided = true;
+            await _db.SaveChangesAsync(ct);
+            await AddAuditAsync(receipt.ID, "Voided", reason, ct);
+            _logger?.LogWarning("Receipt {Number} (ID={Id}) marked as voided. Reason: {Reason}", receipt.Number, receipt.ID, reason);
+        }
+        return receipt;
     }
 }

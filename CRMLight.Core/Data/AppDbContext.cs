@@ -18,6 +18,7 @@ namespace CRMLight.Core.Data
         public DbSet<EquipmentSaleAttributeValue> EquipmentSaleAttributeValues { get; set; }
         public DbSet<EquipmentStockEntry> EquipmentStockEntries { get; set; }
         public DbSet<Receipt> Receipts { get; set; }
+        public DbSet<ReceiptAudit> ReceiptAudits { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -68,6 +69,12 @@ namespace CRMLight.Core.Data
                 .HasOne(r => r.Socio)
                 .WithMany()
                 .HasForeignKey(r => r.SocioId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ReceiptAudit>()
+                .HasOne(a => a.Receipt)
+                .WithMany()
+                .HasForeignKey(a => a.ReceiptId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<EquipmentSale>()

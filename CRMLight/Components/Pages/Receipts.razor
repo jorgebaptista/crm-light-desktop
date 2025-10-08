@@ -1,6 +1,8 @@
 @page "/recibos"
 @using CRMLight.Core.Models
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
+@inject CRMLight.Core.Services.SocioService SocioService
+@inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
 @inject NavigationManager Nav
 @using QuestPDF.Fluent
 @using QuestPDF.Infrastructure
@@ -42,11 +44,43 @@
                     <MudStack Row="true" Spacing="1">
                         <MudTooltip Text="@L["Open"]"><MudIconButton Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => OpenLocal(context))" /></MudTooltip>
                         <MudTooltip Text="@L["OpenInDrive"]"><MudIconButton Icon="@Icons.Material.Filled.Cloud" Disabled="@string.IsNullOrWhiteSpace(context.DriveFileId)" OnClick="@(() => OpenDrive(context))" /></MudTooltip>
+                        <MudTooltip Text="@L["EditRenewal"]"><MudIconButton Icon="@Icons.Material.Filled.Edit" OnClick="@(() => OpenEditDialog(context))" /></MudTooltip>
+                        <MudTooltip Text="@L["VoidReceipt"]"><MudIconButton Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" OnClick="@(() => VoidReceiptAsync(context))" /></MudTooltip>
                     </MudStack>
                 </MudTd>
             </RowTemplate>
         </MudTable>
     </MudPaper>
+    
+    <MudDialog @bind-Visible="showEditDialog">
+        <DialogContent>
+            <MudStack Spacing="3">
+                <SectionSubtitle Typo="Typo.h6">@L["EditRenewal"]</SectionSubtitle>
+                <MudText Typo="Typo.body2">@editingTitle</MudText>
+
+                <MudNumericField T="decimal?" @bind-Value="editAmountEuro" Label="@L["FeeAmountEuro"]" Variant="Variant.Outlined" Adornment="Adornment.End" AdornmentText="€" />
+                <MudTextField @bind-Value="editReference" Label="@L["Reference"]" Variant="Variant.Outlined" />
+
+                <MudSelect T="CRMLight.Core.Models.TipoQuota" Value="editQuotaType" Label="@L["FeeType"]" Variant="Variant.Outlined" ValueChanged="@((CRMLight.Core.Models.TipoQuota v) => editQuotaType = v)">
+                    <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
+                    <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+                    <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
+                </MudSelect>
+
+                <MudSwitch @bind-Value="editAdjustDueDate" Color="Color.Primary" Label="@L["AdjustDueDate"]" />
+            </MudStack>
+        </DialogContent>
+        <DialogActions>
+            <MudButton OnClick="@(() => showEditDialog = false)">@L["Cancel"]</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@isEditingBusy" OnClick="@ConfirmEditAsync">
+                @if (isEditingBusy)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="MudBlazor.Size.Small" Class="me-2" />
+                }
+                @L["Regenerate"]
+            </MudButton>
+        </DialogActions>
+    </MudDialog>
 </MudStack>
 
 @code {
@@ -54,6 +88,16 @@
     private string? search;
     private MudBlazor.DateRange? range;
     [SupplyParameterFromQuery(Name = "socioId")] public int? SocioIdFilter { get; set; }
+    
+    // Edit dialog state
+    private bool showEditDialog;
+    private Receipt? editing;
+    private decimal? editAmountEuro;
+    private string? editReference;
+    private CRMLight.Core.Models.TipoQuota editQuotaType = CRMLight.Core.Models.TipoQuota.Semestral;
+    private bool editAdjustDueDate;
+    private bool isEditingBusy;
+    private string editingTitle => editing is null ? string.Empty : $"{editing.Number} — {editing.Socio?.NomeCompleto} — {editing.IssueDate:dd/MM/yyyy}";
 
     protected override async Task OnInitializedAsync()
     {
@@ -158,5 +202,57 @@
 
         await Task.Run(() => doc.GeneratePdf(path));
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = exportDir, UseShellExecute = true }); } catch { }
+    }
+
+    private void OpenEditDialog(Receipt r)
+    {
+        editing = r;
+        editAmountEuro = r.AmountCents / 100.0m;
+        editReference = r.Reference;
+        editQuotaType = r.Socio?.TipoQuota ?? CRMLight.Core.Models.TipoQuota.Semestral;
+        editAdjustDueDate = false;
+        showEditDialog = true;
+    }
+
+    private async Task ConfirmEditAsync()
+    {
+        if (editing is null) { showEditDialog = false; return; }
+        try
+        {
+            isEditingBusy = true;
+            var r = await ReceiptService.GetWithSocioAsync(editing.ID);
+            if (r?.Socio is null) { showEditDialog = false; return; }
+
+            var newAmountCents = (int)Math.Round((editAmountEuro ?? 0m) * 100m);
+            var newRef = editReference ?? string.Empty;
+            var issueDate = r.IssueDate; // keep original issue date
+
+            var result = await ReceiptManager.CreateForSocioAsync(r.Socio, newAmountCents, newRef, r.Place ?? string.Empty, issueDate, true);
+            var newReceipt = result.receipt;
+            await ReceiptService.AddAuditAsync(newReceipt.ID, "Regenerated", $"From={r.Number}; OldAmount={r.AmountCents}; OldRef={r.Reference}");
+            await ReceiptService.MarkVoidedAsync(r.ID, $"Replaced by {newReceipt.Number}");
+
+            if (editAdjustDueDate)
+            {
+                var socio = r.Socio;
+                socio.TipoQuota = editQuotaType;
+                socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(issueDate, editQuotaType);
+                await SocioService.UpdateSocioAsync(socio);
+            }
+
+            all = await ReceiptService.GetAllWithSocioAsync();
+        }
+        catch { }
+        finally
+        {
+            isEditingBusy = false;
+            showEditDialog = false;
+        }
+    }
+
+    private async Task VoidReceiptAsync(Receipt r)
+    {
+        await ReceiptService.MarkVoidedAsync(r.ID, "Manual void");
+        all = await ReceiptService.GetAllWithSocioAsync();
     }
 }

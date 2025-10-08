@@ -38,5 +38,8 @@ public class Receipt
     [MaxLength(64)]
     public string? Md5 { get; set; }
 
+    // Soft-void flag to cancel/void a receipt without deleting the record
+    public bool IsVoided { get; set; }
+
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 }
