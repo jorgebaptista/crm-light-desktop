@@ -323,7 +323,6 @@
     private bool showRenewDialog;
     private Socio? socioToRenew;
     private decimal? renewAmountEuro;
-    
     private string? renewReference;
     private TipoQuota renewSelectedQuotaType = TipoQuota.Semestral;
     private bool showOpenFolderDialog;
@@ -332,6 +331,9 @@
     private bool isGeneratingReceipt;
     private bool renewActiveWarning;
     private bool renewAcknowledgeProceed;
+    private bool renewStartDateEnabled;
+    private DateTime? renewStartDate;
+    private DateTime? renewNewDuePreview;
 
     // Receipts cache by socio
     private readonly Dictionary<int, List<Receipt>> receiptsBySocioId = new();
@@ -553,6 +555,9 @@
         
         renewActiveWarning = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > DateTime.Today;
         renewAcknowledgeProceed = false;
+        renewStartDateEnabled = false;
+        renewStartDate = DateTime.Today;
+        UpdateRenewPreview();
         showRenewDialog = true;
         StateHasChanged();
     }
@@ -938,6 +943,38 @@
         renewSelectedQuotaType = t;
         var year = DateTime.Today.Year;
         renewReference = $"Quota {GetQuotaTypeDisplayName(t)} {year}";
+        UpdateRenewPreview();
+        StateHasChanged();
+    }
+
+    private void OnRenewStartDateToggled(bool enabled)
+    {
+        renewStartDateEnabled = enabled;
+        UpdateRenewPreview();
+    }
+
+    private void OnRenewStartDateChanged(DateTime? d)
+    {
+        renewStartDate = d;
+        UpdateRenewPreview();
+    }
+
+    private void UpdateRenewPreview()
+    {
+        try
+        {
+            if (socioToRenew is null)
+            {
+                renewNewDuePreview = null;
+                return;
+            }
+
+            var tempDue = socioToRenew.DataVencimentoQuotas;
+            var start = (renewStartDateEnabled && renewStartDate.HasValue) ? renewStartDate.Value.Date : DateTime.Today;
+            var baseAdd = (tempDue.HasValue && tempDue.Value.Date > start) ? tempDue.Value : start;
+            renewNewDuePreview = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, renewSelectedQuotaType);
+        }
+        catch { renewNewDuePreview = null; }
         StateHasChanged();
     }
 }
@@ -981,10 +1018,16 @@
                 </MudItem>
             </MudGrid>
 
-                    @if (isGeneratingReceipt)
-                    {
-                        <MudText Typo="Typo.caption" Class="text-muted">@L["Generating"]...</MudText>
-                    }
+            <MudSwitch Value="renewStartDateEnabled" ValueChanged="@((bool v) => OnRenewStartDateToggled(v))" Color="Color.Primary" Label="@L["EditStartDate"]" />
+            
+            <MudDatePicker Date="@renewStartDate" DateChanged="@((DateTime? d) => OnRenewStartDateChanged(d))" Label="@L["StartDate"]" Disabled="@(!renewStartDateEnabled)" HelperText="@(!renewStartDateEnabled ? L["AutomaticallyCalculated"].Value : null)" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
+            
+            <MudTextField Value="@(renewNewDuePreview?.ToString("dd/MM/yyyy"))" Label="@L["NewFeeDueDate"]" Variant="Variant.Outlined" Disabled="true" HelperText="@L["AutomaticallyCalculated"].Value" />
+
+            @if (isGeneratingReceipt)
+            {
+                <MudText Typo="Typo.caption" Class="text-muted">@L["Generating"]...</MudText>
+            }
         </MudStack>
     </DialogContent>
     <DialogActions>
