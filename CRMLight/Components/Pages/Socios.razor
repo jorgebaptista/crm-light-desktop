@@ -301,76 +301,12 @@
                                   Variant="Variant.Outlined" />
                 </MudItem>
             </MudGrid>
-
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudDatePicker Date="@currentSocio.DataAdesao"
-                                   DateChanged="OnJoinDateChanged"
-                                   Label="@L["JoinDate"]"
-                                   Variant="Variant.Outlined"
-                                   DateFormat="dd/MM/yyyy"
-                                   Editable="true" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudSelect Value="currentSocio.TipoQuota" 
-                               ValueChanged="@((TipoQuota type) => OnQuotaTypeChanged(type))"
-                               Label="@L["FeeType"]"
-                               Variant="Variant.Outlined">
-                        <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
-                        <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
-                        <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
-                    </MudSelect>
-                </MudItem>
-            </MudGrid>
-
-            <MudGrid>
-                <MudItem xs="12">
-                    <MudStack Spacing="2">
-                        <MudSwitch Value="isCustomDueDateEnabled"
-                                   ValueChanged="@((bool isCustom) => OnCustomDueDateToggled(isCustom))"
-                                   Label="@L["CustomizeDueDate"]"
-                                   Color="Color.Primary"
-                                   ThumbIcon="@(isCustomDueDateEnabled ? Icons.Material.Filled.Edit : Icons.Material.Filled.AutoMode)" />
-                        
-                        @if (!isCustomDueDateEnabled)
-                        {
-                            <MudAlert Severity="Severity.Info" Dense="true" Class="my-2" Variant="Variant.Text">
-                                <MudText Typo="Typo.body2">
-                                    <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="me-1" />
-                                    @L["DueDateWillBeCalculated"]
-                                </MudText>
-                            </MudAlert>
-                        }
-                        
-                        <MudDatePicker @bind-Date="currentSocio.DataVencimentoQuotas"
-                                       Label="@L["FeeDueDate"]"
-                                       Variant="Variant.Outlined"
-                                       DateFormat="dd/MM/yyyy"
-                                       ReadOnly="@(!isCustomDueDateEnabled)"
-                                       HelperText="@GetDueDateHelperText()"
-                                       Adornment="Adornment.End"
-                                       AdornmentIcon="@(isCustomDueDateEnabled ? Icons.Material.Filled.Edit : Icons.Material.Filled.Calculate)"
-                                       AdornmentColor="@(isCustomDueDateEnabled ? Color.Primary : Color.Info)"
-                                       Editable="true" />
-                    </MudStack>
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudNumericField T="decimal?" 
-                                     @bind-Value="valorQuotasEuro" 
-                                     Label="@L["FeeAmountEuro"]" 
-                                     Adornment="Adornment.End" 
-                                     AdornmentText="€"
-                                     Variant="Variant.Outlined" />
-                </MudItem>
-            </MudGrid>
         </MudStack>
     </FormContent>
 </CrudPage>
 
 @code {
-    private Socio currentSocio = new() { DataAdesao = DateTime.Today, TipoQuota = TipoQuota.Semestral };
-    private decimal? valorQuotasEuro;
-    private bool isCustomDueDateEnabled = false;
+    private Socio currentSocio = new();
     private CrudPage<Socio> crudPageRef = null!;
     [SupplyParameterFromQuery(Name = "birthdaysWeek")] public bool? BirthdaysWeekQuery { get; set; }
     [SupplyParameterFromQuery(Name = "focusId")] public int? FocusId { get; set; }
@@ -400,18 +336,17 @@
     // Receipts cache by socio
     private readonly Dictionary<int, List<Receipt>> receiptsBySocioId = new();
 
-    
-
-    // Edit receipt dialog (Socio page)
-    private bool showEditReceiptDialog;
+    private bool showReceiptDialog;
     private Receipt? editingReceipt;
-    private decimal? editReceiptAmountEuro;
-    private string? editReceiptReference;
-    private TipoQuota editReceiptQuotaType = TipoQuota.Semestral;
-    private bool isEditingReceiptBusy;
-    private bool editReceiptStartDateEnabled;
-    private DateTime? editReceiptStartDate;
-    private DateTime? editReceiptNewDuePreview;
+    private Socio? receiptDialogSocio;
+    private decimal? receiptAmountEuro;
+    private string? receiptReference;
+    private TipoQuota receiptQuotaType = TipoQuota.Semestral;
+    private bool isReceiptDialogBusy;
+    private bool receiptStartDateEnabled;
+    private DateTime? receiptStartDate;
+    private DateTime? receiptNewDuePreview;
+    private bool isEditMode; // true = editing existing receipt, false = creating new
 
     // Void receipt dialog (Socio page)
     private bool showVoidReceiptDialog;
@@ -460,35 +395,23 @@
 
     private async Task AddSocio(Socio socio)
     {
-        PrepareSocioForSave(socio);
         await ViewModel.AddSocioAsync(socio);
-        try
-        {
-            // Auto-generate receipt if amount is filled
-            if (socio.ValorQuotas.HasValue && socio.ValorQuotas.Value > 0)
-            {
-                var now = DateTime.Now;
-                var reference = $"Quota {GetQuotaTypeDisplayName(socio.TipoQuota)} {now.Year}";
-                var result = await ReceiptManager.CreateForSocioAsync(socio, socio.ValorQuotas.Value, reference, string.Empty, now, true);
-                lastReceiptPath = result.filePath;
-                lastDriveId = result.receipt.DriveFileId;
-                Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
-                showOpenFolderDialog = true;
-                // Refresh receipts cache
-                await RebuildReceiptsCacheForSocioAsync(socio.ID);
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to auto-generate receipt on create for socio {SocioId}", socio.ID);
-            Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
-        }
+        
+        isEditMode = false;
+        receiptDialogSocio = socio;
+        receiptAmountEuro = 0m;
+        receiptQuotaType = TipoQuota.Semestral;
+        receiptReference = $"Quota {GetQuotaTypeDisplayName(TipoQuota.Semestral)} {DateTime.Today.Year}";
+        receiptStartDateEnabled = false;
+        receiptStartDate = DateTime.Today;
+        UpdateReceiptPreview();
+        showReceiptDialog = true;
+        
         StateHasChanged();
-}
+    }
 
     private async Task<(Socio, bool)> UpdateSocio(Socio socio)
     {
-        PrepareSocioForSave(socio);
         return await ViewModel.UpdateSocioAsync(socio);
     }
 
@@ -496,27 +419,6 @@
     {
         await ViewModel.DeleteSocioAsync(id);
         StateHasChanged();
-    }
-
-    private void PrepareSocioForSave(Socio socio)
-    {
-        // Convert euro to cents
-        if (valorQuotasEuro.HasValue)
-        {
-            socio.ValorQuotas = (int)(valorQuotasEuro.Value * 100);
-        }
-        
-        // Apply auto-calculated due date if not custom
-        if (!isCustomDueDateEnabled)
-        {
-            socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(socio.DataAdesao, socio.TipoQuota);
-        }
-    }
-
-    protected override async Task OnParametersSetAsync()
-    {
-        await base.OnParametersSetAsync();
-        InitializeFromCurrentSocio();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -536,109 +438,12 @@
         }
     }
 
-    private Task OnJoinDateChanged(DateTime? newDate)
-    {
-        currentSocio.DataAdesao = newDate;
-        if (!isCustomDueDateEnabled)
-        {
-            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
-        }
-        StateHasChanged();
-        return Task.CompletedTask;
-    }
-
-    private void InitializeFromCurrentSocio()
-    {
-        // Update euro value when entity changes
-        valorQuotasEuro = currentSocio.ValorQuotas.HasValue ? currentSocio.ValorQuotas.Value / 100.0M : null;
-        
-        // Determine if current due date is custom or auto-calculated
-        UpdateCustomDueDateState();
-        
-        // Ensure due date is set if in auto mode
-        EnsureAutoDueDateIsSet();
-        
-    }
-
-    // Filtering moved to SociosViewModel
-
-    private void OnQuotaTypeChanged(TipoQuota newType)
-    {
-        currentSocio.TipoQuota = newType;
-        
-        if (!isCustomDueDateEnabled)
-        {
-            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, newType);
-        }
-        
-        StateHasChanged();
-    }
-
-    private void OnCustomDueDateToggled(bool isCustom)
-    {
-        isCustomDueDateEnabled = isCustom;
-        
-        if (!isCustom)
-        {
-            // Switching to auto mode - calculate the due date
-            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
-        }
-        
-        StateHasChanged();
-    }
-
     private Task OnBirthdaysWeekToggled(bool value)
     {
         ViewModel.ShowBirthdaysThisWeek = value;
         ViewModel.ApplyFilter();
         StateHasChanged();
         return Task.CompletedTask;
-    }
-
-    // due-date logic centralized in Core.Utils.DateUtils.CalculateQuotaDueDate
-
-    private void UpdateCustomDueDateState()
-    {
-        if (currentSocio.DataAdesao.HasValue && currentSocio.DataVencimentoQuotas.HasValue)
-        {
-            var expectedDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
-            
-            // If dates don't match (within 1 day tolerance), it's a custom date
-            isCustomDueDateEnabled = expectedDueDate.HasValue && 
-                Math.Abs((currentSocio.DataVencimentoQuotas.Value - expectedDueDate.Value).Days) > 1;
-        }
-        else
-        {
-            isCustomDueDateEnabled = false;
-        }
-    }
-
-    private void EnsureAutoDueDateIsSet()
-    {
-        if (!isCustomDueDateEnabled && currentSocio.DataAdesao.HasValue && !currentSocio.DataVencimentoQuotas.HasValue)
-        {
-            currentSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
-        }
-    }
-
-    private string GetDueDateHelperText()
-    {
-        if (isCustomDueDateEnabled)
-        {
-            return L["ManualOverride"];
-        }
-        else
-        {
-            var calculatedDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(currentSocio.DataAdesao, currentSocio.TipoQuota);
-            if (calculatedDate.HasValue)
-            {
-                return $"{L["AutoCalculated"]}: {calculatedDate.Value:dd/MM/yyyy}";
-            }
-            else
-            {
-                return L["AutoCalculated"];
-            }
-        }
     }
 
     private int? GetDaysUntilDue(Socio socio)
@@ -659,10 +464,6 @@
         };
     }
 
-    
-
-    
-
     private bool IsBirthdayToday(Socio socio)
     {
         if (!socio.DataNascimento.HasValue) return false;
@@ -670,8 +471,6 @@
         var today = DateTime.Today;
         return d.Month == today.Month && d.Day == today.Day;
     }
-
-    // Birthday range logic is encapsulated in SociosViewModel
 
     private string GetSocioRowClass(Socio socio)
     {
@@ -723,8 +522,6 @@
         return L["Active"];
     }
 
-    
-
     private void OpenBirthdayEmail(Socio socio)
     {
         var href = BirthdayMessageService.BuildEmailHref(socio);
@@ -737,12 +534,10 @@
     private Task OnCurrentEntityChanged(Socio socio)
     {
         currentSocio = socio;
-        InitializeFromCurrentSocio();
         StateHasChanged();
         return Task.CompletedTask;
     }
 
-    [Inject] private CRMLight.Services.Pdf.ReceiptPdfService PdfService { get; set; } = null!;
     [Inject] private CRMLight.Services.Pdf.ReceiptManager ReceiptManager { get; set; } = null!;
     [Inject] private CRMLight.Core.Services.SocioRenewalService RenewalService { get; set; } = null!;
     [Inject] private ILogger<Socios> Logger { get; set; } = null!;
@@ -764,119 +559,166 @@
 
     private void OpenEditReceiptDialog(Receipt r)
     {
+        isEditMode = true;
         editingReceipt = r;
-        editReceiptAmountEuro = r.AmountCents / 100.0m;
-        editReceiptReference = r.Reference;
-        editReceiptQuotaType = currentSocio.TipoQuota;
-        editReceiptStartDateEnabled = false;
-        editReceiptStartDate = r.IssueDate.Date;
-        UpdateEditReceiptPreview();
-        showEditReceiptDialog = true;
+        receiptDialogSocio = currentSocio;
+        receiptAmountEuro = r.AmountCents / 100.0m;
+        receiptReference = r.Reference;
+        receiptQuotaType = currentSocio.TipoQuota;
+        receiptStartDateEnabled = false;
+        receiptStartDate = r.IssueDate.Date;
+        UpdateReceiptPreview();
+        showReceiptDialog = true;
     }
 
-    private async Task ConfirmEditReceiptAsync()
+    private async Task ConfirmReceiptDialogAsync()
     {
-        if (editingReceipt is null || currentSocio is null) { showEditReceiptDialog = false; return; }
+        if (isEditMode)
+        {
+            if (editingReceipt is null || receiptDialogSocio is null) { showReceiptDialog = false; return; }
+            try
+            {
+                isReceiptDialogBusy = true;
+                
+                // Fetch a fresh, untracked socio instance to avoid EF Core tracking issues
+                var socio = await SocioService.GetSocioByIdUntrackedAsync(editingReceipt.SocioId);
+                if (socio is null) { showReceiptDialog = false; return; }
+                
+                var newAmountCents = (int)Math.Round((receiptAmountEuro ?? 0m) * 100m);
+                var now = editingReceipt.IssueDate; // keep original issue date
+                
+                // First, stamp the old receipt as voided (regenerates PDF with watermark)
+                await ReceiptManager.StampAsVoidedAsync(editingReceipt.ID, "ANULADO");
+                
+                // Then create the new receipt with updated values
+                var result = await ReceiptManager.CreateForSocioAsync(socio, newAmountCents, receiptReference ?? string.Empty, editingReceipt.Place ?? string.Empty, now, true);
+                var newReceipt = result.receipt;
+                await ReceiptService.AddAuditAsync(newReceipt.ID, "Regenerated", $"From={editingReceipt.Number}; OldAmount={editingReceipt.AmountCents}; OldRef={editingReceipt.Reference}");
+                await ReceiptService.MarkVoidedAsync(editingReceipt.ID, $"Replaced by {newReceipt.Number}");
+
+                // Always revert last renewal using existing type, then apply new selection
+                var oldType = socio.TipoQuota;
+                if (socio.DataVencimentoQuotas.HasValue)
+                {
+                    var monthsOld = oldType switch { TipoQuota.Semestral => 6, TipoQuota.Anual => 12, TipoQuota.Bianual => 24, _ => 6 };
+                    var reverted = socio.DataVencimentoQuotas.Value.AddMonths(-monthsOld);
+                    socio.DataVencimentoQuotas = reverted.Date < DateTime.Today ? null : reverted;
+                }
+
+                socio.TipoQuota = receiptQuotaType;
+                var start = (receiptStartDateEnabled && receiptStartDate.HasValue) ? receiptStartDate.Value.Date : now.Date;
+                var baseAdd = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > start ? socio.DataVencimentoQuotas.Value : start;
+                socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, receiptQuotaType);
+                await SocioService.UpdateSocioAsync(socio);
+                
+                // Update currentSocio to reflect the changes in the UI
+                if (currentSocio.ID == socio.ID)
+                {
+                    currentSocio.TipoQuota = socio.TipoQuota;
+                    currentSocio.DataVencimentoQuotas = socio.DataVencimentoQuotas;
+                }
+
+                await RebuildReceiptsCacheForSocioAsync(socio.ID);
+                await ViewModel.LoadSociosAsync();
+                StateHasChanged();
+                Snackbar.Add(L["ReceiptRegenerated"], Severity.Success);
+            }
+            catch
+            {
+                Snackbar.Add(L["UnexpectedError"], Severity.Error);
+            }
+            finally
+            {
+                isReceiptDialogBusy = false;
+                showReceiptDialog = false;
+            }
+        }
+        else
+        {
+            // Create mode: generate first receipt for new socio
+            if (receiptDialogSocio is null) { showReceiptDialog = false; return; }
+            try
+            {
+                isReceiptDialogBusy = true;
+                var amountCents = (int)Math.Round((receiptAmountEuro ?? 0m) * 100m);
+                var now = receiptStartDate ?? DateTime.Now;
+                
+                var result = await ReceiptManager.CreateForSocioAsync(receiptDialogSocio, amountCents, receiptReference ?? string.Empty, string.Empty, now, true);
+                lastReceiptPath = result.filePath;
+                lastDriveId = result.receipt.DriveFileId;
+                Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
+                showOpenFolderDialog = true;
+                
+                // Refresh receipts cache
+                await RebuildReceiptsCacheForSocioAsync(receiptDialogSocio.ID);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to generate receipt for socio {SocioId}", receiptDialogSocio.ID);
+                Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
+            }
+            finally
+            {
+                isReceiptDialogBusy = false;
+                showReceiptDialog = false;
+            }
+        }
+    }
+
+    private void OnReceiptQuotaTypeChanged(TipoQuota t)
+    {
+        receiptQuotaType = t;
+        var year = isEditMode ? (editingReceipt?.IssueDate.Year ?? DateTime.Today.Year) : DateTime.Today.Year;
+        receiptReference = $"Quota {GetQuotaTypeDisplayName(t)} {year}";
+        UpdateReceiptPreview();
+    }
+
+    private void OnReceiptStartDateToggled(bool enabled)
+    {
+        receiptStartDateEnabled = enabled;
+        UpdateReceiptPreview();
+    }
+
+    private void OnReceiptStartDateChanged(DateTime? d)
+    {
+        receiptStartDate = d;
+        UpdateReceiptPreview();
+    }
+
+    private void UpdateReceiptPreview()
+    {
         try
         {
-            isEditingReceiptBusy = true;
-            
-            // Fetch a fresh, untracked socio instance to avoid EF Core tracking issues
-            var socio = await SocioService.GetSocioByIdUntrackedAsync(editingReceipt.SocioId);
-            if (socio is null) { showEditReceiptDialog = false; return; }
-            
-            var newAmountCents = (int)Math.Round((editReceiptAmountEuro ?? 0m) * 100m);
-            var now = editingReceipt.IssueDate; // keep original issue date
-            
-            // First, stamp the old receipt as voided (regenerates PDF with watermark)
-            await ReceiptManager.StampAsVoidedAsync(editingReceipt.ID, "ANULADO");
-            
-            // Then create the new receipt with updated values
-            var result = await ReceiptManager.CreateForSocioAsync(socio, newAmountCents, editReceiptReference ?? string.Empty, editingReceipt.Place ?? string.Empty, now, true);
-            var newReceipt = result.receipt;
-            await ReceiptService.AddAuditAsync(newReceipt.ID, "Regenerated", $"From={editingReceipt.Number}; OldAmount={editingReceipt.AmountCents}; OldRef={editingReceipt.Reference}");
-            await ReceiptService.MarkVoidedAsync(editingReceipt.ID, $"Replaced by {newReceipt.Number}");
-
-            // Always revert last renewal using existing type, then apply new selection
-            var oldType = socio.TipoQuota;
-            if (socio.DataVencimentoQuotas.HasValue)
+            if (receiptDialogSocio is null)
             {
-                var monthsOld = oldType switch { TipoQuota.Semestral => 6, TipoQuota.Anual => 12, TipoQuota.Bianual => 24, _ => 6 };
-                var reverted = socio.DataVencimentoQuotas.Value.AddMonths(-monthsOld);
-                socio.DataVencimentoQuotas = reverted.Date < DateTime.Today ? null : reverted;
-            }
-
-            socio.TipoQuota = editReceiptQuotaType;
-            var start = (editReceiptStartDateEnabled && editReceiptStartDate.HasValue) ? editReceiptStartDate.Value.Date : now.Date;
-            var baseAdd = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > start ? socio.DataVencimentoQuotas.Value : start;
-            socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, editReceiptQuotaType);
-            await SocioService.UpdateSocioAsync(socio);
-            
-            // Update currentSocio to reflect the changes in the UI
-            if (currentSocio.ID == socio.ID)
-            {
-                currentSocio.TipoQuota = socio.TipoQuota;
-                currentSocio.DataVencimentoQuotas = socio.DataVencimentoQuotas;
-            }
-
-            await RebuildReceiptsCacheForSocioAsync(socio.ID);
-            await ViewModel.LoadSociosAsync();
-            StateHasChanged();
-            Snackbar.Add(L["ReceiptRegenerated"], Severity.Success);
-        }
-        catch
-        {
-            Snackbar.Add(L["UnexpectedError"], Severity.Error);
-        }
-        finally
-        {
-            isEditingReceiptBusy = false;
-            showEditReceiptDialog = false;
-        }
-    }
-
-    private void OnEditReceiptQuotaTypeChanged(TipoQuota t)
-    {
-        editReceiptQuotaType = t;
-        var year = (editingReceipt?.IssueDate.Year) ?? DateTime.Today.Year;
-        editReceiptReference = $"Quota {GetQuotaTypeDisplayName(t)} {year}";
-        UpdateEditReceiptPreview();
-    }
-
-    private void OnEditReceiptStartDateToggled(bool enabled)
-    {
-        editReceiptStartDateEnabled = enabled;
-        UpdateEditReceiptPreview();
-    }
-
-    private void OnEditReceiptStartDateChanged(DateTime? d)
-    {
-        editReceiptStartDate = d;
-        UpdateEditReceiptPreview();
-    }
-
-    private void UpdateEditReceiptPreview()
-    {
-        try
-        {
-            if (editingReceipt is null || currentSocio is null)
-            {
-                editReceiptNewDuePreview = null;
+                receiptNewDuePreview = null;
                 return;
             }
-            var tempDue = currentSocio.DataVencimentoQuotas;
-            var oldType = currentSocio.TipoQuota;
-            if (tempDue.HasValue)
+            
+            if (isEditMode && editingReceipt is null)
+            {
+                receiptNewDuePreview = null;
+                return;
+            }
+            
+            var tempDue = receiptDialogSocio.DataVencimentoQuotas;
+            var oldType = receiptDialogSocio.TipoQuota;
+            
+            if (isEditMode && tempDue.HasValue)
             {
                 var monthsOld = oldType switch { TipoQuota.Semestral => 6, TipoQuota.Anual => 12, TipoQuota.Bianual => 24, _ => 6 };
                 tempDue = tempDue.Value.AddMonths(-monthsOld);
                 if (tempDue.Value.Date < DateTime.Today) tempDue = null;
             }
-            var start = (editReceiptStartDateEnabled && editReceiptStartDate.HasValue) ? editReceiptStartDate.Value.Date : editingReceipt.IssueDate.Date;
+            
+            var start = (receiptStartDateEnabled && receiptStartDate.HasValue) 
+                ? receiptStartDate.Value.Date 
+                : (isEditMode ? editingReceipt!.IssueDate.Date : DateTime.Today);
+                
             var baseAdd = (tempDue.HasValue && tempDue.Value.Date > start) ? tempDue.Value : start;
-            editReceiptNewDuePreview = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, editReceiptQuotaType);
+            receiptNewDuePreview = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, receiptQuotaType);
         }
-        catch { editReceiptNewDuePreview = null; }
+        catch { receiptNewDuePreview = null; }
         StateHasChanged();
     }
 
@@ -1098,8 +940,6 @@
         renewReference = $"Quota {GetQuotaTypeDisplayName(t)} {year}";
         StateHasChanged();
     }
-
-    
 }
 
 <!-- Add to Event Dialog (Socio) -->
@@ -1178,34 +1018,27 @@
 
 @* Auto-generation replaces the old create-receipt dialog *@
 
-<!-- Edit Receipt Dialog (Socio page) -->
-<MudDialog @bind-Visible="showEditReceiptDialog">
-    <DialogContent>
-        <SectionSubtitle Typo="Typo.h6">@L["EditRenewal"]</SectionSubtitle>
-        <MudStack Spacing="3">
-            <MudNumericField T="decimal?" @bind-Value="editReceiptAmountEuro" Label="@L["FeeAmountEuro"]" Variant="Variant.Outlined" Adornment="Adornment.End" AdornmentText="€" />
-            <MudTextField @bind-Value="editReceiptReference" Label="@L["Reference"]" Variant="Variant.Outlined" />
-            <MudSelect T="TipoQuota" Value="editReceiptQuotaType" ValueChanged="@OnEditReceiptQuotaTypeChanged" Label="@L["FeeType"]" Variant="Variant.Outlined">
-                <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
-                <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
-                <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
-            </MudSelect>
-            <MudSwitch Value="editReceiptStartDateEnabled" ValueChanged="@((bool v) => OnEditReceiptStartDateToggled(v))" Color="Color.Primary" Label="@L["EditStartDate"]" />
-            <MudDatePicker Date="@editReceiptStartDate" DateChanged="@((DateTime? d) => OnEditReceiptStartDateChanged(d))" Label="@L["StartDate"]" Disabled="@(!editReceiptStartDateEnabled)" HelperText="@(!editReceiptStartDateEnabled ? L["AutomaticallyCalculated"].Value : null)" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
-            <MudTextField Value="@(editReceiptNewDuePreview?.ToString("dd/MM/yyyy"))" Label="@L["NewFeeDueDate"]" Variant="Variant.Outlined" Disabled="true" HelperText="@L["AutomaticallyCalculated"].Value" />
-        </MudStack>
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="@(() => showEditReceiptDialog = false)">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@isEditingReceiptBusy" OnClick="@ConfirmEditReceiptAsync">
-            @if (isEditingReceiptBusy)
-            {
-                <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
-            }
-            @L["Regenerate"]
-        </MudButton>
-    </DialogActions>
-</MudDialog>
+<!-- Shared Receipt Dialog (for both create and edit) -->
+<ReceiptDialog Visible="@showReceiptDialog"
+               VisibleChanged="@(v => showReceiptDialog = v)"
+               Title="@(isEditMode ? L["EditRenewal"] : L["GenerateReceipt"])"
+               ConfirmButtonText="@(isEditMode ? L["Regenerate"] : L["Generate"])"
+               AmountEuro="@receiptAmountEuro"
+               AmountEuroChanged="@(v => receiptAmountEuro = v)"
+               Reference="@receiptReference"
+               ReferenceChanged="@(v => receiptReference = v)"
+               QuotaType="@receiptQuotaType"
+               QuotaTypeChanged="@OnReceiptQuotaTypeChanged"
+               ShowStartDateToggle="true"
+               StartDateEnabled="@receiptStartDateEnabled"
+               StartDateEnabledChanged="@(v => OnReceiptStartDateToggled(v))"
+               StartDate="@receiptStartDate"
+               StartDateChanged="@(v => OnReceiptStartDateChanged(v))"
+               ShowDueDatePreview="true"
+               NewDueDate="@receiptNewDuePreview"
+               IsBusy="@isReceiptDialogBusy"
+               OnConfirm="@ConfirmReceiptDialogAsync"
+               OnCancel="@(() => showReceiptDialog = false)" />
 
 <!-- Void Receipt Dialog (Socio page) -->
 <MudDialog @bind-Visible="showVoidReceiptDialog">

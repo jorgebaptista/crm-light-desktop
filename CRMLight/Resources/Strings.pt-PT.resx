@@ -1163,4 +1163,7 @@
   <data name="ReceiptNotInDrive" xml:space="preserve">
     <value>Recibo não carregado no Drive</value>
   </data>
+  <data name="Generate" xml:space="preserve">
+    <value>Gerar</value>
+  </data>
 </root>

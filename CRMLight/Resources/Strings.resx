@@ -1160,4 +1160,7 @@
   <data name="ReceiptNotInDrive" xml:space="preserve">
     <value>Receipt not uploaded to Drive</value>
   </data>
+  <data name="Generate" xml:space="preserve">
+    <value>Generate</value>
+  </data>
 </root>
