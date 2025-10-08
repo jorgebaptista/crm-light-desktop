@@ -193,6 +193,10 @@
                 }
                 else
                 {
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                        <MudSpacer />
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@(() => Nav.NavigateTo($"/recibos?socioId={context.ID}"))">@L["ViewAll"]</MudButton>
+                    </MudStack>
                     <MudTable T="Receipt" Items="@receipts" Dense="true">
                         <HeaderContent>
                             <MudTh>@L["Number"]</MudTh>
@@ -363,6 +367,8 @@
     private TipoQuota renewSelectedQuotaType = TipoQuota.Semestral;
     private bool showOpenFolderDialog;
     private string? lastReceiptPath;
+    private string? lastDriveId;
+    private bool isGeneratingReceipt;
 
     // Receipts cache by socio
     private readonly Dictionary<int, List<Receipt>> receiptsBySocioId = new();
@@ -716,6 +722,7 @@
         try
         {
             var now = DateTime.Now;
+            isGeneratingReceipt = true;
             // Apply quota type and amount changes before renew
             socioToRenew.TipoQuota = renewSelectedQuotaType;
             socioToRenew.ValorQuotas = (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
@@ -728,6 +735,7 @@
                     var amountCents = updated.ValorQuotas ?? (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
                     var result = await ReceiptManager.CreateForSocioAsync(updated, amountCents, renewReference ?? string.Empty, string.Empty, now);
                     lastReceiptPath = result.filePath;
+                    lastDriveId = result.receipt.DriveFileId;
                     Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
                     showOpenFolderDialog = true;
                     // Do not auto-open Drive; user can open from the Receipts list
@@ -754,6 +762,7 @@
         {
             showRenewDialog = false;
             await ViewModel.LoadSociosAsync();
+            isGeneratingReceipt = false;
             StateHasChanged();
         }
     }
@@ -814,9 +823,11 @@
             socioJustAdded.TipoQuota = create_selectedQuotaType;
             socioJustAdded.ValorQuotas = (int)Math.Round((create_amountEuro ?? 0m) * 100m);
             var now = DateTime.Now;
+            isGeneratingReceipt = true;
             var amountCents = socioJustAdded.ValorQuotas ?? 0;
             var result = await ReceiptManager.CreateForSocioAsync(socioJustAdded, amountCents, create_reference ?? string.Empty, string.Empty, now);
             lastReceiptPath = result.filePath;
+            lastDriveId = result.receipt.DriveFileId;
             Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
             showOpenFolderDialog = true;
             // Do not auto-open Drive; user can open from the Receipts list
@@ -834,6 +845,7 @@
         finally
         {
             showCreateReceiptDialog = false;
+            isGeneratingReceipt = false;
             StateHasChanged();
         }
     }
@@ -890,8 +902,14 @@
         </MudStack>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="@(() => showRenewDialog = false)">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@ConfirmRenewAsync">@L["Renew"]</MudButton>
+        <MudButton OnClick="@(() => showRenewDialog = false)" Disabled="@isGeneratingReceipt">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@isGeneratingReceipt" OnClick="@ConfirmRenewAsync">
+            @if (isGeneratingReceipt)
+            {
+                <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+            }
+            @L["Renew"]
+        </MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -903,6 +921,10 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="@(() => showOpenFolderDialog = false)">@L["Close"]</MudButton>
+        @if (!string.IsNullOrWhiteSpace(lastDriveId))
+        {
+            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => OpenReceiptInDrive(new Receipt { DriveFileId = lastDriveId }))">@L["ViewInDrive"]</MudButton>
+        }
         <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@OpenReceiptFolder">@L["OpenFolder"]</MudButton>
     </DialogActions>
     
@@ -930,8 +952,14 @@
         </MudStack>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="@(() => showCreateReceiptDialog = false)">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@ConfirmCreateReceiptAsync">@L["GenerateReceipt"]</MudButton>
+        <MudButton OnClick="@(() => showCreateReceiptDialog = false)" Disabled="@isGeneratingReceipt">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@isGeneratingReceipt" OnClick="@ConfirmCreateReceiptAsync">
+            @if (isGeneratingReceipt)
+            {
+                <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+            }
+            @L["GenerateReceipt"]
+        </MudButton>
     </DialogActions>
 </MudDialog>
 

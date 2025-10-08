@@ -1,0 +1,68 @@
+@page "/recibos"
+@using CRMLight.Core.Models
+@inject CRMLight.Core.Services.ReceiptService ReceiptService
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudStack Class="pa-4" Spacing="3">
+    <MudText Typo="Typo.h4">@L["Receipts"]</MudText>
+
+    <MudTextField @bind-Value="search" Label="@L["Search"]" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+
+    <MudPaper Class="pa-0" Elevation="2">
+        <MudTable T="Receipt" Items="@Filtered" Dense="false" Hover="true" RowsPerPage="15">
+            <HeaderContent>
+                <MudTh>@L["Number"]</MudTh>
+                <MudTh>@L["Date"]</MudTh>
+                <MudTh>@L["FullName"]</MudTh>
+                <MudTh>@L["Amount"]</MudTh>
+                <MudTh>@L["Reference"]</MudTh>
+                <MudTh>@L["Actions"]</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["Number"]">@context.Number</MudTd>
+                <MudTd DataLabel="@L["Date"]">@context.IssueDate.ToString("dd/MM/yyyy")</MudTd>
+                <MudTd DataLabel="@L["FullName"]">@context.Socio?.NomeCompleto</MudTd>
+                <MudTd DataLabel="@L["Amount"]">@CRMLight.Core.Utils.MoneyUtils.FormatEuro(context.AmountCents)</MudTd>
+                <MudTd DataLabel="@L["Reference"]">@context.Reference</MudTd>
+                <MudTd>
+                    <MudStack Row="true" Spacing="1">
+                        <MudTooltip Text="@L["Open"]"><MudIconButton Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => OpenLocal(context))" /></MudTooltip>
+                        <MudTooltip Text="@L["OpenInDrive"]"><MudIconButton Icon="@Icons.Material.Filled.Cloud" Disabled="@string.IsNullOrWhiteSpace(context.DriveFileId)" OnClick="@(() => OpenDrive(context))" /></MudTooltip>
+                    </MudStack>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+</MudStack>
+
+@code {
+    private List<Receipt> all = new();
+    private string? search;
+
+    protected override async Task OnInitializedAsync()
+    {
+        all = await ReceiptService.GetAllWithSocioAsync();
+    }
+
+    private IEnumerable<Receipt> Filtered => string.IsNullOrWhiteSpace(search) ? all : all.Where(Match);
+
+    private bool Match(Receipt r)
+    {
+        var s = search!.Trim();
+        return (r.Number?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (r.Socio?.NomeCompleto?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (r.Reference?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
+            || r.IssueDate.ToString("dd/MM/yyyy").Contains(s, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void OpenLocal(Receipt r)
+    {
+        try { if (!string.IsNullOrWhiteSpace(r.FilePath) && File.Exists(r.FilePath)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = r.FilePath, UseShellExecute = true }); } catch { }
+    }
+
+    private void OpenDrive(Receipt r)
+    {
+        try { if (!string.IsNullOrWhiteSpace(r.DriveFileId)) Microsoft.Maui.ApplicationModel.Launcher.OpenAsync($"https://drive.google.com/file/d/{r.DriveFileId}/view"); } catch { }
+    }
+}
+

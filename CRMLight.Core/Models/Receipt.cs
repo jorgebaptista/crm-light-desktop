@@ -34,6 +34,9 @@ public class Receipt
 
     public string? DriveFileId { get; set; }
 
+    // Optional integrity checksum for the generated PDF (uppercase hex MD5)
+    [MaxLength(64)]
+    public string? Md5 { get; set; }
+
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 }
-

@@ -7,7 +7,8 @@ public class GoogleDriveOptions
     public string RedirectUri { get; set; } = Environment.GetEnvironmentVariable("CRMLIGHT_GOOGLE_REDIRECT_URI") ?? "http://localhost";
     public string ApplicationName { get; set; } = "CRMLight";
     public string DatabaseFileName { get; set; } = "CRMLight.db";
-    public string DriveFolderName { get; set; } = "CRMLight Backups";
+    // Nested path under a common root folder
+    public string DriveFolderName { get; set; } = "CRMLight/Backups";
     public string TokenStoreKey { get; set; } = "google_drive_token_store";
     public int DefaultMinUploadIntervalSeconds { get; set; } = 10;
     public int DefaultMaxStalenessSeconds { get; set; } = 60;
@@ -17,5 +18,5 @@ public class GoogleDriveOptions
 
     // Root folder for non-DB attachments (e.g., receipts)
     public string AttachmentsRootFolderName { get; set; } =
-        Environment.GetEnvironmentVariable("CRMLIGHT_DRIVE_ATTACHMENTS_ROOT") ?? "CRMLight Attachments";
+        Environment.GetEnvironmentVariable("CRMLIGHT_DRIVE_ATTACHMENTS_ROOT") ?? "CRMLight/Attachments";
 }

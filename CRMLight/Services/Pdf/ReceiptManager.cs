@@ -2,6 +2,7 @@ using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
+using System.Security.Cryptography;
 
 namespace CRMLight.Services.Pdf;
 
@@ -45,6 +46,15 @@ public class ReceiptManager
             Place = req.Place,
             FilePath = path
         };
+
+        try
+        {
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var md5 = MD5.Create();
+            var hash = await md5.ComputeHashAsync(stream, ct);
+            rec.Md5 = Convert.ToHexString(hash);
+        }
+        catch { }
 
         rec = await _receipts.AddAsync(rec);
 

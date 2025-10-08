@@ -1012,6 +1012,9 @@
   <data name="OpenFolder" xml:space="preserve">
     <value>Open Folder</value>
   </data>
+  <data name="ViewInDrive" xml:space="preserve">
+    <value>View in Drive</value>
+  </data>
   <data name="Receipts" xml:space="preserve">
     <value>Receipts</value>
   </data>
@@ -1024,11 +1027,17 @@
   <data name="OpenInDrive" xml:space="preserve">
     <value>Open in Drive</value>
   </data>
+  <data name="ViewAll" xml:space="preserve">
+    <value>View all</value>
+  </data>
   <data name="Number" xml:space="preserve">
     <value>Number</value>
   </data>
   <data name="Amount" xml:space="preserve">
     <value>Amount</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
   </data>
   <data name="MembershipRenewed" xml:space="preserve">
     <value>Membership renewed</value>

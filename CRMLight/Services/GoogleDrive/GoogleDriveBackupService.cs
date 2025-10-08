@@ -107,10 +107,12 @@ public class GoogleDriveBackupService : ICloudBackupService
         if (service is null) return null;
 
         var parentId = (string?)null;
-        // Ensure root attachments folder
-        parentId = await EnsureDriveFolderAsync(service, options.AttachmentsRootFolderName, cancellationToken);
-
-        // Ensure nested folders
+        // Ensure nested path for attachments root (e.g., "CRMLight/Attachments")
+        foreach (var seg in SplitPath(options.AttachmentsRootFolderName))
+        {
+            parentId = await EnsureDriveFolderAsync(service, seg, cancellationToken, parentId);
+        }
+        // Ensure nested folders under attachments root
         foreach (var seg in folderSegments)
         {
             if (string.IsNullOrWhiteSpace(seg)) continue;
@@ -1073,7 +1075,11 @@ public class GoogleDriveBackupService : ICloudBackupService
         string? parentFolderId = null;
         if (state.FileLocation == CloudBackupFileLocation.MyDrive)
         {
-            parentFolderId = await EnsureDriveFolderAsync(service, options.DriveFolderName, cancellationToken);
+            // Ensure nested path for backups root (e.g., "CRMLight/Backups")
+            foreach (var seg in SplitPath(options.DriveFolderName))
+            {
+                parentFolderId = await EnsureDriveFolderAsync(service, seg, cancellationToken, parentFolderId);
+            }
         }
 
         var listRequest = service.Files.List();
@@ -1137,6 +1143,12 @@ public class GoogleDriveBackupService : ICloudBackupService
         create.Fields = "id, name";
         var created = await create.ExecuteAsync(cancellationToken);
         return created.Id;
+    }
+
+    private static IEnumerable<string> SplitPath(string path)
+    {
+        return (path ?? string.Empty)
+            .Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
     }
 
     private static async Task<string> EnsureDriveFolderAsync(DriveService service, string folderName, CancellationToken cancellationToken)

@@ -1015,6 +1015,9 @@
   <data name="OpenFolder" xml:space="preserve">
     <value>Abrir Pasta</value>
   </data>
+  <data name="ViewInDrive" xml:space="preserve">
+    <value>Ver no Drive</value>
+  </data>
   <data name="Receipts" xml:space="preserve">
     <value>Recibos</value>
   </data>
@@ -1032,6 +1035,9 @@
   </data>
   <data name="Amount" xml:space="preserve">
     <value>Valor</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Pesquisar</value>
   </data>
   <data name="MembershipRenewed" xml:space="preserve">
     <value>Quota renovada</value>
