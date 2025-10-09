@@ -212,6 +212,7 @@
                             <MudTh>@L["Number"]</MudTh>
                             <MudTh>@L["Date"]</MudTh>
                             <MudTh>@L["Amount"]</MudTh>
+                            <MudTh>@L["QuotaType"]</MudTh>
                             <MudTh>@L["Actions"]</MudTh>
                         </HeaderContent>
                         <RowTemplate Context="r">
@@ -224,6 +225,12 @@
                             </MudTd>
                             <MudTd>@r.IssueDate.ToString("dd/MM/yyyy")</MudTd>
                             <MudTd>@(MoneyUtils.FormatEuro(r.AmountCents))</MudTd>
+                            <MudTd>
+                                @{
+                                    var detectedQuota = QuotaTypeExtensions.DetectFromReference(r.Reference);
+                                    @(detectedQuota.HasValue ? L[detectedQuota.Value.GetResourceKey()].Value : "-")
+                                }
+                            </MudTd>
                             <MudTd>
                                 <MudStack Row="true" Spacing="1">
                                     <MudTooltip Text="@(CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r) ? L["Open"] : L["ReceiptPdfNotFound"])">
@@ -560,7 +567,7 @@
         receiptDialogSocio = currentSocio;
         receiptAmountEuro = r.AmountCents / 100.0m;
         receiptReference = r.Reference;
-        receiptQuotaType = currentSocio.TipoQuota;
+        receiptQuotaType = QuotaTypeExtensions.DetectFromReference(r.Reference) ?? currentSocio.TipoQuota;
         receiptStartDateEnabled = false;
         receiptStartDate = r.IssueDate.Date;
         UpdateReceiptPreview();
@@ -968,8 +975,11 @@
                        ValueChanged="@((bool v) => OnRenewStartDateToggled(v))" 
                        Color="Color.Primary" 
                        Label="@L["EditStartDate"]" 
-                       Disabled="@renewActiveWarning"
-                       HelperText="@(renewActiveWarning ? L["CannotEditStartDateWhenActive"].Value : null)" />
+                       Disabled="@renewActiveWarning" />
+            @if (renewActiveWarning)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Warning" Class="mt-1">@L["CannotEditStartDateWhenActive"]</MudText>
+            }
             
             <MudDatePicker Date="@renewStartDate" DateChanged="@((DateTime? d) => OnRenewStartDateChanged(d))" Label="@L["StartDate"]" Disabled="@(!renewStartDateEnabled)" HelperText="@(!renewStartDateEnabled ? L["AutomaticallyCalculated"].Value : null)" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
             
