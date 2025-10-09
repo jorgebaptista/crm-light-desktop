@@ -1166,4 +1166,16 @@
   <data name="Generate" xml:space="preserve">
     <value>Gerar</value>
   </data>
+  <data name="Motive" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="RequiredFieldMotive" xml:space="preserve">
+    <value>O campo Motivo é obrigatório.</value>
+  </data>
+  <data name="VoidMotiveHelp" xml:space="preserve">
+    <value>Introduza a razão para anular este recibo (obrigatório para auditoria)</value>
+  </data>
+  <data name="CannotEditStartDateWhenActive" xml:space="preserve">
+    <value>Não é possível editar a data de início quando a quota ainda está ativa</value>
+  </data>
 </root>

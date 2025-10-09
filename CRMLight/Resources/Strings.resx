@@ -1163,4 +1163,16 @@
   <data name="Generate" xml:space="preserve">
     <value>Generate</value>
   </data>
+  <data name="Motive" xml:space="preserve">
+    <value>Motive</value>
+  </data>
+  <data name="RequiredFieldMotive" xml:space="preserve">
+    <value>The Motive field is required.</value>
+  </data>
+  <data name="VoidMotiveHelp" xml:space="preserve">
+    <value>Enter the reason for voiding this receipt (required for audit purposes)</value>
+  </data>
+  <data name="CannotEditStartDateWhenActive" xml:space="preserve">
+    <value>Cannot edit start date when membership is still active</value>
+  </data>
 </root>

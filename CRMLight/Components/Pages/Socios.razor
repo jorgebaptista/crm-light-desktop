@@ -354,6 +354,7 @@
     // Void receipt dialog (Socio page)
     private bool showVoidReceiptDialog;
     private Receipt? voidReceipt;
+    private string? voidMotive;
     private bool isVoidingReceiptBusy;
 
     private async Task LoadSocios(List<Socio> items)
@@ -707,12 +708,17 @@
     private void OpenVoidReceiptDialog(Receipt r)
     {
         voidReceipt = r;
+        voidMotive = null; // Reset motive each time
         showVoidReceiptDialog = true;
     }
 
     private async Task ConfirmVoidReceiptAsync()
     {
-        if (voidReceipt is null || currentSocio is null) { showVoidReceiptDialog = false; return; }
+        if (voidReceipt is null || currentSocio is null || string.IsNullOrWhiteSpace(voidMotive)) 
+        { 
+            showVoidReceiptDialog = false; 
+            return; 
+        }
         try
         {
             isVoidingReceiptBusy = true;
@@ -721,9 +727,9 @@
             var socio = await SocioService.GetSocioByIdUntrackedAsync(voidReceipt.SocioId);
             if (socio is null) { showVoidReceiptDialog = false; return; }
             
-            // Always stamp and void
-            await ReceiptManager.StampAsVoidedAsync(voidReceipt.ID, "ANULADO");
-            await ReceiptService.MarkVoidedAsync(voidReceipt.ID, "Manual void via Socio UI");
+            // Always stamp and void with motive
+            await ReceiptManager.StampAsVoidedAsync(voidReceipt.ID, "ANULADO", voidMotive);
+            await ReceiptService.MarkVoidedAsync(voidReceipt.ID, $"Manual void via Socio UI: {voidMotive}");
 
             // Always roll back membership per quota type
             if (socio.DataVencimentoQuotas.HasValue)
@@ -958,7 +964,12 @@
                 </MudItem>
             </MudGrid>
 
-            <MudSwitch Value="renewStartDateEnabled" ValueChanged="@((bool v) => OnRenewStartDateToggled(v))" Color="Color.Primary" Label="@L["EditStartDate"]" />
+            <MudSwitch Value="renewStartDateEnabled" 
+                       ValueChanged="@((bool v) => OnRenewStartDateToggled(v))" 
+                       Color="Color.Primary" 
+                       Label="@L["EditStartDate"]" 
+                       Disabled="@renewActiveWarning"
+                       HelperText="@(renewActiveWarning ? L["CannotEditStartDateWhenActive"].Value : null)" />
             
             <MudDatePicker Date="@renewStartDate" DateChanged="@((DateTime? d) => OnRenewStartDateChanged(d))" Label="@L["StartDate"]" Disabled="@(!renewStartDateEnabled)" HelperText="@(!renewStartDateEnabled ? L["AutomaticallyCalculated"].Value : null)" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
             
@@ -1027,6 +1038,7 @@
 <VoidReceiptDialog 
     @bind-Visible="showVoidReceiptDialog"
     Receipt="@voidReceipt"
+    @bind-Motive="voidMotive"
     IsBusy="@isVoidingReceiptBusy"
     OnConfirm="@ConfirmVoidReceiptAsync"
     OnCancel="@(() => showVoidReceiptDialog = false)" />

@@ -85,6 +85,7 @@
     <VoidReceiptDialog 
         @bind-Visible="showVoidDialog"
         Receipt="@voidTarget"
+        @bind-Motive="voidMotive"
         IsBusy="@isVoidingBusy"
         OnConfirm="@ConfirmVoidAsync"
         OnCancel="@(() => showVoidDialog = false)" />
@@ -111,6 +112,7 @@
     // Void dialog state
     private bool showVoidDialog;
     private Receipt? voidTarget;
+    private string? voidMotive;
     private bool isVoidingBusy;
 
     protected override async Task OnInitializedAsync()
@@ -224,18 +226,19 @@
     private void OpenVoidDialog(Receipt r)
     {
         voidTarget = r;
+        voidMotive = null; // Reset motive each time
         showVoidDialog = true;
     }
 
     private async Task ConfirmVoidAsync()
     {
-        if (voidTarget is null) { showVoidDialog = false; return; }
+        if (voidTarget is null || string.IsNullOrWhiteSpace(voidMotive)) { showVoidDialog = false; return; }
         try
         {
             isVoidingBusy = true;
-            await ReceiptManager.StampAsVoidedAsync(voidTarget.ID, "ANULADO");
+            await ReceiptManager.StampAsVoidedAsync(voidTarget.ID, "ANULADO", voidMotive);
 
-            await ReceiptService.MarkVoidedAsync(voidTarget.ID, "Manual void via UI");
+            await ReceiptService.MarkVoidedAsync(voidTarget.ID, $"Manual void via UI: {voidMotive}");
             if (voidTarget.Socio is not null && voidTarget.Socio.DataVencimentoQuotas.HasValue)
             {
                 var socio = voidTarget.Socio;

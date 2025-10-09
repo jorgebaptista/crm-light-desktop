@@ -28,7 +28,8 @@ public class ReceiptPdfService(
         string? SignatureImagePath = null,
         string? StampImagePath = null,
         string? FooterNote = null,
-        string? WatermarkText = null);
+        string? WatermarkText = null,
+        string? VoidMotive = null);
 
     private readonly IDatabasePathProvider _dbPathProvider = dbPathProvider;
     private readonly CRMLight.Services.Env.ClubProfileSettingsStore _clubStore = clubStore;
@@ -309,8 +310,22 @@ public class ReceiptPdfService(
                     });
                 });
 
-                if (!string.IsNullOrWhiteSpace(request.FooterNote))
-                    page.Footer().AlignCenter().Text(request.FooterNote).FontSize(footerFontSize).FontColor(QColors.Grey.Darken1);
+                page.Footer().Column(footerCol =>
+                {
+                    if (!string.IsNullOrWhiteSpace(request.VoidMotive))
+                    {
+                        footerCol.Item().AlignCenter().Text(txt =>
+                        {
+                            txt.Span("Motivo de Anulação: ").FontSize(footerFontSize).SemiBold().FontColor(QColors.Red.Darken2);
+                            txt.Span(request.VoidMotive!).FontSize(footerFontSize).FontColor(QColors.Red.Darken1);
+                        });
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(request.FooterNote))
+                    {
+                        footerCol.Item().AlignCenter().Text(request.FooterNote).FontSize(footerFontSize).FontColor(QColors.Grey.Darken1);
+                    }
+                });
             });
         });
 

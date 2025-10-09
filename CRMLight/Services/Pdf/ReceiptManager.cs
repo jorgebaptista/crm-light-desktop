@@ -102,7 +102,7 @@ public class ReceiptManager(
         return (rec, path);
     }
 
-    public async Task<Receipt?> StampAsVoidedAsync(int receiptId, string watermarkText = "ANULADO", CancellationToken ct = default)
+    public async Task<Receipt?> StampAsVoidedAsync(int receiptId, string watermarkText = "ANULADO", string? motive = null, CancellationToken ct = default)
     {
         var r = await _receipts.GetWithSocioAsync(receiptId, ct);
         if (r is null || r.Socio is null) return null;
@@ -116,7 +116,8 @@ public class ReceiptManager(
             IssueDate: r.IssueDate,
             ReceiptNumber: r.Number,
             ReceiptId: r.ID,
-            WatermarkText: watermarkText
+            WatermarkText: watermarkText,
+            VoidMotive: motive
         );
 
         var stampedPath = await _pdf.GenerateSocioReceiptAsync(req, ct);
@@ -182,7 +183,7 @@ public class ReceiptManager(
             ?? throw new InvalidOperationException($"Socio {oldReceipt.SocioId} not found");
 
         // 1. Stamp old receipt as voided
-        await StampAsVoidedAsync(oldReceiptId, "ANULADO", ct);
+        await StampAsVoidedAsync(oldReceiptId, "ANULADO", null, ct);
 
         // 2. Create new receipt with updated values (keeping original issue date unless custom start specified)
         var issueDate = customStartDate ?? oldReceipt.IssueDate;

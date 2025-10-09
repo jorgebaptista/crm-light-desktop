@@ -8,17 +8,26 @@
         <MudText Typo="Typo.body2">@L["ConfirmVoidReceipt"]</MudText>
         @if (Receipt is not null)
         {
-            <MudStack Spacing="1" Class="mt-2">
+            <MudStack Spacing="2" Class="mt-3">
                 <MudText Typo="Typo.caption">@L["Number"]: @Receipt.Number</MudText>
                 <MudText Typo="Typo.caption">@L["Date"]: @Receipt.IssueDate.ToString("dd/MM/yyyy")</MudText>
                 <MudText Typo="Typo.caption">@L["Amount"]: @MoneyUtils.FormatEuro(Receipt.AmountCents)</MudText>
                 <MudText Typo="Typo.caption">@L["Reference"]: @Receipt.Reference</MudText>
+                
+                <MudTextField @bind-Value="Motive"
+                              Label="@L["Motive"]"
+                              Required="true"
+                              RequiredError="@L["RequiredFieldMotive"].Value"
+                              Variant="Variant.Outlined"
+                              Lines="2"
+                              HelperText="@L["VoidMotiveHelp"].Value"
+                              Immediate="true" />
             </MudStack>
         }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="@OnCancel" Disabled="@IsBusy">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="@IsBusy" OnClick="@OnConfirm">
+        <MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="@(IsBusy || string.IsNullOrWhiteSpace(Motive))" OnClick="@OnConfirm">
             @if (IsBusy)
             {
                 <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
@@ -52,6 +61,18 @@
     /// </summary>
     [Parameter]
     public bool IsBusy { get; set; }
+
+    /// <summary>
+    /// The motive for voiding the receipt (two-way binding)
+    /// </summary>
+    [Parameter]
+    public string? Motive { get; set; }
+
+    /// <summary>
+    /// Event callback when motive changes
+    /// </summary>
+    [Parameter]
+    public EventCallback<string?> MotiveChanged { get; set; }
 
     /// <summary>
     /// Event callback when void is confirmed
