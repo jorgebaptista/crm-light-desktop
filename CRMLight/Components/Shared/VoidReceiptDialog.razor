@@ -14,7 +14,8 @@
                 <MudText Typo="Typo.caption">@L["Amount"]: @MoneyUtils.FormatEuro(Receipt.AmountCents)</MudText>
                 <MudText Typo="Typo.caption">@L["Reference"]: @Receipt.Reference</MudText>
                 
-                <MudTextField @bind-Value="Motive"
+                <MudTextField Value="@Motive"
+                              ValueChanged="@((string? val) => MotiveChanged.InvokeAsync(val))"
                               Label="@L["Motive"]"
                               Required="true"
                               RequiredError="@L["RequiredFieldMotive"].Value"
