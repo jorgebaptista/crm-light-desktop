@@ -18,6 +18,7 @@ namespace CRMLight.Services.GoogleDrive;
 public class GoogleDriveBackupService : ICloudBackupService
 {
     private const string GoogleDriveUserId = "crm-light-user";
+    private static readonly char[] PathSeparators = ['/', '\\'];
     private readonly GoogleDriveOptions options;
     private readonly ILogger<GoogleDriveBackupService> logger;
     private readonly GoogleAuthorizationCodeFlow authFlow;
@@ -1124,7 +1125,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         return created.Id;
     }
 
-    private async Task<string?> EnsureDriveFolderAsync(DriveService service, string name, CancellationToken cancellationToken, string? parentId = null)
+    private static async Task<string?> EnsureDriveFolderAsync(DriveService service, string name, CancellationToken cancellationToken, string? parentId = null)
     {
         // Find existing
         var list = service.Files.List();
@@ -1145,10 +1146,10 @@ public class GoogleDriveBackupService : ICloudBackupService
         return created.Id;
     }
 
-    private static IEnumerable<string> SplitPath(string path)
+    private static string[] SplitPath(string path)
     {
         return (path ?? string.Empty)
-            .Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
+            .Split(PathSeparators, StringSplitOptions.RemoveEmptyEntries);
     }
 
     private static async Task<string> EnsureDriveFolderAsync(DriveService service, string folderName, CancellationToken cancellationToken)

@@ -1,8 +1,8 @@
-using CRMLight.Core.Services;
+﻿using CRMLight.Core.Services;
 
 namespace CRMLight.Services.Env;
 
-public class PathRules
+public class PathRules(IDatabasePathProvider dbPathProvider)
 {
     public const string RootFolderName = "CRMLight";            // within %LocalAppData%
     public const string AttachmentsFolderName = "attachments";  // local attachments
@@ -10,12 +10,7 @@ public class PathRules
     public const string AssetsFolderName = "assets";
     public const string ExportsFolderName = "exports";
 
-    private readonly IDatabasePathProvider _dbPathProvider;
-
-    public PathRules(IDatabasePathProvider dbPathProvider)
-    {
-        _dbPathProvider = dbPathProvider;
-    }
+    private readonly IDatabasePathProvider _dbPathProvider = dbPathProvider;
 
     public string GetBaseDir()
     {

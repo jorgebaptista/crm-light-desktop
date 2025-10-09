@@ -5,20 +5,14 @@ using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class SocioRenewalService
+public class SocioRenewalService(IGenericRepository<Socio> repo, ILogger<SocioRenewalService>? logger = null)
 {
-    private readonly IGenericRepository<Socio> _repo;
-    private readonly ILogger<SocioRenewalService>? _logger;
-
-    public SocioRenewalService(IGenericRepository<Socio> repo, ILogger<SocioRenewalService>? logger = null)
-    {
-        _repo = repo;
-        _logger = logger;
-    }
+    private readonly IGenericRepository<Socio> _repo = repo;
+    private readonly ILogger<SocioRenewalService>? _logger = logger;
 
     public async Task<(Socio socio, DateTime? newDueDate)> RenewAsync(Socio socio, DateTime now)
     {
-        if (socio is null) throw new ArgumentNullException(nameof(socio));
+        ArgumentNullException.ThrowIfNull(socio);
 
         var baseDate = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > now.Date
             ? socio.DataVencimentoQuotas.Value

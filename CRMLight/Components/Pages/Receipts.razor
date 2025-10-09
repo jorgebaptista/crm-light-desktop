@@ -239,7 +239,7 @@
             if (voidTarget.Socio is not null && voidTarget.Socio.DataVencimentoQuotas.HasValue)
             {
                 var socio = voidTarget.Socio;
-                socio.DataVencimentoQuotas = SocioService.RollbackQuotaPeriod(socio);
+                socio.DataVencimentoQuotas = CRMLight.Core.Services.SocioService.RollbackQuotaPeriod(socio);
                 await SocioService.UpdateSocioAsync(socio);
             }
 
@@ -326,7 +326,7 @@
             
             if (tempSocio.DataVencimentoQuotas.HasValue)
             {
-                tempSocio.DataVencimentoQuotas = SocioService.RollbackQuotaPeriod(tempSocio);
+                tempSocio.DataVencimentoQuotas = CRMLight.Core.Services.SocioService.RollbackQuotaPeriod(tempSocio);
             }
             
             var start = (editStartDateEnabled && editStartDate.HasValue) ? editStartDate.Value.Date : editing.IssueDate.Date;

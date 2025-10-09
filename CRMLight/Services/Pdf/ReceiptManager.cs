@@ -8,27 +8,18 @@ using System.Security.Cryptography;
 
 namespace CRMLight.Services.Pdf;
 
-public class ReceiptManager
+public class ReceiptManager(
+    ReceiptPdfService pdf,
+    ReceiptService receipts,
+    SocioService socios,
+    GoogleDriveBackupService drive,
+    ILogger<ReceiptManager>? logger = null)
 {
-    private readonly ReceiptPdfService _pdf;
-    private readonly ReceiptService _receipts;
-    private readonly SocioService _socios;
-    private readonly GoogleDriveBackupService _drive;
-    private readonly ILogger<ReceiptManager>? _logger;
-
-    public ReceiptManager(
-        ReceiptPdfService pdf,
-        ReceiptService receipts,
-        SocioService socios,
-        GoogleDriveBackupService drive,
-        ILogger<ReceiptManager>? logger = null)
-    {
-        _pdf = pdf;
-        _receipts = receipts;
-        _socios = socios;
-        _drive = drive;
-        _logger = logger;
-    }
+    private readonly ReceiptPdfService _pdf = pdf;
+    private readonly ReceiptService _receipts = receipts;
+    private readonly SocioService _socios = socios;
+    private readonly GoogleDriveBackupService _drive = drive;
+    private readonly ILogger<ReceiptManager>? _logger = logger;
 
     public async Task<(Receipt receipt, string filePath)> CreateForSocioAsync(
         Socio socio,
@@ -96,7 +87,7 @@ public class ReceiptManager
 
         try
         {
-            var driveId = await _drive.UploadAttachmentAsync(path, new[] { "Receipts", issueDate.Year.ToString() }, ct);
+            var driveId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
             if (!string.IsNullOrWhiteSpace(driveId))
             {
                 rec.DriveFileId = driveId;
@@ -144,7 +135,7 @@ public class ReceiptManager
 
         try
         {
-            var driveId = await _drive.UploadAttachmentAsync(stampedPath, new[] { "Receipts", r.IssueDate.Year.ToString() }, ct);
+            var driveId = await _drive.UploadAttachmentAsync(stampedPath, ["Receipts", r.IssueDate.Year.ToString()], ct);
             if (!string.IsNullOrWhiteSpace(driveId))
             {
                 r.DriveFileId = driveId;
@@ -187,16 +178,15 @@ public class ReceiptManager
             throw new InvalidOperationException($"Receipt {oldReceiptId} not found or has no associated socio");
 
         // Fetch fresh untracked socio to avoid EF tracking issues
-        var socio = await _socios.GetSocioByIdUntrackedAsync(oldReceipt.SocioId);
-        if (socio is null)
-            throw new InvalidOperationException($"Socio {oldReceipt.SocioId} not found");
+        var socio = await _socios.GetSocioByIdUntrackedAsync(oldReceipt.SocioId)
+            ?? throw new InvalidOperationException($"Socio {oldReceipt.SocioId} not found");
 
         // 1. Stamp old receipt as voided
         await StampAsVoidedAsync(oldReceiptId, "ANULADO", ct);
 
         // 2. Create new receipt with updated values (keeping original issue date unless custom start specified)
         var issueDate = customStartDate ?? oldReceipt.IssueDate;
-        var result = await CreateForSocioAsync(
+        var (newReceipt, _) = await CreateForSocioAsync(
             socio,
             newAmountCents,
             newReference,
@@ -204,8 +194,6 @@ public class ReceiptManager
             issueDate,
             forceNew: true,
             ct);
-
-        var newReceipt = result.receipt;
 
         // 3. Add audit trail
         await _receipts.AddAuditAsync(

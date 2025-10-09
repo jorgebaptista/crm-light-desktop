@@ -226,14 +226,14 @@
                             <MudTd>@(MoneyUtils.FormatEuro(r.AmountCents))</MudTd>
                             <MudTd>
                                 <MudStack Row="true" Spacing="1">
-                                    <MudTooltip Text="@(ReceiptManager.CanOpenReceiptFile(r) ? L["Open"] : L["ReceiptPdfNotFound"])">
+                                    <MudTooltip Text="@(CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r) ? L["Open"] : L["ReceiptPdfNotFound"])">
                                         <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" 
-                                                       Disabled="@(!ReceiptManager.CanOpenReceiptFile(r))"
+                                                       Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r))"
                                                        OnClick="@(() => ShowOpenReceiptDialog(r))" />
                                     </MudTooltip>
-                                    <MudTooltip Text="@(ReceiptManager.CanOpenReceiptInDrive(r) ? L["OpenInDrive"] : L["ReceiptNotInDrive"])">
+                                    <MudTooltip Text="@(CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptInDrive(r) ? L["OpenInDrive"] : L["ReceiptNotInDrive"])">
                                         <MudIconButton Icon="@Icons.Material.Filled.Cloud" 
-                                                       Disabled="@(!ReceiptManager.CanOpenReceiptInDrive(r))" 
+                                                       Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptInDrive(r))" 
                                                        OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(r))" />
                                     </MudTooltip>
                                     <MudTooltip Text="@L["EditRenewal"]">
@@ -688,7 +688,7 @@
             // Rollback if in edit mode
             if (isEditMode && tempSocio.DataVencimentoQuotas.HasValue)
             {
-                tempSocio.DataVencimentoQuotas = SocioService.RollbackQuotaPeriod(tempSocio);
+                tempSocio.DataVencimentoQuotas = CRMLight.Core.Services.SocioService.RollbackQuotaPeriod(tempSocio);
             }
             
             var start = (receiptStartDateEnabled && receiptStartDate.HasValue) 
@@ -728,7 +728,7 @@
             // Always roll back membership per quota type
             if (socio.DataVencimentoQuotas.HasValue)
             {
-                socio.DataVencimentoQuotas = SocioService.RollbackQuotaPeriod(socio);
+                socio.DataVencimentoQuotas = CRMLight.Core.Services.SocioService.RollbackQuotaPeriod(socio);
                 await SocioService.UpdateSocioAsync(socio);
                 
                 // Update currentSocio to reflect the changes in the UI
@@ -832,7 +832,7 @@
 
     private void ShowOpenReceiptDialog(Receipt r)
     {
-        if (!ReceiptManager.CanOpenReceiptFile(r))
+        if (!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r))
         {
             Snackbar.Add(L["ReceiptPdfNotFound"], Severity.Warning);
             return;
@@ -867,7 +867,7 @@
         var latest = list.FirstOrDefault(); // Already ordered by descending ID from service
         if (latest is null) return;
         
-        if (!ReceiptManager.CanOpenReceiptFile(latest))
+        if (!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(latest))
         {
             Snackbar.Add(L["ReceiptPdfNotFound"], Severity.Warning);
             return;

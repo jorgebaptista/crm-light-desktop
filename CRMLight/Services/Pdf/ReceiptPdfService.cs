@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Core.Utils;
@@ -10,7 +10,12 @@ using QuestPDF.Infrastructure;
 
 namespace CRMLight.Services.Pdf;
 
-public class ReceiptPdfService
+public class ReceiptPdfService(
+    IDatabasePathProvider dbPathProvider,
+    CRMLight.Services.Env.ClubProfileSettingsStore clubStore,
+    IStringLocalizer<CRMLight.Resources.Strings> localizer,
+    ILogger<ReceiptPdfService>? logger = null,
+    CRMLight.Services.Env.PathRules? paths = null)
 {
     public record ReceiptRequest(
         Socio Socio,
@@ -25,24 +30,11 @@ public class ReceiptPdfService
         string? FooterNote = null,
         string? WatermarkText = null);
 
-    private readonly IDatabasePathProvider _dbPathProvider;
-    private readonly CRMLight.Services.Env.ClubProfileSettingsStore _clubStore;
-    private readonly IStringLocalizer<CRMLight.Resources.Strings> _L;
-    private readonly ILogger<ReceiptPdfService>? _logger;
-    private readonly CRMLight.Services.Env.PathRules _paths;
-
-    public ReceiptPdfService(IDatabasePathProvider dbPathProvider,
-        CRMLight.Services.Env.ClubProfileSettingsStore clubStore,
-        IStringLocalizer<CRMLight.Resources.Strings> localizer,
-        ILogger<ReceiptPdfService>? logger = null,
-        CRMLight.Services.Env.PathRules? paths = null)
-    {
-        _dbPathProvider = dbPathProvider;
-        _clubStore = clubStore;
-        _L = localizer;
-        _logger = logger;
-        _paths = paths ?? new CRMLight.Services.Env.PathRules(dbPathProvider);
-    }
+    private readonly IDatabasePathProvider _dbPathProvider = dbPathProvider;
+    private readonly CRMLight.Services.Env.ClubProfileSettingsStore _clubStore = clubStore;
+    private readonly IStringLocalizer<CRMLight.Resources.Strings> _L = localizer;
+    private readonly ILogger<ReceiptPdfService>? _logger = logger;
+    private readonly CRMLight.Services.Env.PathRules _paths = paths ?? new CRMLight.Services.Env.PathRules(dbPathProvider);
 
     public async Task<string> GenerateSocioReceiptAsync(ReceiptRequest request, CancellationToken ct = default)
     {
@@ -52,7 +44,7 @@ public class ReceiptPdfService
         // Prepare output directory under local DB folder (centralized rules)
         var baseDir = _dbPathProvider.GetDatabaseDirectory();
         var anexosDir = _paths.GetReceiptsDir(request.IssueDate.Year);
-        
+
         var safeName = SanitizeFileName(request.Socio.NomeCompleto);
         var receiptIdPart = request.ReceiptId.HasValue ? $"_R{request.ReceiptId.Value}" : "";
         var suffix = !string.IsNullOrWhiteSpace(request.WatermarkText) ? "_ANULADO" : "";
@@ -80,17 +72,17 @@ public class ReceiptPdfService
         // =====================================================================
         // LAYOUT CONFIGURATION - All adjustable parameters in one place
         // =====================================================================
-        
+
         // Page & margins
         const float pageMargin = 28;
         const float contentTopPadding = 15;           // spacing after header
-        
+
         // Header layout
         const float headerLogoWidth = 90;
         const float headerClubPaddingLeft = 18;       // spacing between logo and club block
         const float rightBlockWidth = 180;            // room for receipt number + Euro amount
         const float euroRowTopGap = 8;                 // spacing above Euro row in header
-        
+
         // Font sizes
         const float titleSize = 24;                   // club name
         const float taglineSize = 11;                 // club tagline
@@ -102,22 +94,22 @@ public class ReceiptPdfService
         const float signatureLabelSize = 10;          // "Assinatura" label
         const float defaultBodyFontSize = 11;         // default text size for body
         const float footerFontSize = 8;               // footer note font size
-        
+
         // Field lines (Recebemos de, Morada, etc.)
         const float underlineThickness = 0.8f;
         const float fieldGap = 12;                    // spacing between fields
         const float fieldUnderlinePaddingTop = 2;
-        
+
         // Date/Signature section
         const float dateSignatureSectionTopGap = 36;  // space above date/signature section
         const float dateUnderlineWidth = 175;         // width of line under date
         const float dateUnderlineThickness = 0.8f;    // thickness of line under date
         const float dateUnderlinePaddingTop = 4;      // space before date underline
-        
+
         // Signature section layout
         const float signatureLabelWidth = 75;         // width reserved for "Assinatura:" label
         const float signatureSectionWidth = 280;      // total width of signature area
-        
+
         // Stamp (carimbo) settings
         const float stampMaxWidth = 175;              // carimbo image width
         const float stampTopPadding = -50;            // adjust to move stamp up/down relative to signature
@@ -127,7 +119,7 @@ public class ReceiptPdfService
         const float stampPlaceholderHeight = 90;
         const float stampPlaceholderPadding = 6;      // internal padding for placeholder text
         const float stampPlaceholderFontSize = 9;
-        
+
         // Signature image settings
         const float signMaxWidth = 140;               // signature image width
         const float signatureTopPadding = -16;        // adjust to move signature image up/down
@@ -136,13 +128,13 @@ public class ReceiptPdfService
         const float signaturePlaceholderHeight = 60;  // placeholder size if signature not found
         const float signaturePlaceholderPadding = 6;  // internal padding for placeholder text
         const float signaturePlaceholderFontSize = 9;
-        
+
         // Alignment of signature section
         const float signatureLabelTopPadding = 0;     // adjust to move "Assinatura:" label up/down
         const float signatureStackTopPadding = 0;     // adjust to move entire stamp+signature stack up/down
         const float signatureLabelLeftPadding = 25;   // horizontal offset for "Assinatura:" label
         const float signatureStackRightPadding = 0;   // horizontal offset for image stack (negative = move left, positive = move right)
-        
+
         // Colors
         var lightGrey = QColors.Grey.Lighten2;
 
@@ -268,7 +260,7 @@ public class ReceiptPdfService
                         {
                             // Signature label on the left - aligned to top to match date height
                             rightRow.ConstantItem(signatureLabelWidth).AlignTop().PaddingTop(signatureLabelTopPadding).PaddingLeft(signatureLabelLeftPadding).Text(signatureLabel).FontSize(signatureLabelSize).Italic();
-                            
+
                             // Stamp and signature stacked/overlapping on the right - aligned to top
                             rightRow.RelativeItem().AlignRight().AlignTop().PaddingTop(signatureStackTopPadding).PaddingRight(signatureStackRightPadding).Column(stackCol =>
                             {
@@ -292,7 +284,7 @@ public class ReceiptPdfService
                                             signCol.Item().Width(signMaxWidth).Height(signaturePlaceholderHeight).Padding(signaturePlaceholderPadding).Text(_L["Signature"].Value).FontSize(signaturePlaceholderFontSize).Italic();
                                             _logger?.LogWarning("Signature image not found, using placeholder");
                                         }
-                                        
+
                                         // Line under signature
                                         signCol.Item().PaddingTop(signatureUnderlinePaddingTop).Width(signMaxWidth).LineHorizontal(signatureUnderlineThickness).LineColor(QColors.Black);
                                     });

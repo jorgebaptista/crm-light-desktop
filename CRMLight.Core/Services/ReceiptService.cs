@@ -6,18 +6,11 @@ using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class ReceiptService
+public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, ILogger<ReceiptService>? logger = null)
 {
-    private readonly AppDbContext _db;
-    private readonly IGenericRepository<Receipt> _repo;
-    private readonly ILogger<ReceiptService>? _logger;
-
-    public ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, ILogger<ReceiptService>? logger = null)
-    {
-        _db = db;
-        _repo = repo;
-        _logger = logger;
-    }
+    private readonly AppDbContext _db = db;
+    private readonly IGenericRepository<Receipt> _repo = repo;
+    private readonly ILogger<ReceiptService>? _logger = logger;
 
     public async Task<string> GetNextReceiptNumberAsync(int year, CancellationToken ct = default)
     {

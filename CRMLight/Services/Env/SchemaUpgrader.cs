@@ -1,4 +1,4 @@
-using CRMLight.Core.Data;
+﻿using CRMLight.Core.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
