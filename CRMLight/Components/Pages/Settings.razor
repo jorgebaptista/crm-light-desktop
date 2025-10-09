@@ -80,6 +80,45 @@
     </MudPaper>
 
     <MudPaper Class="pa-4" Elevation="1">
+        <SectionSubtitle Typo="Typo.h6">@L["DefaultQuotaPricing"]</SectionSubtitle>
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+            @L["DefaultQuotaPricingHelp"]
+        </MudAlert>
+        <MudGrid>
+            <MudItem xs="12" md="4">
+                <MudNumericField @bind-Value="quotaSemestralEuro"
+                                 Label="@L["Semestral"]"
+                                 Variant="Variant.Outlined"
+                                 Adornment="Adornment.End"
+                                 AdornmentText="€"
+                                 Min="0"
+                                 Format="F2" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudNumericField @bind-Value="quotaAnualEuro"
+                                 Label="@L["Annual"]"
+                                 Variant="Variant.Outlined"
+                                 Adornment="Adornment.End"
+                                 AdornmentText="€"
+                                 Min="0"
+                                 Format="F2" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudNumericField @bind-Value="quotaBianualEuro"
+                                 Label="@L["Bianual"]"
+                                 Variant="Variant.Outlined"
+                                 Adornment="Adornment.End"
+                                 AdornmentText="€"
+                                 Min="0"
+                                 Format="F2" />
+            </MudItem>
+        </MudGrid>
+        <MudStack Row="true" Spacing="2" Class="mt-3">
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveQuotaPricing">@L["Save"]</MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="1">
         <SectionSubtitle Typo="Typo.h6">@L["BirthdayEmailTemplate"]</SectionSubtitle>
         <MudText Typo="Typo.caption" Class="text-muted mb-2">@L["UsePlaceholders"]</MudText>
         <MudTextField @bind-Value="birthdayEmailSubject" Label="@L["Subject"]" Variant="Variant.Outlined" />
@@ -293,6 +332,9 @@
     private string clubCityPostal = string.Empty;
     private string clubDefaultPlace = string.Empty;
     private int nextReceiptNumber = 80;
+    private decimal quotaSemestralEuro = 50.00m;
+    private decimal quotaAnualEuro = 100.00m;
+    private decimal quotaBianualEuro = 180.00m;
 
     protected override async Task OnInitializedAsync()
     {
@@ -311,6 +353,9 @@
         clubAddr2 = s.AddressLine2;
         clubCityPostal = s.CityPostal;
         clubDefaultPlace = s.DefaultPlace;
+        quotaSemestralEuro = s.DefaultQuotaSemestral / 100m;
+        quotaAnualEuro = s.DefaultQuotaAnual / 100m;
+        quotaBianualEuro = s.DefaultQuotaBianual / 100m;
         
         // Load next receipt number from database-aware service
         nextReceiptNumber = await ReceiptNumberService.GetCurrentNextNumberAsync(DateTime.Today.Year);
@@ -358,8 +403,22 @@
             AddressLine2 = clubAddr2,
             CityPostal = clubCityPostal,
             DefaultPlace = clubDefaultPlace,
-            NextReceiptNumber = currentSettings.NextReceiptNumber // Preserve existing receipt number
+            NextReceiptNumber = currentSettings.NextReceiptNumber, // Preserve existing receipt number
+            DefaultQuotaSemestral = currentSettings.DefaultQuotaSemestral, // Preserve quota pricing
+            DefaultQuotaAnual = currentSettings.DefaultQuotaAnual,
+            DefaultQuotaBianual = currentSettings.DefaultQuotaBianual
         });
+        Snackbar.Add(L["Saved"], Severity.Success);
+        return Task.CompletedTask;
+    }
+
+    private Task SaveQuotaPricing()
+    {
+        var currentSettings = ClubStore.Get();
+        currentSettings.DefaultQuotaSemestral = (int)Math.Round(quotaSemestralEuro * 100m);
+        currentSettings.DefaultQuotaAnual = (int)Math.Round(quotaAnualEuro * 100m);
+        currentSettings.DefaultQuotaBianual = (int)Math.Round(quotaBianualEuro * 100m);
+        ClubStore.Save(currentSettings);
         Snackbar.Add(L["Saved"], Severity.Success);
         return Task.CompletedTask;
     }

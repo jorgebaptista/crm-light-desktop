@@ -1209,4 +1209,19 @@
   <data name="IAmSure" xml:space="preserve">
     <value>Tenho a Certeza</value>
   </data>
+  <data name="DefaultQuotaPricing" xml:space="preserve">
+    <value>Preços Padrão de Quotas</value>
+  </data>
+  <data name="DefaultQuotaPricingHelp" xml:space="preserve">
+    <value>Defina os valores padrão para cada tipo de quota. Estes serão aplicados automaticamente ao criar ou editar sócios.</value>
+  </data>
+  <data name="EnableManualEdit" xml:space="preserve">
+    <value>Ativar edição manual do custo</value>
+  </data>
+  <data name="DisableManualEdit" xml:space="preserve">
+    <value>Desativar edição manual do custo (usar preços automáticos)</value>
+  </data>
+  <data name="UsingDefaultPricingFromSettings" xml:space="preserve">
+    <value>A usar preços padrão das Definições. Clique no ícone de cadeado para editar manualmente.</value>
+  </data>
 </root>

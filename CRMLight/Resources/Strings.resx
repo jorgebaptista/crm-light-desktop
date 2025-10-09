@@ -1206,4 +1206,19 @@
   <data name="IAmSure" xml:space="preserve">
     <value>I Am Sure</value>
   </data>
+  <data name="DefaultQuotaPricing" xml:space="preserve">
+    <value>Default Quota Pricing</value>
+  </data>
+  <data name="DefaultQuotaPricingHelp" xml:space="preserve">
+    <value>Set default fee amounts for each quota type. These will be automatically applied when creating or editing members.</value>
+  </data>
+  <data name="EnableManualEdit" xml:space="preserve">
+    <value>Enable manual cost editing</value>
+  </data>
+  <data name="DisableManualEdit" xml:space="preserve">
+    <value>Disable manual cost editing (use automatic pricing)</value>
+  </data>
+  <data name="UsingDefaultPricingFromSettings" xml:space="preserve">
+    <value>Using default pricing from Settings. Click the lock icon to edit manually.</value>
+  </data>
 </root>

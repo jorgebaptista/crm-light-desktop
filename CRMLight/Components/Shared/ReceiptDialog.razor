@@ -14,12 +14,25 @@
                 </MudAlert>
             }
             
-            <MudNumericField T="decimal?" 
-                             @bind-Value="AmountEuro" 
-                             Label="@L["FeeAmountEuro"]" 
-                             Variant="Variant.Outlined" 
-                             Adornment="Adornment.End" 
-                             AdornmentText="€" />
+            <MudGrid>
+                <MudItem xs="10">
+                    <MudNumericField T="decimal?" 
+                                     @bind-Value="AmountEuro" 
+                                     Label="@L["FeeAmountEuro"]" 
+                                     Variant="Variant.Outlined" 
+                                     Adornment="Adornment.End" 
+                                     AdornmentText="€"
+                                     Disabled="@(!ManualPriceEdit)"
+                                     HelperText="@(!ManualPriceEdit ? L["UsingDefaultPricingFromSettings"].Value : null)" />
+                </MudItem>
+                <MudItem xs="2" Class="d-flex align-center">
+                    <MudTooltip Text="@(ManualPriceEdit ? L["DisableManualEdit"] : L["EnableManualEdit"])">
+                        <MudIconButton Icon="@(ManualPriceEdit ? Icons.Material.Filled.LockOpen : Icons.Material.Filled.Lock)"
+                                       Color="@(ManualPriceEdit ? Color.Warning : Color.Default)"
+                                       OnClick="@ToggleManualPriceEdit" />
+                    </MudTooltip>
+                </MudItem>
+            </MudGrid>
             
             <MudTextField @bind-Value="Reference" 
                           Label="@L["Reference"]" 
@@ -113,10 +126,18 @@
     [Parameter] public EventCallback OnConfirm { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
 
+    private bool ManualPriceEdit { get; set; } = false;
+
     private async Task OnQuotaTypeChanged(TipoQuota newType)
     {
         QuotaType = newType;
         await QuotaTypeChanged.InvokeAsync(newType);
+    }
+
+    private void ToggleManualPriceEdit()
+    {
+        ManualPriceEdit = !ManualPriceEdit;
+        StateHasChanged();
     }
 
     private async Task OnStartDateToggled(bool enabled)

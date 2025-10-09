@@ -10,6 +10,7 @@
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Core.Services.SocioService SocioService
+@inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
 @using System.Diagnostics
 @using Microsoft.Maui.ApplicationModel
 @using CRMLight.Core.Utils
@@ -410,7 +411,11 @@
         
         isEditMode = false;
         receiptDialogSocio = socio;
-        receiptAmountEuro = 0m;
+        
+        // Auto-populate amount from settings based on default quota type
+        var settings = ClubSettings.Get();
+        receiptAmountEuro = settings.DefaultQuotaSemestral / 100.0m;
+        
         receiptQuotaType = TipoQuota.Semestral;
         receiptReference = $"Quota {L[TipoQuota.Semestral.GetResourceKey()]} {DateTime.Today.Year}";
         receiptStartDateEnabled = false;
@@ -545,7 +550,20 @@
     private void OpenRenewDialog(Socio socio)
     {
         socioToRenew = socio;
-        renewAmountEuro = socio.ValorQuotas.HasValue ? socio.ValorQuotas.Value / 100.0m : 0m;
+        
+        // Auto-populate amount from settings based on current quota type
+        var settings = ClubSettings.Get();
+        var defaultCents = socio.TipoQuota switch
+        {
+            TipoQuota.Semestral => settings.DefaultQuotaSemestral,
+            TipoQuota.Anual => settings.DefaultQuotaAnual,
+            TipoQuota.Bianual => settings.DefaultQuotaBianual,
+            _ => 0
+        };
+        
+        // Use socio's custom value if they have one, otherwise use default from settings
+        renewAmountEuro = socio.ValorQuotas.HasValue ? socio.ValorQuotas.Value / 100.0m : defaultCents / 100.0m;
+        
         var quotaName = L[socio.TipoQuota.GetResourceKey()];
         var year = DateTime.Today.Year;
         renewReference = $"Quota {quotaName} {year}";
@@ -656,6 +674,18 @@
         receiptQuotaType = t;
         var year = isEditMode ? (editingReceipt?.IssueDate.Year ?? DateTime.Today.Year) : DateTime.Today.Year;
         receiptReference = $"Quota {L[t.GetResourceKey()]} {year}";
+        
+        // Auto-populate amount from settings when quota type changes
+        var settings = ClubSettings.Get();
+        var defaultCents = t switch
+        {
+            TipoQuota.Semestral => settings.DefaultQuotaSemestral,
+            TipoQuota.Anual => settings.DefaultQuotaAnual,
+            TipoQuota.Bianual => settings.DefaultQuotaBianual,
+            _ => 0
+        };
+        receiptAmountEuro = defaultCents / 100.0m;
+        
         UpdateReceiptPreview();
     }
 
@@ -896,6 +926,18 @@
         renewSelectedQuotaType = t;
         var year = DateTime.Today.Year;
         renewReference = $"Quota {L[t.GetResourceKey()]} {year}";
+        
+        // Auto-populate amount from settings when quota type changes
+        var settings = ClubSettings.Get();
+        var defaultCents = t switch
+        {
+            TipoQuota.Semestral => settings.DefaultQuotaSemestral,
+            TipoQuota.Anual => settings.DefaultQuotaAnual,
+            TipoQuota.Bianual => settings.DefaultQuotaBianual,
+            _ => 0
+        };
+        renewAmountEuro = defaultCents / 100.0m;
+        
         UpdateRenewPreview();
         StateHasChanged();
     }

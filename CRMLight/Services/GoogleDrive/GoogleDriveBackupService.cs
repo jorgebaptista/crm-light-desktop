@@ -1139,7 +1139,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         if (folder != null) return folder.Id;
 
         var meta = new DriveFile { Name = name, MimeType = "application/vnd.google-apps.folder" };
-        if (parentId != null) meta.Parents = new[] { parentId };
+        if (parentId != null) meta.Parents = [parentId];
         var create = service.Files.Create(meta);
         create.Fields = "id, name";
         var created = await create.ExecuteAsync(cancellationToken);

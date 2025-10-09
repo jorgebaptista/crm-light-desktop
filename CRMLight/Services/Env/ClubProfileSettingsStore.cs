@@ -16,6 +16,21 @@ public class ClubProfileSettings
     /// Starting receipt number for the year (e.g., 80 to match physical invoice book)
     /// </summary>
     public int NextReceiptNumber { get; set; } = 80;
+
+    /// <summary>
+    /// Default fee amount for Semestral quota (in euro cents, e.g., 5000 = 50.00€)
+    /// </summary>
+    public int DefaultQuotaSemestral { get; set; } = 5000; // 50.00€
+
+    /// <summary>
+    /// Default fee amount for Anual quota (in euro cents, e.g., 10000 = 100.00€)
+    /// </summary>
+    public int DefaultQuotaAnual { get; set; } = 10000; // 100.00€
+
+    /// <summary>
+    /// Default fee amount for Bianual quota (in euro cents, e.g., 18000 = 180.00€)
+    /// </summary>
+    public int DefaultQuotaBianual { get; set; } = 18000; // 180.00€
 }
 
 public class ClubProfileSettingsStore
@@ -24,16 +39,20 @@ public class ClubProfileSettingsStore
 
     public ClubProfileSettings Get()
     {
+        var defaults = new ClubProfileSettings();
         return new ClubProfileSettings
         {
-            ClubName = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.ClubName), new ClubProfileSettings().ClubName),
-            Tagline = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.Tagline), new ClubProfileSettings().Tagline),
-            ClubNif = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.ClubNif), new ClubProfileSettings().ClubNif),
-            AddressLine1 = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.AddressLine1), new ClubProfileSettings().AddressLine1),
-            AddressLine2 = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.AddressLine2), new ClubProfileSettings().AddressLine2),
-            CityPostal = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.CityPostal), new ClubProfileSettings().CityPostal),
-            DefaultPlace = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.DefaultPlace), new ClubProfileSettings().DefaultPlace),
-            NextReceiptNumber = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.NextReceiptNumber), new ClubProfileSettings().NextReceiptNumber),
+            ClubName = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.ClubName), defaults.ClubName),
+            Tagline = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.Tagline), defaults.Tagline),
+            ClubNif = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.ClubNif), defaults.ClubNif),
+            AddressLine1 = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.AddressLine1), defaults.AddressLine1),
+            AddressLine2 = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.AddressLine2), defaults.AddressLine2),
+            CityPostal = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.CityPostal), defaults.CityPostal),
+            DefaultPlace = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.DefaultPlace), defaults.DefaultPlace),
+            NextReceiptNumber = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.NextReceiptNumber), defaults.NextReceiptNumber),
+            DefaultQuotaSemestral = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.DefaultQuotaSemestral), defaults.DefaultQuotaSemestral),
+            DefaultQuotaAnual = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.DefaultQuotaAnual), defaults.DefaultQuotaAnual),
+            DefaultQuotaBianual = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.DefaultQuotaBianual), defaults.DefaultQuotaBianual),
         };
     }
 
@@ -47,6 +66,9 @@ public class ClubProfileSettingsStore
         Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.CityPostal), s.CityPostal ?? string.Empty);
         Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.DefaultPlace), s.DefaultPlace ?? string.Empty);
         Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.NextReceiptNumber), s.NextReceiptNumber);
+        Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.DefaultQuotaSemestral), s.DefaultQuotaSemestral);
+        Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.DefaultQuotaAnual), s.DefaultQuotaAnual);
+        Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.DefaultQuotaBianual), s.DefaultQuotaBianual);
     }
 
     public string GetPackagedLogoPath()
