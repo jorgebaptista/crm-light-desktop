@@ -1,7 +1,9 @@
-using CRMLight.Core.Models;
+﻿using CRMLight.Core.Models;
 using CRMLight.Core.Services;
+using CRMLight.Core.Utils;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 using System.Security.Cryptography;
 
 namespace CRMLight.Services.Pdf;
@@ -10,13 +12,20 @@ public class ReceiptManager
 {
     private readonly ReceiptPdfService _pdf;
     private readonly ReceiptService _receipts;
+    private readonly SocioService _socios;
     private readonly GoogleDriveBackupService _drive;
     private readonly ILogger<ReceiptManager>? _logger;
 
-    public ReceiptManager(ReceiptPdfService pdf, ReceiptService receipts, GoogleDriveBackupService drive, ILogger<ReceiptManager>? logger = null)
+    public ReceiptManager(
+        ReceiptPdfService pdf,
+        ReceiptService receipts,
+        SocioService socios,
+        GoogleDriveBackupService drive,
+        ILogger<ReceiptManager>? logger = null)
     {
         _pdf = pdf;
         _receipts = receipts;
+        _socios = socios;
         _drive = drive;
         _logger = logger;
     }
@@ -150,5 +159,140 @@ public class ReceiptManager
         try { await _receipts.AddAuditAsync(r.ID, "StampedVoided", $"Watermark={watermarkText}", ct); } catch { }
 
         return r;
+    }
+
+    /// <summary>
+    /// Regenerates a receipt with updated values (amount, reference, quota type, start date).
+    /// Stamps the old receipt as voided and creates a new one.
+    /// Updates the socio's membership information accordingly.
+    /// </summary>
+    /// <param name="oldReceiptId">ID of the receipt to regenerate</param>
+    /// <param name="newAmountCents">New amount in cents</param>
+    /// <param name="newReference">New reference text</param>
+    /// <param name="newQuotaType">New quota type</param>
+    /// <param name="customStartDate">Optional custom start date (uses original issue date if null)</param>
+    /// <param name="ct">Cancellation token</param>
+    /// <returns>Tuple containing the new receipt and the updated socio</returns>
+    public async Task<(Receipt newReceipt, Socio updatedSocio)> RegenerateReceiptAsync(
+        int oldReceiptId,
+        int newAmountCents,
+        string newReference,
+        TipoQuota newQuotaType,
+        DateTime? customStartDate = null,
+        CancellationToken ct = default)
+    {
+        // Fetch old receipt with socio
+        var oldReceipt = await _receipts.GetWithSocioAsync(oldReceiptId, ct);
+        if (oldReceipt is null || oldReceipt.Socio is null)
+            throw new InvalidOperationException($"Receipt {oldReceiptId} not found or has no associated socio");
+
+        // Fetch fresh untracked socio to avoid EF tracking issues
+        var socio = await _socios.GetSocioByIdUntrackedAsync(oldReceipt.SocioId);
+        if (socio is null)
+            throw new InvalidOperationException($"Socio {oldReceipt.SocioId} not found");
+
+        // 1. Stamp old receipt as voided
+        await StampAsVoidedAsync(oldReceiptId, "ANULADO", ct);
+
+        // 2. Create new receipt with updated values (keeping original issue date unless custom start specified)
+        var issueDate = customStartDate ?? oldReceipt.IssueDate;
+        var result = await CreateForSocioAsync(
+            socio,
+            newAmountCents,
+            newReference,
+            oldReceipt.Place ?? string.Empty,
+            issueDate,
+            forceNew: true,
+            ct);
+
+        var newReceipt = result.receipt;
+
+        // 3. Add audit trail
+        await _receipts.AddAuditAsync(
+            newReceipt.ID,
+            "Regenerated",
+            $"From={oldReceipt.Number}; OldAmount={oldReceipt.AmountCents}; OldRef={oldReceipt.Reference}",
+            ct);
+
+        // 4. Mark old receipt as voided in DB
+        await _receipts.MarkVoidedAsync(oldReceiptId, $"Replaced by {newReceipt.Number}", ct);
+
+        // 5. Update socio's membership: revert old quota period, then apply new one
+        var oldType = socio.TipoQuota;
+        socio.DataVencimentoQuotas = SocioService.RollbackQuotaPeriod(socio, oldType);
+
+        // Apply new quota type
+        socio.TipoQuota = newQuotaType;
+        var startDate = customStartDate ?? issueDate.Date;
+        var baseAdd = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > startDate
+            ? socio.DataVencimentoQuotas.Value
+            : startDate;
+        socio.DataVencimentoQuotas = DateUtils.CalculateQuotaDueDate(baseAdd, newQuotaType);
+
+        // Save socio changes
+        await _socios.UpdateSocioAsync(socio);
+
+        return (newReceipt, socio);
+    }
+
+    /// <summary>
+    /// Checks if a receipt file exists locally.
+    /// </summary>
+    public static bool CanOpenReceiptFile(Receipt receipt)
+        => !string.IsNullOrWhiteSpace(receipt.FilePath) && File.Exists(receipt.FilePath);
+
+    /// <summary>
+    /// Checks if a receipt has a Google Drive file ID.
+    /// </summary>
+    public static bool CanOpenReceiptInDrive(Receipt receipt)
+        => !string.IsNullOrWhiteSpace(receipt.DriveFileId);
+
+    /// <summary>
+    /// Opens a receipt file locally using the default PDF viewer.
+    /// </summary>
+    public void OpenReceiptFile(Receipt receipt)
+    {
+        if (!CanOpenReceiptFile(receipt))
+        {
+            _logger?.LogWarning("Cannot open receipt {ReceiptId}: file not found at {FilePath}", receipt.ID, receipt.FilePath);
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = receipt.FilePath,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Failed to open receipt file {ReceiptId} at {FilePath}", receipt.ID, receipt.FilePath);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Opens a receipt in Google Drive using the system's default browser.
+    /// </summary>
+    public async Task OpenReceiptInDriveAsync(Receipt receipt)
+    {
+        if (!CanOpenReceiptInDrive(receipt))
+        {
+            _logger?.LogWarning("Cannot open receipt {ReceiptId}: no Drive file ID", receipt.ID);
+            return;
+        }
+
+        try
+        {
+            var url = $"https://drive.google.com/file/d/{receipt.DriveFileId}/view";
+            await Microsoft.Maui.ApplicationModel.Launcher.OpenAsync(url);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Failed to open receipt {ReceiptId} in Drive", receipt.ID);
+            throw;
+        }
     }
 }

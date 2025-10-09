@@ -1,5 +1,6 @@
 @page "/recibos"
 @using CRMLight.Core.Models
+@using CRMLight.Core.Utils
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Core.Services.SocioService SocioService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
@@ -49,8 +50,8 @@
                 <MudTd DataLabel="@L["Reference"]">@context.Reference</MudTd>
                 <MudTd>
                     <MudStack Row="true" Spacing="1">
-                        <MudTooltip Text="@L["Open"]"><MudIconButton Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => OpenLocal(context))" /></MudTooltip>
-                        <MudTooltip Text="@L["OpenInDrive"]"><MudIconButton Icon="@Icons.Material.Filled.Cloud" Disabled="@string.IsNullOrWhiteSpace(context.DriveFileId)" OnClick="@(() => OpenDrive(context))" /></MudTooltip>
+                        <MudTooltip Text="@L["Open"]"><MudIconButton Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => ReceiptManager.OpenReceiptFile(context))" /></MudTooltip>
+                        <MudTooltip Text="@L["OpenInDrive"]"><MudIconButton Icon="@Icons.Material.Filled.Cloud" Disabled="@string.IsNullOrWhiteSpace(context.DriveFileId)" OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(context))" /></MudTooltip>
                         <MudTooltip Text="@L["EditRenewal"]"><MudIconButton Icon="@Icons.Material.Filled.Edit" Disabled="@context.IsVoided" OnClick="@(() => OpenEditDialog(context))" /></MudTooltip>
                         <MudTooltip Text="@L["VoidReceipt"]"><MudIconButton Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" Disabled="@context.IsVoided" OnClick="@(() => OpenVoidDialog(context))" /></MudTooltip>
                     </MudStack>
@@ -59,59 +60,34 @@
         </MudTable>
     </MudPaper>
     
-    <MudDialog @bind-Visible="showEditDialog">
-        <DialogContent>
-            <MudStack Spacing="3">
-                <SectionSubtitle Typo="Typo.h6">@L["EditRenewal"]</SectionSubtitle>
-                <MudText Typo="Typo.body2">@editingTitle</MudText>
+    <EditReceiptDialog
+        @bind-Visible="showEditDialog"
+        Title="@L["EditRenewal"]"
+        Subtitle="@editingTitle"
+        ConfirmButtonText="@L["Regenerate"]"
+        AmountEuro="@editAmountEuro"
+        AmountEuroChanged="@((decimal? v) => editAmountEuro = v)"
+        Reference="@editReference"
+        ReferenceChanged="@((string? v) => editReference = v)"
+        QuotaType="@editQuotaType"
+        QuotaTypeChanged="@OnEditQuotaTypeChanged"
+        ShowStartDateToggle="true"
+        StartDateEnabled="@editStartDateEnabled"
+        StartDateEnabledChanged="@OnEditStartDateToggled"
+        StartDate="@editStartDate"
+        StartDateChanged="@OnEditStartDateChanged"
+        ShowDueDatePreview="true"
+        NewDueDate="@editNewDuePreview"
+        IsBusy="@isEditingBusy"
+        OnConfirm="@ConfirmEditAsync"
+        OnCancel="@(() => showEditDialog = false)" />
 
-                <MudNumericField T="decimal?" @bind-Value="editAmountEuro" Label="@L["FeeAmountEuro"]" Variant="Variant.Outlined" Adornment="Adornment.End" AdornmentText="€" />
-                <MudTextField @bind-Value="editReference" Label="@L["Reference"]" Variant="Variant.Outlined" />
-
-                <MudSelect T="CRMLight.Core.Models.TipoQuota" Value="editQuotaType" Label="@L["FeeType"]" Variant="Variant.Outlined" ValueChanged="@OnEditQuotaTypeChanged">
-                    <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
-                    <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
-                    <MudSelectItem Value="@(CRMLight.Core.Models.TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
-                </MudSelect>
-                <MudSwitch Value="editStartDateEnabled" ValueChanged="@((bool v) => OnEditStartDateToggled(v))" Color="Color.Primary" Label="@L["EditStartDate"]" />
-                <MudDatePicker Date="@editStartDate" DateChanged="@((DateTime? d) => OnEditStartDateChanged(d))" Label="@L["StartDate"]" Disabled="@(!editStartDateEnabled)" HelperText="@(!editStartDateEnabled ? L["AutomaticallyCalculated"].Value : null)" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
-                <MudTextField Value="@(editNewDuePreview?.ToString("dd/MM/yyyy"))" Label="@L["NewFeeDueDate"]" Variant="Variant.Outlined" Disabled="true" HelperText="@L["AutomaticallyCalculated"]" />
-            </MudStack>
-        </DialogContent>
-        <DialogActions>
-            <MudButton OnClick="@(() => showEditDialog = false)">@L["Cancel"]</MudButton>
-            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@isEditingBusy" OnClick="@ConfirmEditAsync">
-                @if (isEditingBusy)
-                {
-                    <MudProgressCircular Indeterminate="true" Size="MudBlazor.Size.Small" Class="me-2" />
-                }
-                @L["Regenerate"]
-            </MudButton>
-        </DialogActions>
-    </MudDialog>
-
-    <MudDialog @bind-Visible="showVoidDialog">
-        <DialogContent>
-            <SectionSubtitle Typo="Typo.h6">@L["VoidReceipt"]</SectionSubtitle>
-            <MudText Typo="Typo.body2">@L["ConfirmVoidReceipt"]</MudText>
-            <MudStack Spacing="1" Class="mt-2">
-                <MudText Typo="Typo.caption">@L["Number"]: @voidTarget?.Number</MudText>
-                <MudText Typo="Typo.caption">@L["Date"]: @voidTarget?.IssueDate.ToString("dd/MM/yyyy")</MudText>
-                <MudText Typo="Typo.caption">@L["Amount"]: @(voidTarget is null ? "" : CRMLight.Core.Utils.MoneyUtils.FormatEuro(voidTarget.AmountCents))</MudText>
-                <MudText Typo="Typo.caption">@L["Reference"]: @voidTarget?.Reference</MudText>
-            </MudStack>
-        </DialogContent>
-        <DialogActions>
-            <MudButton OnClick="@(() => showVoidDialog = false)">@L["Cancel"]</MudButton>
-            <MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="@isVoidingBusy" OnClick="@ConfirmVoidAsync">
-                @if (isVoidingBusy)
-                {
-                    <MudProgressCircular Indeterminate="true" Size="MudBlazor.Size.Small" Class="me-2" />
-                }
-                @L["Void"]
-            </MudButton>
-        </DialogActions>
-    </MudDialog>
+    <VoidReceiptDialog 
+        @bind-Visible="showVoidDialog"
+        Receipt="@voidTarget"
+        IsBusy="@isVoidingBusy"
+        OnConfirm="@ConfirmVoidAsync"
+        OnCancel="@(() => showVoidDialog = false)" />
 </MudStack>
 
 @code {
@@ -168,16 +144,6 @@
         if (from.HasValue && d < from.Value) return false;
         if (to.HasValue && d > to.Value) return false;
         return true;
-    }
-
-    private void OpenLocal(Receipt r)
-    {
-        try { if (!string.IsNullOrWhiteSpace(r.FilePath) && File.Exists(r.FilePath)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = r.FilePath, UseShellExecute = true }); } catch { }
-    }
-
-    private void OpenDrive(Receipt r)
-    {
-        try { if (!string.IsNullOrWhiteSpace(r.DriveFileId)) Microsoft.Maui.ApplicationModel.Launcher.OpenAsync($"https://drive.google.com/file/d/{r.DriveFileId}/view"); } catch { }
     }
 
     private async Task ExportCsv()
@@ -247,7 +213,7 @@
         editing = r;
         editAmountEuro = r.AmountCents / 100.0m;
         editReference = r.Reference;
-        var quotaFromReference = DetectQuotaTypeFromReference(r.Reference);
+        var quotaFromReference = QuotaTypeExtensions.DetectFromReference(r.Reference);
         editQuotaType = quotaFromReference ?? r.Socio?.TipoQuota ?? CRMLight.Core.Models.TipoQuota.Semestral;
         editStartDateEnabled = false;
         editStartDate = r.IssueDate.Date;
@@ -273,15 +239,7 @@
             if (voidTarget.Socio is not null && voidTarget.Socio.DataVencimentoQuotas.HasValue)
             {
                 var socio = voidTarget.Socio;
-                var months = socio.TipoQuota switch
-                {
-                    CRMLight.Core.Models.TipoQuota.Semestral => 6,
-                    CRMLight.Core.Models.TipoQuota.Anual => 12,
-                    CRMLight.Core.Models.TipoQuota.Bianual => 24,
-                    _ => 6
-                };
-                var newDue = socio.DataVencimentoQuotas.Value.AddMonths(-months);
-                socio.DataVencimentoQuotas = newDue.Date < DateTime.Today ? null : newDue;
+                socio.DataVencimentoQuotas = SocioService.RollbackQuotaPeriod(socio);
                 await SocioService.UpdateSocioAsync(socio);
             }
 
@@ -305,38 +263,16 @@
         try
         {
             isEditingBusy = true;
-            var r = await ReceiptService.GetWithSocioAsync(editing.ID);
-            if (r is null) { showEditDialog = false; return; }
-            // Use a fresh socio instance
-            var socio = await SocioService.GetSocioByIdUntrackedAsync(r.SocioId);
-            if (socio is null) { showEditDialog = false; return; }
-
             var newAmountCents = (int)Math.Round((editAmountEuro ?? 0m) * 100m);
             var newRef = editReference ?? string.Empty;
-            var issueDate = r.IssueDate; // keep original issue date
 
-            // First, stamp the old receipt as voided (regenerates PDF with watermark)
-            await ReceiptManager.StampAsVoidedAsync(r.ID, "ANULADO");
-            
-            // Then create the new receipt with updated values
-            var result = await ReceiptManager.CreateForSocioAsync(socio, newAmountCents, newRef, r.Place ?? string.Empty, issueDate, true);
-            var newReceipt = result.receipt;
-            await ReceiptService.AddAuditAsync(newReceipt.ID, "Regenerated", $"From={r.Number}; OldAmount={r.AmountCents}; OldRef={r.Reference}");
-            await ReceiptService.MarkVoidedAsync(r.ID, $"Replaced by {newReceipt.Number}");
-
-            // Revert last, then apply new using optional start date
-            var oldType = socio.TipoQuota;
-            if (socio.DataVencimentoQuotas.HasValue)
-            {
-                var monthsOld = oldType switch { CRMLight.Core.Models.TipoQuota.Semestral => 6, CRMLight.Core.Models.TipoQuota.Anual => 12, CRMLight.Core.Models.TipoQuota.Bianual => 24, _ => 6 };
-                var reverted = socio.DataVencimentoQuotas.Value.AddMonths(-monthsOld);
-                socio.DataVencimentoQuotas = reverted.Date < DateTime.Today ? null : reverted;
-            }
-            socio.TipoQuota = editQuotaType;
-            var start = (editStartDateEnabled && editStartDate.HasValue) ? editStartDate.Value.Date : issueDate.Date;
-            var baseAdd = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > start ? socio.DataVencimentoQuotas.Value : start;
-            socio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, editQuotaType);
-            await SocioService.UpdateSocioAsync(socio);
+            // Use service to regenerate receipt (handles all logic)
+            await ReceiptManager.RegenerateReceiptAsync(
+                editing.ID, 
+                newAmountCents, 
+                newRef, 
+                editQuotaType, 
+                editStartDateEnabled ? editStartDate : null);
 
             all = await ReceiptService.GetAllWithSocioAsync();
             Snackbar.Add(L["ReceiptRegenerated"], Severity.Success);
@@ -356,7 +292,7 @@
     {
         editQuotaType = v;
         var year = (editing?.IssueDate.Year) ?? DateTime.Today.Year;
-        editReference = $"Quota {QuotaDisplay(v)} {year}";
+        editReference = $"Quota {L[v.GetResourceKey()]} {year}";
         UpdateEditPreview();
     }
 
@@ -381,39 +317,25 @@
                 editNewDuePreview = null;
                 return;
             }
-            var socio = editing.Socio;
-            var tempDue = socio.DataVencimentoQuotas;
-            var oldType = socio.TipoQuota;
-            if (tempDue.HasValue)
+            
+            var tempSocio = new Socio 
+            { 
+                DataVencimentoQuotas = editing.Socio.DataVencimentoQuotas,
+                TipoQuota = editing.Socio.TipoQuota
+            };
+            
+            if (tempSocio.DataVencimentoQuotas.HasValue)
             {
-                var monthsOld = oldType switch { CRMLight.Core.Models.TipoQuota.Semestral => 6, CRMLight.Core.Models.TipoQuota.Anual => 12, CRMLight.Core.Models.TipoQuota.Bianual => 24, _ => 6 };
-                tempDue = tempDue.Value.AddMonths(-monthsOld);
-                if (tempDue.Value.Date < DateTime.Today) tempDue = null;
+                tempSocio.DataVencimentoQuotas = SocioService.RollbackQuotaPeriod(tempSocio);
             }
+            
             var start = (editStartDateEnabled && editStartDate.HasValue) ? editStartDate.Value.Date : editing.IssueDate.Date;
-            var baseAdd = (tempDue.HasValue && tempDue.Value.Date > start) ? tempDue.Value : start;
+            var baseAdd = (tempSocio.DataVencimentoQuotas.HasValue && tempSocio.DataVencimentoQuotas.Value.Date > start) 
+                ? tempSocio.DataVencimentoQuotas.Value 
+                : start;
             editNewDuePreview = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, editQuotaType);
         }
         catch { editNewDuePreview = null; }
         StateHasChanged();
-    }
-
-    private static string QuotaDisplay(CRMLight.Core.Models.TipoQuota t)
-        => t switch
-        {
-            CRMLight.Core.Models.TipoQuota.Semestral => "Semestral",
-            CRMLight.Core.Models.TipoQuota.Anual => "Anual",
-            CRMLight.Core.Models.TipoQuota.Bianual => "Bianual",
-            _ => "Semestral"
-        };
-
-    private static CRMLight.Core.Models.TipoQuota? DetectQuotaTypeFromReference(string? reference)
-    {
-        if (string.IsNullOrWhiteSpace(reference)) return null;
-        var normalized = reference.Trim().ToLowerInvariant();
-        if (normalized.Contains("bianual")) return CRMLight.Core.Models.TipoQuota.Bianual;
-        if (normalized.Contains("anual")) return CRMLight.Core.Models.TipoQuota.Anual;
-        if (normalized.Contains("semestral")) return CRMLight.Core.Models.TipoQuota.Semestral;
-        return null;
     }
 }

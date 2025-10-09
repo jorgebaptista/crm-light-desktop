@@ -76,9 +76,7 @@ Required Workflow (Always)
 1) Update localization keys for any new UI text (en + pt-PT).
 2) Keep nomenclature and components consistent (StatCard/MoneyStatCard/CrudPage/localizer).
 3) Run build and tests locally using the NUKE automation scripts:
-  - `./build.ps1 Fast` (Windows PowerShell)
-  - `./build.sh Fast` (Linux/macOS/Git Bash)
-  - `build.cmd Fast` (Windows CMD)
+  - `nuke full` (cross-platform .NET CLI)
   This will build the solution and run all tests in one step.
 4) Fix all build errors and MudBlazor analyzer warnings (e.g., MUD0002) before finishing.
 5) Ensure no unused or duplicate assets were introduced.
