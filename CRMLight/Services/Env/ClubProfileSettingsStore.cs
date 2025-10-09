@@ -11,6 +11,11 @@ public class ClubProfileSettings
     public string AddressLine2 { get; set; } = string.Empty;
     public string CityPostal { get; set; } = "";
     public string DefaultPlace { get; set; } = "Loulé";
+
+    /// <summary>
+    /// Starting receipt number for the year (e.g., 80 to match physical invoice book)
+    /// </summary>
+    public int NextReceiptNumber { get; set; } = 80;
 }
 
 public class ClubProfileSettingsStore
@@ -28,6 +33,7 @@ public class ClubProfileSettingsStore
             AddressLine2 = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.AddressLine2), new ClubProfileSettings().AddressLine2),
             CityPostal = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.CityPostal), new ClubProfileSettings().CityPostal),
             DefaultPlace = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.DefaultPlace), new ClubProfileSettings().DefaultPlace),
+            NextReceiptNumber = Preferences.Default.Get(Prefix + nameof(ClubProfileSettings.NextReceiptNumber), new ClubProfileSettings().NextReceiptNumber),
         };
     }
 
@@ -40,6 +46,7 @@ public class ClubProfileSettingsStore
         Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.AddressLine2), s.AddressLine2 ?? string.Empty);
         Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.CityPostal), s.CityPostal ?? string.Empty);
         Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.DefaultPlace), s.DefaultPlace ?? string.Empty);
+        Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.NextReceiptNumber), s.NextReceiptNumber);
     }
 
     public string GetPackagedLogoPath()

@@ -1175,4 +1175,35 @@
   <data name="CannotEditStartDateWhenActive" xml:space="preserve">
     <value>Cannot edit start date when membership is still active</value>
   </data>
+  <!-- Receipt numbering settings -->
+  <data name="ReceiptNumbering" xml:space="preserve">
+    <value>Receipt Numbering</value>
+  </data>
+  <data name="NextReceiptNumber" xml:space="preserve">
+    <value>Next Receipt Number</value>
+  </data>
+  <data name="CurrentReceiptNumber" xml:space="preserve">
+    <value>Current Number</value>
+  </data>
+  <data name="ResetReceiptNumbering" xml:space="preserve">
+    <value>Reset Receipt Numbering</value>
+  </data>
+  <data name="ResetReceiptNumberingWarning" xml:space="preserve">
+    <value>⚠️ WARNING: Resetting the receipt numbering can cause duplicate numbers if not done carefully. This action may conflict with existing receipts in the database.</value>
+  </data>
+  <data name="ResetNumberingConfirmation" xml:space="preserve">
+    <value>Are you absolutely sure you want to reset the receipt numbering to {0}? This action cannot be undone.</value>
+  </data>
+  <data name="ReceiptNumberingReset" xml:space="preserve">
+    <value>Receipt numbering has been reset to start from {0}</value>
+  </data>
+  <data name="InvalidReceiptNumber" xml:space="preserve">
+    <value>Receipt number must be greater than 0</value>
+  </data>
+  <data name="ReceiptNumberingHelp" xml:space="preserve">
+    <value>The next receipt will be numbered {0}-{1:0000} (automatically adjusted based on existing receipts in database)</value>
+  </data>
+  <data name="IAmSure" xml:space="preserve">
+    <value>I Am Sure</value>
+  </data>
 </root>

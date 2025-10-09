@@ -13,12 +13,14 @@ public class ReceiptManager(
     ReceiptService receipts,
     SocioService socios,
     GoogleDriveBackupService drive,
+    ReceiptNumberService numberService,
     ILogger<ReceiptManager>? logger = null)
 {
     private readonly ReceiptPdfService _pdf = pdf;
     private readonly ReceiptService _receipts = receipts;
     private readonly SocioService _socios = socios;
     private readonly GoogleDriveBackupService _drive = drive;
+    private readonly ReceiptNumberService _numberService = numberService;
     private readonly ILogger<ReceiptManager>? _logger = logger;
 
     public async Task<(Receipt receipt, string filePath)> CreateForSocioAsync(
@@ -41,7 +43,7 @@ public class ReceiptManager(
             }
         }
 
-        var number = await _receipts.GetNextReceiptNumberAsync(issueDate.Year, ct);
+        var number = await _numberService.GetNextReceiptNumberAsync(issueDate.Year, ct);
 
         // Create receipt record first to get an ID
         var rec = new Receipt

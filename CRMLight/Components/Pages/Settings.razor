@@ -63,6 +63,23 @@
     </MudPaper>
 
     <MudPaper Class="pa-4" Elevation="1">
+        <SectionSubtitle Typo="Typo.h6">@L["ReceiptNumbering"]</SectionSubtitle>
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+            @string.Format(L["ReceiptNumberingHelp"], DateTime.Today.Year, nextReceiptNumber)
+        </MudAlert>
+        <MudNumericField @bind-Value="nextReceiptNumber"
+                         Label="@L["NextReceiptNumber"]"
+                         Variant="Variant.Outlined"
+                         Min="1"
+                         HelperText="@L["CurrentReceiptNumber"]"
+                         Class="mb-3" />
+        <MudStack Row="true" Spacing="2">
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveReceiptNumbering">@L["Save"]</MudButton>
+            <MudButton Color="Color.Warning" Variant="Variant.Outlined" OnClick="ShowResetReceiptNumberDialog">@L["ResetReceiptNumbering"]</MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="1">
         <SectionSubtitle Typo="Typo.h6">@L["BirthdayEmailTemplate"]</SectionSubtitle>
         <MudText Typo="Typo.caption" Class="text-muted mb-2">@L["UsePlaceholders"]</MudText>
         <MudTextField @bind-Value="birthdayEmailSubject" Label="@L["Subject"]" Variant="Variant.Outlined" />
@@ -267,6 +284,7 @@
     private bool checkRemoteOnStartup;
     private CloudBackupFileLocation fileLocation = CloudBackupFileLocation.MyDrive;
     [Inject] private CRMLight.Services.Env.ClubProfileSettingsStore ClubStore { get; set; } = null!;
+    [Inject] private CRMLight.Services.ReceiptNumberService ReceiptNumberService { get; set; } = null!;
     private string clubName = string.Empty;
     private string clubTagline = string.Empty;
     private string clubNif = string.Empty;
@@ -274,8 +292,9 @@
     private string clubAddr2 = string.Empty;
     private string clubCityPostal = string.Empty;
     private string clubDefaultPlace = string.Empty;
+    private int nextReceiptNumber = 80;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         base.OnInitialized();
         _culture = CultureInfo.CurrentUICulture.Name;
@@ -292,6 +311,9 @@
         clubAddr2 = s.AddressLine2;
         clubCityPostal = s.CityPostal;
         clubDefaultPlace = s.DefaultPlace;
+        
+        // Load next receipt number from database-aware service
+        nextReceiptNumber = await ReceiptNumberService.GetCurrentNextNumberAsync(DateTime.Today.Year);
     }
 
     private string GetDefaultSubject() => L["BirthdayEmailSubjectDefault"].Value;
@@ -326,6 +348,7 @@
 
     private Task SaveClubProfile()
     {
+        var currentSettings = ClubStore.Get();
         ClubStore.Save(new CRMLight.Services.Env.ClubProfileSettings
         {
             ClubName = clubName,
@@ -334,10 +357,43 @@
             AddressLine1 = clubAddr1,
             AddressLine2 = clubAddr2,
             CityPostal = clubCityPostal,
-            DefaultPlace = clubDefaultPlace
+            DefaultPlace = clubDefaultPlace,
+            NextReceiptNumber = currentSettings.NextReceiptNumber // Preserve existing receipt number
         });
         Snackbar.Add(L["Saved"], Severity.Success);
         return Task.CompletedTask;
+    }
+
+    private Task SaveReceiptNumbering()
+    {
+        if (nextReceiptNumber < 1)
+        {
+            Snackbar.Add(L["InvalidReceiptNumber"], Severity.Error);
+            return Task.CompletedTask;
+        }
+
+        var currentSettings = ClubStore.Get();
+        currentSettings.NextReceiptNumber = nextReceiptNumber;
+        ClubStore.Save(currentSettings);
+        Snackbar.Add(L["Saved"], Severity.Success);
+        return Task.CompletedTask;
+    }
+
+    private async Task ShowResetReceiptNumberDialog()
+    {
+        var warningText = $"{L["ResetReceiptNumberingWarning"]}\n\n{string.Format(L["ResetNumberingConfirmation"], nextReceiptNumber)}";
+        
+        var confirmed = await DialogService.ShowMessageBox(
+            L["ResetReceiptNumbering"],
+            warningText,
+            yesText: L["IAmSure"],
+            cancelText: L["Cancel"]);
+
+        if (confirmed == true)
+        {
+            await ReceiptNumberService.ResetReceiptNumberingAsync(nextReceiptNumber);
+            Snackbar.Add(string.Format(L["ReceiptNumberingReset"], nextReceiptNumber), Severity.Warning);
+        }
     }
 
     private async Task ConnectDrive()

@@ -1178,4 +1178,35 @@
   <data name="CannotEditStartDateWhenActive" xml:space="preserve">
     <value>Não é possível editar a data de início quando a quota ainda está ativa</value>
   </data>
+  <!-- Receipt numbering settings -->
+  <data name="ReceiptNumbering" xml:space="preserve">
+    <value>Numeração de Recibos</value>
+  </data>
+  <data name="NextReceiptNumber" xml:space="preserve">
+    <value>Próximo Número de Recibo</value>
+  </data>
+  <data name="CurrentReceiptNumber" xml:space="preserve">
+    <value>Número Atual</value>
+  </data>
+  <data name="ResetReceiptNumbering" xml:space="preserve">
+    <value>Reiniciar Numeração de Recibos</value>
+  </data>
+  <data name="ResetReceiptNumberingWarning" xml:space="preserve">
+    <value>⚠️ AVISO: Reiniciar a numeração de recibos pode causar números duplicados se não for feito com cuidado. Esta ação pode entrar em conflito com recibos existentes na base de dados.</value>
+  </data>
+  <data name="ResetNumberingConfirmation" xml:space="preserve">
+    <value>Tem a certeza absoluta de que deseja reiniciar a numeração de recibos para {0}? Esta ação não pode ser desfeita.</value>
+  </data>
+  <data name="ReceiptNumberingReset" xml:space="preserve">
+    <value>A numeração de recibos foi reiniciada para começar em {0}</value>
+  </data>
+  <data name="InvalidReceiptNumber" xml:space="preserve">
+    <value>O número do recibo deve ser maior que 0</value>
+  </data>
+  <data name="ReceiptNumberingHelp" xml:space="preserve">
+    <value>O próximo recibo será numerado {0}-{1:0000} (ajustado automaticamente com base nos recibos existentes na base de dados)</value>
+  </data>
+  <data name="IAmSure" xml:space="preserve">
+    <value>Tenho a Certeza</value>
+  </data>
 </root>
