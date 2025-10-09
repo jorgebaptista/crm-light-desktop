@@ -46,6 +46,7 @@ Backend/Services
 - Use the generic repository (`IGenericRepository<T>`, `GenericRepository<T>`) and thin services.
 - Register services and view models in `MauiProgram.cs`.
 - Do not add raw SQL; use EF Core only.
+- **Quota Pricing**: Use `ClubProfileSettingsStore.Get().GetDefaultQuotaAmount(quotaType)` to retrieve default quota amounts. Never duplicate the switch logic for quota type to amount mapping - always use the helper method.
 
 Coding Standards
 

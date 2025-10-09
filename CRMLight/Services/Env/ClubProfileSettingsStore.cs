@@ -31,6 +31,22 @@ public class ClubProfileSettings
     /// Default fee amount for Bianual quota (in euro cents, e.g., 18000 = 180.00€)
     /// </summary>
     public int DefaultQuotaBianual { get; set; } = 18000; // 180.00€
+
+    /// <summary>
+    /// Gets the default quota amount (in euro cents) for a given quota type
+    /// </summary>
+    /// <param name="quotaType">The type of quota (Semestral, Anual, or Bianual)</param>
+    /// <returns>Default amount in euro cents</returns>
+    public int GetDefaultQuotaAmount(CRMLight.Core.Models.TipoQuota quotaType)
+    {
+        return quotaType switch
+        {
+            CRMLight.Core.Models.TipoQuota.Semestral => DefaultQuotaSemestral,
+            CRMLight.Core.Models.TipoQuota.Anual => DefaultQuotaAnual,
+            CRMLight.Core.Models.TipoQuota.Bianual => DefaultQuotaBianual,
+            _ => 0
+        };
+    }
 }
 
 public class ClubProfileSettingsStore
