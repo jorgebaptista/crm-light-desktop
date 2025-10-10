@@ -19,6 +19,8 @@ namespace CRMLight.Core.Data
         public DbSet<EquipmentStockEntry> EquipmentStockEntries { get; set; }
         public DbSet<Receipt> Receipts { get; set; }
         public DbSet<ReceiptAudit> ReceiptAudits { get; set; }
+        public DbSet<Transaction> Transactions { get; set; }
+        public DbSet<TransactionAttachment> TransactionAttachments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -111,6 +113,59 @@ namespace CRMLight.Core.Data
             modelBuilder.Entity<EquipmentAttributeDefinition>()
                 .HasIndex(d => d.Name)
                 .IsUnique();
+
+            // Transaction relations
+            modelBuilder.Entity<Transaction>()
+                .HasOne(t => t.Receipt)
+                .WithMany()
+                .HasForeignKey(t => t.ReceiptId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Transaction>()
+                .HasOne(t => t.EventoLancamento)
+                .WithMany()
+                .HasForeignKey(t => t.EventoLancamentoId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Transaction>()
+                .HasOne(t => t.EquipmentSale)
+                .WithMany()
+                .HasForeignKey(t => t.EquipmentSaleId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Transaction>()
+                .HasOne(t => t.Evento)
+                .WithMany()
+                .HasForeignKey(t => t.EventoId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Transaction>()
+                .HasOne(t => t.Socio)
+                .WithMany()
+                .HasForeignKey(t => t.SocioId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Transaction>()
+                .HasOne(t => t.Cliente)
+                .WithMany()
+                .HasForeignKey(t => t.ClienteId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<TransactionAttachment>()
+                .HasOne(a => a.Transaction)
+                .WithMany(t => t.Attachments)
+                .HasForeignKey(a => a.TransactionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Indexes for Transaction queries (common filters)
+            modelBuilder.Entity<Transaction>()
+                .HasIndex(t => t.TransactionDate);
+
+            modelBuilder.Entity<Transaction>()
+                .HasIndex(t => t.Type);
+
+            modelBuilder.Entity<Transaction>()
+                .HasIndex(t => new { t.TransactionDate, t.Type });
         }
     }
 }

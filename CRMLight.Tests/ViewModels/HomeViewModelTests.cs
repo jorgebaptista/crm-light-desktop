@@ -23,7 +23,7 @@ public class HomeViewModelTests
 
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
-        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db);
+        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db));
 
         var viewModel = new HomeViewModel(socioService, eventoService);
 
@@ -81,7 +81,7 @@ public class HomeViewModelTests
 
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
-        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db);
+        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db));
 
         var viewModel = new HomeViewModel(socioService, eventoService);
 

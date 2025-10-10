@@ -54,7 +54,7 @@ public class BasicWorkflowTests
         var socioRepo = new GenericRepository<Socio>(db);
         var clienteRepo = new GenericRepository<Cliente>(db);
 
-        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db);
+        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db));
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
 

@@ -1,3 +1,4 @@
+using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
@@ -6,6 +7,12 @@ namespace CRMLight.Tests.Services;
 
 public class EquipmentServiceTests
 {
+    private static EquipmentService CreateService(AppDbContext db)
+    {
+        var transactionService = new TransactionService(db);
+        return new EquipmentService(db, transactionService);
+    }
+
     [Fact]
     public async Task GetAllItemsAsync_WithNoData_ReturnsEmptyList()
     {
@@ -13,7 +20,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         // Act
         var items = await service.GetAllItemsAsync();
@@ -29,7 +36,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item1 = new EquipmentItem { Name = "Zebra Item" };
         var item2 = new EquipmentItem { Name = "Apple Item" };
@@ -56,7 +63,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem
         {
@@ -89,7 +96,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem
         {
@@ -114,7 +121,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem
         {
@@ -145,7 +152,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item", DefaultPriceCents = 1000 };
         await service.AddItemAsync(item);
@@ -165,7 +172,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { ID = 999, Name = "Non-existing" };
 
@@ -186,7 +193,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "To Delete" };
         await service.AddItemAsync(item);
@@ -206,7 +213,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
@@ -245,7 +252,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
@@ -274,7 +281,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
@@ -300,7 +307,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
@@ -327,7 +334,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
@@ -350,7 +357,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item", InitialStock = 10 };
         await service.AddItemAsync(item);
@@ -373,7 +380,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item1 = new EquipmentItem { Name = "Item 1" };
         var item2 = new EquipmentItem { Name = "Item 2" };
@@ -403,7 +410,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item1 = new EquipmentItem { Name = "Item 1", InitialStock = 20 };
         var item2 = new EquipmentItem { Name = "Item 2", InitialStock = 30 };
@@ -428,7 +435,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         // Act
         await service.EnsureAttributeDefinitionExistsAsync("Size");
@@ -449,7 +456,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         // Act
         await service.EnsureAttributeDefinitionExistsAsync("Size");
@@ -469,7 +476,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         // Act
         await service.EnsureAttributeDefinitionExistsAsync(null);
@@ -489,7 +496,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
@@ -518,7 +525,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         await service.EnsureAttributeDefinitionExistsAsync("Zebra");
         await service.EnsureAttributeDefinitionExistsAsync("Apple");

@@ -14,6 +14,7 @@ public class ReceiptManager(
     SocioService socios,
     GoogleDriveBackupService drive,
     ReceiptNumberService numberService,
+    CRMLight.Core.Services.TransactionService transactions,
     ILogger<ReceiptManager>? logger = null)
 {
     private readonly ReceiptPdfService _pdf = pdf;
@@ -21,6 +22,7 @@ public class ReceiptManager(
     private readonly SocioService _socios = socios;
     private readonly GoogleDriveBackupService _drive = drive;
     private readonly ReceiptNumberService _numberService = numberService;
+    private readonly CRMLight.Core.Services.TransactionService _transactions = transactions;
     private readonly ILogger<ReceiptManager>? _logger = logger;
 
     public async Task<(Receipt receipt, string filePath)> CreateForSocioAsync(
@@ -99,6 +101,35 @@ public class ReceiptManager(
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Failed to upload receipt to Drive. Proceeding without Drive ID.");
+        }
+
+        // Create Transaction record (mandatory for all receipts)
+        try
+        {
+            var transaction = new CRMLight.Core.Models.Transaction
+            {
+                TransactionDate = issueDate,
+                Type = CRMLight.Core.Models.TransactionType.Receipt,
+                Description = $"Receipt {number} - {reference}",
+                IncomeCents = amountCents,
+                ExpenseCents = 0,
+                ReceiptId = rec.ID,
+                SocioId = socio.ID,
+                PaymentMethod = null, // TODO: Capture from UI if available
+                ExternalReference = reference,
+                Notes = $"Receipt number: {number}",
+                IsProjected = false,
+                CreatedUtc = DateTime.UtcNow,
+                ModifiedUtc = DateTime.UtcNow
+            };
+            
+            await _transactions.CreateTransactionAsync(transaction);
+            _logger?.LogInformation("Created Transaction {TransactionId} for Receipt {ReceiptId}", transaction.ID, rec.ID);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Failed to create Transaction for Receipt {ReceiptId}. Receipt saved but Transaction missing!", rec.ID);
+            // Don't fail the receipt creation if Transaction fails
         }
 
         return (rec, path);

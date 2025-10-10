@@ -5,9 +5,10 @@ using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class EquipmentService(AppDbContext context, ILogger<EquipmentService>? logger = null)
+public class EquipmentService(AppDbContext context, TransactionService transactions, ILogger<EquipmentService>? logger = null)
 {
     private readonly AppDbContext context = context;
+    private readonly TransactionService transactions = transactions;
     private readonly ILogger<EquipmentService>? logger = logger;
 
     // Items
@@ -131,6 +132,42 @@ public class EquipmentService(AppDbContext context, ILogger<EquipmentService>? l
             });
         }
         await context.SaveChangesAsync();
+        
+        // Create Transaction record (mandatory for all sales with money)
+        if (sale.UnitPriceCents > 0)
+        {
+            try
+            {
+                var item = await context.Set<EquipmentItem>().FindAsync(sale.ItemId);
+                var totalCents = sale.UnitPriceCents * sale.Quantity;
+                
+                var transaction = new Transaction
+                {
+                    TransactionDate = sale.When,
+                    Type = TransactionType.EquipmentSale,
+                    Description = $"Equipment Sale: {item?.Name ?? "Unknown"} (Qty: {sale.Quantity})",
+                    IncomeCents = totalCents,
+                    ExpenseCents = 0,
+                    EquipmentSaleId = sale.ID,
+                    SocioId = sale.SocioId,
+                    ClienteId = sale.ClienteId,
+                    EventoId = sale.EventoId,
+                    Notes = sale.Notes,
+                    IsProjected = false,
+                    CreatedUtc = DateTime.UtcNow,
+                    ModifiedUtc = DateTime.UtcNow
+                };
+                
+                await transactions.CreateTransactionAsync(transaction);
+                logger?.LogInformation("Created Transaction {TransactionId} for EquipmentSale {SaleId}", transaction.ID, sale.ID);
+            }
+            catch (Exception ex)
+            {
+                logger?.LogError(ex, "Failed to create Transaction for EquipmentSale {SaleId}. Sale saved but Transaction missing!", sale.ID);
+                // Don't fail the sale creation if Transaction fails
+            }
+        }
+        
         return sale;
     }
 

@@ -161,6 +161,7 @@ public static class MauiProgram
         services.AddScoped<SocioRenewalService>();
         services.AddScoped<ClienteService>();
         services.AddScoped<EventoService>();
+        services.AddScoped<TransactionService>();
         services.AddScoped<BalancoService>();
         services.AddScoped<CRMLight.Services.BirthdayMessageService>();
         services.AddScoped<CRMLight.Services.Pdf.ReceiptPdfService>();

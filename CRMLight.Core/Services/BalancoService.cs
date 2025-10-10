@@ -12,218 +12,166 @@ public static class BalancoCategories
     public const string Equipment = "Equipment";
     public const string Receipts = "Receipts";
     public const string Quotas = "Quotas";
+    public const string Other = "Other";
 }
 
 public static class BalancoItemSources
 {
-    public const string Receipt = "Receipt";
-    public const string EventParticipant = "EventParticipant";
-    public const string EventLancamento = "EventLancamento";
-    public const string EquipmentSale = "EquipmentSale";
-    public const string QuotaProjection = "QuotaProjection";
+    public const string Transaction = "Transaction";
 }
 
+/// <summary>
+/// Service for generating balance/financial reports from the Transaction table.
+/// This is now a read-only reporting service - all data comes from Transactions.
+/// </summary>
 public class BalancoService
 {
-    private readonly AppDbContext _context;
+    private readonly TransactionService _transactionService;
     private readonly ILogger<BalancoService>? _logger;
 
-    public BalancoService(AppDbContext context, ILogger<BalancoService>? logger = null)
+    public BalancoService(TransactionService transactionService, ILogger<BalancoService>? logger = null)
     {
-        _context = context;
+        _transactionService = transactionService;
         _logger = logger;
     }
 
+    /// <summary>
+    /// Gets balance items for a specific year by reading from the Transaction table.
+    /// </summary>
     public async Task<List<BalancoItem>> GetBalancoAnualAsync(int year)
     {
-        var startDate = new DateTime(year, 1, 1);
-        var endDate = new DateTime(year, 12, 31, 23, 59, 59);
-        _logger?.LogInformation("Building annual balance for {Year} ({Start}..{End})", year, startDate, endDate);
+        _logger?.LogInformation("Building annual balance for year {Year}", year);
 
-        var receiptsTask = _context.Receipts
-            .Include(r => r.Socio)
-            .Where(r => !r.IsVoided && r.IssueDate >= startDate && r.IssueDate <= endDate)
-            .ToListAsync();
+        var transactions = await _transactionService.GetTransactionsForYearAsync(year);
 
-        var eventosTask = _context.Eventos
-            .Include(e => e.EventoSocios)
-                .ThenInclude(es => es.Socio)
-            .Include(e => e.EventoClientes)
-                .ThenInclude(ec => ec.Cliente)
-            .Where(e => e.DataEvento >= startDate && e.DataEvento <= endDate)
-            .ToListAsync();
-
-        var lancamentosTask = _context.EventoLancamentos
-            .Include(l => l.Evento)
-            .Where(l => l.DataLancamento >= startDate && l.DataLancamento <= endDate)
-            .ToListAsync();
-
-        var salesTask = _context.EquipmentSales
-            .Include(s => s.Item)
-            .Include(s => s.Socio)
-            .Include(s => s.Cliente)
-            .Include(s => s.Evento)
-            .Where(s => s.When >= startDate && s.When <= endDate)
-            .ToListAsync();
-
-        await Task.WhenAll(receiptsTask, eventosTask, lancamentosTask, salesTask);
-
-        var balancoItems = new List<BalancoItem>();
-
-        foreach (var receipt in receiptsTask.Result)
+        var balancoItems = transactions.Select(t => new BalancoItem
         {
-            balancoItems.Add(new BalancoItem
-            {
-                SourceType = BalancoItemSources.Receipt,
-                Categoria = BalancoCategories.Receipts,
-                DataEvento = receipt.IssueDate,
-                TipoEvento = $"Recibo {receipt.Number}",
-                Receitas = receipt.AmountCents,
-                SocioId = receipt.SocioId,
-                SocioNome = receipt.Socio?.NomeCompleto,
-                ReceiptId = receipt.ID,
-                ReceiptNumber = receipt.Number,
-                ReceiptReference = receipt.Reference,
-                Detalhes = receipt.Reference,
-                AttachmentUrl = receipt.FilePath,
-                DriveFileId = receipt.DriveFileId
-            });
-        }
+            TransactionId = t.ID,
+            SourceType = BalancoItemSources.Transaction,
+            Categoria = MapTransactionTypeToCategory(t.Type),
+            DataEvento = t.TransactionDate,
+            TipoEvento = t.Description,
+            Receitas = t.IncomeCents,
+            Despesas = t.ExpenseCents,
+            IsProjection = t.IsProjected,
 
-        foreach (var evento in eventosTask.Result)
-        {
-            var socioCount = evento.EventoSocios.Count;
-            var clienteCount = evento.EventoClientes.Count;
-            var totalReceitas = (socioCount * evento.PrecoSocio) + (clienteCount * evento.PrecoCliente);
+            // Source entity links
+            EventoId = t.EventoId,
+            EventoNome = t.Evento?.NomeEvento,
+            EventoTipo = t.Evento?.TipoEvento,
+            EventoLancamentoId = t.EventoLancamentoId,
+            EquipmentSaleId = t.EquipmentSaleId,
+            ReceiptId = t.ReceiptId,
+            ReceiptNumber = t.Receipt?.Number,
+            ReceiptReference = t.Receipt?.Reference,
 
-            if (totalReceitas <= 0)
-            {
-                continue;
-            }
+            // Actor information
+            SocioId = t.SocioId,
+            SocioNome = t.Socio?.NomeCompleto,
+            ClienteId = t.ClienteId,
+            ClienteNome = t.Cliente?.NomeCompleto,
 
-            balancoItems.Add(new BalancoItem
-            {
-                SourceType = BalancoItemSources.EventParticipant,
-                Categoria = BalancoCategories.Events,
-                DataEvento = evento.DataEvento,
-                TipoEvento = $"{evento.NomeEvento} · Participantes",
-                EventoId = evento.ID,
-                EventoNome = evento.NomeEvento,
-                EventoTipo = evento.TipoEvento,
-                Receitas = totalReceitas,
-                IsProjection = true,
-                ParticipantesSocios = socioCount,
-                ParticipantesClientes = clienteCount,
-                EventoPrecoSocio = evento.PrecoSocio,
-                EventoPrecoCliente = evento.PrecoCliente
-            });
-        }
+            // Details
+            Detalhes = t.Notes,
+            PaymentMethod = t.PaymentMethod,
+            ExternalReference = t.ExternalReference,
 
-        foreach (var lancamento in lancamentosTask.Result)
-        {
-            balancoItems.Add(new BalancoItem
-            {
-                SourceType = BalancoItemSources.EventLancamento,
-                Categoria = BalancoCategories.Events,
-                DataEvento = lancamento.DataLancamento,
-                TipoEvento = string.IsNullOrWhiteSpace(lancamento.Nome) ? lancamento.Evento.TipoEvento : lancamento.Nome,
-                EventoId = lancamento.EventoId,
-                EventoNome = lancamento.Evento.NomeEvento,
-                EventoTipo = lancamento.Evento.TipoEvento,
-                EventoLancamentoId = lancamento.ID,
-                Detalhes = lancamento.Detalhes,
-                Receitas = lancamento.Receita,
-                Despesas = lancamento.Despesa
-            });
-        }
+            // Attachments
+            AttachmentCount = t.Attachments.Count,
+            AttachmentUrl = t.Attachments.FirstOrDefault()?.FilePath,
+            DriveFileId = t.Attachments.FirstOrDefault()?.DriveFileId,
 
-        foreach (var sale in salesTask.Result)
-        {
-            var amount = sale.Quantity * sale.UnitPriceCents;
-            var buyerType = sale.SocioId.HasValue ? "Socio" : (sale.ClienteId.HasValue ? "Cliente" : string.Empty);
-            var buyerName = sale.Socio?.NomeCompleto ?? sale.Cliente?.NomeCompleto ?? string.Empty;
-
-            balancoItems.Add(new BalancoItem
-            {
-                SourceType = BalancoItemSources.EquipmentSale,
-                Categoria = BalancoCategories.Equipment,
-                DataEvento = sale.When,
-                TipoEvento = sale.Item.Name,
-                EquipmentSaleId = sale.ID,
-                ItemName = sale.Item.Name,
-                Quantity = sale.Quantity,
-                UnitPriceCents = sale.UnitPriceCents,
-                SocioId = sale.SocioId,
-                SocioNome = sale.Socio?.NomeCompleto,
-                ClienteId = sale.ClienteId,
-                ClienteNome = sale.Cliente?.NomeCompleto,
-                BuyerType = buyerType,
-                BuyerName = buyerName,
-                EventoId = sale.EventoId,
-                EventoNome = sale.Evento?.NomeEvento,
-                EventoTipo = sale.Evento?.TipoEvento,
-                Detalhes = sale.Notes,
-                Receitas = amount
-            });
-        }
-
-        var ordered = balancoItems
-            .OrderBy(b => b.DataEvento)
-            .ThenBy(b => b.Categoria)
-            .ThenBy(b => b.TipoEvento)
-            .ToList();
+            // Equipment sale details (if applicable)
+            ItemName = t.EquipmentSale?.Item?.Name,
+            Quantity = t.EquipmentSale?.Quantity,
+            UnitPriceCents = t.EquipmentSale?.UnitPriceCents
+        }).ToList();
 
         _logger?.LogInformation(
-            "Built {Count} balance items for {Year} (Receipts={Receipts}, EventParticipants={Participants}, EventMovements={Lancamentos}, EquipmentSales={Sales})",
-            ordered.Count,
+            "Built {Count} balance items for {Year} (Income={Income}, Expense={Expense}, Net={Net})",
+            balancoItems.Count,
             year,
-            ordered.Count(i => i.SourceType == BalancoItemSources.Receipt),
-            ordered.Count(i => i.SourceType == BalancoItemSources.EventParticipant),
-            ordered.Count(i => i.SourceType == BalancoItemSources.EventLancamento),
-            ordered.Count(i => i.SourceType == BalancoItemSources.EquipmentSale));
+            balancoItems.Sum(b => b.Receitas),
+            balancoItems.Sum(b => b.Despesas),
+            balancoItems.Sum(b => b.Saldo));
 
-        return ordered;
+        return balancoItems;
+    }
+
+    /// <summary>
+    /// Maps a TransactionType to a balance category for filtering.
+    /// </summary>
+    private string MapTransactionTypeToCategory(TransactionType type)
+    {
+        return type switch
+        {
+            TransactionType.Receipt => BalancoCategories.Receipts,
+            TransactionType.QuotaPayment => BalancoCategories.Quotas,
+            TransactionType.EventPayment => BalancoCategories.Events,
+            TransactionType.EventExpense => BalancoCategories.Events,
+            TransactionType.EventIncome => BalancoCategories.Events,
+            TransactionType.EquipmentSale => BalancoCategories.Equipment,
+            TransactionType.EquipmentPurchase => BalancoCategories.Equipment,
+            _ => BalancoCategories.Other
+        };
     }
 }
 
+/// <summary>
+/// View model for displaying a single balance/financial item in reports.
+/// This is now a read-only projection from the Transaction table.
+/// </summary>
 public class BalancoItem
 {
+    // Core transaction data
+    public int? TransactionId { get; set; }
     public DateTime DataEvento { get; set; }
     public string TipoEvento { get; set; } = string.Empty;
     public int Receitas { get; set; }
     public int Despesas { get; set; }
     public int Saldo => Receitas - Despesas;
 
+    // Classification
     public string Categoria { get; set; } = string.Empty;
     public string SourceType { get; set; } = string.Empty;
     public bool IsProjection { get; set; }
 
+    // Source entity links
     public int? EventoId { get; set; }
     public string? EventoNome { get; set; }
     public string? EventoTipo { get; set; }
     public int? EventoLancamentoId { get; set; }
-    public int? ParticipantesSocios { get; set; }
-    public int? ParticipantesClientes { get; set; }
-    public int? EventoPrecoSocio { get; set; }
-    public int? EventoPrecoCliente { get; set; }
+    public int? EquipmentSaleId { get; set; }
+    public int? ReceiptId { get; set; }
+    public string? ReceiptNumber { get; set; }
+    public string? ReceiptReference { get; set; }
 
+    // Actor information
     public int? SocioId { get; set; }
     public string? SocioNome { get; set; }
     public int? ClienteId { get; set; }
     public string? ClienteNome { get; set; }
 
-    public int? EquipmentSaleId { get; set; }
+    // Equipment sale details
     public string? ItemName { get; set; }
     public int? Quantity { get; set; }
     public int? UnitPriceCents { get; set; }
-    public string? BuyerType { get; set; }
-    public string? BuyerName { get; set; }
 
-    public int? ReceiptId { get; set; }
-    public string? ReceiptNumber { get; set; }
-    public string? ReceiptReference { get; set; }
-
+    // Additional details
     public string? Detalhes { get; set; }
+    public string? PaymentMethod { get; set; }
+    public string? ExternalReference { get; set; }
+
+    // Attachment information
+    public int AttachmentCount { get; set; }
     public string? AttachmentUrl { get; set; }
     public string? DriveFileId { get; set; }
+
+    // Legacy fields (kept for backward compatibility, may be removed later)
+    public int? ParticipantesSocios { get; set; }
+    public int? ParticipantesClientes { get; set; }
+    public int? EventoPrecoSocio { get; set; }
+    public int? EventoPrecoCliente { get; set; }
+    public string? BuyerType { get; set; }
+    public string? BuyerName { get; set; }
 }

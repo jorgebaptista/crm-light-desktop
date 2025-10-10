@@ -519,7 +519,8 @@ public class EquipmentViewModelTests
     // Helper methods to create services
     private static EquipmentService CreateEquipmentService(CRMLight.Core.Data.AppDbContext db)
     {
-        return new EquipmentService(db);
+        var transactionService = new TransactionService(db);
+        return new EquipmentService(db, transactionService);
     }
 
     private static SocioService CreateSocioService(CRMLight.Core.Data.AppDbContext db)
@@ -539,6 +540,6 @@ public class EquipmentViewModelTests
         var eventoRepo = new GenericRepository<Evento>(db);
         var eventoSocioRepo = new GenericRepository<EventoSocio>(db);
         var eventoClienteRepo = new GenericRepository<EventoCliente>(db);
-        return new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db);
+        return new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db));
     }
 }

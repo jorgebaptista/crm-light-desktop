@@ -188,96 +188,109 @@
                                     }
                                 </MudItem>
 
-                                @if (context.SourceType == BalancoItemSources.Receipt)
+                                @* Financial amounts *@
+                                @if (context.Receitas > 0)
                                 {
                                     <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Number"]" Value="@context.ReceiptNumber" />
-                                    </MudItem>
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Member"]" Value="@context.SocioNome" />
-                                    </MudItem>
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Reference"]" Value="@context.ReceiptReference" Fallback="@L["None"]" />
-                                    </MudItem>
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Entries"]" Value="@MoneyUtils.FormatEuro(context.Receitas)" />
-                                    </MudItem>
-                                }
-                                else if (context.SourceType == BalancoItemSources.EventParticipant)
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Members"]" Value="@((context.ParticipantesSocios ?? 0).ToString())" />
-                                    </MudItem>
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Clients"]" Value="@((context.ParticipantesClientes ?? 0).ToString())" />
-                                    </MudItem>
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Entries"]" Value="@MoneyUtils.FormatEuro(context.Receitas)" />
-                                    </MudItem>
-                                    @if (context.EventoPrecoSocio.HasValue)
-                                    {
-                                        <MudItem xs="12" md="4">
-                                            <EntityDetailField Label="@L["MemberPrice"]" Value="@MoneyUtils.FormatEuro(context.EventoPrecoSocio.Value)" />
-                                        </MudItem>
-                                    }
-                                    @if (context.EventoPrecoCliente.HasValue)
-                                    {
-                                        <MudItem xs="12" md="4">
-                                            <EntityDetailField Label="@L["ClientPrice"]" Value="@MoneyUtils.FormatEuro(context.EventoPrecoCliente.Value)" />
-                                        </MudItem>
-                                    }
-                                }
-                                else if (context.SourceType == BalancoItemSources.EventLancamento)
-                                {
-                                    @if (!string.IsNullOrWhiteSpace(context.Detalhes))
-                                    {
-                                        <MudItem xs="12">
-                                            <EntityDetailField Label="@L["MovementDetails"]" Value="@context.Detalhes" />
-                                        </MudItem>
-                                    }
-                                    @if (context.Receitas > 0)
-                                    {
-                                        <MudItem xs="12" md="4">
-                                            <EntityDetailField Label="@L["Revenue"]" Value="@MoneyUtils.FormatEuro(context.Receitas)" />
-                                        </MudItem>
-                                    }
-                                    @if (context.Despesas > 0)
-                                    {
-                                        <MudItem xs="12" md="4">
-                                            <EntityDetailField Label="@L["Expense"]" Value="@MoneyUtils.FormatEuro(context.Despesas)" />
-                                        </MudItem>
-                                    }
-                                }
-                                else if (context.SourceType == BalancoItemSources.EquipmentSale)
-                                {
-                                    <MudItem xs="12" md="6">
-                                        <EntityDetailField Label="@L["Name"]" Value="@context.ItemName" />
-                                        <EntityDetailField Label="@L["Quantity"]" Value="@context.Quantity?.ToString()" />
-                                        <EntityDetailField Label="@L["UnitPrice"]" Value="@MoneyUtils.FormatEuro(context.UnitPriceCents ?? 0)" />
-                                    </MudItem>
-                                    <MudItem xs="12" md="6">
-                                        <EntityDetailField Label="@L["BuyerType"]" Value="@context.BuyerType" />
-                                        <EntityDetailField Label="@L["Buyer"]" Value="@context.BuyerName" />
                                         <EntityDetailField Label="@L["Revenue"]" Value="@MoneyUtils.FormatEuro(context.Receitas)" />
                                     </MudItem>
-                                    @if (!string.IsNullOrWhiteSpace(context.Detalhes))
-                                    {
-                                        <MudItem xs="12">
-                                            <EntityDetailField Label="@L["Notes"]" Value="@context.Detalhes" />
-                                        </MudItem>
-                                    }
                                 }
-                                else if (string.Equals(context.Categoria, BalancoCategories.Quotas, StringComparison.OrdinalIgnoreCase))
+                                @if (context.Despesas > 0)
                                 {
-                                    <MudItem xs="12" md="6">
-                                        <EntityDetailField Label="@L["Member"]" Value="@context.SocioNome" />
-                                        <EntityDetailField Label="@L["Entries"]" Value="@MoneyUtils.FormatEuro(context.Receitas)" />
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["Expense"]" Value="@MoneyUtils.FormatEuro(context.Despesas)" />
                                     </MudItem>
                                 }
-                                else if (!string.IsNullOrWhiteSpace(context.Detalhes))
+
+                                @* People involved *@
+                                @if (!string.IsNullOrWhiteSpace(context.SocioNome))
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["Member"]" Value="@context.SocioNome" />
+                                    </MudItem>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(context.ClienteNome))
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["Client"]" Value="@context.ClienteNome" />
+                                    </MudItem>
+                                }
+
+                                @* Receipt details *@
+                                @if (!string.IsNullOrWhiteSpace(context.ReceiptNumber))
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["ReceiptNumber"]" Value="@context.ReceiptNumber" />
+                                    </MudItem>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(context.ReceiptReference))
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["Reference"]" Value="@context.ReceiptReference" />
+                                    </MudItem>
+                                }
+
+                                @* Equipment details *@
+                                @if (!string.IsNullOrWhiteSpace(context.ItemName))
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["Item"]" Value="@context.ItemName" />
+                                    </MudItem>
+                                }
+                                @if (context.Quantity.HasValue)
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["Quantity"]" Value="@context.Quantity.Value.ToString()" />
+                                    </MudItem>
+                                }
+                                @if (context.UnitPriceCents.HasValue)
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["UnitPrice"]" Value="@MoneyUtils.FormatEuro(context.UnitPriceCents.Value)" />
+                                    </MudItem>
+                                }
+
+                                @* Payment details *@
+                                @if (!string.IsNullOrWhiteSpace(context.PaymentMethod))
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["PaymentMethod"]" Value="@context.PaymentMethod" />
+                                    </MudItem>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(context.ExternalReference))
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["ExternalReference"]" Value="@context.ExternalReference" />
+                                    </MudItem>
+                                }
+
+                                @* Notes and details *@
+                                @if (!string.IsNullOrWhiteSpace(context.Detalhes))
                                 {
                                     <MudItem xs="12">
-                                        <EntityDetailField Label="@L["MovementDetails"]" Value="@context.Detalhes" />
+                                        <EntityDetailField Label="@L["Notes"]" Value="@context.Detalhes" />
+                                    </MudItem>
+                                }
+
+                                @* Attachments *@
+                                @if (context.AttachmentCount > 0)
+                                {
+                                    <MudItem xs="12">
+                                        <MudText Typo="Typo.subtitle2" Class="fw-semibold mb-2">
+                                            @L["Attachments"] (@context.AttachmentCount)
+                                        </MudText>
+                                        @if (!string.IsNullOrWhiteSpace(context.AttachmentUrl))
+                                        {
+                                            <MudChip T="string" Icon="@Icons.Material.Filled.AttachFile" Size="Size.Small">
+                                                @Path.GetFileName(context.AttachmentUrl)
+                                            </MudChip>
+                                        }
+                                        @if (context.AttachmentCount > 1)
+                                        {
+                                            <MudText Typo="Typo.caption" Class="text-muted">
+                                                + @(context.AttachmentCount - 1) more
+                                            </MudText>
+                                        }
                                     </MudItem>
                                 }
                             </MudGrid>
@@ -402,15 +415,15 @@
 
     private string GetMovementTypeLabel(BalancoItem item)
     {
-        var key = item.SourceType switch
+        // All items now come from Transactions, so return the category
+        var key = item.Categoria switch
         {
-            BalancoItemSources.Receipt => "Receipts",
-            BalancoItemSources.EventParticipant => "Participants",
-            BalancoItemSources.EventLancamento => "FinancialMovements",
-            BalancoItemSources.EquipmentSale => "Sales",
-            _ => item.Categoria
+            BalancoCategories.Receipts => "Receipts",
+            BalancoCategories.Events => "Events",
+            BalancoCategories.Equipment => "Equipment",
+            BalancoCategories.Quotas => "Quotas",
+            _ => "Other"
         };
-
         return L[key];
     }
 
