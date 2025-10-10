@@ -241,18 +241,17 @@
                                                                   Placeholder="@L["ExampleMovementDescription"]" />
                                                 </MudItem>
                                                 <MudItem xs="12" md="3">
-                                                    <MudNumericField T="decimal?" 
-                                                                     @bind-Value="GetDraft(context.ID).ReceitaEuro" 
-                                                                     Label="@L["Revenue"]" 
-                                                                     Adornment="Adornment.End" 
-                                                                     AdornmentText="€"
-                                                                     Variant="Variant.Outlined"
-                                                                     Placeholder="0,00" />
+                                                    <MudRadioGroup T="LancamentoType"
+                                                                   @bind-Value="GetDraft(context.ID).Tipo"
+                                                                   Class="d-flex align-items-center gap-2">
+                                                        <MudRadio Value="LancamentoType.Revenue">@L["Revenue"]</MudRadio>
+                                                        <MudRadio Value="LancamentoType.Expense">@L["Expense"]</MudRadio>
+                                                    </MudRadioGroup>
                                                 </MudItem>
                                                 <MudItem xs="12" md="3">
                                                     <MudNumericField T="decimal?" 
-                                                                     @bind-Value="GetDraft(context.ID).DespesaEuro" 
-                                                                     Label="@L["Expense"]" 
+                                                                     @bind-Value="GetDraft(context.ID).AmountEuro" 
+                                                                     Label="@GetLancamentoAmountLabel(context.ID)" 
                                                                      Adornment="Adornment.End" 
                                                                      AdornmentText="€"
                                                                      Variant="Variant.Outlined"
@@ -618,13 +617,21 @@
         return draft;
     }
 
+    private string GetLancamentoAmountLabel(int eventoId)
+    {
+        var draft = GetDraft(eventoId);
+        return draft.Tipo == LancamentoType.Expense ? L["Expense"].Value : L["Revenue"].Value;
+    }
+
     private async Task AddLancamento(int eventoId)
     {
         var d = GetDraft(eventoId);
         var nome = (d.Nome ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(nome)) return;
-        var receita = d.ReceitaEuro.HasValue ? (int)(d.ReceitaEuro.Value * 100) : 0;
-        var despesa = d.DespesaEuro.HasValue ? (int)(d.DespesaEuro.Value * 100) : 0;
+        var amount = d.AmountEuro.HasValue ? (int)(d.AmountEuro.Value * 100) : 0;
+        if (amount <= 0) return;
+        var receita = d.Tipo == LancamentoType.Revenue ? amount : 0;
+        var despesa = d.Tipo == LancamentoType.Expense ? amount : 0;
         var data = d.DataLancamento.HasValue ? d.DataLancamento.Value.Date : DateTime.Today;
         await ViewModel.AddLancamentoAsync(eventoId, nome, d.Detalhes, receita, despesa, data);
         lancDrafts[eventoId] = new LancamentoDraft();
@@ -698,9 +705,15 @@
     {
         public string? Nome { get; set; }
         public string? Detalhes { get; set; }
-        public decimal? ReceitaEuro { get; set; }
-        public decimal? DespesaEuro { get; set; }
+        public LancamentoType Tipo { get; set; } = LancamentoType.Revenue;
+        public decimal? AmountEuro { get; set; }
         public DateTime? DataLancamento { get; set; } = DateTime.Today;
+    }
+
+    private enum LancamentoType
+    {
+        Revenue,
+        Expense
     }
 }
 

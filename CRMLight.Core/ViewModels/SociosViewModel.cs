@@ -8,6 +8,8 @@ public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    public static Func<DateTime> TodayProvider { get; set; } = () => DateTime.Today;
+
     private List<Socio> _socios = [];
 
     public List<Socio> Socios
@@ -82,9 +84,10 @@ public class SociosViewModel(SocioService socioService) : INotifyPropertyChanged
 
     public void ApplyFilter()
     {
+        var today = TodayProvider();
         SociosFiltered = ShowBirthdaysThisWeek
             ? [.. Socios.Where(s => s.DataNascimento.HasValue &&
-                CRMLight.Core.Utils.DateUtils.IsBirthdayInCurrentWeek(s.DataNascimento!.Value, DateTime.Today))]
+                CRMLight.Core.Utils.DateUtils.IsBirthdayInCurrentWeek(s.DataNascimento!.Value, today))]
             : [.. Socios];
     }
 }

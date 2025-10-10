@@ -246,6 +246,30 @@
   <data name="Entries" xml:space="preserve">
     <value>Entradas</value>
   </data>
+  <data name="Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="MovementType" xml:space="preserve">
+    <value>Tipo de Movimento</value>
+  </data>
+  <data name="MovementStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Recorded" xml:space="preserve">
+    <value>Registado</value>
+  </data>
+  <data name="Projected" xml:space="preserve">
+    <value>Projetado</value>
+  </data>
+  <data name="ExportCsv" xml:space="preserve">
+    <value>Exportar CSV</value>
+  </data>
+  <data name="CsvExportedToPath" xml:space="preserve">
+    <value>CSV exportado para {0}</value>
+  </data>
+  <data name="CsvExportFailed" xml:space="preserve">
+    <value>Não foi possível exportar o CSV. Tente novamente.</value>
+  </data>
   <data name="Expenses" xml:space="preserve">
     <value>Despesas</value>
   </data>
