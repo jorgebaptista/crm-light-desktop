@@ -1,5 +1,4 @@
 using CRMLight.Core.Models;
-using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Core.ViewModels;
 using CRMLight.Tests.TestHelpers;
@@ -35,50 +34,60 @@ public class BalancoViewModelTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var socioRepo = new GenericRepository<Socio>(db);
-        var eventoRepo = new GenericRepository<Evento>(db);
-        var eventoSocioRepo = new GenericRepository<EventoSocio>(db);
-        var eventoClienteRepo = new GenericRepository<EventoCliente>(db);
-        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db);
-
-        // Add test data: socios with quotas and events with lancamentos
-        var socio1 = new Socio
-        {
-            NomeCompleto = "Member 1",
-            ValorQuotas = 2500, // €25
-            DataAdesao = new DateTime(2025, 1, 15),
-            DataVencimentoQuotas = new DateTime(2025, 6, 1)
-        };
-        var socio2 = new Socio
-        {
-            NomeCompleto = "Member 2",
-            ValorQuotas = 3000, // €30
-            DataAdesao = new DateTime(2025, 2, 10),
-            DataVencimentoQuotas = new DateTime(2025, 12, 1)
-        };
-
-        db.Socios.Add(socio1);
-        db.Socios.Add(socio2);
+        var socio = new Socio { NomeCompleto = "Member 1" };
+        db.Socios.Add(socio);
         await db.SaveChangesAsync();
+
+        db.Receipts.Add(new Receipt
+        {
+            SocioId = socio.ID,
+            Number = "2025-0001",
+            IssueDate = new DateTime(2025, 1, 5),
+            AmountCents = 2500,
+            Place = "HQ",
+            FilePath = "r.pdf"
+        });
 
         var evento = new Evento
         {
-            TipoEvento = "Test Event",
-            DataEvento = new DateTime(2025, 3, 15),
-            PrecoSocio = 1000,
-            PrecoCliente = 1500
+            NomeEvento = "Sprint",
+            TipoEvento = "Corrida",
+            DataEvento = new DateTime(2025, 3, 15)
         };
-        await eventoService.AddEventoAsync(evento);
+        db.Eventos.Add(evento);
+        await db.SaveChangesAsync();
 
-        var lancamento = new EventoLancamento
+        db.EventoLancamentos.Add(new EventoLancamento
         {
             EventoId = evento.ID,
-            Nome = "Test Income",
-            Receita = 5000, // €50
-            Despesa = 2000, // €20
-            DataLancamento = new DateTime(2025, 3, 15)
-        };
-        await eventoService.AddLancamentoAsync(lancamento);
+            Nome = "Patrocínio",
+            Receita = 5000,
+            Despesa = 0,
+            DataLancamento = new DateTime(2025, 3, 16)
+        });
+        db.EventoLancamentos.Add(new EventoLancamento
+        {
+            EventoId = evento.ID,
+            Nome = "Logística",
+            Receita = 0,
+            Despesa = 2000,
+            DataLancamento = new DateTime(2025, 3, 17)
+        });
+
+        var item = new EquipmentItem { Name = "Camisola", InitialStock = 5 };
+        db.EquipmentItems.Add(item);
+        await db.SaveChangesAsync();
+
+        db.EquipmentSales.Add(new EquipmentSale
+        {
+            ItemId = item.ID,
+            Quantity = 1,
+            UnitPriceCents = 3000,
+            When = new DateTime(2025, 4, 1),
+            SocioId = socio.ID
+        });
+
+        await db.SaveChangesAsync();
 
         var balancoService = new BalancoService(db);
         var viewModel = new BalancoViewModel(balancoService);
@@ -87,10 +96,11 @@ public class BalancoViewModelTests
         await viewModel.LoadBalancoAsync(2025);
 
         // Assert
-        Assert.NotEmpty(viewModel.BalancoItems);
-        Assert.True(viewModel.TotalReceitas > 0);
-        Assert.True(viewModel.TotalDespesas >= 0);
-        Assert.Equal(viewModel.TotalReceitas - viewModel.TotalDespesas, viewModel.SaldoTotal);
+        var expectedReceitas = 2500 + 5000 + 3000;
+        var expectedDespesas = 2000;
+        Assert.Equal(expectedReceitas, viewModel.TotalReceitas);
+        Assert.Equal(expectedDespesas, viewModel.TotalDespesas);
+        Assert.Equal(expectedReceitas - expectedDespesas, viewModel.SaldoTotal);
     }
 
     [Fact]
@@ -123,24 +133,14 @@ public class BalancoViewModelTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        // Add multiple socios with quotas
-        var socio1 = new Socio
-        {
-            NomeCompleto = "Member 1",
-            ValorQuotas = 5000,
-            DataAdesao = new DateTime(2025, 1, 15),
-            DataVencimentoQuotas = new DateTime(2025, 6, 1)
-        };
-        var socio2 = new Socio
-        {
-            NomeCompleto = "Member 2",
-            ValorQuotas = 3000,
-            DataAdesao = new DateTime(2025, 3, 20),
-            DataVencimentoQuotas = new DateTime(2025, 12, 1)
-        };
+        var socio = new Socio { NomeCompleto = "Member" };
+        db.Socios.Add(socio);
+        await db.SaveChangesAsync();
 
-        db.Socios.Add(socio1);
-        db.Socios.Add(socio2);
+        db.Receipts.AddRange(
+            new Receipt { SocioId = socio.ID, Number = "2025-0001", IssueDate = new DateTime(2025, 1, 10), AmountCents = 4000, Place = "HQ", FilePath = "a.pdf" },
+            new Receipt { SocioId = socio.ID, Number = "2025-0002", IssueDate = new DateTime(2025, 2, 5), AmountCents = 3500, Place = "HQ", FilePath = "b.pdf" }
+        );
         await db.SaveChangesAsync();
 
         var balancoService = new BalancoService(db);
@@ -149,8 +149,8 @@ public class BalancoViewModelTests
         // Act
         await viewModel.LoadBalancoAsync(2025);
 
-        // Assert - at least quota values should be in receitas
-        Assert.True(viewModel.TotalReceitas >= 8000); // At least €80 from quotas
+        // Assert
+        Assert.Equal(7500, viewModel.TotalReceitas);
     }
 
     [Fact]

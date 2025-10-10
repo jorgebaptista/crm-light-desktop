@@ -254,16 +254,26 @@ public class SociosViewModelTests
         await socioService.AddSocioAsync(socio2);
         await socioService.AddSocioAsync(socio3);
 
-        var viewModel = new SociosViewModel(socioService);
-        await viewModel.LoadSociosAsync();
+        var originalTodayProvider = SociosViewModel.TodayProvider;
+        try
+        {
+            SociosViewModel.TodayProvider = () => today;
 
-        // Act
-        viewModel.ShowBirthdaysThisWeek = true;
-        viewModel.ApplyFilter();
+            var viewModel = new SociosViewModel(socioService);
+            await viewModel.LoadSociosAsync();
 
-        // Assert - with today being Oct 7, only Oct 8 birthday should be in the current week (Oct 6-12)
-        Assert.Single(viewModel.SociosFiltered);
-        Assert.Equal("Birthday This Week", viewModel.SociosFiltered[0].NomeCompleto);
+            // Act
+            viewModel.ShowBirthdaysThisWeek = true;
+            viewModel.ApplyFilter();
+
+            // Assert - with today being Oct 7, only Oct 8 birthday should be in the current week (Oct 6-12)
+            Assert.Single(viewModel.SociosFiltered);
+            Assert.Equal("Birthday This Week", viewModel.SociosFiltered[0].NomeCompleto);
+        }
+        finally
+        {
+            SociosViewModel.TodayProvider = originalTodayProvider;
+        }
     }
 
     [Fact]

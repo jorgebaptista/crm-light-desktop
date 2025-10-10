@@ -7,160 +7,126 @@ namespace CRMLight.Tests.Services;
 public class BalancoServiceTests
 {
     [Fact]
-    public async Task GetBalancoAnualAsync_ComputesTotalsPerYear()
+    public async Task GetBalancoAnualAsync_IncludesReceiptsEquipmentAndEventData()
     {
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
         var service = new BalancoService(db);
 
-        // Create test socios with fees
-        var socio1 = new Socio
+        var socio = new Socio
         {
-            NomeCompleto = "Socio 1",
-            DataAdesao = new DateTime(2024, 1, 15),
-            ValorQuotas = 5000, // 50 euros in cents
+            NomeCompleto = "Maria Silva",
+            DataAdesao = new DateTime(2023, 5, 1),
             TipoQuota = TipoQuota.Anual
         };
-        var socio2 = new Socio
-        {
-            NomeCompleto = "Socio 2",
-            DataAdesao = new DateTime(2024, 3, 20),
-            ValorQuotas = 3000, // 30 euros in cents
-            TipoQuota = TipoQuota.Semestral
-        };
-        var socio3 = new Socio
-        {
-            NomeCompleto = "Socio 3",
-            DataAdesao = new DateTime(2024, 5, 10),
-            ValorQuotas = 8000, // 80 euros in cents
-            TipoQuota = TipoQuota.Bianual
-        };
-
-        db.Socios.AddRange(socio1, socio2, socio3);
-
-        // Create test events
-        var evento1 = new Evento
-        {
-            TipoEvento = "Passeio",
-            DataEvento = new DateTime(2024, 6, 1),
-            PrecoSocio = 1000, // 10 euros
-            PrecoCliente = 1500 // 15 euros
-        };
-        var evento2 = new Evento
-        {
-            TipoEvento = "Workshop",
-            DataEvento = new DateTime(2024, 8, 15),
-            PrecoSocio = 2000, // 20 euros
-            PrecoCliente = 2500 // 25 euros
-        };
-
-        db.Eventos.AddRange(evento1, evento2);
+        db.Socios.Add(socio);
         await db.SaveChangesAsync();
 
-        // Add some participants
-        db.EventoSocios.AddRange(
-            new EventoSocio { EventoId = evento1.ID, SocioId = socio1.ID },
-            new EventoSocio { EventoId = evento2.ID, SocioId = socio2.ID }
-        );
+        db.Receipts.Add(new Receipt
+        {
+            SocioId = socio.ID,
+            Number = "2024-0001",
+            IssueDate = new DateTime(2024, 2, 10),
+            AmountCents = 15000,
+            Place = "Sede",
+            FilePath = "receipt-2024-0001.pdf"
+        });
+
+        var evento = new Evento
+        {
+            NomeEvento = "Trail Ria Formosa",
+            TipoEvento = "Trail",
+            DataEvento = new DateTime(2024, 3, 20),
+            PrecoSocio = 2000,
+            PrecoCliente = 3000
+        };
+        db.Eventos.Add(evento);
+        await db.SaveChangesAsync();
+
+        db.EventoSocios.Add(new EventoSocio { EventoId = evento.ID, SocioId = socio.ID });
+        db.EventoLancamentos.Add(new EventoLancamento
+        {
+            EventoId = evento.ID,
+            Nome = "Medalhas",
+            Despesa = 8000,
+            Receita = 0,
+            DataLancamento = new DateTime(2024, 3, 25)
+        });
+
+        var item = new EquipmentItem { Name = "Camisola Oficial", InitialStock = 10 };
+        db.EquipmentItems.Add(item);
+        await db.SaveChangesAsync();
+
+        db.EquipmentSales.Add(new EquipmentSale
+        {
+            ItemId = item.ID,
+            Quantity = 2,
+            UnitPriceCents = 2500,
+            When = new DateTime(2024, 4, 5),
+            SocioId = socio.ID
+        });
+
         await db.SaveChangesAsync();
 
         var result = await service.GetBalancoAnualAsync(2024);
 
-        Assert.NotEmpty(result);
-
-        // Check that we have fee entries for all three socios
-        var feeEntries = result.Where(r => r.TipoEvento.StartsWith("Quota")).ToList();
-        Assert.Equal(3, feeEntries.Count);
-
-        // Check that we have event entries
-        var eventEntries = result.Where(r => !r.TipoEvento.StartsWith("Quota")).ToList();
-        Assert.Equal(2, eventEntries.Count);
-
-        // Verify total calculations
-        var totalReceitas = result.Sum(r => r.Receitas);
-        var expectedSocioFees = 5000 + 3000 + 8000; // 50 + 30 + 80 euros in cents
-        var expectedEventRevenue = 1000 + 2000; // Events with 1 participant each
-
-        Assert.Equal(expectedSocioFees + expectedEventRevenue, totalReceitas);
+        Assert.Contains(result, r => r.SourceType == BalancoItemSources.Receipt && r.Receitas == 15000);
+        var participants = result.Single(r => r.SourceType == BalancoItemSources.EventParticipant);
+        Assert.True(participants.IsProjection);
+        Assert.Equal(1, participants.ParticipantesSocios);
+        Assert.Equal(evento.PrecoSocio, participants.EventoPrecoSocio);
+        Assert.Contains(result, r => r.SourceType == BalancoItemSources.EventLancamento && r.Despesas == 8000);
+        Assert.Contains(result, r => r.SourceType == BalancoItemSources.EquipmentSale && r.Receitas == 5000);
     }
 
     [Fact]
-    public async Task GetBalancoAnualAsync_FiltersCorrectYear()
+    public async Task GetBalancoAnualAsync_FiltersByYear()
     {
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
         var service = new BalancoService(db);
 
-        // Create data for different years
-        var socio2023 = new Socio
-        {
-            NomeCompleto = "Socio 2023",
-            DataAdesao = new DateTime(2023, 1, 1),
-            ValorQuotas = 5000,
-            TipoQuota = TipoQuota.Bianual
-        };
-        var socio2024 = new Socio
-        {
-            NomeCompleto = "Socio 2024",
-            DataAdesao = new DateTime(2024, 1, 1),
-            ValorQuotas = 6000,
-            TipoQuota = TipoQuota.Semestral
-        };
+        var socio = new Socio { NomeCompleto = "Tester" };
+        db.Socios.Add(socio);
+        await db.SaveChangesAsync();
 
-        db.Socios.AddRange(socio2023, socio2024);
+        db.Receipts.AddRange(
+            new Receipt { SocioId = socio.ID, Number = "2023-0001", IssueDate = new DateTime(2023, 12, 20), AmountCents = 5000, Place = "Sede", FilePath = "a.pdf" },
+            new Receipt { SocioId = socio.ID, Number = "2024-0001", IssueDate = new DateTime(2024, 1, 10), AmountCents = 7000, Place = "Sede", FilePath = "b.pdf" }
+        );
         await db.SaveChangesAsync();
 
         var result2024 = await service.GetBalancoAnualAsync(2024);
         var result2023 = await service.GetBalancoAnualAsync(2023);
 
-        // 2024 should only have the 2024 socio
         Assert.Single(result2024);
-        Assert.Contains(result2024, r => r.TipoEvento.Contains("Socio 2024"));
+        Assert.Equal("2024-0001", result2024.Single().ReceiptNumber);
 
-        // 2023 should only have the 2023 socio
         Assert.Single(result2023);
-        Assert.Contains(result2023, r => r.TipoEvento.Contains("Socio 2023"));
+        Assert.Equal("2023-0001", result2023.Single().ReceiptNumber);
     }
 
     [Fact]
-    public async Task GetBalancoAnualAsync_HandlesAllQuotaTypes()
+    public async Task GetBalancoAnualAsync_OrdersByDate()
     {
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
         var service = new BalancoService(db);
 
-        // Create socios with all quota types
-        var socioSemestral = new Socio
-        {
-            NomeCompleto = "Socio Semestral",
-            DataAdesao = new DateTime(2024, 1, 1),
-            ValorQuotas = 2500, // 25 euros in cents
-            TipoQuota = TipoQuota.Semestral
-        };
-        var socioAnual = new Socio
-        {
-            NomeCompleto = "Socio Anual",
-            DataAdesao = new DateTime(2024, 1, 1),
-            ValorQuotas = 4000, // 40 euros in cents
-            TipoQuota = TipoQuota.Anual
-        };
-        var socioBianual = new Socio
-        {
-            NomeCompleto = "Socio Bianual",
-            DataAdesao = new DateTime(2024, 1, 1),
-            ValorQuotas = 7000, // 70 euros in cents
-            TipoQuota = TipoQuota.Bianual
-        };
+        var socio = new Socio { NomeCompleto = "Ana" };
+        db.Socios.Add(socio);
+        await db.SaveChangesAsync();
 
-        db.Socios.AddRange(socioSemestral, socioAnual, socioBianual);
+        db.Receipts.Add(new Receipt { SocioId = socio.ID, Number = "2024-0001", IssueDate = new DateTime(2024, 5, 5), AmountCents = 5000, Place = "Sede", FilePath = "rec.pdf" });
+        db.EquipmentItems.Add(new EquipmentItem { Name = "Buff", InitialStock = 5 });
+        await db.SaveChangesAsync();
+
+        db.EquipmentSales.Add(new EquipmentSale { ItemId = db.EquipmentItems.Single().ID, Quantity = 1, UnitPriceCents = 3000, When = new DateTime(2024, 3, 1) });
         await db.SaveChangesAsync();
 
         var result = await service.GetBalancoAnualAsync(2024);
 
-        Assert.Equal(3, result.Count);
-
-        var totalReceitas = result.Sum(r => r.Receitas);
-        var expectedTotal = 2500 + 4000 + 7000; // Sum of all quota values
-        Assert.Equal(expectedTotal, totalReceitas);
+        Assert.Equal(BalancoItemSources.EquipmentSale, result.First().SourceType);
+        Assert.Equal(BalancoItemSources.Receipt, result.Last().SourceType);
     }
 }
