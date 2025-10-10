@@ -198,10 +198,7 @@ public static class MauiProgram
         {
             using var scope = app.Services.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            dbContext.Database.EnsureCreated();
-            // Lightweight runtime schema upgrades for additive changes
-            CRMLight.Services.Env.SchemaUpgrader.Run(dbContext);
-            dbContext.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
+            DatabaseInitializer.Initialize(dbContext);
         }
         catch (Exception ex)
         {

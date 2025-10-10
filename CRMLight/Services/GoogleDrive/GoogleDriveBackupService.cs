@@ -728,9 +728,22 @@ public class GoogleDriveBackupService : ICloudBackupService
                 }
             }
 
+            // Validate downloaded file before accepting it (especially for main database)
             if (isMainDatabase)
             {
-                await ReplaceFileWithRetryAsync(tempPath, targetPath, cancellationToken);
+                try
+                {
+                    ValidateDownloadedDatabase(tempPath);
+                    await ReplaceFileWithRetryAsync(tempPath, targetPath, cancellationToken);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    // Validation failed - delete the downloaded file and rethrow
+                    // This ensures we don't leave an invalid file in place
+                    logger.LogWarning(ex, "Database validation failed, rejecting download");
+                    try { if (IOFile.Exists(tempPath)) IOFile.Delete(tempPath); } catch { }
+                    throw;
+                }
             }
             else
             {
@@ -826,6 +839,76 @@ public class GoogleDriveBackupService : ICloudBackupService
                 continue;
             }
         }
+    }
+
+    /// <summary>
+    /// Validates that a downloaded database file is not empty and appears to be a valid SQLite database.
+    /// Throws InvalidOperationException if validation fails.
+    /// </summary>
+    private void ValidateDownloadedDatabase(string filePath)
+    {
+        var fileInfo = new FileInfo(filePath);
+        
+        // Check 1: File must exist and not be empty
+        if (!fileInfo.Exists || fileInfo.Length == 0)
+        {
+            logger.LogError("Downloaded database file is empty or missing: {Path}", filePath);
+            throw new InvalidOperationException(
+                "Downloaded database file is empty. This may indicate the file was deleted on Google Drive. " +
+                "A new database will be initialized instead.");
+        }
+
+        // Check 2: File should be at least 1KB (SQLite header + minimal tables)
+        // An empty SQLite database with no tables is still ~8KB
+        if (fileInfo.Length < 1024)
+        {
+            logger.LogWarning(
+                "Downloaded database file is suspiciously small ({Size} bytes): {Path}. " +
+                "This likely indicates an incomplete or corrupted file.",
+                fileInfo.Length, filePath);
+            throw new InvalidOperationException(
+                $"Downloaded database file is too small ({fileInfo.Length} bytes). " +
+                "This may indicate a corrupted or incomplete download. A new database will be initialized instead.");
+        }
+
+        // Check 3: Verify SQLite magic header bytes
+        try
+        {
+            var header = new byte[16];
+            using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                var bytesRead = fs.Read(header, 0, 16);
+                if (bytesRead < 16)
+                {
+                    throw new InvalidOperationException("File is too small to contain SQLite header");
+                }
+            }
+
+            // SQLite files start with "SQLite format 3\0"
+            var expectedMagic = new byte[] { 0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0x66, 0x6f, 0x72, 0x6d, 0x61, 0x74, 0x20, 0x33, 0x00 };
+            for (int i = 0; i < 16; i++)
+            {
+                if (header[i] != expectedMagic[i])
+                {
+                    logger.LogError(
+                        "Downloaded file does not have SQLite magic header. Expected byte {Index}=0x{Expected:X2}, got 0x{Actual:X2}",
+                        i, expectedMagic[i], header[i]);
+                    throw new InvalidOperationException(
+                        "Downloaded file is not a valid SQLite database (invalid header). " +
+                        "A new database will be initialized instead.");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not InvalidOperationException)
+        {
+            logger.LogError(ex, "Error validating downloaded database file: {Path}", filePath);
+            throw new InvalidOperationException(
+                "Failed to validate downloaded database file. A new database will be initialized instead.", ex);
+        }
+
+        logger.LogInformation(
+            "Downloaded database file validated successfully: {Path}, Size: {Size} bytes",
+            filePath, fileInfo.Length);
     }
 
     private static async Task ReplaceFileWithRetryAsync(string tempPath, string targetPath, CancellationToken cancellationToken)
