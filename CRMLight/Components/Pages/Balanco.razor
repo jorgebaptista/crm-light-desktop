@@ -181,22 +181,13 @@
                         <EntityDetailCard>
                             <MudGrid Spacing="2">
                                 <EntityDetailSectionHeader Label="@L["MovementDetails"]" Icon="@Icons.Material.Filled.Info" />
-                                <MudItem xs="12" md="4">
-                                    <EntityDetailField Label="@L["Category"]" Value="@L[context.Categoria]" />
-                                    <EntityDetailField Label="@L["MovementType"]" Value="@GetMovementTypeLabel(context)" />
-                                </MudItem>
-                                <MudItem xs="12" md="4">
-                                    <EntityDetailField Label="@L["MovementStatus"]" Value="@GetMovementStatusLabel(context)" />
-                                    @if (!string.IsNullOrWhiteSpace(context.EventoNome))
-                                    {
-                                        <EntityDetailField Label="@L["EventName"]" Value="@context.EventoNome" />
-                                    }
-                                </MudItem>
+                                
+                                @* Date and status *@
                                 <MudItem xs="12" md="4">
                                     <EntityDetailField Label="@L["Date"]" Value="@context.DataEvento.ToString("dd/MM/yyyy")" />
-                                    @if (!string.IsNullOrWhiteSpace(context.EventoTipo))
+                                    @if (context.IsProjection)
                                     {
-                                        <EntityDetailField Label="@L["EventType"]" Value="@context.EventoTipo" />
+                                        <EntityDetailField Label="@L["MovementStatus"]" Value="@L["Projected"]" />
                                     }
                                 </MudItem>
 
@@ -214,6 +205,20 @@
                                     </MudItem>
                                 }
 
+                                @* Event details *@
+                                @if (!string.IsNullOrWhiteSpace(context.EventoNome))
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["EventName"]" Value="@context.EventoNome" />
+                                    </MudItem>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(context.EventoTipo))
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["EventType"]" Value="@context.EventoTipo" />
+                                    </MudItem>
+                                }
+
                                 @* People involved *@
                                 @if (!string.IsNullOrWhiteSpace(context.SocioNome))
                                 {
@@ -228,17 +233,11 @@
                                     </MudItem>
                                 }
 
-                                @* Receipt details *@
+                                @* Receipt details (only show receipt number for quotas) *@
                                 @if (!string.IsNullOrWhiteSpace(context.ReceiptNumber))
                                 {
                                     <MudItem xs="12" md="4">
                                         <EntityDetailField Label="@L["ReceiptNumber"]" Value="@context.ReceiptNumber" />
-                                    </MudItem>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(context.ReceiptReference))
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Reference"]" Value="@context.ReceiptReference" />
                                     </MudItem>
                                 }
 
@@ -249,13 +248,13 @@
                                         <EntityDetailField Label="@L["Item"]" Value="@context.ItemName" />
                                     </MudItem>
                                 }
-                                @if (context.Quantity.HasValue)
+                                @if (context.Quantity.HasValue && context.Quantity.Value > 0)
                                 {
                                     <MudItem xs="12" md="4">
                                         <EntityDetailField Label="@L["Quantity"]" Value="@context.Quantity.Value.ToString()" />
                                     </MudItem>
                                 }
-                                @if (context.UnitPriceCents.HasValue)
+                                @if (context.UnitPriceCents.HasValue && context.UnitPriceCents.Value > 0)
                                 {
                                     <MudItem xs="12" md="4">
                                         <EntityDetailField Label="@L["UnitPrice"]" Value="@MoneyUtils.FormatEuro(context.UnitPriceCents.Value)" />
@@ -267,12 +266,6 @@
                                 {
                                     <MudItem xs="12" md="4">
                                         <EntityDetailField Label="@L["PaymentMethod"]" Value="@context.PaymentMethod" />
-                                    </MudItem>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(context.ExternalReference))
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["ExternalReference"]" Value="@context.ExternalReference" />
                                     </MudItem>
                                 }
 

@@ -106,24 +106,22 @@ public class ReceiptManager(
         // Create Transaction record (mandatory for all receipts)
         try
         {
-            var transaction = new CRMLight.Core.Models.Transaction
-            {
-                TransactionDate = issueDate,
-                Type = CRMLight.Core.Models.TransactionType.QuotaPayment,
-                Description = $"{number} - {reference}",
-                IncomeCents = amountCents,
-                ExpenseCents = 0,
-                ReceiptId = rec.ID,
-                SocioId = socio.ID,
-                PaymentMethod = null, // TODO: Capture from UI if available
-                ExternalReference = reference,
-                Notes = number,
-                IsProjected = false,
-                CreatedUtc = DateTime.UtcNow,
-                ModifiedUtc = DateTime.UtcNow
-            };
-            
-            await _transactions.CreateTransactionAsync(transaction);
+                var transaction = new CRMLight.Core.Models.Transaction
+                {
+                    TransactionDate = issueDate,
+                    Type = CRMLight.Core.Models.TransactionType.QuotaPayment,
+                    Description = reference,
+                    IncomeCents = amountCents,
+                    ExpenseCents = 0,
+                    ReceiptId = rec.ID,
+                    SocioId = socio.ID,
+                    PaymentMethod = null, // TODO: Capture from UI if available
+                    ExternalReference = null,
+                    Notes = null,
+                    IsProjected = false,
+                    CreatedUtc = DateTime.UtcNow,
+                    ModifiedUtc = DateTime.UtcNow
+                };            await _transactions.CreateTransactionAsync(transaction);
             _logger?.LogInformation("Created Transaction {TransactionId} for Receipt {ReceiptId}", transaction.ID, rec.ID);
         }
         catch (Exception ex)

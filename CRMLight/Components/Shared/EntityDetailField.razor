@@ -1,12 +1,12 @@
 <MudStack Spacing="1">
-    <MudText Typo="Typo.caption" Class="text-muted">@Label</MudText>
+    <MudText Typo="Typo.body2" Class="text-muted fw-semibold">@Label</MudText>
     @if (ValueContent is not null)
     {
         @ValueContent
     }
     else
     {
-        <MudText Typo="Typo.body2" Class="fw-semibold">
+        <MudText Typo="Typo.body1">
             @DisplayValue
         </MudText>
     }
