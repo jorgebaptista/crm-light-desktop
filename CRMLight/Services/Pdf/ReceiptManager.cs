@@ -109,15 +109,15 @@ public class ReceiptManager(
             var transaction = new CRMLight.Core.Models.Transaction
             {
                 TransactionDate = issueDate,
-                Type = CRMLight.Core.Models.TransactionType.Receipt,
-                Description = $"Receipt {number} - {reference}",
+                Type = CRMLight.Core.Models.TransactionType.QuotaPayment,
+                Description = $"{number} - {reference}",
                 IncomeCents = amountCents,
                 ExpenseCents = 0,
                 ReceiptId = rec.ID,
                 SocioId = socio.ID,
                 PaymentMethod = null, // TODO: Capture from UI if available
                 ExternalReference = reference,
-                Notes = $"Receipt number: {number}",
+                Notes = number,
                 IsProjected = false,
                 CreatedUtc = DateTime.UtcNow,
                 ModifiedUtc = DateTime.UtcNow

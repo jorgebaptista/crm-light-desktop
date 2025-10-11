@@ -112,10 +112,6 @@
                              Color="@(activeFilterIndex == 3 ? Color.Primary : Color.Default)" 
                              OnClick="@(() => activeFilterIndex = 3)" 
                              Variant="Variant.Filled" />
-                    <MudChip T="string" Text="@L["Receipts"]" 
-                             Color="@(activeFilterIndex == 4 ? Color.Primary : Color.Default)" 
-                             OnClick="@(() => activeFilterIndex = 4)" 
-                             Variant="Variant.Filled" />
                 </MudStack>
             </div>
             
@@ -124,14 +120,15 @@
                       Dense="false" 
                       Breakpoint="Breakpoint.Sm" 
                       Loading="@isLoading"
-                      Elevation="0">
+                      Elevation="0"
+                      SortLabel="@L["SortBy"]">
                     <HeaderContent>
-                        <MudTh>@L["Date"]</MudTh>
-                        <MudTh>@L["Description"]</MudTh>
-                        <MudTh>@L["Category"]</MudTh>
-                        <MudTh>@L["Entries"]</MudTh>
-                        <MudTh>@L["Expenses"]</MudTh>
-                        <MudTh>@L["TotalBalance"]</MudTh>
+                        <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.DataEvento)">@L["Date"]</MudTableSortLabel></MudTh>
+                        <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.TipoEvento)">@L["Description"]</MudTableSortLabel></MudTh>
+                        <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.Categoria)">@L["Category"]</MudTableSortLabel></MudTh>
+                        <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.Receitas)">@L["Entries"]</MudTableSortLabel></MudTh>
+                        <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.Despesas)">@L["Expenses"]</MudTableSortLabel></MudTh>
+                        <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.Saldo)">@L["TotalBalance"]</MudTableSortLabel></MudTh>
                         <MudTh Class="text-center">@L["Actions"]</MudTh>
                     </HeaderContent>
                     <RowTemplate>
@@ -340,7 +337,6 @@
         1 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Quotas, StringComparison.OrdinalIgnoreCase)),
         2 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Events, StringComparison.OrdinalIgnoreCase)),
         3 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Equipment, StringComparison.OrdinalIgnoreCase)),
-        4 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Receipts, StringComparison.OrdinalIgnoreCase)),
         _ => ViewModel.BalancoItems
     };
 
@@ -457,7 +453,6 @@
         // All items now come from Transactions, so return the category
         var key = item.Categoria switch
         {
-            BalancoCategories.Receipts => "Receipts",
             BalancoCategories.Events => "Events",
             BalancoCategories.Equipment => "Equipment",
             BalancoCategories.Quotas => "Quotas",

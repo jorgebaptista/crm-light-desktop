@@ -10,7 +10,6 @@ public static class BalancoCategories
 {
     public const string Events = "Events";
     public const string Equipment = "Equipment";
-    public const string Receipts = "Receipts";
     public const string Quotas = "Quotas";
     public const string Other = "Other";
 }
@@ -105,7 +104,7 @@ public class BalancoService
     {
         return type switch
         {
-            TransactionType.Receipt => BalancoCategories.Receipts,
+            TransactionType.Receipt => BalancoCategories.Quotas, // Legacy - should not be used anymore
             TransactionType.QuotaPayment => BalancoCategories.Quotas,
             TransactionType.EventPayment => BalancoCategories.Events,
             TransactionType.EventExpense => BalancoCategories.Events,

@@ -145,7 +145,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
                 {
                     TransactionDate = sale.When,
                     Type = TransactionType.EquipmentSale,
-                    Description = $"Equipment Sale: {item?.Name ?? "Unknown"} (Qty: {sale.Quantity})",
+                    Description = item?.Name ?? "Equipment",
                     IncomeCents = totalCents,
                     ExpenseCents = 0,
                     EquipmentSaleId = sale.ID,

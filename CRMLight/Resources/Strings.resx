@@ -1245,4 +1245,32 @@
   <data name="UsingDefaultPricingFromSettings" xml:space="preserve">
     <value>Using default pricing from Settings. Click the lock icon to edit manually.</value>
   </data>
+  <!-- Transaction description templates -->
+  <data name="TransactionQuotaPayment" xml:space="preserve">
+    <value>Membership Fee</value>
+  </data>
+  <data name="TransactionQuotaPaymentWithDetails" xml:space="preserve">
+    <value>Membership Fee - Receipt {0}</value>
+  </data>
+  <data name="TransactionEventIncome" xml:space="preserve">
+    <value>Event Income</value>
+  </data>
+  <data name="TransactionEventIncomeWithDetails" xml:space="preserve">
+    <value>Event Income - {0}</value>
+  </data>
+  <data name="TransactionEventExpense" xml:space="preserve">
+    <value>Event Expense</value>
+  </data>
+  <data name="TransactionEventExpenseWithDetails" xml:space="preserve">
+    <value>Event Expense - {0}</value>
+  </data>
+  <data name="TransactionEquipmentSale" xml:space="preserve">
+    <value>Equipment Sale</value>
+  </data>
+  <data name="TransactionEquipmentSaleWithDetails" xml:space="preserve">
+    <value>Equipment Sale - {0} (Qty: {1})</value>
+  </data>
+  <data name="TransactionNotes" xml:space="preserve">
+    <value>Receipt number: {0}</value>
+  </data>
 </root>

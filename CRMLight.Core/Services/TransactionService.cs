@@ -42,9 +42,9 @@ public class TransactionService
             .Include(t => t.Cliente)
             .Include(t => t.Attachments)
             .Where(t => t.TransactionDate >= startDate && t.TransactionDate <= endDate)
-            .OrderBy(t => t.TransactionDate)
+            .OrderByDescending(t => t.TransactionDate)
+            .ThenByDescending(t => t.CreatedUtc)
             .ThenBy(t => t.Type)
-            .ThenBy(t => t.CreatedUtc)
             .ToListAsync();
 
         _logger?.LogInformation("Found {Count} transactions for {Year}", transactions.Count, year);
@@ -70,7 +70,8 @@ public class TransactionService
             .Include(t => t.Cliente)
             .Include(t => t.Attachments)
             .Where(t => t.TransactionDate >= startDate && t.TransactionDate <= endDate)
-            .OrderBy(t => t.TransactionDate)
+            .OrderByDescending(t => t.TransactionDate)
+            .ThenByDescending(t => t.CreatedUtc)
             .ThenBy(t => t.Type)
             .ToListAsync();
     }
@@ -256,7 +257,8 @@ public class TransactionService
         }
 
         return await query
-            .OrderBy(t => t.TransactionDate)
+            .OrderByDescending(t => t.TransactionDate)
+            .ThenByDescending(t => t.CreatedUtc)
             .ToListAsync();
     }
 

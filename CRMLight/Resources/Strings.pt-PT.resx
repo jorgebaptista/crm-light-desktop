@@ -1248,4 +1248,32 @@
   <data name="UsingDefaultPricingFromSettings" xml:space="preserve">
     <value>A usar preços padrão das Definições. Clique no ícone de cadeado para editar manualmente.</value>
   </data>
+  <!-- Transaction description templates -->
+  <data name="TransactionQuotaPayment" xml:space="preserve">
+    <value>Quota de Sócio</value>
+  </data>
+  <data name="TransactionQuotaPaymentWithDetails" xml:space="preserve">
+    <value>Quota de Sócio - Recibo {0}</value>
+  </data>
+  <data name="TransactionEventIncome" xml:space="preserve">
+    <value>Receita de Evento</value>
+  </data>
+  <data name="TransactionEventIncomeWithDetails" xml:space="preserve">
+    <value>Receita de Evento - {0}</value>
+  </data>
+  <data name="TransactionEventExpense" xml:space="preserve">
+    <value>Despesa de Evento</value>
+  </data>
+  <data name="TransactionEventExpenseWithDetails" xml:space="preserve">
+    <value>Despesa de Evento - {0}</value>
+  </data>
+  <data name="TransactionEquipmentSale" xml:space="preserve">
+    <value>Venda de Equipamento</value>
+  </data>
+  <data name="TransactionEquipmentSaleWithDetails" xml:space="preserve">
+    <value>Venda de Equipamento - {0} (Qtd: {1})</value>
+  </data>
+  <data name="TransactionNotes" xml:space="preserve">
+    <value>Número de recibo: {0}</value>
+  </data>
 </root>

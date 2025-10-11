@@ -132,7 +132,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                     {
                         TransactionDate = lancamento.DataLancamento,
                         Type = TransactionType.EventIncome,
-                        Description = $"Event: {lancamento.Nome}",
+                        Description = lancamento.Nome,
                         IncomeCents = lancamento.Receita,
                         ExpenseCents = 0,
                         EventoLancamentoId = lancamento.ID,
@@ -153,7 +153,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                     {
                         TransactionDate = lancamento.DataLancamento,
                         Type = TransactionType.EventExpense,
-                        Description = $"Event: {lancamento.Nome}",
+                        Description = lancamento.Nome,
                         IncomeCents = 0,
                         ExpenseCents = lancamento.Despesa,
                         EventoLancamentoId = lancamento.ID,
@@ -220,7 +220,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                     {
                         // Update existing income transaction
                         incomeTransaction.TransactionDate = lancamento.DataLancamento;
-                        incomeTransaction.Description = $"Event: {lancamento.Nome}";
+                        incomeTransaction.Description = lancamento.Nome;
                         incomeTransaction.IncomeCents = lancamento.Receita;
                         incomeTransaction.Notes = lancamento.Detalhes;
                         incomeTransaction.ModifiedUtc = DateTime.UtcNow;
@@ -234,7 +234,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                         {
                             TransactionDate = lancamento.DataLancamento,
                             Type = TransactionType.EventIncome,
-                            Description = $"Event: {lancamento.Nome}",
+                            Description = lancamento.Nome,
                             IncomeCents = lancamento.Receita,
                             ExpenseCents = 0,
                             EventoLancamentoId = lancamento.ID,
@@ -262,7 +262,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                     {
                         // Update existing expense transaction
                         expenseTransaction.TransactionDate = lancamento.DataLancamento;
-                        expenseTransaction.Description = $"Event: {lancamento.Nome}";
+                        expenseTransaction.Description = lancamento.Nome;
                         expenseTransaction.ExpenseCents = lancamento.Despesa;
                         expenseTransaction.Notes = lancamento.Detalhes;
                         expenseTransaction.ModifiedUtc = DateTime.UtcNow;
@@ -276,7 +276,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                         {
                             TransactionDate = lancamento.DataLancamento,
                             Type = TransactionType.EventExpense,
-                            Description = $"Event: {lancamento.Nome}",
+                            Description = lancamento.Nome,
                             IncomeCents = 0,
                             ExpenseCents = lancamento.Despesa,
                             EventoLancamentoId = lancamento.ID,
