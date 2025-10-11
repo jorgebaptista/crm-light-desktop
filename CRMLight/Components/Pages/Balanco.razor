@@ -132,10 +132,11 @@
                         <MudTh>@L["Entries"]</MudTh>
                         <MudTh>@L["Expenses"]</MudTh>
                         <MudTh>@L["TotalBalance"]</MudTh>
+                        <MudTh Class="text-center">@L["Actions"]</MudTh>
                     </HeaderContent>
                     <RowTemplate>
-                        <MudTd DataLabel="@L["Date"]">@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
-                        <MudTd DataLabel="@L["Description"]">
+                        <MudTd DataLabel="@L["Date"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
+                        <MudTd DataLabel="@L["Description"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             <MudStack Spacing="1">
                                 <MudText>@context.TipoEvento</MudText>
                                 @if (context.IsProjection)
@@ -144,28 +145,42 @@
                                 }
                             </MudStack>
                         </MudTd>
-                        <MudTd DataLabel="@L["Category"]">@L[context.Categoria]</MudTd>
-                        <MudTd DataLabel="@L["Entries"]">
+                        <MudTd DataLabel="@L["Category"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">@L[context.Categoria]</MudTd>
+                        <MudTd DataLabel="@L["Entries"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             @if (context.Receitas > 0)
                             {
                                 <MudText Color="Color.Success" Class="fw-bold">@MoneyUtils.FormatEuro(context.Receitas)</MudText>
                             }
                             else { <MudText Class="text-muted">-</MudText> }
                         </MudTd>
-                        <MudTd DataLabel="@L["Expenses"]">
+                        <MudTd DataLabel="@L["Expenses"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             @if (context.Despesas > 0)
                             {
                                 <MudText Color="Color.Warning" Class="fw-bold">@MoneyUtils.FormatEuro(context.Despesas)</MudText>
                             }
                             else { <MudText Class="text-muted">-</MudText> }
                         </MudTd>
-                        <MudTd DataLabel="@L["TotalBalance"]">
+                        <MudTd DataLabel="@L["TotalBalance"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             <MudChip T="string" Size="Size.Small" Color="@(context.Saldo >= 0 ? Color.Success : Color.Error)" Icon="@(context.Saldo >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
                                 @MoneyUtils.FormatEuro(context.Saldo)
                             </MudChip>
                         </MudTd>
+                        <MudTd Class="text-center">
+                            <MudTooltip Text="@(IsExpanded(context.TransactionId) ? L["Collapse"] : L["Expand"])" Placement="Placement.Bottom">
+                                <MudIconButton Icon="@(IsExpanded(context.TransactionId) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                               Size="Size.Small"
+                                               OnClick="@(() => ToggleExpand(context.TransactionId))"
+                                               Color="Color.Primary" />
+                            </MudTooltip>
+                        </MudTd>
                     </RowTemplate>
                     <ChildRowContent>
+                        @if (IsExpanded(context.TransactionId))
+                        {
+                            <MudTr>
+                                <td colspan="7" style="padding: 0; background-color: #f8fafc;">
+                                    <MudCollapse Expanded="true">
+                                        <div class="pa-4">
                         <EntityDetailCard>
                             <MudGrid Spacing="2">
                                 <EntityDetailSectionHeader Label="@L["MovementDetails"]" Icon="@Icons.Material.Filled.Info" />
@@ -295,6 +310,11 @@
                                 }
                             </MudGrid>
                         </EntityDetailCard>
+                                        </div>
+                                    </MudCollapse>
+                                </td>
+                            </MudTr>
+                        }
                     </ChildRowContent>
                 </MudTable>
         </MudPaper>
@@ -313,6 +333,7 @@
     private int selectedYear = DateTime.Today.Year;
     private bool isLoading = false;
     private int activeFilterIndex = 0;
+    private HashSet<int> expandedRows = new();
 
     private IEnumerable<BalancoItem> FilteredItems => activeFilterIndex switch
     {
@@ -322,6 +343,24 @@
         4 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Receipts, StringComparison.OrdinalIgnoreCase)),
         _ => ViewModel.BalancoItems
     };
+
+    private bool IsExpanded(int? transactionId)
+        => transactionId.HasValue && expandedRows.Contains(transactionId.Value);
+
+    private void ToggleExpand(int? transactionId)
+    {
+        if (!transactionId.HasValue) return;
+        
+        if (expandedRows.Contains(transactionId.Value))
+        {
+            expandedRows.Remove(transactionId.Value);
+        }
+        else
+        {
+            expandedRows.Add(transactionId.Value);
+        }
+        StateHasChanged();
+    }
 
     protected override async Task OnInitializedAsync()
     {
