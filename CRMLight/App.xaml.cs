@@ -24,9 +24,9 @@ namespace CRMLight
 #if WINDOWS
             // Set window properties for Windows
             window.Width = 1200;
-            window.Height = 800;
+            window.Height = 900;
             window.MinimumWidth = 800;
-            window.MinimumHeight = 600;
+            window.MinimumHeight = 700;
 #endif
 
             return window;
