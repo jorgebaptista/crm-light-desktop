@@ -18,19 +18,19 @@ public class ClubProfileSettings
     public int NextReceiptNumber { get; set; } = 80;
 
     /// <summary>
-    /// Default fee amount for Semestral quota (in euro cents, e.g., 5000 = 50.00€)
+    /// Default fee amount for Semestral quota (in euro cents, e.g., 1250 = 12.50€)
     /// </summary>
-    public int DefaultQuotaSemestral { get; set; } = 5000; // 50.00€
+    public int DefaultQuotaSemestral { get; set; } = 1250; // 12.50€
 
     /// <summary>
-    /// Default fee amount for Anual quota (in euro cents, e.g., 10000 = 100.00€)
+    /// Default fee amount for Anual quota (in euro cents, e.g., 2500 = 25.00€)
     /// </summary>
-    public int DefaultQuotaAnual { get; set; } = 10000; // 100.00€
+    public int DefaultQuotaAnual { get; set; } = 2500; // 25.00€
 
     /// <summary>
-    /// Default fee amount for Bianual quota (in euro cents, e.g., 18000 = 180.00€)
+    /// Default fee amount for Bianual quota (in euro cents, e.g., 5000 = 50.00€)
     /// </summary>
-    public int DefaultQuotaBianual { get; set; } = 18000; // 180.00€
+    public int DefaultQuotaBianual { get; set; } = 5000; // 50.00€
 
     /// <summary>
     /// Gets the default quota amount (in euro cents) for a given quota type
