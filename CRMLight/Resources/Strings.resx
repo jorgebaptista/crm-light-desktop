@@ -483,30 +483,6 @@
   <data name="CheckRemoteOnStartup" xml:space="preserve">
     <value>Check cloud for newer copy on startup</value>
   </data>
-  <data name="MinUploadIntervalSeconds" xml:space="preserve">
-    <value>Minimum upload interval</value>
-  </data>
-  <data name="MaxStalenessSeconds" xml:space="preserve">
-    <value>Maximum staleness</value>
-  </data>
-  <data name="Seconds" xml:space="preserve">
-    <value>seconds</value>
-  </data>
-  <data name="FileLocation" xml:space="preserve">
-    <value>File location</value>
-  </data>
-  <data name="MyDriveVisible" xml:space="preserve">
-    <value>My Drive (visible)</value>
-  </data>
-  <data name="AppDataHidden" xml:space="preserve">
-    <value>Hidden app data folder</value>
-  </data>
-  <data name="FileName" xml:space="preserve">
-    <value>File name</value>
-  </data>
-  <data name="DriveSettingsUpdated" xml:space="preserve">
-    <value>Backup settings updated.</value>
-  </data>
   <data name="ID" xml:space="preserve">
     <value>ID</value>
   </data>
@@ -530,6 +506,12 @@
   </data>
   <data name="ExportLocalCopyFailed" xml:space="preserve">
     <value>Failed to export local copy.</value>
+  </data>
+  <data name="ExportLocalCopyTooltip" xml:space="preserve">
+    <value>Create a backup copy of the database file in your app data folder for safekeeping</value>
+  </data>
+  <data name="RestoreFromCloudTooltip" xml:space="preserve">
+    <value>Download and restore the database from Google Drive (replaces your local database)</value>
   </data>
   <data name="ExportLogs" xml:space="preserve">
     <value>Export logs</value>

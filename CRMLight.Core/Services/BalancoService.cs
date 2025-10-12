@@ -165,12 +165,4 @@ public class BalancoItem
     public int AttachmentCount { get; set; }
     public string? AttachmentUrl { get; set; }
     public string? DriveFileId { get; set; }
-
-    // Legacy fields (kept for backward compatibility, may be removed later)
-    public int? ParticipantesSocios { get; set; }
-    public int? ParticipantesClientes { get; set; }
-    public int? EventoPrecoSocio { get; set; }
-    public int? EventoPrecoCliente { get; set; }
-    public string? BuyerType { get; set; }
-    public string? BuyerName { get; set; }
 }

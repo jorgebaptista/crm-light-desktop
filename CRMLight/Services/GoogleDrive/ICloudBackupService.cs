@@ -34,15 +34,5 @@ public interface ICloudBackupService
 
     Task RestoreFromCloudAsync(CancellationToken cancellationToken = default);
 
-    Task UpdateCheckRemoteOnStartupAsync(bool enabled);
-
-    Task UpdateMinUploadIntervalAsync(int seconds);
-
-    Task UpdateMaxStalenessSecondsAsync(int seconds);
-
-    Task UpdateFileLocationAsync(CloudBackupFileLocation location);
-
-    Task UpdateFileNameAsync(string fileName);
-
     CloudBackupConfiguration GetConfiguration();
 }

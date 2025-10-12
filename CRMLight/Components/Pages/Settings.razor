@@ -229,15 +229,16 @@
             </MudStack>
 
             <MudStack Row="true" Spacing="2" Class="mt-3">
-                <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Disabled="@isExporting" OnClick="ExportLocalCopyAsync">
-                    @L["ExportLocalCopy"]
-                </MudButton>
-                <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@isRelinking" OnClick="ForceRelinkAsync">
-                    @L["ForceRelink"]
-                </MudButton>
-                <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@(isDownloadingFromCloud || !CloudBackupService.IsConnected)" OnClick="DownloadFromCloudAsync">
-                    @L["RestoreFromCloud"]
-                </MudButton>
+                <MudTooltip Text="@L["ExportLocalCopyTooltip"]">
+                    <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Disabled="@isExporting" OnClick="ExportLocalCopyAsync">
+                        @L["ExportLocalCopy"]
+                    </MudButton>
+                </MudTooltip>
+                <MudTooltip Text="@L["RestoreFromCloudTooltip"]">
+                    <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@(isDownloadingFromCloud || !CloudBackupService.IsConnected)" OnClick="DownloadFromCloudAsync">
+                        @L["RestoreFromCloud"]
+                    </MudButton>
+                </MudTooltip>
             </MudStack>
         </MudStack>
     </MudPaper>
@@ -262,7 +263,6 @@
     private bool isManualSyncing;
     private bool isDownloadingFromCloud;
     private bool isExporting;
-    private bool isRelinking;
     private bool isResolvingConflict;
     private string _culture = CultureInfo.CurrentUICulture.Name;
     private string birthdayEmailSubject = string.Empty;
@@ -279,9 +279,9 @@
     private string clubCityPostal = string.Empty;
     private string clubDefaultPlace = string.Empty;
     private int nextReceiptNumber = 80;
-    private decimal quotaSemestralEuro = 50.00m;
-    private decimal quotaAnualEuro = 100.00m;
-    private decimal quotaBianualEuro = 180.00m;
+    private decimal quotaSemestralEuro = 12.50m;
+    private decimal quotaAnualEuro = 25.00m;
+    private decimal quotaBianualEuro = 50.00m;
 
     protected override async Task OnInitializedAsync()
     {
@@ -568,27 +568,6 @@
         finally
         {
             isExporting = false;
-            await RefreshBackupStatusAsync();
-        }
-    }
-
-    private async Task ForceRelinkAsync()
-    {
-        isRelinking = true;
-        StateHasChanged();
-        try
-        {
-            await CloudBackupService.ForceRelinkAsync();
-            Snackbar.Add(L["ForceRelinkSuccess"], Severity.Info);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Force relink failed");
-            Snackbar.Add(L["ForceRelinkFailed"], Severity.Error);
-        }
-        finally
-        {
-            isRelinking = false;
             await RefreshBackupStatusAsync();
         }
     }

@@ -393,8 +393,6 @@
                     FormatCentsCsv(item.Saldo),
                     EscapeForCsv(item.SocioNome),
                     EscapeForCsv(item.ClienteNome),
-                    EscapeForCsv(item.BuyerType),
-                    EscapeForCsv(item.BuyerName),
                     EscapeForCsv(item.ItemName),
                     item.Quantity?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                     FormatNullableCentsCsv(item.UnitPriceCents),

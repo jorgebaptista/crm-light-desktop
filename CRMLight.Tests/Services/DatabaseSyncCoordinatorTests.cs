@@ -88,16 +88,6 @@ public class DatabaseSyncCoordinatorTests
 
         public Task RestoreFromCloudAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public Task UpdateCheckRemoteOnStartupAsync(bool enabled) => Task.CompletedTask;
-
-        public Task UpdateMinUploadIntervalAsync(int seconds) => Task.CompletedTask;
-
-        public Task UpdateMaxStalenessSecondsAsync(int seconds) => Task.CompletedTask;
-
-        public Task UpdateFileLocationAsync(CloudBackupFileLocation location) => Task.CompletedTask;
-
-        public Task UpdateFileNameAsync(string fileName) => Task.CompletedTask;
-
         public async Task UploadDatabaseAsync(CancellationToken cancellationToken = default)
         {
             UploadCallCount++;

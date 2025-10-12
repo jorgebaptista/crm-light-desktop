@@ -486,30 +486,6 @@
   <data name="CheckRemoteOnStartup" xml:space="preserve">
     <value>Verificar se há versão mais recente ao iniciar</value>
   </data>
-  <data name="MinUploadIntervalSeconds" xml:space="preserve">
-    <value>Intervalo mínimo entre envios</value>
-  </data>
-  <data name="MaxStalenessSeconds" xml:space="preserve">
-    <value>Intervalo máximo entre envios</value>
-  </data>
-  <data name="Seconds" xml:space="preserve">
-    <value>segundos</value>
-  </data>
-  <data name="FileLocation" xml:space="preserve">
-    <value>Localização do ficheiro</value>
-  </data>
-  <data name="MyDriveVisible" xml:space="preserve">
-    <value>Meu Drive (visível)</value>
-  </data>
-  <data name="AppDataHidden" xml:space="preserve">
-    <value>Pasta de dados da aplicação (oculta)</value>
-  </data>
-  <data name="FileName" xml:space="preserve">
-    <value>Nome do ficheiro</value>
-  </data>
-  <data name="DriveSettingsUpdated" xml:space="preserve">
-    <value>Configurações de backup atualizadas.</value>
-  </data>
   <data name="ID" xml:space="preserve">
     <value>ID</value>
   </data>
@@ -533,6 +509,12 @@
   </data>
   <data name="ExportLocalCopyFailed" xml:space="preserve">
     <value>Não foi possível exportar a cópia local.</value>
+  </data>
+  <data name="ExportLocalCopyTooltip" xml:space="preserve">
+    <value>Cria uma cópia de segurança da base de dados na pasta de dados da aplicação</value>
+  </data>
+  <data name="RestoreFromCloudTooltip" xml:space="preserve">
+    <value>Descarrega e restaura a base de dados do Google Drive (substitui a base de dados local)</value>
   </data>
   <data name="ExportLogs" xml:space="preserve">
     <value>Exportar logs</value>
