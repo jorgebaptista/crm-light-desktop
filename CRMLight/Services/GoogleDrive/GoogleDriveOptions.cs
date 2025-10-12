@@ -10,7 +10,7 @@ public class GoogleDriveOptions
     // Nested path under a common root folder
     public string DriveFolderName { get; set; } = "CRMLight/Backups";
     public string TokenStoreKey { get; set; } = "google_drive_token_store";
-    public int DefaultMinUploadIntervalSeconds { get; set; } = 10;
+    public int DefaultMinUploadIntervalSeconds { get; set; } = 5;
     public int DefaultMaxStalenessSeconds { get; set; } = 60;
     public bool DefaultCheckRemoteOnStartup { get; set; } = true;
     public CloudBackupFileLocation DefaultFileLocation { get; set; } = CloudBackupFileLocation.MyDrive;

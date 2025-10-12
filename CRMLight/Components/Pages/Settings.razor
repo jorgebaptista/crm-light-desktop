@@ -228,62 +228,16 @@
                 }
             </MudStack>
 
-            <MudExpansionPanels Elevation="0">
-                <MudExpansionPanel Text="@L["AdvancedSettings"]"
-                                   @bind-Expanded="showAdvanced">
-                    <ChildContent>
-                        <MudStack Spacing="2">
-                            <MudSwitch T="bool"
-                                       Value="checkRemoteOnStartup"
-                                       ValueChanged="OnCheckRemoteChanged"
-                                       Color="Color.Primary"
-                                       Label="@L["CheckRemoteOnStartup"]" />
-
-                            <MudNumericField T="int"
-                                             Value="minUploadIntervalSeconds"
-                                             ValueChanged="OnMinIntervalChanged"
-                             Label="@L["MinUploadIntervalSeconds"]"
-                             Adornment="Adornment.End"
-                             AdornmentText="@L["Seconds"]"
-                             Variant="Variant.Outlined" />
-
-                            <MudNumericField T="int"
-                                             Value="maxStalenessSeconds"
-                                             ValueChanged="OnMaxStalenessChanged"
-                                             Label="@L["MaxStalenessSeconds"]"
-                                             Adornment="Adornment.End"
-                                             AdornmentText="@L["Seconds"]"
-                                             Variant="Variant.Outlined" />
-
-                            <MudSelect T="CloudBackupFileLocation" Label="@L["FileLocation"]" Value="fileLocation" ValueChanged="OnFileLocationChanged">
-                                <MudSelectItem Value="CloudBackupFileLocation.MyDrive">@L["MyDriveVisible"]</MudSelectItem>
-                                <MudSelectItem Value="CloudBackupFileLocation.AppDataFolder">@L["AppDataHidden"]</MudSelectItem>
-                            </MudSelect>
-
-                            <MudTextField @bind-Value="fileNameInput"
-                                          Label="@L["FileName"]"
-                                          Variant="Variant.Outlined"
-                                          OnBlur="SaveFileNameAsync" />
-                        </MudStack>
-                    </ChildContent>
-                </MudExpansionPanel>
-            </MudExpansionPanels>
-
-            <MudDivider />
-
-            <MudStack Spacing="1">
-                <MudText Typo="Typo.subtitle2" Color="Color.Error">@L["DangerZone"]</MudText>
-                <MudStack Row="true" Spacing="2">
-                    <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Disabled="@isExporting" OnClick="ExportLocalCopyAsync">
-                        @L["ExportLocalCopy"]
-                    </MudButton>
-                    <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@isRelinking" OnClick="ForceRelinkAsync">
-                        @L["ForceRelink"]
-                    </MudButton>
-                    <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@(isDownloadingFromCloud || !CloudBackupService.IsConnected)" OnClick="DownloadFromCloudAsync">
-                        @L["RestoreFromCloud"]
-                    </MudButton>
-                </MudStack>
+            <MudStack Row="true" Spacing="2" Class="mt-3">
+                <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Disabled="@isExporting" OnClick="ExportLocalCopyAsync">
+                    @L["ExportLocalCopy"]
+                </MudButton>
+                <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@isRelinking" OnClick="ForceRelinkAsync">
+                    @L["ForceRelink"]
+                </MudButton>
+                <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@(isDownloadingFromCloud || !CloudBackupService.IsConnected)" OnClick="DownloadFromCloudAsync">
+                    @L["RestoreFromCloud"]
+                </MudButton>
             </MudStack>
         </MudStack>
     </MudPaper>
@@ -310,18 +264,11 @@
     private bool isExporting;
     private bool isRelinking;
     private bool isResolvingConflict;
-    private bool showAdvanced;
     private string _culture = CultureInfo.CurrentUICulture.Name;
     private string birthdayEmailSubject = string.Empty;
     private string birthdayEmailBody = string.Empty;
     private CloudBackupStatus backupStatus = CloudBackupStatus.Disconnected();
-    private CloudBackupConfiguration backupConfig = new("CRMLight.db", CloudBackupFileLocation.MyDrive, 10, false, 60);
     private CloudBackupConflictInfo? conflictInfo;
-    private string fileNameInput = string.Empty;
-    private int minUploadIntervalSeconds;
-    private int maxStalenessSeconds;
-    private bool checkRemoteOnStartup;
-    private CloudBackupFileLocation fileLocation = CloudBackupFileLocation.MyDrive;
     [Inject] private CRMLight.Services.Env.ClubProfileSettingsStore ClubStore { get; set; } = null!;
     [Inject] private CRMLight.Services.ReceiptNumberService ReceiptNumberService { get; set; } = null!;
     private string clubName = string.Empty;
@@ -541,13 +488,7 @@
     private void LoadBackupStateFromService()
     {
         backupStatus = CloudBackupService.CurrentStatus;
-        backupConfig = CloudBackupService.GetConfiguration();
         conflictInfo = CloudBackupService.GetPendingConflict();
-        fileNameInput = backupConfig.FileName;
-        minUploadIntervalSeconds = backupConfig.MinUploadIntervalSeconds;
-        maxStalenessSeconds = backupConfig.MaxStalenessSeconds;
-        checkRemoteOnStartup = backupConfig.CheckRemoteOnStartup;
-        fileLocation = backupConfig.FileLocation;
     }
 
     private Task RefreshBackupStatusAsync()
@@ -582,49 +523,6 @@
 
     private string FormatTimestamp(DateTimeOffset? value)
         => value.HasValue ? value.Value.ToLocalTime().ToString("g") : L["None"];
-
-    private async Task OnCheckRemoteChanged(bool value)
-    {
-        checkRemoteOnStartup = value;
-        await CloudBackupService.UpdateCheckRemoteOnStartupAsync(value);
-        Snackbar.Add(L["DriveSettingsUpdated"], Severity.Success);
-        await RefreshBackupStatusAsync();
-    }
-
-    private async Task OnMinIntervalChanged(int value)
-    {
-        minUploadIntervalSeconds = Math.Max(5, value);
-        await CloudBackupService.UpdateMinUploadIntervalAsync(minUploadIntervalSeconds);
-        await RefreshBackupStatusAsync();
-    }
-
-    private async Task OnMaxStalenessChanged(int value)
-    {
-        maxStalenessSeconds = Math.Max(0, value);
-        await CloudBackupService.UpdateMaxStalenessSecondsAsync(maxStalenessSeconds);
-        await RefreshBackupStatusAsync();
-    }
-
-    private async Task OnFileLocationChanged(CloudBackupFileLocation location)
-    {
-        fileLocation = location;
-        await CloudBackupService.UpdateFileLocationAsync(location);
-        Snackbar.Add(L["DriveSettingsUpdated"], Severity.Info);
-        await RefreshBackupStatusAsync();
-    }
-
-    private async Task SaveFileNameAsync(FocusEventArgs _)
-    {
-        if (string.IsNullOrWhiteSpace(fileNameInput))
-        {
-            fileNameInput = backupConfig.FileName;
-            return;
-        }
-
-        await CloudBackupService.UpdateFileNameAsync(fileNameInput);
-        Snackbar.Add(L["DriveSettingsUpdated"], Severity.Success);
-        await RefreshBackupStatusAsync();
-    }
 
     private async Task DownloadFromCloudAsync()
     {
