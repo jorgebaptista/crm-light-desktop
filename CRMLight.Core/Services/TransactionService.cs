@@ -166,7 +166,7 @@ public class TransactionService
         _context.Transactions.Remove(transaction);
         await _context.SaveChangesAsync();
 
-        _logger?.LogWarning("Deleted transaction ID={Id}, Type={Type}, Description={Description}", 
+        _logger?.LogWarning("Deleted transaction ID={Id}, Type={Type}, Description={Description}",
             id, transaction.Type, transaction.Description);
     }
 
@@ -187,7 +187,7 @@ public class TransactionService
         _context.TransactionAttachments.Add(attachment);
         await _context.SaveChangesAsync();
 
-        _logger?.LogInformation("Added attachment to transaction ID={TransactionId}, File={FileName}", 
+        _logger?.LogInformation("Added attachment to transaction ID={TransactionId}, File={FileName}",
             transactionId, attachment.FileName);
 
         return attachment;
@@ -207,7 +207,7 @@ public class TransactionService
         _context.TransactionAttachments.Remove(attachment);
         await _context.SaveChangesAsync();
 
-        _logger?.LogInformation("Deleted attachment ID={AttachmentId}, File={FileName}", 
+        _logger?.LogInformation("Deleted attachment ID={AttachmentId}, File={FileName}",
             attachmentId, attachment.FileName);
     }
 
@@ -215,7 +215,7 @@ public class TransactionService
     /// Gets financial summary for a date range.
     /// </summary>
     public async Task<(int TotalIncome, int TotalExpense, int NetBalance)> GetFinancialSummaryAsync(
-        DateTime startDate, 
+        DateTime startDate,
         DateTime endDate,
         bool includeProjected = false)
     {

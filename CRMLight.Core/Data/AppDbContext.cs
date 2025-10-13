@@ -26,7 +26,8 @@ namespace CRMLight.Core.Data
         {
             // Configure many-to-many relationship for Evento-Socio
             modelBuilder.Entity<EventoSocio>()
-                .HasKey(es => new { es.EventoId, es.SocioId });
+                .HasIndex(es => new { es.EventoId, es.SocioId })
+                .IsUnique();
 
             modelBuilder.Entity<EventoSocio>()
                 .HasOne(es => es.Evento)
@@ -40,7 +41,8 @@ namespace CRMLight.Core.Data
 
             // Configure many-to-many relationship for Evento-Cliente
             modelBuilder.Entity<EventoCliente>()
-                .HasKey(ec => new { ec.EventoId, ec.ClienteId });
+                .HasIndex(ec => new { ec.EventoId, ec.ClienteId })
+                .IsUnique();
 
             modelBuilder.Entity<EventoCliente>()
                 .HasOne(ec => ec.Evento)

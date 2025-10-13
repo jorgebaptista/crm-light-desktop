@@ -1,8 +1,17 @@
 @page "/eventos"
 @inject CRMLight.Core.ViewModels.EventosViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject CRMLight.Core.Services.EventoService EventoService
+@inject CRMLight.Core.Services.SocioService SocioService
+@inject CRMLight.Core.Services.ClienteService ClienteService
+@inject CRMLight.Core.Services.ReceiptService ReceiptService
+@inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
+@inject CRMLight.Services.Env.ClubProfileSettingsStore ClubProfileStore
+@inject MudBlazor.ISnackbar Snackbar
+@inject Microsoft.Extensions.Logging.ILogger<Eventos> Logger
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Logging
 
 <CrudPage TEntity="Evento"
           Items="@ViewModel.Eventos"
@@ -420,60 +429,215 @@
 <MudDialog @bind-Visible="showParticipantsModal" Options="participantsDialogOptions">
     <DialogContent>
         <SectionSubtitle Typo="Typo.h6">@L["ManageParticipants"]</SectionSubtitle>
-        <MudGrid Class="mt-2">
-            <MudItem xs="12" md="6">
-                <MudText Typo="Typo.subtitle1" Class="mb-2">@L["Members"]</MudText>
-                <MudTable Items="@ViewModel.SociosList" 
-                          Loading="@isLoadingParticipants"
-                          Dense="true"
-                          Hover="true">
-                    <HeaderContent>
-                        <MudTh>@L["Selected"]</MudTh>
-                        <MudTh>@L["Name"]</MudTh>
-                    </HeaderContent>
-                    <RowTemplate>
-                        <MudTd><MudCheckBox @bind-Value="context.IsSelected" /></MudTd>
-                        <MudTd>@context.NomeCompleto</MudTd>
-                    </RowTemplate>
-                </MudTable>
-            </MudItem>
-            <MudItem xs="12" md="6">
-                <MudText Typo="Typo.subtitle1" Class="mb-2">@L["Clients"]</MudText>
-                <MudTable Items="@ViewModel.ClientesList" 
-                          Loading="@isLoadingParticipants"
-                          Dense="true"
-                          Hover="true">
-                    <HeaderContent>
-                        <MudTh>@L["Selected"]</MudTh>
-                        <MudTh>@L["Name"]</MudTh>
-                    </HeaderContent>
-                    <RowTemplate>
-                        <MudTd><MudCheckBox @bind-Value="context.IsSelected" /></MudTd>
-                        <MudTd>@context.NomeCompleto</MudTd>
-                    </RowTemplate>
-                </MudTable>
-            </MudItem>
-        </MudGrid>
+        
+        @if (isLoadingParticipants)
+        {
+            <MudProgressLinear Indeterminate="true" Class="my-4" />
+        }
+        else
+        {
+            <MudStack Spacing="4" Class="mt-4">
+                <!-- Sócios Section -->
+                <div>
+                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+                        <MudText Typo="Typo.subtitle1">@L["Members"]</MudText>
+                        <MudButton 
+                            StartIcon="@Icons.Material.Filled.PersonAdd"
+                            Color="Color.Primary"
+                            Variant="Variant.Outlined"
+                            Size="Size.Small"
+                            OnClick="() => OpenAddSocioDialog()">
+                            @L["AddSocioParticipant"]
+                        </MudButton>
+                    </MudStack>
+                    
+                    @if (currentEventSocioParticipants.Any())
+                    {
+                        <MudTable Items="@currentEventSocioParticipants" Dense="true" Hover="true">
+                            <HeaderContent>
+                                <MudTh>@L["Name"]</MudTh>
+                                <MudTh>@L["ParticipantPrice"]</MudTh>
+                                <MudTh>@L["Receipt"]</MudTh>
+                                <MudTh>@L["ParticipantStatus"]</MudTh>
+                                <MudTh>@L["Actions"]</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>@context.Socio!.NomeCompleto</MudTd>
+                                <MudTd>@MoneyUtils.FormatEuro(currentEvent!.PrecoSocio)</MudTd>
+                                <MudTd>
+                                    @if (context.ReceiptId.HasValue)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">
+                                            #@context.Receipt!.Number
+                                        </MudChip>
+                                    }
+                                    else
+                                    {
+                                        <MudText Typo="Typo.body2" Color="Color.Tertiary">@L["NoReceipt"]</MudText>
+                                    }
+                                </MudTd>
+                                <MudTd>
+                                    @if (context.IsVoided)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
+                                    }
+                                    else
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
+                                    }
+                                </MudTd>
+                                <MudTd>
+                                    <MudStack Row="true" Spacing="1">
+                                        @if (context.ReceiptId.HasValue && !context.IsVoided)
+                                        {
+                                            <MudIconButton 
+                                                Icon="@Icons.Material.Filled.Receipt"
+                                                Size="Size.Small"
+                                                Color="Color.Primary"
+                                                Title="@L["ViewReceipt"]"
+                                                OnClick="() => ViewReceipt(context.ReceiptId.Value)" />
+                                        }
+                                        @if (!context.IsVoided)
+                                        {
+                                            <MudIconButton 
+                                                Icon="@Icons.Material.Filled.Cancel"
+                                                Size="Size.Small"
+                                                Color="Color.Error"
+                                                Title="@L["VoidParticipant"]"
+                                                OnClick="() => OpenVoidSocioDialog(context)" />
+                                        }
+                                    </MudStack>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    }
+                    else
+                    {
+                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                            @L["NoMembersRegistered"]
+                        </MudAlert>
+                    }
+                </div>
+                
+                <!-- Clientes Section -->
+                <div>
+                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+                        <MudText Typo="Typo.subtitle1">@L["Clients"]</MudText>
+                        <MudButton 
+                            StartIcon="@Icons.Material.Filled.PersonAdd"
+                            Color="Color.Primary"
+                            Variant="Variant.Outlined"
+                            Size="Size.Small"
+                            OnClick="() => OpenAddClienteDialog()">
+                            @L["AddClienteParticipant"]
+                        </MudButton>
+                    </MudStack>
+                    
+                    @if (currentEventClienteParticipants.Any())
+                    {
+                        <MudTable Items="@currentEventClienteParticipants" Dense="true" Hover="true">
+                            <HeaderContent>
+                                <MudTh>@L["Name"]</MudTh>
+                                <MudTh>@L["ParticipantPrice"]</MudTh>
+                                <MudTh>@L["Receipt"]</MudTh>
+                                <MudTh>@L["ParticipantStatus"]</MudTh>
+                                <MudTh>@L["Actions"]</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>@context.Cliente!.NomeCompleto</MudTd>
+                                <MudTd>@MoneyUtils.FormatEuro(currentEvent!.PrecoCliente)</MudTd>
+                                <MudTd>
+                                    @if (context.ReceiptId.HasValue)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">
+                                            #@context.Receipt!.Number
+                                        </MudChip>
+                                    }
+                                    else
+                                    {
+                                        <MudText Typo="Typo.body2" Color="Color.Tertiary">@L["NoReceipt"]</MudText>
+                                    }
+                                </MudTd>
+                                <MudTd>
+                                    @if (context.IsVoided)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
+                                    }
+                                    else
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
+                                    }
+                                </MudTd>
+                                <MudTd>
+                                    <MudStack Row="true" Spacing="1">
+                                        @if (context.ReceiptId.HasValue && !context.IsVoided)
+                                        {
+                                            <MudIconButton 
+                                                Icon="@Icons.Material.Filled.Receipt"
+                                                Size="Size.Small"
+                                                Color="Color.Primary"
+                                                Title="@L["ViewReceipt"]"
+                                                OnClick="() => ViewReceipt(context.ReceiptId.Value)" />
+                                        }
+                                        @if (!context.IsVoided)
+                                        {
+                                            <MudIconButton 
+                                                Icon="@Icons.Material.Filled.Cancel"
+                                                Size="Size.Small"
+                                                Color="Color.Error"
+                                                Title="@L["VoidParticipant"]"
+                                                OnClick="() => OpenVoidClienteDialog(context)" />
+                                        }
+                                    </MudStack>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    }
+                    else
+                    {
+                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                            @L["NoClientsRegistered"]
+                        </MudAlert>
+                    }
+                </div>
+            </MudStack>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton Color="Color.Primary" 
-                   Variant="Variant.Filled"
-                   OnClick="SaveParticipants" 
-                   Disabled="@isSavingParticipants"
-                   Class="px-6">
-            @if (isSavingParticipants)
-            {
-                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                <MudText Class="ms-2">@L["Save"]</MudText>
-            }
-            else
-            {
-                <MudText>@L["Save"]</MudText>
-            }
-        </MudButton>
-        <MudButton OnClick="CloseParticipantsModal" Class="px-6">@L["Close"]</MudButton>
+        <MudButton OnClick="CloseParticipantsModal" Color="Color.Default">@L["Close"]</MudButton>
     </DialogActions>
 </MudDialog>
+
+<!-- Add Socio Participant Dialog -->
+<AddParticipantDialog 
+    Visible="@showAddSocioDialog"
+    IsSocio="true"
+    ParticipantPrice="@(currentEvent?.PrecoSocio ?? 0)"
+    AvailableSocios="@availableSocios"
+    IsBusy="@isAddingParticipant"
+    OnConfirm="@(async args => await HandleAddSocio(((Socio)args.participant, args.generateReceipt)))"
+    OnCancel="@(() => showAddSocioDialog = false)" />
+
+<!-- Add Cliente Participant Dialog -->
+<AddParticipantDialog 
+    Visible="@showAddClienteDialog"
+    IsSocio="false"
+    ParticipantPrice="@(currentEvent?.PrecoCliente ?? 0)"
+    AvailableClientes="@availableClientes"
+    IsBusy="@isAddingParticipant"
+    OnConfirm="@(async args => await HandleAddCliente(((Cliente)args.participant, args.generateReceipt)))"
+    OnCancel="@(() => showAddClienteDialog = false)" />
+
+<!-- Void Participant Dialog -->
+<VoidParticipantDialog 
+    Visible="@showVoidDialog"
+    ParticipantId="@voidParticipantId"
+    ParticipantName="@voidParticipantName"
+    HasReceipt="@voidParticipantHasReceipt"
+    IsBusy="@isVoidingParticipant"
+    OnConfirm="@HandleVoidParticipant"
+    OnCancel="@(() => showVoidDialog = false)" />
+
 
 @code {
     private Evento currentEvento = new() { DataEvento = DateTime.Today };
@@ -489,6 +653,25 @@
     private bool isLoadingParticipants = false;
     private bool isSavingParticipants = false;
     private int? currentParticipantsEventId;
+    private Evento? currentEvent;
+    private List<EventoSocio> currentEventSocioParticipants = new();
+    private List<EventoCliente> currentEventClienteParticipants = new();
+    
+    // Add participant dialogs
+    private bool showAddSocioDialog = false;
+    private bool showAddClienteDialog = false;
+    private bool isAddingParticipant = false;
+    private List<Socio> availableSocios = new();
+    private List<Cliente> availableClientes = new();
+    
+    // Void participant dialog
+    private bool showVoidDialog = false;
+    private bool isVoidingParticipant = false;
+    private int voidParticipantId = 0;
+    private string voidParticipantName = string.Empty;
+    private bool voidParticipantHasReceipt = false;
+    private bool voidingIsSocio = false;
+
     
     private DialogOptions participantsDialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Large };
 
@@ -568,22 +751,239 @@
     private async Task ManageParticipants(int eventoId)
     {
         currentParticipantsEventId = eventoId;
+        currentEvent = ViewModel.Eventos.FirstOrDefault(e => e.ID == eventoId);
+        if (currentEvent == null) return;
+        
         isLoadingParticipants = true;
         showParticipantsModal = true;
         StateHasChanged();
 
-        await ViewModel.RefreshEventParticipantsAsync(eventoId);
-        await ViewModel.LoadParticipantsAsync(eventoId);
-
+        await LoadParticipantLists(eventoId);
+        
         isLoadingParticipants = false;
+        StateHasChanged();
+    }
+
+    private async Task LoadParticipantLists(int eventoId)
+    {
+        // Load current participants
+        var (socios, clientes) = await EventoService.GetParticipantsWithDetailsAsync(eventoId);
+        currentEventSocioParticipants = socios;
+        currentEventClienteParticipants = clientes;
+        
+        // Load available participants (all socios/clientes)
+        availableSocios = await SocioService.GetAllSociosAsync();
+        availableClientes = await ClienteService.GetAllClientesAsync();
+        
         StateHasChanged();
     }
 
     private void CloseParticipantsModal()
     {
         showParticipantsModal = false;
+        currentEventSocioParticipants.Clear();
+        currentEventClienteParticipants.Clear();
+        currentEvent = null;
+        currentParticipantsEventId = null;
     }
 
+    private void OpenAddSocioDialog()
+    {
+        showAddSocioDialog = true;
+    }
+
+    private void OpenAddClienteDialog()
+    {
+        showAddClienteDialog = true;
+    }
+
+    private async Task HandleAddSocio((Socio socio, bool generateReceipt) args)
+    {
+        if (currentEvent == null || !currentParticipantsEventId.HasValue) return;
+        
+        isAddingParticipant = true;
+        StateHasChanged();
+
+        try
+        {
+            Receipt? receipt = null;
+            if (args.generateReceipt)
+            {
+                // Generate receipt using ReceiptManager
+                var result = await ReceiptManager.CreateForEventParticipantAsync(
+                    args.socio,
+                    currentEvent,
+                    currentEvent.PrecoSocio,
+                    ClubProfileStore.Get().DefaultPlace,
+                    DateTime.UtcNow
+                );
+                receipt = result.receipt;
+            }
+
+            // Add participant with optional receipt
+            await EventoService.AddSocioParticipantAsync(
+                currentParticipantsEventId.Value,
+                args.socio.ID,
+                receipt
+            );
+
+            // Reload participants
+            await LoadParticipantLists(currentParticipantsEventId.Value);
+            
+            Snackbar.Add(L["ParticipantAdded"].Value, Severity.Success);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("already registered"))
+        {
+            Snackbar.Add(L["ParticipantAlreadyRegistered"].Value, Severity.Warning);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error adding socio participant");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isAddingParticipant = false;
+            showAddSocioDialog = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task HandleAddCliente((Cliente cliente, bool generateReceipt) args)
+    {
+        if (currentEvent == null || !currentParticipantsEventId.HasValue) return;
+        
+        isAddingParticipant = true;
+        StateHasChanged();
+
+        try
+        {
+            Receipt? receipt = null;
+            if (args.generateReceipt)
+            {
+                // Convert Cliente to Socio for receipt generation (receipts require Socio)
+                var socio = new Socio 
+                { 
+                    ID = args.cliente.ID,
+                    NomeCompleto = args.cliente.NomeCompleto,
+                    Email = args.cliente.Email
+                };
+                
+                var result = await ReceiptManager.CreateForEventParticipantAsync(
+                    socio,
+                    currentEvent,
+                    currentEvent.PrecoCliente,
+                    ClubProfileStore.Get().DefaultPlace,
+                    DateTime.UtcNow
+                );
+                receipt = result.receipt;
+            }
+
+            // Add participant with optional receipt
+            await EventoService.AddClienteParticipantAsync(
+                currentParticipantsEventId.Value,
+                args.cliente.ID,
+                receipt
+            );
+
+            // Reload participants
+            await LoadParticipantLists(currentParticipantsEventId.Value);
+            
+            Snackbar.Add(L["ParticipantAdded"].Value, Severity.Success);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("already registered"))
+        {
+            Snackbar.Add(L["ParticipantAlreadyRegistered"].Value, Severity.Warning);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error adding cliente participant");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isAddingParticipant = false;
+            showAddClienteDialog = false;
+            StateHasChanged();
+        }
+    }
+
+    private void OpenVoidSocioDialog(EventoSocio participant)
+    {
+        voidParticipantId = participant.Id;
+        voidParticipantName = participant.Socio!.NomeCompleto;
+        voidParticipantHasReceipt = participant.ReceiptId.HasValue;
+        voidingIsSocio = true;
+        showVoidDialog = true;
+    }
+
+    private void OpenVoidClienteDialog(EventoCliente participant)
+    {
+        voidParticipantId = participant.Id;
+        voidParticipantName = participant.Cliente!.NomeCompleto;
+        voidParticipantHasReceipt = participant.ReceiptId.HasValue;
+        voidingIsSocio = false;
+        showVoidDialog = true;
+    }
+
+    private async Task HandleVoidParticipant((int participantId, string reason) args)
+    {
+        if (!currentParticipantsEventId.HasValue) return;
+        
+        isVoidingParticipant = true;
+        StateHasChanged();
+
+        try
+        {
+            if (voidingIsSocio)
+            {
+                await EventoService.VoidSocioParticipantAsync(args.participantId, args.reason);
+            }
+            else
+            {
+                await EventoService.VoidClienteParticipantAsync(args.participantId, args.reason);
+            }
+
+            // Reload participants
+            await LoadParticipantLists(currentParticipantsEventId.Value);
+            
+            Snackbar.Add(L["ParticipantVoided"].Value, Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error voiding participant");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isVoidingParticipant = false;
+            showVoidDialog = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ViewReceipt(int receiptId)
+    {
+        try
+        {
+            var receipt = await ReceiptService.GetByIdAsync(receiptId);
+            if (receipt != null)
+            {
+                await ReceiptManager.OpenReceiptInDriveAsync(receipt);
+            }
+            else
+            {
+                Snackbar.Add("Receipt not found", Severity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error viewing receipt");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+    }
+
+    [Obsolete("Use individual participant management with HandleAddSocio/HandleAddCliente")]
     private async Task SaveParticipants()
     {
         isSavingParticipants = true;

@@ -1,0 +1,97 @@
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["VoidParticipant"]</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            <MudAlert Severity="Severity.Warning">
+                @L["VoidParticipantConfirmation"]
+            </MudAlert>
+
+            <MudText Typo="Typo.body1">
+                <strong>@L["Participant"]:</strong> @ParticipantName
+            </MudText>
+
+            @if (HasReceipt)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Warning">
+                    @L["EventParticipantReceipt"] - @L["WillBeVoided"]
+                </MudText>
+            }
+
+            <MudTextField 
+                @bind-Value="VoidReason"
+                Label="@L["VoidReason"]"
+                Variant="Variant.Outlined"
+                Lines="3"
+                Required
+                RequiredError="@L["VoidReasonRequired"]"
+                Immediate />
+        </MudStack>
+    </DialogContent>
+    
+    <DialogActions>
+        <MudButton OnClick="OnCancel" Color="Color.Default">
+            @L["Cancel"]
+        </MudButton>
+        <MudButton 
+            OnClick="OnConfirmClick" 
+            Color="Color.Error" 
+            Variant="Variant.Filled"
+            Disabled="@(string.IsNullOrWhiteSpace(VoidReason) || IsBusy)">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Processing"]</MudText>
+            }
+            else
+            {
+                @L["Void"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public int ParticipantId { get; set; }
+
+    [Parameter]
+    public string ParticipantName { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool HasReceipt { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback<(int participantId, string reason)> OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private string VoidReason { get; set; } = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        if (Visible)
+        {
+            // Reset form when dialog opens
+            VoidReason = string.Empty;
+        }
+    }
+
+    private async Task OnConfirmClick()
+    {
+        if (string.IsNullOrWhiteSpace(VoidReason))
+            return;
+
+        await OnConfirm.InvokeAsync((ParticipantId, VoidReason));
+    }
+}

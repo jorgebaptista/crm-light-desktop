@@ -132,7 +132,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
             });
         }
         await context.SaveChangesAsync();
-        
+
         // Create Transaction record (mandatory for all sales with money)
         if (sale.UnitPriceCents > 0)
         {
@@ -140,7 +140,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
             {
                 var item = await context.Set<EquipmentItem>().FindAsync(sale.ItemId);
                 var totalCents = sale.UnitPriceCents * sale.Quantity;
-                
+
                 var transaction = new Transaction
                 {
                     TransactionDate = sale.When,
@@ -157,7 +157,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
                     CreatedUtc = DateTime.UtcNow,
                     ModifiedUtc = DateTime.UtcNow
                 };
-                
+
                 await transactions.CreateTransactionAsync(transaction);
                 logger?.LogInformation("Created Transaction {TransactionId} for EquipmentSale {SaleId}", transaction.ID, sale.ID);
             }
@@ -167,7 +167,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
                 // Don't fail the sale creation if Transaction fails
             }
         }
-        
+
         return sale;
     }
 

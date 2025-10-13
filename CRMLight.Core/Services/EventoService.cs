@@ -38,6 +38,256 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Gets all participants (sócios and clientes) for an event with their details, receipts, and transactions.
+    /// </summary>
+    public async Task<(List<EventoSocio> socios, List<EventoCliente> clientes)> GetParticipantsWithDetailsAsync(int eventoId)
+    {
+        var socios = await context.Set<EventoSocio>()
+            .Where(es => es.EventoId == eventoId)
+            .Include(es => es.Socio)
+            .Include(es => es.Receipt)
+            .ToListAsync();
+
+        var clientes = await context.Set<EventoCliente>()
+            .Where(ec => ec.EventoId == eventoId)
+            .Include(ec => ec.Cliente)
+            .Include(ec => ec.Receipt)
+            .ToListAsync();
+
+        return (socios, clientes);
+    }
+
+    /// <summary>
+    /// Adds a sócio as a participant to an event. Creates a transaction and optional receipt.
+    /// </summary>
+    /// <param name="eventoId">Event ID</param>
+    /// <param name="socioId">Sócio ID</param>
+    /// <param name="receipt">Optional receipt to link. If null, no receipt is generated.</param>
+    public async Task<EventoSocio> AddSocioParticipantAsync(int eventoId, int socioId, Receipt? receipt = null)
+    {
+        // Check if participant already exists
+        var exists = await context.Set<EventoSocio>()
+            .AnyAsync(es => es.EventoId == eventoId && es.SocioId == socioId && !es.IsVoided);
+
+        if (exists)
+        {
+            _logger?.LogWarning("Sócio {SocioId} is already a participant in event {EventoId}", socioId, eventoId);
+            throw new InvalidOperationException("Participant already registered for this event");
+        }
+
+        // Get event and socio details
+        var evento = await eventoRepository.GetByIdAsync(eventoId);
+        if (evento == null)
+        {
+            _logger?.LogError("Event {EventoId} not found", eventoId);
+            throw new InvalidOperationException("Event not found");
+        }
+
+        var socio = await context.Set<Socio>().FindAsync(socioId);
+        if (socio == null)
+        {
+            _logger?.LogError("Sócio {SocioId} not found", socioId);
+            throw new InvalidOperationException("Sócio not found");
+        }
+
+        // Create transaction for the income
+        var transaction = new Transaction
+        {
+            TransactionDate = DateTime.UtcNow,
+            IncomeCents = evento.PrecoSocio,
+            ExpenseCents = 0,
+            Type = TransactionType.EventIncome,
+            Description = $"{evento.NomeEvento} - {socio.NomeCompleto}",
+            SocioId = socioId,
+            EventoId = eventoId
+        };
+        context.Set<Transaction>().Add(transaction);
+        await context.SaveChangesAsync(); // Save to get transaction ID
+
+        // Create participant entry
+        var eventoSocio = new EventoSocio
+        {
+            EventoId = eventoId,
+            SocioId = socioId,
+            TransactionId = transaction.ID,
+            ReceiptId = receipt?.ID,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await eventoSocioRepository.CreateAsync(eventoSocio);
+
+        _logger?.LogInformation("Added sócio {SocioId} as participant to event {EventoId} with transaction {TransactionId}",
+            socioId, eventoId, transaction.ID);
+
+        return eventoSocio;
+    }
+
+    /// <summary>
+    /// Adds a cliente as a participant to an event. Creates a transaction and optional receipt.
+    /// </summary>
+    /// <param name="eventoId">Event ID</param>
+    /// <param name="clienteId">Cliente ID</param>
+    /// <param name="receipt">Optional receipt to link. If null, no receipt is generated.</param>
+    public async Task<EventoCliente> AddClienteParticipantAsync(int eventoId, int clienteId, Receipt? receipt = null)
+    {
+        // Check if participant already exists
+        var exists = await context.Set<EventoCliente>()
+            .AnyAsync(ec => ec.EventoId == eventoId && ec.ClienteId == clienteId && !ec.IsVoided);
+
+        if (exists)
+        {
+            _logger?.LogWarning("Cliente {ClienteId} is already a participant in event {EventoId}", clienteId, eventoId);
+            throw new InvalidOperationException("Participant already registered for this event");
+        }
+
+        // Get event and cliente details
+        var evento = await eventoRepository.GetByIdAsync(eventoId);
+        if (evento == null)
+        {
+            _logger?.LogError("Event {EventoId} not found", eventoId);
+            throw new InvalidOperationException("Event not found");
+        }
+
+        var cliente = await context.Set<Cliente>().FindAsync(clienteId);
+        if (cliente == null)
+        {
+            _logger?.LogError("Cliente {ClienteId} not found", clienteId);
+            throw new InvalidOperationException("Cliente not found");
+        }
+
+        // Create transaction for the income
+        var transaction = new Transaction
+        {
+            TransactionDate = DateTime.UtcNow,
+            IncomeCents = evento.PrecoCliente,
+            ExpenseCents = 0,
+            Type = TransactionType.EventIncome,
+            Description = $"{evento.NomeEvento} - {cliente.NomeCompleto}",
+            ClienteId = clienteId,
+            EventoId = eventoId
+        };
+        context.Set<Transaction>().Add(transaction);
+        await context.SaveChangesAsync(); // Save to get transaction ID
+
+        // Create participant entry
+        var eventoCliente = new EventoCliente
+        {
+            EventoId = eventoId,
+            ClienteId = clienteId,
+            TransactionId = transaction.ID,
+            ReceiptId = receipt?.ID,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await eventoClienteRepository.CreateAsync(eventoCliente);
+
+        _logger?.LogInformation("Added cliente {ClienteId} as participant to event {EventoId} with transaction {TransactionId}",
+            clienteId, eventoId, transaction.ID);
+
+        return eventoCliente;
+    }
+
+    /// <summary>
+    /// Voids a sócio participant. Also deletes the associated transaction and voids the receipt if they exist.
+    /// </summary>
+    /// <param name="participantId">EventoSocio ID</param>
+    /// <param name="reason">Reason for voiding</param>
+    public async Task VoidSocioParticipantAsync(int participantId, string reason)
+    {
+        var participant = await context.Set<EventoSocio>()
+            .Include(es => es.Receipt)
+            .FirstOrDefaultAsync(es => es.Id == participantId);
+
+        if (participant == null)
+        {
+            _logger?.LogError("Sócio participant {ParticipantId} not found", participantId);
+            throw new InvalidOperationException("Participant not found");
+        }
+
+        if (participant.IsVoided)
+        {
+            _logger?.LogWarning("Sócio participant {ParticipantId} is already voided", participantId);
+            return;
+        }
+
+        // Void the participant
+        participant.IsVoided = true;
+        participant.VoidedReason = reason;
+        participant.VoidedAt = DateTime.UtcNow;
+
+        // Delete the transaction (since Transaction doesn't support voiding yet)
+        if (participant.TransactionId.HasValue)
+        {
+            var transaction = await context.Set<Transaction>().FindAsync(participant.TransactionId.Value);
+            if (transaction != null)
+            {
+                context.Set<Transaction>().Remove(transaction);
+            }
+        }
+
+        // Void the receipt if it exists (Receipt only has IsVoided flag)
+        if (participant.Receipt != null)
+        {
+            participant.Receipt.IsVoided = true;
+        }
+
+        await context.SaveChangesAsync();
+
+        _logger?.LogInformation("Voided sócio participant {ParticipantId} with reason: {Reason}", participantId, reason);
+    }
+
+    /// <summary>
+    /// Voids a cliente participant. Also deletes the associated transaction and voids the receipt if they exist.
+    /// </summary>
+    /// <param name="participantId">EventoCliente ID</param>
+    /// <param name="reason">Reason for voiding</param>
+    public async Task VoidClienteParticipantAsync(int participantId, string reason)
+    {
+        var participant = await context.Set<EventoCliente>()
+            .Include(ec => ec.Receipt)
+            .FirstOrDefaultAsync(ec => ec.Id == participantId);
+
+        if (participant == null)
+        {
+            _logger?.LogError("Cliente participant {ParticipantId} not found", participantId);
+            throw new InvalidOperationException("Participant not found");
+        }
+
+        if (participant.IsVoided)
+        {
+            _logger?.LogWarning("Cliente participant {ParticipantId} is already voided", participantId);
+            return;
+        }
+
+        // Void the participant
+        participant.IsVoided = true;
+        participant.VoidedReason = reason;
+        participant.VoidedAt = DateTime.UtcNow;
+
+        // Delete the transaction (since Transaction doesn't support voiding yet)
+        if (participant.TransactionId.HasValue)
+        {
+            var transaction = await context.Set<Transaction>().FindAsync(participant.TransactionId.Value);
+            if (transaction != null)
+            {
+                context.Set<Transaction>().Remove(transaction);
+            }
+        }
+
+        // Void the receipt if it exists (Receipt only has IsVoided flag)
+        if (participant.Receipt != null)
+        {
+            participant.Receipt.IsVoided = true;
+        }
+
+        await context.SaveChangesAsync();
+
+        _logger?.LogInformation("Voided cliente participant {ParticipantId} with reason: {Reason}", participantId, reason);
+    }
+
+    // Legacy methods - kept for backward compatibility but marked as obsolete
+    [Obsolete("Use AddSocioParticipantAsync instead. This method does not create transactions or support receipts.")]
     public async Task AddSocioToEventoAsync(int eventoId, int socioId)
     {
         var exists = await context.Set<EventoSocio>()
@@ -47,6 +297,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         await eventoSocioRepository.CreateAsync(eventoSocio);
     }
 
+    [Obsolete("Use AddClienteParticipantAsync instead. This method does not create transactions or support receipts.")]
     public async Task AddClienteToEventoAsync(int eventoId, int clienteId)
     {
         var exists = await context.Set<EventoCliente>()
@@ -56,6 +307,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         await eventoClienteRepository.CreateAsync(eventoCliente);
     }
 
+    [Obsolete("Use VoidSocioParticipantAsync instead. This method hard-deletes and does not support voiding.")]
     public async Task RemoveSocioFromEventoAsync(int eventoId, int socioId)
     {
         var eventoSocio = await context.Set<EventoSocio>()
@@ -68,6 +320,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         }
     }
 
+    [Obsolete("Use VoidClienteParticipantAsync instead. This method hard-deletes and does not support voiding.")]
     public async Task RemoveClienteFromEventoAsync(int eventoId, int clienteId)
     {
         var eventoCliente = await context.Set<EventoCliente>()
@@ -118,7 +371,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
     {
         context.Set<EventoLancamento>().Add(lancamento);
         await context.SaveChangesAsync();
-        
+
         // Create Transaction record(s) for all lancamentos with money
         // Note: If both Receita and Despesa are present, create TWO transactions to preserve both amounts
         if (lancamento.Receita != 0 || lancamento.Despesa != 0)
@@ -145,7 +398,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                     await _transactions.CreateTransactionAsync(incomeTransaction);
                     _logger?.LogInformation("Created income Transaction {TransactionId} for EventoLancamento {LancamentoId}", incomeTransaction.ID, lancamento.ID);
                 }
-                
+
                 // Create expense transaction if present
                 if (lancamento.Despesa > 0)
                 {
@@ -173,7 +426,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                 // Don't fail the lancamento creation if Transaction fails
             }
         }
-        
+
         return lancamento;
     }
 
@@ -198,7 +451,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         existing.Despesa = lancamento.Despesa;
         existing.DataLancamento = lancamento.DataLancamento;
         await context.SaveChangesAsync();
-        
+
         // Update or create Transaction records
         // Note: If both Receita and Despesa present, we need TWO transactions
         if (lancamento.Receita != 0 || lancamento.Despesa != 0)
@@ -209,10 +462,10 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                 var existingTransactions = await context.Set<Transaction>()
                     .Where(t => t.EventoLancamentoId == lancamento.ID)
                     .ToListAsync();
-                
+
                 var incomeTransaction = existingTransactions.FirstOrDefault(t => t.Type == TransactionType.EventIncome);
                 var expenseTransaction = existingTransactions.FirstOrDefault(t => t.Type == TransactionType.EventExpense);
-                
+
                 // Handle income transaction
                 if (lancamento.Receita > 0)
                 {
@@ -254,7 +507,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                     await _transactions.DeleteTransactionAsync(incomeTransaction.ID);
                     _logger?.LogInformation("Deleted income Transaction {TransactionId} for EventoLancamento {LancamentoId}", incomeTransaction.ID, lancamento.ID);
                 }
-                
+
                 // Handle expense transaction
                 if (lancamento.Despesa > 0)
                 {
@@ -303,7 +556,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                 // Don't fail the lancamento update if Transaction fails
             }
         }
-        
+
         return (existing, true);
     }
 

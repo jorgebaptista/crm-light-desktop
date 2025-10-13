@@ -106,22 +106,22 @@ public class ReceiptManager(
         // Create Transaction record (mandatory for all receipts)
         try
         {
-                var transaction = new CRMLight.Core.Models.Transaction
-                {
-                    TransactionDate = issueDate,
-                    Type = CRMLight.Core.Models.TransactionType.QuotaPayment,
-                    Description = reference,
-                    IncomeCents = amountCents,
-                    ExpenseCents = 0,
-                    ReceiptId = rec.ID,
-                    SocioId = socio.ID,
-                    PaymentMethod = null, // TODO: Capture from UI if available
-                    ExternalReference = null,
-                    Notes = null,
-                    IsProjected = false,
-                    CreatedUtc = DateTime.UtcNow,
-                    ModifiedUtc = DateTime.UtcNow
-                };            await _transactions.CreateTransactionAsync(transaction);
+            var transaction = new CRMLight.Core.Models.Transaction
+            {
+                TransactionDate = issueDate,
+                Type = CRMLight.Core.Models.TransactionType.QuotaPayment,
+                Description = reference,
+                IncomeCents = amountCents,
+                ExpenseCents = 0,
+                ReceiptId = rec.ID,
+                SocioId = socio.ID,
+                PaymentMethod = null, // TODO: Capture from UI if available
+                ExternalReference = null,
+                Notes = null,
+                IsProjected = false,
+                CreatedUtc = DateTime.UtcNow,
+                ModifiedUtc = DateTime.UtcNow
+            }; await _transactions.CreateTransactionAsync(transaction);
             _logger?.LogInformation("Created Transaction {TransactionId} for Receipt {ReceiptId}", transaction.ID, rec.ID);
         }
         catch (Exception ex)
@@ -129,6 +129,90 @@ public class ReceiptManager(
             _logger?.LogError(ex, "Failed to create Transaction for Receipt {ReceiptId}. Receipt saved but Transaction missing!", rec.ID);
             // Don't fail the receipt creation if Transaction fails
         }
+
+        return (rec, path);
+    }
+
+    /// <summary>
+    /// Creates a receipt for an event participant (socio or cliente).
+    /// Uses the same receipt numbering sequence as membership receipts.
+    /// </summary>
+    /// <param name="socio">Socio receiving the receipt (null if cliente)</param>
+    /// <param name="evento">Event for which the receipt is being generated</param>
+    /// <param name="amountCents">Amount in cents (PrecoSocio or PrecoCliente)</param>
+    /// <param name="place">Place where receipt is issued</param>
+    /// <param name="issueDate">Date of receipt issuance</param>
+    /// <param name="ct">Cancellation token</param>
+    /// <returns>Tuple containing the created receipt and file path</returns>
+    public async Task<(Receipt receipt, string filePath)> CreateForEventParticipantAsync(
+        Socio socio,
+        Evento evento,
+        int amountCents,
+        string place,
+        DateTime issueDate,
+        CancellationToken ct = default)
+    {
+        var number = await _numberService.GetNextReceiptNumberAsync(issueDate.Year, ct);
+
+        // Create receipt record first to get an ID
+        var rec = new Receipt
+        {
+            SocioId = socio.ID,
+            Number = number,
+            IssueDate = issueDate,
+            AmountCents = amountCents,
+            Reference = $"Evento: {evento.NomeEvento}",
+            Place = place,
+            FilePath = string.Empty // temporary, will be updated after PDF generation
+        };
+
+        rec = await _receipts.AddAsync(rec);
+
+        // Generate PDF with the receipt ID
+        var req = new ReceiptPdfService.ReceiptRequest(
+            Socio: socio,
+            AmountCents: amountCents,
+            Reference: $"Evento: {evento.NomeEvento}",
+            Place: place,
+            IssueDate: issueDate,
+            ReceiptNumber: number,
+            ReceiptId: rec.ID
+        );
+
+        var path = await _pdf.GenerateSocioReceiptAsync(req, ct);
+
+        // Update receipt with file path and MD5
+        rec.FilePath = path;
+
+        try
+        {
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var md5 = MD5.Create();
+            var hash = await md5.ComputeHashAsync(stream, ct);
+            rec.Md5 = Convert.ToHexString(hash);
+        }
+        catch { }
+
+        await _receipts.UpdateAsync(rec);
+        try { await _receipts.AddAuditAsync(rec.ID, "Generated", $"Number={number}; AmountCents={amountCents}; Event={evento.NomeEvento}", ct); } catch { }
+
+        // Upload to Google Drive
+        try
+        {
+            var driveId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
+            if (!string.IsNullOrWhiteSpace(driveId))
+            {
+                rec.DriveFileId = driveId;
+                await _receipts.UpdateAsync(rec);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to upload event participant receipt to Drive. Proceeding without Drive ID.");
+        }
+
+        _logger?.LogInformation("Created event participant receipt {Number} for socio {SocioId} at event {EventoId}",
+            number, socio.ID, evento.ID);
 
         return (rec, path);
     }
