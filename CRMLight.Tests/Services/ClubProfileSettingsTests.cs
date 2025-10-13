@@ -7,33 +7,33 @@ namespace CRMLight.Tests.Services;
 public class ClubProfileSettingsTests
 {
     [Fact]
-    public void DefaultQuotaSemestral_ShouldBe5000Cents()
+    public void DefaultQuotaSemestral_ShouldBe1250Cents()
     {
         // Arrange & Act
         var settings = new ClubProfileSettings();
 
-        // Assert
-        Assert.Equal(5000, settings.DefaultQuotaSemestral);
+        // Assert - €12.50
+        Assert.Equal(1250, settings.DefaultQuotaSemestral);
     }
 
     [Fact]
-    public void DefaultQuotaAnual_ShouldBe10000Cents()
+    public void DefaultQuotaAnual_ShouldBe2500Cents()
     {
         // Arrange & Act
         var settings = new ClubProfileSettings();
 
-        // Assert
-        Assert.Equal(10000, settings.DefaultQuotaAnual);
+        // Assert - €25.00
+        Assert.Equal(2500, settings.DefaultQuotaAnual);
     }
 
     [Fact]
-    public void DefaultQuotaBianual_ShouldBe18000Cents()
+    public void DefaultQuotaBianual_ShouldBe5000Cents()
     {
         // Arrange & Act
         var settings = new ClubProfileSettings();
 
-        // Assert
-        Assert.Equal(18000, settings.DefaultQuotaBianual);
+        // Assert - €50.00
+        Assert.Equal(5000, settings.DefaultQuotaBianual);
     }
 
     [Fact]
@@ -42,16 +42,16 @@ public class ClubProfileSettingsTests
         // Arrange
         var settings = new ClubProfileSettings
         {
-            DefaultQuotaSemestral = 5000,
-            DefaultQuotaAnual = 10000,
-            DefaultQuotaBianual = 18000
+            DefaultQuotaSemestral = 1250,
+            DefaultQuotaAnual = 2500,
+            DefaultQuotaBianual = 5000
         };
 
         // Act
         var amount = settings.GetDefaultQuotaAmount(TipoQuota.Semestral);
 
         // Assert
-        Assert.Equal(5000, amount);
+        Assert.Equal(1250, amount);
     }
 
     [Fact]
@@ -60,16 +60,16 @@ public class ClubProfileSettingsTests
         // Arrange
         var settings = new ClubProfileSettings
         {
-            DefaultQuotaSemestral = 5000,
-            DefaultQuotaAnual = 10000,
-            DefaultQuotaBianual = 18000
+            DefaultQuotaSemestral = 1250,
+            DefaultQuotaAnual = 2500,
+            DefaultQuotaBianual = 5000
         };
 
         // Act
         var amount = settings.GetDefaultQuotaAmount(TipoQuota.Anual);
 
         // Assert
-        Assert.Equal(10000, amount);
+        Assert.Equal(2500, amount);
     }
 
     [Fact]
@@ -78,16 +78,16 @@ public class ClubProfileSettingsTests
         // Arrange
         var settings = new ClubProfileSettings
         {
-            DefaultQuotaSemestral = 5000,
-            DefaultQuotaAnual = 10000,
-            DefaultQuotaBianual = 18000
+            DefaultQuotaSemestral = 1250,
+            DefaultQuotaAnual = 2500,
+            DefaultQuotaBianual = 5000
         };
 
         // Act
         var amount = settings.GetDefaultQuotaAmount(TipoQuota.Bianual);
 
         // Assert
-        Assert.Equal(18000, amount);
+        Assert.Equal(5000, amount);
     }
 
     [Fact]
@@ -96,21 +96,21 @@ public class ClubProfileSettingsTests
         // Arrange
         var settings = new ClubProfileSettings
         {
-            DefaultQuotaSemestral = 4500, // Custom: 45.00€
-            DefaultQuotaAnual = 9000,     // Custom: 90.00€
-            DefaultQuotaBianual = 16000   // Custom: 160.00€
+            DefaultQuotaSemestral = 1500, // Custom: 15.00€
+            DefaultQuotaAnual = 3000,     // Custom: 30.00€
+            DefaultQuotaBianual = 6000    // Custom: 60.00€
         };
 
         // Act & Assert
-        Assert.Equal(4500, settings.GetDefaultQuotaAmount(TipoQuota.Semestral));
-        Assert.Equal(9000, settings.GetDefaultQuotaAmount(TipoQuota.Anual));
-        Assert.Equal(16000, settings.GetDefaultQuotaAmount(TipoQuota.Bianual));
+        Assert.Equal(1500, settings.GetDefaultQuotaAmount(TipoQuota.Semestral));
+        Assert.Equal(3000, settings.GetDefaultQuotaAmount(TipoQuota.Anual));
+        Assert.Equal(6000, settings.GetDefaultQuotaAmount(TipoQuota.Bianual));
     }
 
     [Theory]
+    [InlineData(1250, 12.50)]
+    [InlineData(2500, 25.00)]
     [InlineData(5000, 50.00)]
-    [InlineData(10000, 100.00)]
-    [InlineData(18000, 180.00)]
     [InlineData(0, 0.00)]
     [InlineData(1, 0.01)]
     [InlineData(99, 0.99)]
@@ -132,9 +132,9 @@ public class ClubProfileSettingsTests
         // Arrange
         var settings = new ClubProfileSettings
         {
-            DefaultQuotaSemestral = 5000,
-            DefaultQuotaAnual = 10000,
-            DefaultQuotaBianual = 18000
+            DefaultQuotaSemestral = 1250,
+            DefaultQuotaAnual = 2500,
+            DefaultQuotaBianual = 5000
         };
 
         // Act - Cast an invalid integer to TipoQuota enum (simulating corruption or future enum value)
