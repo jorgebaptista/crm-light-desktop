@@ -1255,4 +1255,68 @@
   <data name="TransactionNotes" xml:space="preserve">
     <value>Receipt number: {0}</value>
   </data>
+  <!-- Event participant management -->
+  <data name="AddParticipant" xml:space="preserve">
+    <value>Add Participant</value>
+  </data>
+  <data name="AddSocioParticipant" xml:space="preserve">
+    <value>Add Member</value>
+  </data>
+  <data name="AddClienteParticipant" xml:space="preserve">
+    <value>Add Client</value>
+  </data>
+  <data name="GenerateReceiptForParticipant" xml:space="preserve">
+    <value>Check to generate a receipt for this participant (recommended for record-keeping)</value>
+  </data>
+  <data name="VoidParticipant" xml:space="preserve">
+    <value>Void Participant</value>
+  </data>
+  <data name="VoidParticipantConfirmation" xml:space="preserve">
+    <value>Are you sure you want to void this participant registration? This will remove the transaction from the balance and void any associated receipt.</value>
+  </data>
+  <data name="ParticipantAdded" xml:space="preserve">
+    <value>Participant added successfully</value>
+  </data>
+  <data name="ParticipantVoided" xml:space="preserve">
+    <value>Participant registration voided</value>
+  </data>
+  <data name="ParticipantAlreadyRegistered" xml:space="preserve">
+    <value>This person is already registered as a participant for this event</value>
+  </data>
+  <data name="EventParticipantReceipt" xml:space="preserve">
+    <value>Event Participant Receipt</value>
+  </data>
+  <data name="VoidReason" xml:space="preserve">
+    <value>Reason for Voiding</value>
+  </data>
+  <data name="VoidReasonRequired" xml:space="preserve">
+    <value>Please provide a reason for voiding this participant</value>
+  </data>
+  <data name="SelectParticipant" xml:space="preserve">
+    <value>Select Participant</value>
+  </data>
+  <data name="ParticipantPrice" xml:space="preserve">
+    <value>Participant Price</value>
+  </data>
+  <data name="GenerateReceiptNow" xml:space="preserve">
+    <value>Generate Receipt Now</value>
+  </data>
+  <data name="NoReceipt" xml:space="preserve">
+    <value>No Receipt</value>
+  </data>
+  <data name="ParticipantStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Participant" xml:space="preserve">
+    <value>Participant</value>
+  </data>
+  <data name="WillBeVoided" xml:space="preserve">
+    <value>The receipt will also be marked as voided</value>
+  </data>
+  <data name="NoMembersRegistered" xml:space="preserve">
+    <value>No members have been registered for this event yet</value>
+  </data>
+  <data name="NoClientsRegistered" xml:space="preserve">
+    <value>No clients have been registered for this event yet</value>
+  </data>
 </root>

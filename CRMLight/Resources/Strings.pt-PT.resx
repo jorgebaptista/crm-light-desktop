@@ -1258,4 +1258,68 @@
   <data name="TransactionNotes" xml:space="preserve">
     <value>Número de recibo: {0}</value>
   </data>
+  <!-- Event participant management -->
+  <data name="AddParticipant" xml:space="preserve">
+    <value>Adicionar Participante</value>
+  </data>
+  <data name="AddSocioParticipant" xml:space="preserve">
+    <value>Adicionar Sócio</value>
+  </data>
+  <data name="AddClienteParticipant" xml:space="preserve">
+    <value>Adicionar Cliente</value>
+  </data>
+  <data name="GenerateReceiptForParticipant" xml:space="preserve">
+    <value>Marque para gerar um recibo para este participante (recomendado para manter registos)</value>
+  </data>
+  <data name="VoidParticipant" xml:space="preserve">
+    <value>Anular Participante</value>
+  </data>
+  <data name="VoidParticipantConfirmation" xml:space="preserve">
+    <value>Tem a certeza de que pretende anular o registo deste participante? Isto irá remover a transação do balanço e anular qualquer recibo associado.</value>
+  </data>
+  <data name="ParticipantAdded" xml:space="preserve">
+    <value>Participante adicionado com sucesso</value>
+  </data>
+  <data name="ParticipantVoided" xml:space="preserve">
+    <value>Registo do participante anulado</value>
+  </data>
+  <data name="ParticipantAlreadyRegistered" xml:space="preserve">
+    <value>Esta pessoa já está registada como participante neste evento</value>
+  </data>
+  <data name="EventParticipantReceipt" xml:space="preserve">
+    <value>Recibo de Participante em Evento</value>
+  </data>
+  <data name="VoidReason" xml:space="preserve">
+    <value>Motivo da Anulação</value>
+  </data>
+  <data name="VoidReasonRequired" xml:space="preserve">
+    <value>Por favor forneça um motivo para anular este participante</value>
+  </data>
+  <data name="SelectParticipant" xml:space="preserve">
+    <value>Selecionar Participante</value>
+  </data>
+  <data name="ParticipantPrice" xml:space="preserve">
+    <value>Preço do Participante</value>
+  </data>
+  <data name="GenerateReceiptNow" xml:space="preserve">
+    <value>Gerar Recibo Agora</value>
+  </data>
+  <data name="NoReceipt" xml:space="preserve">
+    <value>Sem Recibo</value>
+  </data>
+  <data name="ParticipantStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Participant" xml:space="preserve">
+    <value>Participante</value>
+  </data>
+  <data name="WillBeVoided" xml:space="preserve">
+    <value>O recibo também será marcado como anulado</value>
+  </data>
+  <data name="NoMembersRegistered" xml:space="preserve">
+    <value>Nenhum sócio foi registado para este evento ainda</value>
+  </data>
+  <data name="NoClientsRegistered" xml:space="preserve">
+    <value>Nenhum cliente foi registado para este evento ainda</value>
+  </data>
 </root>
