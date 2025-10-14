@@ -239,6 +239,14 @@
                         @L["RestoreFromCloud"]
                     </MudButton>
                 </MudTooltip>
+                @if (CloudBackupService.IsConnected)
+                {
+                    <MudTooltip Text="@L["ResetCloudSyncTooltip"]">
+                        <MudButton Color="Color.Warning" Variant="Variant.Outlined" OnClick="ResetCloudSyncState">
+                            @L["ResetCloudSync"]
+                        </MudButton>
+                    </MudTooltip>
+                }
             </MudStack>
         </MudStack>
     </MudPaper>
@@ -473,6 +481,31 @@
         await CloudBackupService.DisconnectAsync();
         Snackbar.Add(L["DriveDisconnectSuccess"], Severity.Info);
         await RefreshBackupStatusAsync();
+    }
+
+    private async Task ResetCloudSyncState()
+    {
+        var confirmed = await DialogService.ShowMessageBox(
+            L["ResetCloudSync"],
+            L["ResetCloudSyncConfirm"],
+            yesText: L["Yes"],
+            cancelText: L["Cancel"]
+        );
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await CloudBackupService.ResetSyncStateAsync();
+            Snackbar.Add(L["ResetCloudSyncSuccess"], Severity.Success);
+            await RefreshBackupStatusAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reset cloud sync state");
+            Snackbar.Add(L["ResetCloudSyncFailed"], Severity.Error);
+        }
     }
 
     private void OnBackupStatusChanged(object? sender, EventArgs e)

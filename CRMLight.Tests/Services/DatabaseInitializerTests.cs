@@ -18,7 +18,7 @@ public class DatabaseInitializerTests
         var tempRoot = Path.Combine(Path.GetTempPath(), "crmlight-tests", Path.GetRandomFileName());
         Directory.CreateDirectory(tempRoot);
         var dbPath = Path.Combine(tempRoot, "empty.db");
-        
+
         try
         {
             // Create an empty 0KB file
@@ -40,10 +40,10 @@ public class DatabaseInitializerTests
             using var cmd = context.Database.GetDbConnection().CreateCommand();
             cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='Socios'";
             var result = cmd.ExecuteScalar();
-            
+
             Assert.NotNull(result);
             Assert.Equal("Socios", result.ToString());
-            
+
             // Verify file is no longer empty
             Assert.True(new FileInfo(dbPath).Length > 0);
         }
@@ -61,7 +61,7 @@ public class DatabaseInitializerTests
         var tempRoot = Path.Combine(Path.GetTempPath(), "crmlight-tests", Path.GetRandomFileName());
         Directory.CreateDirectory(tempRoot);
         var dbPath = Path.Combine(tempRoot, "missing.db");
-        
+
         try
         {
             Assert.False(File.Exists(dbPath));
@@ -78,12 +78,12 @@ public class DatabaseInitializerTests
             // Assert: Verify database file was created with schema
             Assert.True(File.Exists(dbPath));
             Assert.True(new FileInfo(dbPath).Length > 0);
-            
+
             context.Database.OpenConnection();
             using var cmd = context.Database.GetDbConnection().CreateCommand();
             cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'";
             var tableCount = Convert.ToInt32(cmd.ExecuteScalar());
-            
+
             // Should have multiple tables (Socios, Clientes, Eventos, etc.)
             Assert.True(tableCount > 10);
         }
@@ -100,7 +100,7 @@ public class DatabaseInitializerTests
         var tempRoot = Path.Combine(Path.GetTempPath(), "crmlight-tests", Path.GetRandomFileName());
         Directory.CreateDirectory(tempRoot);
         var dbPath = Path.Combine(tempRoot, "existing.db");
-        
+
         try
         {
             var options = new DbContextOptionsBuilder<AppDbContext>()
@@ -149,7 +149,7 @@ public class DatabaseInitializerTests
         var tempRoot = Path.Combine(Path.GetTempPath(), "crmlight-tests", Path.GetRandomFileName());
         Directory.CreateDirectory(tempRoot);
         var dbPath = Path.Combine(tempRoot, "corrupted.db");
-        
+
         try
         {
             // Write some garbage data (not valid SQLite format)
@@ -164,7 +164,7 @@ public class DatabaseInitializerTests
             // Act & Assert: Should handle corruption gracefully
             // In real scenario, this might throw, but we should handle it
             var exception = Record.Exception(() => DatabaseInitializer.Initialize(context));
-            
+
             // We expect this to potentially fail, but not crash the app
             // The initialization method should catch and handle this
             // For now, we just verify it doesn't throw unhandled exceptions
@@ -183,7 +183,7 @@ public class DatabaseInitializerTests
         var tempRoot = Path.Combine(Path.GetTempPath(), "crmlight-tests", Path.GetRandomFileName());
         Directory.CreateDirectory(tempRoot);
         var dbPath = Path.Combine(tempRoot, "wal-test.db");
-        
+
         try
         {
             File.WriteAllBytes(dbPath, Array.Empty<byte>());
@@ -202,7 +202,7 @@ public class DatabaseInitializerTests
             using var cmd = context.Database.GetDbConnection().CreateCommand();
             cmd.CommandText = "PRAGMA journal_mode;";
             var journalMode = cmd.ExecuteScalar()?.ToString();
-            
+
             Assert.Equal("wal", journalMode, ignoreCase: true);
         }
         finally
@@ -218,7 +218,7 @@ public class DatabaseInitializerTests
         var tempRoot = Path.Combine(Path.GetTempPath(), "crmlight-tests", Path.GetRandomFileName());
         Directory.CreateDirectory(tempRoot);
         var dbPath = Path.Combine(tempRoot, "multi-init.db");
-        
+
         try
         {
             var options = new DbContextOptionsBuilder<AppDbContext>()

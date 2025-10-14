@@ -573,6 +573,21 @@
   <data name="RestoreFromCloud" xml:space="preserve">
     <value>Restore from cloud</value>
   </data>
+  <data name="ResetCloudSync" xml:space="preserve">
+    <value>Reset sync state</value>
+  </data>
+  <data name="ResetCloudSyncTooltip" xml:space="preserve">
+    <value>Clear cached sync state to force a fresh sync (troubleshooting)</value>
+  </data>
+  <data name="ResetCloudSyncConfirm" xml:space="preserve">
+    <value>This will clear the cached cloud sync state and force a fresh sync on the next upload. Continue?</value>
+  </data>
+  <data name="ResetCloudSyncSuccess" xml:space="preserve">
+    <value>Cloud sync state reset successfully</value>
+  </data>
+  <data name="ResetCloudSyncFailed" xml:space="preserve">
+    <value>Failed to reset cloud sync state</value>
+  </data>
   <data name="DangerZone" xml:space="preserve">
     <value>Danger zone</value>
   </data>

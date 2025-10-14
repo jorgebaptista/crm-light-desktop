@@ -34,5 +34,7 @@ public interface ICloudBackupService
 
     Task RestoreFromCloudAsync(CancellationToken cancellationToken = default);
 
+    Task ResetSyncStateAsync(CancellationToken cancellationToken = default);
+
     CloudBackupConfiguration GetConfiguration();
 }

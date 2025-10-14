@@ -576,6 +576,21 @@
   <data name="RestoreFromCloud" xml:space="preserve">
     <value>Restaurar da cloud</value>
   </data>
+  <data name="ResetCloudSync" xml:space="preserve">
+    <value>Redefinir sincronização</value>
+  </data>
+  <data name="ResetCloudSyncTooltip" xml:space="preserve">
+    <value>Limpar estado de sincronização para forçar uma sincronização fresca (resolução de problemas)</value>
+  </data>
+  <data name="ResetCloudSyncConfirm" xml:space="preserve">
+    <value>Isto irá limpar o estado de sincronização da cloud e forçar uma sincronização fresca no próximo envio. Continuar?</value>
+  </data>
+  <data name="ResetCloudSyncSuccess" xml:space="preserve">
+    <value>Estado de sincronização redefinido com sucesso</value>
+  </data>
+  <data name="ResetCloudSyncFailed" xml:space="preserve">
+    <value>Falha ao redefinir estado de sincronização</value>
+  </data>
   <data name="DangerZone" xml:space="preserve">
     <value>Zona de risco</value>
   </data>

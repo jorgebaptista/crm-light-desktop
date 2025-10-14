@@ -288,6 +288,17 @@ public class GoogleDriveBackupService : ICloudBackupService
             // Fetch remote metadata to decide action by MD5
             var remoteMeta = await GetDriveFileMetadataAsync(service, fileId, cancellationToken);
 
+            // If the file was deleted on Drive, create a new one
+            if (remoteMeta is null)
+            {
+                logger.LogInformation("Remote file no longer exists. Creating new backup file on Drive.");
+                fileId = await EnsureDriveFileAsync(service, cancellationToken);
+                state.FileId = fileId;
+                stateStore.Save(state);
+                // Re-fetch metadata for the new file
+                remoteMeta = await GetDriveFileMetadataAsync(service, fileId, cancellationToken);
+            }
+
             // Soft-lock: respect another machine's lease; otherwise acquire our own before push/pull
             if (HasValidLockFromAnotherMachine(remoteMeta, out _))
             {
@@ -303,7 +314,22 @@ public class GoogleDriveBackupService : ICloudBackupService
                 return;
             }
 
-            await SetSoftLockAsync(service, fileId, TimeSpan.FromSeconds(90), cancellationToken);
+            // Try to acquire soft lock; if file vanished, bail and retry will create new file
+            try
+            {
+                await SetSoftLockAsync(service, fileId, TimeSpan.FromSeconds(90), cancellationToken);
+            }
+            catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.NotFound)
+            {
+                logger.LogWarning("File vanished while trying to acquire lock. Will retry on next sync.");
+                state.FileId = null;
+                stateStore.Save(state);
+                TryDeleteSnapshot(snapshot.Path);
+                lastSnapshot = null;
+                UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+                return;
+            }
+            
             var lockAcquired = true;
             var remoteMd5 = remoteMeta?.Md5Checksum;
             var priorRemoteMd5 = state.LastRemoteMd5;
@@ -608,6 +634,30 @@ public class GoogleDriveBackupService : ICloudBackupService
         UpdateStatus();
     }
 
+    /// <summary>
+    /// Resets the cloud sync state, clearing cached file ID to force a fresh sync.
+    /// Useful for troubleshooting sync issues after database deletions or migrations.
+    /// </summary>
+    public Task ResetSyncStateAsync(CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation("Resetting cloud sync state - will force fresh sync on next upload");
+        
+        // Clear the cached file ID to force EnsureDriveFileAsync to search/create
+        state.FileId = null;
+        state.LastRemoteMd5 = null;
+        state.LastRemoteEtag = null;
+        state.LastRemoteModifiedUtc = null;
+        state.LastRemoteSizeBytes = null;
+        state.LastLocalSnapshotMd5 = null;
+        state.LastError = null;
+        state.HasPendingChanges = false;
+        state.ConsecutiveFailures = 0;
+        stateStore.Save(state);
+        
+        UpdateStatus();
+        return Task.CompletedTask;
+    }
+
     private void TryDeleteSnapshot(string path)
     {
         try
@@ -781,7 +831,7 @@ public class GoogleDriveBackupService : ICloudBackupService
     private void ValidateDownloadedDatabase(string filePath)
     {
         var fileInfo = new FileInfo(filePath);
-        
+
         // Check 1: File must exist and not be empty
         if (!fileInfo.Exists || fileInfo.Length == 0)
         {

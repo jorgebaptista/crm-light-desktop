@@ -1,4 +1,4 @@
-using CRMLight.Core.Data;
+﻿using CRMLight.Core.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace CRMLight.Services.Env;
@@ -39,11 +39,11 @@ public static class DatabaseInitializer
         {
             dbContext.Database.OpenConnection();
             using var cmd = dbContext.Database.GetDbConnection().CreateCommand();
-            
+
             // Query sqlite_master for any user tables (excluding SQLite internal tables)
             cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' LIMIT 1";
             var result = cmd.ExecuteScalar();
-            
+
             return result is not null && result != DBNull.Value;
         }
         catch

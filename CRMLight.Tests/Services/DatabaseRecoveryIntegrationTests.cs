@@ -64,7 +64,7 @@ public class DatabaseRecoveryIntegrationTests
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             GC.Collect();
             GC.WaitForPendingFinalizers();
-            
+
             File.Delete(dbPath);
             var corruptedData = new byte[500];
             new Random().NextBytes(corruptedData);
@@ -77,7 +77,7 @@ public class DatabaseRecoveryIntegrationTests
                 // It may fail, which is acceptable - the important thing is that
                 // it doesn't crash and allows recovery
                 var exception = Record.Exception(() => DatabaseInitializer.Initialize(context));
-                
+
                 // Either it succeeds in recovering or fails gracefully
                 // Both are acceptable outcomes
                 if (exception != null)
@@ -131,7 +131,7 @@ public class DatabaseRecoveryIntegrationTests
             using (var context = new AppDbContext(options))
             {
                 DatabaseInitializer.Initialize(context);
-                
+
                 // Should still work
                 context.Set<CRMLight.Core.Models.Socio>().Add(new CRMLight.Core.Models.Socio
                 {
@@ -145,7 +145,7 @@ public class DatabaseRecoveryIntegrationTests
             using (var context = new AppDbContext(options))
             {
                 DatabaseInitializer.Initialize(context);
-                
+
                 var count = context.Set<CRMLight.Core.Models.Socio>().Count();
                 Assert.Equal(1, count);
             }
@@ -165,7 +165,7 @@ public class DatabaseRecoveryIntegrationTests
     public void ValidateDatabaseFile_WithValidFile_Succeeds()
     {
         // Test the validation logic with a properly initialized database
-        
+
         var tempRoot = Path.Combine(Path.GetTempPath(), "crmlight-tests", Path.GetRandomFileName());
         Directory.CreateDirectory(tempRoot);
         var dbPath = Path.Combine(tempRoot, "valid.db");
@@ -173,19 +173,24 @@ public class DatabaseRecoveryIntegrationTests
         try
         {
             // Create a valid database
-            var connection = new SqliteConnection($"Data Source={dbPath}");
-            connection.Open();
-
-            var options = new DbContextOptionsBuilder<AppDbContext>()
-                .UseSqlite(connection)
-                .Options;
-
-            using (var context = new AppDbContext(options))
+            using (var connection = new SqliteConnection($"Data Source={dbPath}"))
             {
-                context.Database.EnsureCreated();
+                connection.Open();
+
+                var options = new DbContextOptionsBuilder<AppDbContext>()
+                    .UseSqlite(connection)
+                    .Options;
+
+                using (var context = new AppDbContext(options))
+                {
+                    context.Database.EnsureCreated();
+                }
+
+                connection.Close();
             }
 
-            connection.Close();
+            // Clear the connection pool to release file locks
+            SqliteConnection.ClearAllPools();
 
             // Verify the file is valid
             Assert.True(new FileInfo(dbPath).Length > 1000);
@@ -194,7 +199,9 @@ public class DatabaseRecoveryIntegrationTests
             var header = new byte[16];
             using (var fs = new FileStream(dbPath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
+#pragma warning disable CA2022 // Avoid inexact read - OK for fixed-size SQLite header
                 fs.Read(header, 0, 16);
+#pragma warning restore CA2022
             }
 
             // SQLite magic header: "SQLite format 3\0"
@@ -224,10 +231,10 @@ public class DatabaseRecoveryIntegrationTests
         {
             File.WriteAllBytes(dbPath, Array.Empty<byte>());
             var fileInfo = new FileInfo(dbPath);
-            
+
             Assert.True(fileInfo.Exists);
             Assert.Equal(0, fileInfo.Length);
-            
+
             // This simple check is what the validation method should do
             Assert.True(fileInfo.Length == 0, "Empty file detected");
         }
@@ -255,7 +262,9 @@ public class DatabaseRecoveryIntegrationTests
             var header = new byte[16];
             using (var fs = new FileStream(dbPath, FileMode.Open, FileAccess.Read))
             {
+#pragma warning disable CA2022 // Avoid inexact read - OK for fixed-size SQLite header
                 fs.Read(header, 0, 16);
+#pragma warning restore CA2022
             }
 
             var expectedMagic = new byte[] { 0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0x66, 0x6f, 0x72, 0x6d, 0x61, 0x74, 0x20, 0x33, 0x00 };

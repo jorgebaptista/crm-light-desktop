@@ -88,6 +88,8 @@ public class DatabaseSyncCoordinatorTests
 
         public Task RestoreFromCloudAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
+        public Task ResetSyncStateAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public async Task UploadDatabaseAsync(CancellationToken cancellationToken = default)
         {
             UploadCallCount++;

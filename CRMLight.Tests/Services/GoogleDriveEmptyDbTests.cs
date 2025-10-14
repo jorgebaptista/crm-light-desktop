@@ -36,18 +36,18 @@ public class GoogleDriveEmptyDbTests
                 .Options;
 
             using var context = new AppDbContext(options);
-            
+
             // This is what MauiProgram.InitializeDatabase does
             DatabaseInitializer.Initialize(context);
 
             // Assert: Database should now have schema
             context.Database.OpenConnection();
             using var cmd = context.Database.GetDbConnection().CreateCommand();
-            
+
             // Check for core tables
             cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('Socios', 'Clientes', 'Eventos')";
             var tableCount = Convert.ToInt32(cmd.ExecuteScalar());
-            
+
             Assert.True(tableCount >= 3, "Core tables should be created");
             Assert.True(new FileInfo(dbPath).Length > 1000, "Database file should be properly initialized, not empty");
 
@@ -181,7 +181,7 @@ public class GoogleDriveEmptyDbTests
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             GC.Collect();
             GC.WaitForPendingFinalizers();
-            
+
             File.Delete(dbPath);
             File.WriteAllBytes(dbPath, Array.Empty<byte>());
             Assert.Equal(0, new FileInfo(dbPath).Length);
@@ -195,7 +195,7 @@ public class GoogleDriveEmptyDbTests
                 var socios = context.Set<CRMLight.Core.Models.Socio>().ToList();
                 // Data is lost (expected when file was replaced), but schema should be there
                 Assert.Empty(socios);
-                
+
                 // But we should be able to add new data
                 context.Set<CRMLight.Core.Models.Socio>().Add(new CRMLight.Core.Models.Socio
                 {
