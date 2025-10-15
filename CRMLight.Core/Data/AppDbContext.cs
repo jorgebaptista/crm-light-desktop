@@ -25,9 +25,11 @@ namespace CRMLight.Core.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // Configure many-to-many relationship for Evento-Socio
+            // Unique constraint only for non-voided records (allows re-adding after void)
             modelBuilder.Entity<EventoSocio>()
                 .HasIndex(es => new { es.EventoId, es.SocioId })
-                .IsUnique();
+                .IsUnique()
+                .HasFilter("[IsVoided] = 0");
 
             modelBuilder.Entity<EventoSocio>()
                 .HasOne(es => es.Evento)
@@ -40,9 +42,11 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(es => es.SocioId);
 
             // Configure many-to-many relationship for Evento-Cliente
+            // Unique constraint only for non-voided records (allows re-adding after void)
             modelBuilder.Entity<EventoCliente>()
                 .HasIndex(ec => new { ec.EventoId, ec.ClienteId })
-                .IsUnique();
+                .IsUnique()
+                .HasFilter("[IsVoided] = 0");
 
             modelBuilder.Entity<EventoCliente>()
                 .HasOne(ec => ec.Evento)

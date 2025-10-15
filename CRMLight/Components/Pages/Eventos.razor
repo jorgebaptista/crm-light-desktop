@@ -497,6 +497,15 @@
                                                 Title="@L["ViewReceipt"]"
                                                 OnClick="() => ViewReceipt(context.ReceiptId.Value)" />
                                         }
+                                        @if (!context.ReceiptId.HasValue && !context.IsVoided)
+                                        {
+                                            <MudIconButton 
+                                                Icon="@Icons.Material.Filled.RequestPage"
+                                                Size="Size.Small"
+                                                Color="Color.Secondary"
+                                                Title="@L["GenerateReceipt"]"
+                                                OnClick="() => GenerateSocioReceiptLater(context)" />
+                                        }
                                         @if (!context.IsVoided)
                                         {
                                             <MudIconButton 
@@ -578,6 +587,15 @@
                                                 Color="Color.Primary"
                                                 Title="@L["ViewReceipt"]"
                                                 OnClick="() => ViewReceipt(context.ReceiptId.Value)" />
+                                        }
+                                        @if (!context.ReceiptId.HasValue && !context.IsVoided)
+                                        {
+                                            <MudIconButton 
+                                                Icon="@Icons.Material.Filled.RequestPage"
+                                                Size="Size.Small"
+                                                Color="Color.Secondary"
+                                                Title="@L["GenerateReceipt"]"
+                                                OnClick="() => GenerateClienteReceiptLater(context)" />
                                         }
                                         @if (!context.IsVoided)
                                         {
@@ -980,6 +998,96 @@
         {
             Logger.LogError(ex, "Error viewing receipt");
             Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task GenerateSocioReceiptLater(EventoSocio participant)
+    {
+        if (currentEvent == null || participant.Socio == null) return;
+
+        try
+        {
+            isAddingParticipant = true;
+            StateHasChanged();
+
+            // Generate receipt
+            var result = await ReceiptManager.CreateForEventParticipantAsync(
+                participant.Socio,
+                currentEvent,
+                currentEvent.PrecoSocio,
+                ClubProfileStore.Get().DefaultPlace,
+                DateTime.UtcNow
+            );
+
+            // Update participant with receipt ID
+            await EventoService.UpdateSocioParticipantReceiptAsync(participant.Id, result.receipt.ID);
+
+            // Reload participants
+            if (currentParticipantsEventId.HasValue)
+            {
+                await LoadParticipantLists(currentParticipantsEventId.Value);
+            }
+
+            Snackbar.Add(L["ReceiptGenerated"].Value, Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error generating receipt for socio participant");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isAddingParticipant = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task GenerateClienteReceiptLater(EventoCliente participant)
+    {
+        if (currentEvent == null || participant.Cliente == null) return;
+
+        try
+        {
+            isAddingParticipant = true;
+            StateHasChanged();
+
+            // Convert Cliente to Socio for receipt generation (receipts require Socio)
+            var socio = new Socio 
+            { 
+                ID = participant.Cliente.ID,
+                NomeCompleto = participant.Cliente.NomeCompleto,
+                Email = participant.Cliente.Email
+            };
+
+            // Generate receipt
+            var result = await ReceiptManager.CreateForEventParticipantAsync(
+                socio,
+                currentEvent,
+                currentEvent.PrecoCliente,
+                ClubProfileStore.Get().DefaultPlace,
+                DateTime.UtcNow
+            );
+
+            // Update participant with receipt ID
+            await EventoService.UpdateClienteParticipantReceiptAsync(participant.Id, result.receipt.ID);
+
+            // Reload participants
+            if (currentParticipantsEventId.HasValue)
+            {
+                await LoadParticipantLists(currentParticipantsEventId.Value);
+            }
+
+            Snackbar.Add(L["ReceiptGenerated"].Value, Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error generating receipt for cliente participant");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isAddingParticipant = false;
+            StateHasChanged();
         }
     }
 

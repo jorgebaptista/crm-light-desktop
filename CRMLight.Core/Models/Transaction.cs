@@ -126,6 +126,22 @@ public class Transaction
     public bool IsProjected { get; set; }
 
     /// <summary>
+    /// Indicates if this transaction has been voided/cancelled.
+    /// Voided transactions should not appear in balance calculations.
+    /// </summary>
+    public bool IsVoided { get; set; }
+
+    /// <summary>
+    /// Reason for voiding this transaction (e.g., "Participant cancelled").
+    /// </summary>
+    public string? VoidedReason { get; set; }
+
+    /// <summary>
+    /// When this transaction was voided.
+    /// </summary>
+    public DateTime? VoidedAt { get; set; }
+
+    /// <summary>
     /// When this transaction record was created in the system.
     /// </summary>
     [Required]

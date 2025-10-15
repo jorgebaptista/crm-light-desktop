@@ -216,17 +216,19 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         participant.VoidedReason = reason;
         participant.VoidedAt = DateTime.UtcNow;
 
-        // Delete the transaction (since Transaction doesn't support voiding yet)
+        // Void the transaction if it exists
         if (participant.TransactionId.HasValue)
         {
             var transaction = await context.Set<Transaction>().FindAsync(participant.TransactionId.Value);
             if (transaction != null)
             {
-                context.Set<Transaction>().Remove(transaction);
+                transaction.IsVoided = true;
+                transaction.VoidedReason = reason;
+                transaction.VoidedAt = DateTime.UtcNow;
             }
         }
 
-        // Void the receipt if it exists (Receipt only has IsVoided flag)
+        // Void the receipt if it exists
         if (participant.Receipt != null)
         {
             participant.Receipt.IsVoided = true;
@@ -265,17 +267,19 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         participant.VoidedReason = reason;
         participant.VoidedAt = DateTime.UtcNow;
 
-        // Delete the transaction (since Transaction doesn't support voiding yet)
+        // Void the transaction if it exists
         if (participant.TransactionId.HasValue)
         {
             var transaction = await context.Set<Transaction>().FindAsync(participant.TransactionId.Value);
             if (transaction != null)
             {
-                context.Set<Transaction>().Remove(transaction);
+                transaction.IsVoided = true;
+                transaction.VoidedReason = reason;
+                transaction.VoidedAt = DateTime.UtcNow;
             }
         }
 
-        // Void the receipt if it exists (Receipt only has IsVoided flag)
+        // Void the receipt if it exists
         if (participant.Receipt != null)
         {
             participant.Receipt.IsVoided = true;
@@ -284,6 +288,40 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         await context.SaveChangesAsync();
 
         _logger?.LogInformation("Voided cliente participant {ParticipantId} with reason: {Reason}", participantId, reason);
+    }
+
+    /// <summary>
+    /// Updates a socio participant with a receipt ID (for generating receipts later).
+    /// </summary>
+    public async Task UpdateSocioParticipantReceiptAsync(int participantId, int receiptId)
+    {
+        var participant = await context.Set<EventoSocio>().FindAsync(participantId);
+        if (participant == null)
+        {
+            throw new InvalidOperationException("Participant not found");
+        }
+
+        participant.ReceiptId = receiptId;
+        await context.SaveChangesAsync();
+
+        _logger?.LogInformation("Updated socio participant {ParticipantId} with receipt {ReceiptId}", participantId, receiptId);
+    }
+
+    /// <summary>
+    /// Updates a cliente participant with a receipt ID (for generating receipts later).
+    /// </summary>
+    public async Task UpdateClienteParticipantReceiptAsync(int participantId, int receiptId)
+    {
+        var participant = await context.Set<EventoCliente>().FindAsync(participantId);
+        if (participant == null)
+        {
+            throw new InvalidOperationException("Participant not found");
+        }
+
+        participant.ReceiptId = receiptId;
+        await context.SaveChangesAsync();
+
+        _logger?.LogInformation("Updated cliente participant {ParticipantId} with receipt {ReceiptId}", participantId, receiptId);
     }
 
     // Legacy methods - kept for backward compatibility but marked as obsolete
