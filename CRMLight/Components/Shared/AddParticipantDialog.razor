@@ -58,13 +58,6 @@
                          Dense="true">
                 @L["GenerateReceipt"]
             </MudCheckBox>
-            
-            @if (GenerateReceipt)
-            {
-                <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2">
-                    @L["GenerateReceiptForParticipant"]
-                </MudAlert>
-            }
         </MudStack>
     </DialogContent>
     
@@ -93,6 +86,8 @@
     [Parameter] public int ParticipantPrice { get; set; }
     [Parameter] public List<Socio> AvailableSocios { get; set; } = new();
     [Parameter] public List<Cliente> AvailableClientes { get; set; } = new();
+    [Parameter] public List<int> RegisteredSocioIds { get; set; } = new();
+    [Parameter] public List<int> RegisteredClienteIds { get; set; } = new();
     [Parameter] public bool IsBusy { get; set; }
     [Parameter] public EventCallback<(object participant, bool generateReceipt)> OnConfirm { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
@@ -109,10 +104,13 @@
 
     private Task<IEnumerable<Socio>> SearchSocios(string value, CancellationToken token)
     {
+        // Filter out already registered socios
+        var available = AvailableSocios.Where(s => !RegisteredSocioIds.Contains(s.ID));
+        
         if (string.IsNullOrWhiteSpace(value))
-            return Task.FromResult(AvailableSocios.AsEnumerable());
+            return Task.FromResult(available.AsEnumerable());
 
-        var filtered = AvailableSocios
+        var filtered = available
             .Where(s => s.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase) ||
                        s.ID.ToString().Contains(value))
             .AsEnumerable();
@@ -122,10 +120,13 @@
 
     private Task<IEnumerable<Cliente>> SearchClientes(string value, CancellationToken token)
     {
+        // Filter out already registered clientes
+        var available = AvailableClientes.Where(c => !RegisteredClienteIds.Contains(c.ID));
+        
         if (string.IsNullOrWhiteSpace(value))
-            return Task.FromResult(AvailableClientes.AsEnumerable());
+            return Task.FromResult(available.AsEnumerable());
 
-        var filtered = AvailableClientes
+        var filtered = available
             .Where(c => c.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase) ||
                        c.ID.ToString().Contains(value))
             .AsEnumerable();

@@ -1340,4 +1340,10 @@
   <data name="NoClientsRegistered" xml:space="preserve">
     <value>No clients have been registered for this event yet</value>
   </data>
+  <data name="NoMembers" xml:space="preserve">
+    <value>No members</value>
+  </data>
+  <data name="NoClients" xml:space="preserve">
+    <value>No clients</value>
+  </data>
 </root>

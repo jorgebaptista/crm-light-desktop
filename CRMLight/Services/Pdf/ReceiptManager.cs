@@ -161,7 +161,7 @@ public class ReceiptManager(
             Number = number,
             IssueDate = issueDate,
             AmountCents = amountCents,
-            Reference = $"Participação - {evento.NomeEvento}",
+            Reference = $"Participação Evento - {evento.NomeEvento}",
             Place = place,
             FilePath = string.Empty // temporary, will be updated after PDF generation
         };
@@ -172,7 +172,7 @@ public class ReceiptManager(
         var req = new ReceiptPdfService.ReceiptRequest(
             Socio: socio,
             AmountCents: amountCents,
-            Reference: $"Participação - {evento.NomeEvento}",
+            Reference: $"Participação Evento - {evento.NomeEvento}",
             Place: place,
             IssueDate: issueDate,
             ReceiptNumber: number,

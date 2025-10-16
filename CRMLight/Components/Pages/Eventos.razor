@@ -135,21 +135,49 @@
 
                         @if (ViewModel.GetSociosFor(context.ID).Any(x => x.IsSelected) || ViewModel.GetClientesFor(context.ID).Any(x => x.IsSelected))
                         {
-                            <MudStack Row="true" Spacing="2" Class="mb-2 align-center">
+                            <MudStack Row="true" Spacing="2" Class="mb-3 align-center">
                                 <MudChip T="string" Color="Color.Secondary" Variant="Variant.Outlined">@L["Members"]: <b class="ms-1">@ViewModel.GetSociosFor(context.ID).Count(s => s.IsSelected)</b></MudChip>
                                 <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">@L["Clients"]: <b class="ms-1">@ViewModel.GetClientesFor(context.ID).Count(c => c.IsSelected)</b></MudChip>
                                 <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined">@L["Entries"]: <b class="ms-1">@MoneyUtils.FormatEuro(ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente))</b></MudChip>
                             </MudStack>
-                            <MudStack Row="true" Spacing="1" Class="mb-3">
-                                @foreach (var s in ViewModel.GetSociosFor(context.ID).Where(x => x.IsSelected))
-                                {
-                                    <MudChip T="string" Color="Color.Secondary" Size="Size.Small">@s.NomeCompleto</MudChip>
-                                }
-                                @foreach (var c in ViewModel.GetClientesFor(context.ID).Where(x => x.IsSelected))
-                                {
-                                    <MudChip T="string" Color="Color.Primary" Size="Size.Small">@c.NomeCompleto</MudChip>
-                                }
-                            </MudStack>
+                            
+                            <MudGrid Spacing="2" Class="mb-3">
+                                <!-- Members Column -->
+                                <MudItem xs="12" md="6">
+                                    <MudText Typo="Typo.subtitle2" Color="Color.Secondary" Class="mb-2">
+                                        <MudIcon Icon="@Icons.Material.Filled.PersonOutline" Size="Size.Small" Class="me-1" />
+                                        @L["Members"]
+                                    </MudText>
+                                    <MudStack Spacing="1">
+                                        @foreach (var s in ViewModel.GetSociosFor(context.ID).Where(x => x.IsSelected))
+                                        {
+                                            <MudChip T="string" Color="Color.Secondary" Size="Size.Small" Variant="Variant.Filled">@s.NomeCompleto</MudChip>
+                                        }
+                                        @if (!ViewModel.GetSociosFor(context.ID).Any(x => x.IsSelected))
+                                        {
+                                            <MudText Typo="Typo.body2" Color="Color.Tertiary">@L["NoMembers"]</MudText>
+                                        }
+                                    </MudStack>
+                                </MudItem>
+                                
+                                <!-- Clients Column -->
+                                <MudItem xs="12" md="6">
+                                    <MudText Typo="Typo.subtitle2" Color="Color.Primary" Class="mb-2">
+                                        <MudIcon Icon="@Icons.Material.Filled.PersonOutline" Size="Size.Small" Class="me-1" />
+                                        @L["Clients"]
+                                    </MudText>
+                                    <MudStack Spacing="1">
+                                        @foreach (var c in ViewModel.GetClientesFor(context.ID).Where(x => x.IsSelected))
+                                        {
+                                            <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled">@c.NomeCompleto</MudChip>
+                                        }
+                                        @if (!ViewModel.GetClientesFor(context.ID).Any(x => x.IsSelected))
+                                        {
+                                            <MudText Typo="Typo.body2" Color="Color.Tertiary">@L["NoClients"]</MudText>
+                                        }
+                                    </MudStack>
+                                </MudItem>
+                            </MudGrid>
                         }
                         else
                         {
@@ -632,6 +660,7 @@
     IsSocio="true"
     ParticipantPrice="@(currentEvent?.PrecoSocio ?? 0)"
     AvailableSocios="@availableSocios"
+    RegisteredSocioIds="@(currentEventSocioParticipants.Where(p => !p.IsVoided).Select(p => p.SocioId).ToList())"
     IsBusy="@isAddingParticipant"
     OnConfirm="@(async args => await HandleAddSocio(((Socio)args.participant, args.generateReceipt)))"
     OnCancel="@(() => showAddSocioDialog = false)" />
@@ -642,6 +671,7 @@
     IsSocio="false"
     ParticipantPrice="@(currentEvent?.PrecoCliente ?? 0)"
     AvailableClientes="@availableClientes"
+    RegisteredClienteIds="@(currentEventClienteParticipants.Where(p => !p.IsVoided).Select(p => p.ClienteId).ToList())"
     IsBusy="@isAddingParticipant"
     OnConfirm="@(async args => await HandleAddCliente(((Cliente)args.participant, args.generateReceipt)))"
     OnCancel="@(() => showAddClienteDialog = false)" />

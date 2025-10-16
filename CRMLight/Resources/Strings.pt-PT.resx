@@ -1343,4 +1343,10 @@
   <data name="NoClientsRegistered" xml:space="preserve">
     <value>Nenhum cliente foi registado para este evento ainda</value>
   </data>
+  <data name="NoMembers" xml:space="preserve">
+    <value>Sem sócios</value>
+  </data>
+  <data name="NoClients" xml:space="preserve">
+    <value>Sem clientes</value>
+  </data>
 </root>
