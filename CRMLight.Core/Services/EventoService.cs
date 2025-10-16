@@ -6,9 +6,10 @@ using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class EventoService(IGenericRepository<Evento> eventoRepository, IGenericRepository<EventoSocio> eventoSocioRepository, IGenericRepository<EventoCliente> eventoClienteRepository, AppDbContext context, TransactionService transactions, ILogger<EventoService>? logger = null)
+public class EventoService(IGenericRepository<Evento> eventoRepository, IGenericRepository<EventoSocio> eventoSocioRepository, IGenericRepository<EventoCliente> eventoClienteRepository, AppDbContext context, TransactionService transactions, ReceiptService receiptService, ILogger<EventoService>? logger = null)
 {
     private readonly TransactionService _transactions = transactions;
+    private readonly ReceiptService _receiptService = receiptService;
     private readonly ILogger<EventoService>? _logger = logger;
     public async Task<List<Evento>> GetAllEventosAsync() => await eventoRepository.GetAllAsync();
 
@@ -229,9 +230,9 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         }
 
         // Void the receipt if it exists
-        if (participant.Receipt != null)
+        if (participant.ReceiptId.HasValue)
         {
-            participant.Receipt.IsVoided = true;
+            await _receiptService.MarkVoidedAsync(participant.ReceiptId.Value, $"Participant voided: {reason}");
         }
 
         await context.SaveChangesAsync();
@@ -280,9 +281,9 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         }
 
         // Void the receipt if it exists
-        if (participant.Receipt != null)
+        if (participant.ReceiptId.HasValue)
         {
-            participant.Receipt.IsVoided = true;
+            await _receiptService.MarkVoidedAsync(participant.ReceiptId.Value, $"Participant voided: {reason}");
         }
 
         await context.SaveChangesAsync();

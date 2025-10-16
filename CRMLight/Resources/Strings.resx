@@ -1075,12 +1075,6 @@
   <data name="ViewReceipt" xml:space="preserve">
     <value>View Receipt</value>
   </data>
-  <data name="GenerateReceipt" xml:space="preserve">
-    <value>Generate Receipt</value>
-  </data>
-  <data name="ReceiptGenerated" xml:space="preserve">
-    <value>Receipt generated successfully</value>
-  </data>
   <data name="OpenReceipt" xml:space="preserve">
     <value>Open Receipt</value>
   </data>

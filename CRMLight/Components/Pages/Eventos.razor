@@ -686,6 +686,32 @@
     OnConfirm="@HandleVoidParticipant"
     OnCancel="@(() => showVoidDialog = false)" />
 
+<!-- Open Receipt Dialog (After Generation) -->
+<MudDialog @bind-Visible="showOpenReceiptDialog">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["ReceiptGenerated"]</SectionSubtitle>
+        <MudText>@(lastReceiptPath)</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => showOpenReceiptDialog = false)">@L["Close"]</MudButton>
+        @if (!string.IsNullOrWhiteSpace(lastDriveId))
+        {
+            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(new Receipt { DriveFileId = lastDriveId }))">@L["ViewInDrive"]</MudButton>
+        }
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@OpenReceiptDirect">@L["OpenReceipt"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+<!-- Loading Overlay for Receipt Generation -->
+<MudOverlay Visible="@isAddingParticipant" DarkBackground="true" Absolute="false">
+    <MudPaper Class="pa-6" Elevation="3">
+        <MudStack AlignItems="AlignItems.Center" Spacing="3">
+            <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" />
+            <MudText Typo="Typo.h6">@L["Generating"]...</MudText>
+        </MudStack>
+    </MudPaper>
+</MudOverlay>
+
 
 @code {
     private Evento currentEvento = new() { DataEvento = DateTime.Today };
@@ -720,6 +746,10 @@
     private bool voidParticipantHasReceipt = false;
     private bool voidingIsSocio = false;
 
+    // Open receipt dialog (after generation)
+    private bool showOpenReceiptDialog = false;
+    private string? lastReceiptPath = null;
+    private string? lastDriveId = null;
     
     private DialogOptions participantsDialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Large };
 
@@ -823,6 +853,9 @@
         availableSocios = await SocioService.GetAllSociosAsync();
         availableClientes = await ClienteService.GetAllClientesAsync();
         
+        // Reload ViewModel participants to refresh expandable detail view
+        await ViewModel.LoadParticipantsAsync(eventoId);
+        
         StateHasChanged();
     }
 
@@ -866,6 +899,10 @@
                     DateTime.UtcNow
                 );
                 receipt = result.receipt;
+                
+                // Store receipt info for dialog
+                lastReceiptPath = receipt.FilePath;
+                lastDriveId = receipt.DriveFileId;
             }
 
             // Add participant with optional receipt
@@ -878,7 +915,14 @@
             // Reload participants
             await LoadParticipantLists(currentParticipantsEventId.Value);
             
+            // Show success message
             Snackbar.Add(L["ParticipantAdded"].Value, Severity.Success);
+            
+            // Show receipt dialog if generated
+            if (receipt != null)
+            {
+                showOpenReceiptDialog = true;
+            }
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("already registered"))
         {
@@ -925,6 +969,10 @@
                     DateTime.UtcNow
                 );
                 receipt = result.receipt;
+                
+                // Store receipt info for dialog
+                lastReceiptPath = receipt.FilePath;
+                lastDriveId = receipt.DriveFileId;
             }
 
             // Add participant with optional receipt
@@ -937,7 +985,14 @@
             // Reload participants
             await LoadParticipantLists(currentParticipantsEventId.Value);
             
+            // Show success message
             Snackbar.Add(L["ParticipantAdded"].Value, Severity.Success);
+            
+            // Show receipt dialog if generated
+            if (receipt != null)
+            {
+                showOpenReceiptDialog = true;
+            }
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("already registered"))
         {
@@ -983,13 +1038,27 @@
 
         try
         {
+            int? receiptId = null;
+
             if (voidingIsSocio)
             {
+                var participant = currentEventSocioParticipants.FirstOrDefault(p => p.Id == args.participantId);
+                receiptId = participant?.ReceiptId;
+                
                 await EventoService.VoidSocioParticipantAsync(args.participantId, args.reason);
             }
             else
             {
+                var participant = currentEventClienteParticipants.FirstOrDefault(p => p.Id == args.participantId);
+                receiptId = participant?.ReceiptId;
+                
                 await EventoService.VoidClienteParticipantAsync(args.participantId, args.reason);
+            }
+
+            // Stamp the receipt PDF as voided if it exists
+            if (receiptId.HasValue)
+            {
+                await ReceiptManager.StampAsVoidedAsync(receiptId.Value, "ANULADO", args.reason);
             }
 
             // Reload participants
@@ -1031,6 +1100,31 @@
         }
     }
 
+    private Task OpenReceiptDirect()
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(lastReceiptPath) && File.Exists(lastReceiptPath))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo 
+                { 
+                    FileName = lastReceiptPath, 
+                    UseShellExecute = true 
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open receipt direct");
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
+        finally 
+        { 
+            showOpenReceiptDialog = false; 
+        }
+        return Task.CompletedTask;
+    }
+
     private async Task GenerateSocioReceiptLater(EventoSocio participant)
     {
         if (currentEvent == null || participant.Socio == null) return;
@@ -1049,6 +1143,10 @@
                 DateTime.UtcNow
             );
 
+            // Store receipt info for dialog
+            lastReceiptPath = result.receipt.FilePath;
+            lastDriveId = result.receipt.DriveFileId;
+
             // Update participant with receipt ID
             await EventoService.UpdateSocioParticipantReceiptAsync(participant.Id, result.receipt.ID);
 
@@ -1058,7 +1156,8 @@
                 await LoadParticipantLists(currentParticipantsEventId.Value);
             }
 
-            Snackbar.Add(L["ReceiptGenerated"].Value, Severity.Success);
+            // Show receipt dialog
+            showOpenReceiptDialog = true;
         }
         catch (Exception ex)
         {
@@ -1098,6 +1197,10 @@
                 DateTime.UtcNow
             );
 
+            // Store receipt info for dialog
+            lastReceiptPath = result.receipt.FilePath;
+            lastDriveId = result.receipt.DriveFileId;
+
             // Update participant with receipt ID
             await EventoService.UpdateClienteParticipantReceiptAsync(participant.Id, result.receipt.ID);
 
@@ -1107,7 +1210,8 @@
                 await LoadParticipantLists(currentParticipantsEventId.Value);
             }
 
-            Snackbar.Add(L["ReceiptGenerated"].Value, Severity.Success);
+            // Show receipt dialog
+            showOpenReceiptDialog = true;
         }
         catch (Exception ex)
         {
