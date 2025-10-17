@@ -329,7 +329,7 @@ public class GoogleDriveBackupService : ICloudBackupService
                 UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
                 return;
             }
-            
+
             var lockAcquired = true;
             var remoteMd5 = remoteMeta?.Md5Checksum;
             var priorRemoteMd5 = state.LastRemoteMd5;
@@ -641,7 +641,7 @@ public class GoogleDriveBackupService : ICloudBackupService
     public Task ResetSyncStateAsync(CancellationToken cancellationToken = default)
     {
         logger.LogInformation("Resetting cloud sync state - will force fresh sync on next upload");
-        
+
         // Clear the cached file ID to force EnsureDriveFileAsync to search/create
         state.FileId = null;
         state.LastRemoteMd5 = null;
@@ -653,7 +653,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         state.HasPendingChanges = false;
         state.ConsecutiveFailures = 0;
         stateStore.Save(state);
-        
+
         UpdateStatus();
         return Task.CompletedTask;
     }

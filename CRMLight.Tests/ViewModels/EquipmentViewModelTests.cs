@@ -540,6 +540,8 @@ public class EquipmentViewModelTests
         var eventoRepo = new GenericRepository<Evento>(db);
         var eventoSocioRepo = new GenericRepository<EventoSocio>(db);
         var eventoClienteRepo = new GenericRepository<EventoCliente>(db);
-        return new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db));
+        var receiptRepo = new GenericRepository<Receipt>(db);
+        var receiptService = new ReceiptService(db, receiptRepo);
+        return new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
     }
 }

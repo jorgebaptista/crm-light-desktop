@@ -23,7 +23,9 @@ public class HomeViewModelTests
 
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
-        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db));
+        var receiptRepo = new GenericRepository<Receipt>(db);
+        var receiptService = new ReceiptService(db, receiptRepo);
+        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
 
         var viewModel = new HomeViewModel(socioService, eventoService);
 
@@ -81,7 +83,9 @@ public class HomeViewModelTests
 
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
-        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db));
+        var receiptRepo = new GenericRepository<Receipt>(db);
+        var receiptService = new ReceiptService(db, receiptRepo);
+        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
 
         var viewModel = new HomeViewModel(socioService, eventoService);
 

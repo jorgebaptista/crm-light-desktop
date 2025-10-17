@@ -14,7 +14,9 @@ public class EventoServiceTests
         var eventoSocioRepo = new GenericRepository<EventoSocio>(db);
         var eventoClienteRepo = new GenericRepository<EventoCliente>(db);
         var transactionService = new TransactionService(db);
-        return new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, transactionService);
+        var receiptRepo = new GenericRepository<Receipt>(db);
+        var receiptService = new ReceiptService(db, receiptRepo);
+        return new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, transactionService, receiptService);
     }
 
     #region Basic CRUD Tests
