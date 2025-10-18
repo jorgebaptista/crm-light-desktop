@@ -1,0 +1,71 @@
+@using CRMLight.Core.Models
+@using MudBlazor
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
+
+<MudGrid>
+    <MudItem xs="12" md="6">
+        <MudNumericField T="decimal?" 
+                         Value="@AmountEuro" 
+                         ValueChanged="@OnAmountChanged"
+                         Label="@L["FeeAmountEuro"]" 
+                         Adornment="Adornment.End" 
+                         AdornmentText="€"
+                         Variant="Variant.Outlined" />
+    </MudItem>
+    <MudItem xs="12" md="6">
+        <MudSelect Value="@QuotaType" 
+                   ValueChanged="@OnQuotaTypeChanged" 
+                   Label="@L["FeeType"]" 
+                   Variant="Variant.Outlined"
+                   T="TipoQuota">
+            <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
+            <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+            <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
+        </MudSelect>
+    </MudItem>
+</MudGrid>
+
+@code {
+    /// <summary>
+    /// The currently selected quota type
+    /// </summary>
+    [Parameter]
+    public TipoQuota QuotaType { get; set; } = TipoQuota.Semestral;
+
+    /// <summary>
+    /// Event callback when quota type changes
+    /// </summary>
+    [Parameter]
+    public EventCallback<TipoQuota> QuotaTypeChanged { get; set; }
+
+    /// <summary>
+    /// The current amount in euros
+    /// </summary>
+    [Parameter]
+    public decimal? AmountEuro { get; set; }
+
+    /// <summary>
+    /// Event callback when amount changes
+    /// </summary>
+    [Parameter]
+    public EventCallback<decimal?> AmountEuroChanged { get; set; }
+
+    private async Task OnQuotaTypeChanged(TipoQuota newQuotaType)
+    {
+        QuotaType = newQuotaType;
+        await QuotaTypeChanged.InvokeAsync(newQuotaType);
+
+        // Auto-populate amount from settings when quota type changes
+        var settings = ClubSettings.Get();
+        var newAmountEuro = settings.GetDefaultQuotaAmount(newQuotaType) / 100.0m;
+        AmountEuro = newAmountEuro;
+        await AmountEuroChanged.InvokeAsync(newAmountEuro);
+    }
+
+    private async Task OnAmountChanged(decimal? newAmount)
+    {
+        AmountEuro = newAmount;
+        await AmountEuroChanged.InvokeAsync(newAmount);
+    }
+}

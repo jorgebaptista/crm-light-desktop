@@ -493,16 +493,10 @@
                                 <MudTd>@context.Socio!.NomeCompleto</MudTd>
                                 <MudTd>@MoneyUtils.FormatEuro(currentEvent!.PrecoSocio)</MudTd>
                                 <MudTd>
-                                    @if (context.ReceiptId.HasValue)
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">
-                                            #@context.Receipt!.Number
-                                        </MudChip>
-                                    }
-                                    else
-                                    {
-                                        <MudText Typo="Typo.body2" Color="Color.Tertiary">@L["NoReceipt"]</MudText>
-                                    }
+                                    <ReceiptStatusChip 
+                                        ReceiptId="@context.ReceiptId"
+                                        ReceiptNumber="@context.Receipt?.Number"
+                                        IsVoided="@context.IsVoided" />
                                 </MudTd>
                                 <MudTd>
                                     @if (context.IsVoided)
@@ -584,16 +578,10 @@
                                 <MudTd>@context.Cliente!.NomeCompleto</MudTd>
                                 <MudTd>@MoneyUtils.FormatEuro(currentEvent!.PrecoCliente)</MudTd>
                                 <MudTd>
-                                    @if (context.ReceiptId.HasValue)
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">
-                                            #@context.Receipt!.Number
-                                        </MudChip>
-                                    }
-                                    else
-                                    {
-                                        <MudText Typo="Typo.body2" Color="Color.Tertiary">@L["NoReceipt"]</MudText>
-                                    }
+                                    <ReceiptStatusChip 
+                                        ReceiptId="@context.ReceiptId"
+                                        ReceiptNumber="@context.Receipt?.Number"
+                                        IsVoided="@context.IsVoided" />
                                 </MudTd>
                                 <MudTd>
                                     @if (context.IsVoided)
@@ -686,24 +674,14 @@
     OnConfirm="@HandleVoidParticipant"
     OnCancel="@(() => showVoidDialog = false)" />
 
-<!-- Open Receipt Dialog (After Generation) -->
-<MudDialog @bind-Visible="showOpenReceiptDialog">
-    <DialogContent>
-        <SectionSubtitle Typo="Typo.h6">@L["ReceiptGenerated"]</SectionSubtitle>
-        <MudText>@(lastReceiptPath)</MudText>
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="@(() => showOpenReceiptDialog = false)">@L["Close"]</MudButton>
-        @if (!string.IsNullOrWhiteSpace(lastDriveId))
-        {
-            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(new Receipt { DriveFileId = lastDriveId }))">@L["ViewInDrive"]</MudButton>
-        }
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@OpenReceiptDirect">@L["OpenReceipt"]</MudButton>
-    </DialogActions>
-</MudDialog>
+<!-- Open Receipt Dialog (After Generation) - Now using shared component -->
+<OpenReceiptDialog 
+    @bind-Visible="showOpenReceiptDialog"
+    FilePath="@lastReceiptPath"
+    DriveFileId="@lastDriveId" />
 
-<!-- Loading Overlay for Receipt Generation -->
-<MudOverlay Visible="@isAddingParticipant" DarkBackground="true" Absolute="false">
+<!-- Loading Overlay for Receipt Generation - Fixed z-index -->
+<MudOverlay Visible="@isAddingParticipant" DarkBackground="true" Absolute="true" ZIndex="9999">
     <MudPaper Class="pa-6" Elevation="3">
         <MudStack AlignItems="AlignItems.Center" Spacing="3">
             <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" />
@@ -1098,31 +1076,6 @@
             Logger.LogError(ex, "Error viewing receipt");
             Snackbar.Add($"Error: {ex.Message}", Severity.Error);
         }
-    }
-
-    private Task OpenReceiptDirect()
-    {
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(lastReceiptPath) && File.Exists(lastReceiptPath))
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo 
-                { 
-                    FileName = lastReceiptPath, 
-                    UseShellExecute = true 
-                });
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to open receipt direct");
-            Snackbar.Add(L["UnexpectedError"], Severity.Error);
-        }
-        finally 
-        { 
-            showOpenReceiptDialog = false; 
-        }
-        return Task.CompletedTask;
     }
 
     private async Task GenerateSocioReceiptLater(EventoSocio participant)

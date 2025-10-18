@@ -690,42 +690,23 @@
 
     private void UpdateReceiptPreview()
     {
-        try
+        if (receiptDialogSocio is null || (isEditMode && editingReceipt is null))
         {
-            if (receiptDialogSocio is null)
-            {
-                receiptNewDuePreview = null;
-                return;
-            }
-            
-            if (isEditMode && editingReceipt is null)
-            {
-                receiptNewDuePreview = null;
-                return;
-            }
-            
-            var tempSocio = new Socio 
-            { 
-                DataVencimentoQuotas = receiptDialogSocio.DataVencimentoQuotas,
-                TipoQuota = receiptDialogSocio.TipoQuota
-            };
-            
-            // Rollback if in edit mode
-            if (isEditMode && tempSocio.DataVencimentoQuotas.HasValue)
-            {
-                tempSocio.DataVencimentoQuotas = CRMLight.Core.Services.SocioService.RollbackQuotaPeriod(tempSocio);
-            }
-            
-            var start = (receiptStartDateEnabled && receiptStartDate.HasValue) 
-                ? receiptStartDate.Value.Date 
-                : (isEditMode ? editingReceipt!.IssueDate.Date : DateTime.Today);
-                
-            var baseAdd = (tempSocio.DataVencimentoQuotas.HasValue && tempSocio.DataVencimentoQuotas.Value.Date > start) 
-                ? tempSocio.DataVencimentoQuotas.Value 
-                : start;
-            receiptNewDuePreview = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, receiptQuotaType);
+            receiptNewDuePreview = null;
+            return;
         }
-        catch { receiptNewDuePreview = null; }
+
+        var startDate = (receiptStartDateEnabled && receiptStartDate.HasValue) 
+            ? receiptStartDate.Value.Date 
+            : (isEditMode ? editingReceipt!.IssueDate.Date : DateTime.Today);
+
+        receiptNewDuePreview = CRMLight.Services.ReceiptDueDateCalculator.CalculateNewDueDate(
+            receiptDialogSocio.DataVencimentoQuotas,
+            receiptQuotaType,
+            startDate,
+            rollbackFirst: isEditMode
+        );
+
         StateHasChanged();
     }
 
@@ -844,22 +825,6 @@
         }
     }
 
-    private Task OpenReceiptDirect()
-    {
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(lastReceiptPath) && File.Exists(lastReceiptPath))
-                Process.Start(new ProcessStartInfo { FileName = lastReceiptPath, UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to open receipt direct");
-            Snackbar.Add(L["UnexpectedError"], Severity.Error);
-        }
-        finally { showOpenFolderDialog = false; }
-        return Task.CompletedTask;
-    }
-
     private void ShowOpenReceiptDialog(Receipt r)
     {
         if (!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r))
@@ -936,20 +901,23 @@
 
     private void UpdateRenewPreview()
     {
-        try
+        if (socioToRenew is null)
         {
-            if (socioToRenew is null)
-            {
-                renewNewDuePreview = null;
-                return;
-            }
-
-            var tempDue = socioToRenew.DataVencimentoQuotas;
-            var start = (renewStartDateEnabled && renewStartDate.HasValue) ? renewStartDate.Value.Date : DateTime.Today;
-            var baseAdd = (tempDue.HasValue && tempDue.Value.Date > start) ? tempDue.Value : start;
-            renewNewDuePreview = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, renewSelectedQuotaType);
+            renewNewDuePreview = null;
+            return;
         }
-        catch { renewNewDuePreview = null; }
+
+        var startDate = (renewStartDateEnabled && renewStartDate.HasValue) 
+            ? renewStartDate.Value.Date 
+            : DateTime.Today;
+
+        renewNewDuePreview = CRMLight.Services.ReceiptDueDateCalculator.CalculateNewDueDate(
+            socioToRenew.DataVencimentoQuotas,
+            renewSelectedQuotaType,
+            startDate,
+            rollbackFirst: false
+        );
+
         StateHasChanged();
     }
 }
@@ -1025,22 +993,11 @@
     </DialogActions>
 </MudDialog>
 
-<!-- Open Folder Prompt -->
-<MudDialog @bind-Visible="showOpenFolderDialog">
-    <DialogContent>
-        <SectionSubtitle Typo="Typo.h6">@L["ReceiptGenerated"]</SectionSubtitle>
-        <MudText>@(lastReceiptPath)</MudText>
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="@(() => showOpenFolderDialog = false)">@L["Close"]</MudButton>
-        @if (!string.IsNullOrWhiteSpace(lastDriveId))
-        {
-            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(new Receipt { DriveFileId = lastDriveId }))">@L["ViewInDrive"]</MudButton>
-        }
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@OpenReceiptDirect">@L["OpenReceipt"]</MudButton>
-    </DialogActions>
-    
-</MudDialog>
+<!-- Open Receipt Dialog (After Generation) - Shared Component -->
+<OpenReceiptDialog 
+    @bind-Visible="showOpenFolderDialog"
+    FilePath="@lastReceiptPath"
+    DriveFileId="@lastDriveId" />
 
 @* Auto-generation replaces the old create-receipt dialog *@
 
