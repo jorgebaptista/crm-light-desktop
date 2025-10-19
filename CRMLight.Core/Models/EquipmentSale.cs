@@ -36,5 +36,18 @@ namespace CRMLight.Core.Models
         public Evento? Evento { get; set; }
 
         public List<EquipmentSaleAttributeValue> Attributes { get; set; } = [];
+
+        // Voiding support
+        public bool IsVoided { get; set; }
+        public string? VoidedReason { get; set; }
+        public DateTime? VoidedAt { get; set; }
+
+        // Link to the transaction record
+        public int? TransactionId { get; set; }
+        public Transaction? Transaction { get; set; }
+
+        // Receipt support (optional - for tracking if a receipt was generated)
+        public int? ReceiptId { get; set; }
+        public Receipt? Receipt { get; set; }
     }
 }

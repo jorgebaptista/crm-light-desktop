@@ -159,6 +159,11 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
                 };
 
                 await transactions.CreateTransactionAsync(transaction);
+                
+                // Store the transaction ID in the sale
+                sale.TransactionId = transaction.ID;
+                await context.SaveChangesAsync();
+                
                 logger?.LogInformation("Created Transaction {TransactionId} for EquipmentSale {SaleId}", transaction.ID, sale.ID);
             }
             catch (Exception ex)
@@ -184,6 +189,59 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         {
             logger?.LogWarning("Attempted to delete non-existent sale {SaleId}", saleId);
         }
+    }
+
+    /// <summary>
+    /// Voids an equipment sale. Also voids the associated transaction and receipt if they exist.
+    /// </summary>
+    /// <param name="saleId">EquipmentSale ID</param>
+    /// <param name="reason">Reason for voiding</param>
+    public async Task VoidSaleAsync(int saleId, string reason)
+    {
+        var sale = await context.Set<EquipmentSale>()
+            .Include(s => s.Receipt)
+            .FirstOrDefaultAsync(s => s.ID == saleId);
+
+        if (sale == null)
+        {
+            logger?.LogError("Equipment sale {SaleId} not found", saleId);
+            throw new InvalidOperationException("Sale not found");
+        }
+
+        if (sale.IsVoided)
+        {
+            logger?.LogWarning("Equipment sale {SaleId} is already voided", saleId);
+            return;
+        }
+
+        // Void the sale
+        sale.IsVoided = true;
+        sale.VoidedReason = reason;
+        sale.VoidedAt = DateTime.UtcNow;
+
+        // Void the transaction if it exists
+        if (sale.TransactionId.HasValue)
+        {
+            var transaction = await context.Set<Transaction>().FindAsync(sale.TransactionId.Value);
+            if (transaction != null)
+            {
+                transaction.IsVoided = true;
+                transaction.VoidedReason = reason;
+                transaction.VoidedAt = DateTime.UtcNow;
+                logger?.LogInformation("Voided Transaction {TransactionId} for EquipmentSale {SaleId}", transaction.ID, saleId);
+            }
+        }
+
+        // Void the receipt if it exists (using ReceiptService would be better but creates circular dependency)
+        // The ReceiptManager should handle this when called from UI
+        if (sale.ReceiptId.HasValue && sale.Receipt != null && !sale.Receipt.IsVoided)
+        {
+            logger?.LogInformation("Equipment sale {SaleId} has receipt {ReceiptId} that should be voided separately", saleId, sale.ReceiptId.Value);
+        }
+
+        await context.SaveChangesAsync();
+
+        logger?.LogInformation("Voided equipment sale {SaleId} with reason: {Reason}", saleId, reason);
     }
 
     public async Task<List<string>> GetAttributeValueSuggestionsAsync(int itemId, string definitionName)

@@ -1,0 +1,110 @@
+@using Microsoft.Extensions.Localization
+@using CRMLight.Core.Models
+@using CRMLight.Core.Utils
+@using MudBlazor
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["VoidSale"]</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            <MudAlert Severity="Severity.Warning">
+                @L["VoidSaleConfirmation"]
+            </MudAlert>
+
+            @if (Sale != null)
+            {
+                <MudText Typo="Typo.body1">
+                    <strong>@L["Item"]:</strong> @Sale.Item?.Name
+                </MudText>
+
+                <MudText Typo="Typo.body1">
+                    <strong>@L["Buyer"]:</strong> @(Sale.Socio?.NomeCompleto ?? Sale.Cliente?.NomeCompleto ?? "-")
+                </MudText>
+
+                <MudText Typo="Typo.body1">
+                    <strong>@L["Quantity"]:</strong> @Sale.Quantity
+                </MudText>
+
+                <MudText Typo="Typo.body1">
+                    <strong>@L["UnitPrice"]:</strong> @MoneyUtils.FormatEuro(Sale.UnitPriceCents)
+                </MudText>
+
+                <MudText Typo="Typo.body1">
+                    <strong>@L["Total"]:</strong> @MoneyUtils.FormatEuro(Sale.UnitPriceCents * Sale.Quantity)
+                </MudText>
+
+                @if (Sale.ReceiptId.HasValue)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Warning">
+                        @L["SaleReceipt"] - @L["WillBeVoided"]
+                    </MudText>
+                }
+            }
+
+            <MudTextField 
+                @bind-Value="VoidReason"
+                Label="@L["VoidReason"]"
+                Variant="Variant.Outlined"
+                Lines="3"
+                Required
+                RequiredError="@L["VoidReasonRequired"]"
+                Immediate />
+        </MudStack>
+    </DialogContent>
+    
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Color="Color.Default">
+            @L["Cancel"]
+        </MudButton>
+        <MudButton 
+            OnClick="OnConfirmClick" 
+            Color="Color.Error" 
+            Variant="Variant.Filled"
+            Disabled="@(string.IsNullOrWhiteSpace(VoidReason) || IsBusy)">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Processing"]</MudText>
+            }
+            else
+            {
+                @L["Void"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public EquipmentSale? Sale { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback<(int saleId, string reason)> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string VoidReason { get; set; } = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        if (Visible)
+        {
+            // Reset form when dialog opens
+            VoidReason = string.Empty;
+        }
+    }
+
+    private async Task OnConfirmClick()
+    {
+        if (string.IsNullOrWhiteSpace(VoidReason) || Sale == null)
+            return;
+
+        await OnConfirm.InvokeAsync((Sale.ID, VoidReason));
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+}

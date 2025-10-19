@@ -889,6 +889,21 @@
   <data name="TotalStock" xml:space="preserve">
     <value>Total Stock</value>
   </data>
+  <data name="RecordSale" xml:space="preserve">
+    <value>Record Sale</value>
+  </data>
+  <data name="VoidSale" xml:space="preserve">
+    <value>Void Sale</value>
+  </data>
+  <data name="VoidSaleConfirmation" xml:space="preserve">
+    <value>Are you sure you want to void this sale? This action cannot be undone and will affect the balance.</value>
+  </data>
+  <data name="SaleReceipt" xml:space="preserve">
+    <value>Sale receipt exists</value>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>Optional</value>
+  </data>
   <data name="CopiedToClipboard" xml:space="preserve">
     <value>Copied to clipboard</value>
   </data>
