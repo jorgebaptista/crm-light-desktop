@@ -510,7 +510,7 @@
                                 </MudTd>
                                 <MudTd>
                                     <MudStack Row="true" Spacing="1">
-                                        @if (context.ReceiptId.HasValue && !context.IsVoided)
+                                        @if (context.ReceiptId.HasValue)
                                         {
                                             <MudIconButton 
                                                 Icon="@Icons.Material.Filled.Receipt"
@@ -595,7 +595,7 @@
                                 </MudTd>
                                 <MudTd>
                                     <MudStack Row="true" Spacing="1">
-                                        @if (context.ReceiptId.HasValue && !context.IsVoided)
+                                        @if (context.ReceiptId.HasValue)
                                         {
                                             <MudIconButton 
                                                 Icon="@Icons.Material.Filled.Receipt"
@@ -895,12 +895,6 @@
             
             // Show success message
             Snackbar.Add(L["ParticipantAdded"].Value, Severity.Success);
-            
-            // Show receipt dialog if generated
-            if (receipt != null)
-            {
-                showOpenReceiptDialog = true;
-            }
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("already registered"))
         {
@@ -965,12 +959,6 @@
             
             // Show success message
             Snackbar.Add(L["ParticipantAdded"].Value, Severity.Success);
-            
-            // Show receipt dialog if generated
-            if (receipt != null)
-            {
-                showOpenReceiptDialog = true;
-            }
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("already registered"))
         {

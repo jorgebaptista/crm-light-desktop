@@ -99,6 +99,17 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, I
         if (!receipt.IsVoided)
         {
             receipt.IsVoided = true;
+            
+            // Also void the associated transaction if it exists
+            var transaction = await _db.Transactions.FirstOrDefaultAsync(t => t.ReceiptId == id, ct);
+            if (transaction != null && !transaction.IsVoided)
+            {
+                transaction.IsVoided = true;
+                transaction.VoidedReason = reason;
+                transaction.VoidedAt = DateTime.UtcNow;
+                _logger?.LogInformation("Voided Transaction {TransactionId} associated with Receipt {ReceiptId}", transaction.ID, receipt.ID);
+            }
+            
             await _db.SaveChangesAsync(ct);
             await AddAuditAsync(receipt.ID, "Voided", reason, ct);
             _logger?.LogWarning("Receipt {Number} (ID={Id}) marked as voided. Reason: {Reason}", receipt.Number, receipt.ID, reason);
