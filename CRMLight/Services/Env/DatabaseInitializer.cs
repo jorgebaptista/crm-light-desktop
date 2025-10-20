@@ -23,7 +23,8 @@ public static class DatabaseInitializer
         }
 
         // Apply any additive schema changes for existing databases
-        SchemaUpgrader.Run(dbContext);
+        // Temporarily disabled during development - just delete and recreate DB instead
+        // SchemaUpgrader.Run(dbContext);
 
         // Enable WAL mode for better concurrency
         dbContext.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");

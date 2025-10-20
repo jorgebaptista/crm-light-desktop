@@ -180,6 +180,7 @@ public static class MauiProgram
         services.AddSingleton<IDatabaseSyncCoordinator, DatabaseSyncCoordinator>();
         services.AddSingleton<DriveSyncSaveChangesInterceptor>();
         services.AddSingleton<CloudBackupStartupManager>();
+        services.AddSingleton<CRMLight.Services.Env.DatabaseResetService>();
     }
 
     private static void RegisterViewModels(IServiceCollection services)

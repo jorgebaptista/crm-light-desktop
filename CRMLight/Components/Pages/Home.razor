@@ -2,6 +2,9 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject CRMLight.Core.ViewModels.HomeViewModel ViewModel
 @inject NavigationManager Nav
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IServiceProvider ServiceProvider
 @implements IDisposable
 
 <PageTitle>@L["AppTitle"] - @L["BrandName"]</PageTitle>
@@ -207,10 +210,86 @@ else
     </MudPaper>
 }
 
+<!-- DEVELOPER TOOLS - TEMPORARY -->
+<MudPaper Class="pa-4 mt-4" Elevation="2" Style="border: 2px dashed #ff6b6b; background: #fff5f5;">
+    <div class="d-flex align-items-center mb-3">
+        <MudIcon Icon="@Icons.Material.Filled.DeveloperMode" Color="Color.Error" Class="me-2" />
+        <MudText Typo="Typo.h6" Color="Color.Error">Developer Tools (TEMPORARY - Will be removed)</MudText>
+    </div>
+    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+        <strong>WARNING:</strong> These tools are for development only and will be removed before release.
+    </MudAlert>
+    <MudButton Variant="Variant.Filled" 
+               Color="Color.Error" 
+               StartIcon="@Icons.Material.Filled.DeleteForever"
+               OnClick="ResetDatabaseCompletely"
+               Disabled="@isResetting">
+        @if (isResetting)
+        {
+            <MudProgressCircular Size="MudBlazor.Size.Small" Indeterminate="true" Class="me-2" />
+            <span>Resetting Database...</span>
+        }
+        else
+        {
+            <span>RESET LOCAL DATABASE</span>
+        }
+    </MudButton>
+    <MudText Typo="Typo.caption" Color="Color.Error" Class="mt-2">
+        Deletes ALL local database files (main, WAL, SHM). Creates fresh database.<br/>
+        <strong>Note:</strong> Manually delete Drive backup files from Google Drive folder if needed.
+    </MudText>
+</MudPaper>
+
 @code {
+    private bool isResetting = false;
+
     protected override async Task OnInitializedAsync()
     {
         await ViewModel.LoadDashboardDataAsync();
+    }
+
+    private async Task ResetDatabaseCompletely()
+    {
+        var result = await DialogService.ShowMessageBox(
+            "RESET DATABASE",
+            "Are you ABSOLUTELY SURE you want to COMPLETELY RESET the database?\n\n" +
+            "This will:\n" +
+            "• Delete ALL local database files\n" +
+            "• Delete ALL Google Drive backup files\n" +
+            "• Create a fresh empty database\n\n" +
+            "This action CANNOT be undone!",
+            yesText: "YES, RESET EVERYTHING",
+            cancelText: "Cancel",
+            options: new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+
+        if (result == true)
+        {
+            isResetting = true;
+            StateHasChanged();
+
+            try
+            {
+                var resetService = ServiceProvider.GetRequiredService<CRMLight.Services.Env.DatabaseResetService>();
+                await resetService.ResetDatabaseCompletelyAsync();
+
+                Snackbar.Add("Database reset complete! Application will reload.", Severity.Success);
+                
+                // Wait a bit for the user to see the message
+                await Task.Delay(2000);
+                
+                // Reload the page to reinitialize everything
+                Nav.NavigateTo("/", forceLoad: true);
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Reset failed: {ex.Message}", Severity.Error);
+            }
+            finally
+            {
+                isResetting = false;
+                StateHasChanged();
+            }
+        }
     }
 
     public void Dispose()
