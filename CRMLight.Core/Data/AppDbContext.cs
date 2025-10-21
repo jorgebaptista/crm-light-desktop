@@ -14,8 +14,6 @@ namespace CRMLight.Core.Data
         public DbSet<EventoLancamento> EventoLancamentos { get; set; }
         public DbSet<EquipmentItem> EquipmentItems { get; set; }
         public DbSet<EquipmentSale> EquipmentSales { get; set; }
-        public DbSet<EquipmentAttributeDefinition> EquipmentAttributeDefinitions { get; set; }
-        public DbSet<EquipmentSaleAttributeValue> EquipmentSaleAttributeValues { get; set; }
         public DbSet<EquipmentStockEntry> EquipmentStockEntries { get; set; }
         public DbSet<Receipt> Receipts { get; set; }
         public DbSet<ReceiptAudit> ReceiptAudits { get; set; }
@@ -72,6 +70,15 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(s => s.ItemId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // Configure EquipmentSale <-> Transaction bidirectional relationship
+            // Transaction already has EquipmentSaleId pointing to EquipmentSale
+            // We configure EquipmentSale.Transaction to use that same FK without creating a new one
+            modelBuilder.Entity<EquipmentSale>()
+                .HasOne(s => s.Transaction)
+                .WithOne()
+                .HasForeignKey<EquipmentSale>(s => s.TransactionId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             // Receipt relations
             modelBuilder.Entity<Receipt>()
                 .HasOne(r => r.Socio)
@@ -103,22 +110,18 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(s => s.EventoId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            modelBuilder.Entity<EquipmentSaleAttributeValue>()
-                .HasOne(a => a.Sale)
-                .WithMany(s => s.Attributes)
-                .HasForeignKey(a => a.SaleId)
-                .OnDelete(DeleteBehavior.Cascade);
+            // Configure EquipmentSale <-> Receipt relationship
+            modelBuilder.Entity<EquipmentSale>()
+                .HasOne(s => s.Receipt)
+                .WithMany()
+                .HasForeignKey(s => s.ReceiptId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             modelBuilder.Entity<EquipmentStockEntry>()
                 .HasOne(e => e.Item)
                 .WithMany()
                 .HasForeignKey(e => e.ItemId)
                 .OnDelete(DeleteBehavior.Cascade);
-
-            // Uniqueness for attribute definition name (case-insensitive not enforced at DB level)
-            modelBuilder.Entity<EquipmentAttributeDefinition>()
-                .HasIndex(d => d.Name)
-                .IsUnique();
 
             // Transaction relations
             modelBuilder.Entity<Transaction>()

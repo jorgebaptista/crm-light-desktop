@@ -12,7 +12,6 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     public List<EquipmentSale> Sales { get; private set; } = [];
     public List<EquipmentStockEntry> StockEntries { get; private set; } = [];
 
-    public List<string> AttributeDefinitions { get; private set; } = [];
     public List<Socio> Socios { get; private set; } = [];
     public List<Cliente> Clientes { get; private set; } = [];
     public List<Evento> Eventos { get; private set; } = [];
@@ -24,7 +23,6 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     public async Task LoadAsync()
     {
         Items = await equipmentService.GetAllItemsAsync();
-        AttributeDefinitions = await equipmentService.GetAttributeDefinitionsAsync();
         Socios = await socioService.GetAllSociosAsync();
         Clientes = await clienteService.GetAllClientesAsync();
         Eventos = await eventoService.GetAllEventosAsync();
@@ -43,7 +41,6 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
         OnPropertyChanged(nameof(TotalSold));
         OnPropertyChanged(nameof(StockLeft));
         OnPropertyChanged(nameof(TotalRevenueCents));
-        OnPropertyChanged(nameof(AttributeTotals));
     }
 
     public async Task<EquipmentItem> AddItemAsync(EquipmentItem item)
@@ -79,48 +76,17 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
 
     public int TotalRevenueCents => Sales.Sum(s => s.Quantity * s.UnitPriceCents);
 
-    public Dictionary<string, Dictionary<string, int>> AttributeTotals
-    {
-        get
-        {
-            var dict = new Dictionary<string, Dictionary<string, int>>();
-            foreach (var sale in Sales)
-            {
-                foreach (var attr in sale.Attributes)
-                {
-                    var defName = attr.Definition.Name;
-                    if (!dict.TryGetValue(defName, out var inner))
-                    {
-                        inner = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                        dict[defName] = inner;
-                    }
-                    if (!inner.ContainsKey(attr.Value)) inner[attr.Value] = 0;
-                    inner[attr.Value] += sale.Quantity;
-                }
-            }
-            return dict;
-        }
-    }
-
-    public async Task EnsureDefinitionExistsAsync(string? name) => await equipmentService.EnsureAttributeDefinitionExistsAsync(name);
-
-    public async Task<List<string>> GetValueSuggestionsAsync(string definitionName) => await equipmentService.GetAttributeValueSuggestionsAsync(_currentItemId, definitionName);
-
-    public async Task AddSaleAsync(EquipmentSale sale, List<(string Name, string Value)> attributes)
+    public async Task AddSaleAsync(EquipmentSale sale)
     {
         sale.ItemId = _currentItemId;
-        await equipmentService.AddSaleAsync(sale, attributes);
+        await equipmentService.AddSaleAsync(sale);
         await LoadSalesAsync(_currentItemId);
         // refresh aggregates used by list view
         _soldByItem = await equipmentService.GetSoldByItemAsync();
         _stockByItem = await equipmentService.GetStockTotalByItemAsync();
-        // Update defs in case new was added
-        AttributeDefinitions = await equipmentService.GetAttributeDefinitionsAsync();
-        OnPropertyChanged(nameof(AttributeDefinitions));
         OnPropertyChanged(nameof(TotalSold));
         OnPropertyChanged(nameof(StockLeft));
         OnPropertyChanged(nameof(TotalRevenueCents));
-        OnPropertyChanged(nameof(AttributeTotals));
         NotifyAll();
     }
 
@@ -154,7 +120,6 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     private void NotifyAll()
     {
         OnPropertyChanged(nameof(Items));
-        OnPropertyChanged(nameof(AttributeDefinitions));
         OnPropertyChanged(nameof(Socios));
         OnPropertyChanged(nameof(Clientes));
         OnPropertyChanged(nameof(Eventos));

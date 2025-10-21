@@ -7,15 +7,11 @@ namespace CRMLight.Core.Models
         [Key]
         public int ID { get; set; }
 
-        [Required]
-        public string Name { get; set; } = string.Empty;
+    [Required]
+    public string Name { get; set; } = string.Empty;
 
-        public string? Sku { get; set; }
-
-        // Prices in cents
-        public int? DefaultPriceCents { get; set; }
-
-        public int? PriceSocioCents { get; set; }
+    // Prices in cents
+    public int? DefaultPriceCents { get; set; }        public int? PriceSocioCents { get; set; }
         public int? PriceClienteCents { get; set; }
 
         // Initial stock for the item (simple model)

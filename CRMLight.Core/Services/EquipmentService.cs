@@ -45,7 +45,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
             await context.SaveChangesAsync();
             return (item, true);
         }
-        if (existing.Name == item.Name && existing.Sku == item.Sku &&
+        if (existing.Name == item.Name &&
             existing.DefaultPriceCents == item.DefaultPriceCents &&
             existing.PriceSocioCents == item.PriceSocioCents &&
             existing.PriceClienteCents == item.PriceClienteCents &&
@@ -56,7 +56,6 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         }
         logger?.LogInformation("Updating equipment item {ItemId}", item.ID);
         existing.Name = item.Name;
-        existing.Sku = item.Sku;
         existing.DefaultPriceCents = item.DefaultPriceCents;
         existing.PriceSocioCents = item.PriceSocioCents;
         existing.PriceClienteCents = item.PriceClienteCents;
@@ -81,28 +80,11 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         }
     }
 
-    // Attribute definitions
-    public async Task<List<string>> GetAttributeDefinitionsAsync() =>
-        await context.Set<EquipmentAttributeDefinition>().AsNoTracking().OrderBy(d => d.Name).Select(d => d.Name).ToListAsync();
-
-    public async Task EnsureAttributeDefinitionExistsAsync(string? name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return;
-        var n = name.Trim();
-        var exists = await context.Set<EquipmentAttributeDefinition>().AnyAsync(d => d.Name.ToLower() == n.ToLower());
-        if (!exists)
-        {
-            context.Set<EquipmentAttributeDefinition>().Add(new EquipmentAttributeDefinition { Name = n });
-            await context.SaveChangesAsync();
-        }
-    }
-
     // Sales
     public async Task<List<EquipmentSale>> GetSalesForItemAsync(int itemId)
     {
         return await context.Set<EquipmentSale>()
             .Where(s => s.ItemId == itemId)
-            .Include(s => s.Attributes).ThenInclude(a => a.Definition)
             .Include(s => s.Socio)
             .Include(s => s.Cliente)
             .Include(s => s.Evento)
@@ -110,27 +92,10 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
             .ToListAsync();
     }
 
-    public async Task<EquipmentSale> AddSaleAsync(EquipmentSale sale, List<(string Name, string Value)> attributes)
+    public async Task<EquipmentSale> AddSaleAsync(EquipmentSale sale)
     {
-        // Ensure defs
-        foreach (var (name, _) in attributes)
-        {
-            await EnsureAttributeDefinitionExistsAsync(name);
-        }
         logger?.LogInformation("Adding sale for item {ItemId} Qty {Qty}", sale.ItemId, sale.Quantity);
         context.Set<EquipmentSale>().Add(sale);
-        await context.SaveChangesAsync();
-
-        foreach (var (name, value) in attributes)
-        {
-            var def = await context.Set<EquipmentAttributeDefinition>().FirstAsync(d => d.Name.ToLower() == name.Trim().ToLower());
-            context.Set<EquipmentSaleAttributeValue>().Add(new EquipmentSaleAttributeValue
-            {
-                SaleId = sale.ID,
-                DefinitionId = def.ID,
-                Value = value.Trim()
-            });
-        }
         await context.SaveChangesAsync();
 
         // Create Transaction record (mandatory for all sales with money)
@@ -242,20 +207,6 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         await context.SaveChangesAsync();
 
         logger?.LogInformation("Voided equipment sale {SaleId} with reason: {Reason}", saleId, reason);
-    }
-
-    public async Task<List<string>> GetAttributeValueSuggestionsAsync(int itemId, string definitionName)
-    {
-        var def = await context.Set<EquipmentAttributeDefinition>()
-            .FirstOrDefaultAsync(d => d.Name.ToLower() == definitionName.ToLower());
-        return def == null
-            ? []
-            : await context.Set<EquipmentSaleAttributeValue>()
-            .Where(a => a.DefinitionId == def.ID && a.Sale.ItemId == itemId)
-            .Select(a => a.Value)
-            .Distinct()
-            .OrderBy(v => v)
-            .ToListAsync();
     }
 
     // Stock entries

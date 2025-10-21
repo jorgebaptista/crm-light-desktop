@@ -35,8 +35,6 @@ namespace CRMLight.Core.Models
         public int? EventoId { get; set; }
         public Evento? Evento { get; set; }
 
-        public List<EquipmentSaleAttributeValue> Attributes { get; set; } = [];
-
         // Voiding support
         public bool IsVoided { get; set; }
         public string? VoidedReason { get; set; }

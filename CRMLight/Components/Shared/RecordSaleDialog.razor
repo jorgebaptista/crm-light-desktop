@@ -107,47 +107,6 @@
 
             <MudDivider />
 
-            <SectionSubtitle Text="@L["Attributes"]" />
-            @foreach (var (idx, row) in AttributeRows.Select((r, i) => (i, r)))
-            {
-                <MudGrid Spacing="2">
-                    <MudItem xs="5">
-                        <MudAutocomplete T="string"
-                                         @bind-Value="row.Name"
-                                         Label="@L["AttributeName"]"
-                                         Variant="Variant.Outlined"
-                                         SearchFunc="SearchAttributeNames"
-                                         Dense="true"
-                                         Immediate="true"
-                                         CoerceText="true" />
-                    </MudItem>
-                    <MudItem xs="5">
-                        <MudAutocomplete T="string"
-                                         @bind-Value="row.Value"
-                                         Label="@L["AttributeValue"]"
-                                         Variant="Variant.Outlined"
-                                         SearchFunc="@((q, ct) => SearchAttributeValues(row.Name ?? "", q, ct))"
-                                         Dense="true"
-                                         Immediate="true"
-                                         CoerceText="true" />
-                    </MudItem>
-                    <MudItem xs="2" Class="d-flex align-items-center">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                       Color="Color.Error"
-                                       Size="Size.Small"
-                                       OnClick="@(() => RemoveAttributeRow(idx))" />
-                    </MudItem>
-                </MudGrid>
-            }
-            <MudButton Variant="Variant.Text"
-                       StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="AddAttributeRow"
-                       Size="Size.Small">
-                @L["AddAttribute"]
-            </MudButton>
-
-            <MudDivider />
-
             <MudCheckBox @bind-Value="GenerateReceipt"
                          Color="Color.Primary"
                          Dense="true">
@@ -188,8 +147,6 @@
     [Parameter] public List<Socio> AvailableSocios { get; set; } = new();
     [Parameter] public List<Cliente> AvailableClientes { get; set; } = new();
     [Parameter] public List<Evento> AvailableEventos { get; set; } = new();
-    [Parameter] public List<EquipmentAttributeDefinition> AvailableAttributes { get; set; } = new();
-    [Parameter] public Dictionary<string, List<string>> AttributeValuesByDefinition { get; set; } = new();
     [Parameter] public bool IsBusy { get; set; }
     [Parameter] public EventCallback<SaleData> OnConfirm { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
@@ -202,7 +159,6 @@
     private Evento? SelectedEvento { get; set; }
     private string? Notes { get; set; }
     private bool GenerateReceipt { get; set; } = false;
-    private List<AttributeRow> AttributeRows { get; set; } = new();
 
     private int TotalPriceCents => UnitPriceEuro.HasValue 
         ? (int)(UnitPriceEuro.Value * 100 * Quantity)
@@ -251,42 +207,6 @@
         return Task.FromResult(filtered);
     }
 
-    private Task<IEnumerable<string>> SearchAttributeNames(string value, CancellationToken token)
-    {
-        var names = AvailableAttributes.Select(a => a.Name).AsEnumerable();
-        
-        if (string.IsNullOrWhiteSpace(value))
-            return Task.FromResult(names);
-
-        var filtered = names.Where(n => n.Contains(value, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult(filtered);
-    }
-
-    private Task<IEnumerable<string>> SearchAttributeValues(string attributeName, string value, CancellationToken token)
-    {
-        if (string.IsNullOrWhiteSpace(attributeName) || !AttributeValuesByDefinition.ContainsKey(attributeName))
-            return Task.FromResult(Enumerable.Empty<string>());
-
-        var values = AttributeValuesByDefinition[attributeName].AsEnumerable();
-        
-        if (string.IsNullOrWhiteSpace(value))
-            return Task.FromResult(values);
-
-        var filtered = values.Where(v => v.Contains(value, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult(filtered);
-    }
-
-    private void AddAttributeRow()
-    {
-        AttributeRows.Add(new AttributeRow());
-    }
-
-    private void RemoveAttributeRow(int index)
-    {
-        if (index >= 0 && index < AttributeRows.Count)
-            AttributeRows.RemoveAt(index);
-    }
-
     private async Task OnConfirmClick()
     {
         if (!IsValidSale) return;
@@ -300,9 +220,6 @@
             Cliente = SelectedCliente,
             Evento = SelectedEvento,
             Notes = Notes,
-            Attributes = AttributeRows
-                .Where(r => !string.IsNullOrWhiteSpace(r.Name) && !string.IsNullOrWhiteSpace(r.Value))
-                .ToList(),
             GenerateReceipt = GenerateReceipt
         };
 
@@ -327,7 +244,6 @@
             SelectedEvento = null;
             Notes = null;
             GenerateReceipt = false;
-            AttributeRows = new();
 
             // Set default price based on buyer type
             if (Item != null)
@@ -339,12 +255,6 @@
         }
     }
 
-    public class AttributeRow
-    {
-        public string? Name { get; set; }
-        public string? Value { get; set; }
-    }
-
     public class SaleData
     {
         public int Quantity { get; set; }
@@ -354,7 +264,6 @@
         public Cliente? Cliente { get; set; }
         public Evento? Evento { get; set; }
         public string? Notes { get; set; }
-        public List<AttributeRow> Attributes { get; set; } = new();
         public bool GenerateReceipt { get; set; }
     }
 }

@@ -43,6 +43,15 @@
             <MudGrid>
                     <MudItem xs="12" md="8">
                         <EntityDetailSectionHeader Label="@L["Sales"]" Icon="@Icons.Material.Filled.PointOfSale" WrapInItem="false" />
+                        
+                        <MudButton Color="Color.Primary" 
+                                   Variant="Variant.Filled" 
+                                   StartIcon="@Icons.Material.Filled.Add"
+                                   OnClick="@(() => ShowRecordSaleDialog())"
+                                   Class="mb-3">
+                            @L["RecordSale"]
+                        </MudButton>
+
                         <MudTable Items="@ViewModel.Sales" Dense="true" Hover="true" Class="mb-2">
                             <HeaderContent>
                                 <MudTh>@L["When"]</MudTh>
@@ -50,7 +59,7 @@
                                 <MudTh>@L["UnitPrice"]</MudTh>
                                 <MudTh>@L["Buyer"]</MudTh>
                                 <MudTh>@L["Event"]</MudTh>
-                                <MudTh>@L["Attributes"]</MudTh>
+                                <MudTh>@L["Status"]</MudTh>
                                 <MudTh>@L["Actions"]</MudTh>
                             </HeaderContent>
                             <RowTemplate Context="s">
@@ -58,71 +67,29 @@
                                 <MudTd>@s.Quantity</MudTd>
                                 <MudTd>@(CRMLight.Core.Utils.MoneyUtils.FormatEuro(s.UnitPriceCents))</MudTd>
                                 <MudTd>@(s.Socio?.NomeCompleto ?? s.Cliente?.NomeCompleto ?? "-")</MudTd>
-                                <MudTd>@(s.Evento?.NomeEvento ?? "-")</MudTd>
+                                <MudTd>@(s.Evento?.TipoEvento ?? "-")</MudTd>
                                 <MudTd>
-                                    @foreach (var a in s.Attributes)
+                                    @if (s.IsVoided)
                                     {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Secondary">@a.Definition.Name: @a.Value</MudChip>
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
+                                    }
+                                    else
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
                                     }
                                 </MudTd>
                                 <MudTd>
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeleteSale(s.ID))" />
+                                    @if (!s.IsVoided)
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" 
+                                                       Color="Color.Error" 
+                                                       Size="Size.Small" 
+                                                       OnClick="@(() => ShowVoidSaleDialog(s))"
+                                                       Title="@L["VoidSale"]" />
+                                    }
                                 </MudTd>
                             </RowTemplate>
                         </MudTable>
-
-                        <SectionSubtitle Text="@L["AddSale"]" Class="mb-2" />
-                        <MudGrid Class="mb-2">
-                            <MudItem xs="6" md="2">
-                                <MudNumericField T="int" @bind-Value="saleQuantity" Label="@L["Quantity"]" Variant="Variant.Outlined" Min="1" />
-                            </MudItem>
-                            <MudItem xs="6" md="2">
-                                <MudNumericField T="decimal?" @bind-Value="saleUnitPriceEuro" Label="@L["UnitPrice"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
-                            </MudItem>
-                            <MudItem xs="12" md="3">
-                                <MudSelect T="string" Value="@buyerType" ValueChanged="@OnBuyerTypeChanged" Label="@L["BuyerType"]" Variant="Variant.Outlined">
-                                    <MudSelectItem Value="@("socio")">@L["Member"]</MudSelectItem>
-                                    <MudSelectItem Value="@("cliente")">@L["Client"]</MudSelectItem>
-                                </MudSelect>
-                            </MudItem>
-                            <MudItem xs="12" md="3">
-                                @if (buyerType == "socio")
-                                {
-                                    <MudAutocomplete T="CRMLight.Core.Models.Socio" @bind-Value="selectedSocio" Variant="Variant.Outlined" Label="@L["Member"]" ToStringFunc="s => s?.NomeCompleto ?? string.Empty" SearchFunc="@SearchSocio" />
-                                }
-                                else
-                                {
-                                    <MudAutocomplete T="CRMLight.Core.Models.Cliente" @bind-Value="selectedCliente" Variant="Variant.Outlined" Label="@L["Client"]" ToStringFunc="c => c?.NomeCompleto ?? string.Empty" SearchFunc="@SearchCliente" />
-                                }
-                            </MudItem>
-                            <MudItem xs="12" md="2">
-                                <MudAutocomplete T="CRMLight.Core.Models.Evento" @bind-Value="selectedEvento" Variant="Variant.Outlined" Label="@L["Event"]" ToStringFunc="e => e?.TipoEvento ?? string.Empty" SearchFunc="@SearchEvento" />
-                            </MudItem>
-                            <MudItem xs="12">
-                                <MudTextField @bind-Value="saleNotes" Label="@L["Notes"]" Variant="Variant.Outlined" />
-                            </MudItem>
-                        </MudGrid>
-
-                        <SectionSubtitle Text="@L["Attributes"]" />
-                        @foreach (var (idx, row) in attributeRows.Select((r, i) => (i, r)))
-                        {
-                            <MudGrid Class="mb-2">
-                                <MudItem xs="12" md="4">
-                                    <MudAutocomplete T="string" @bind-Value="row.Name" Label="@L["AttributeName"]" Variant="Variant.Outlined" SearchFunc="@SearchAttributeDef" Immediate="true" CoerceText="true" />
-                                </MudItem>
-                                <MudItem xs="12" md="6">
-                                    <MudAutocomplete T="string" @bind-Value="row.Value" Label="@L["AttributeValue"]" Variant="Variant.Outlined" SearchFunc="@((string q, CancellationToken ct) => SearchAttributeValue(row.Name ?? string.Empty, q, ct))" Immediate="true" CoerceText="true" />
-                                </MudItem>
-                                <MudItem xs="12" md="2" Class="d-flex align-items-end">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveAttributeRow(idx))" />
-                                </MudItem>
-                            </MudGrid>
-                        }
-                        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Add" OnClick="AddAttributeRow">@L["AddAttribute"]</MudButton>
-
-                        <div class="mt-3">
-                            <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Check" OnClick="AddSale">@L["SaveSale"]</MudButton>
-                        </div>
                     </MudItem>
                     <MudItem xs="12" md="4">
                         <EntityDetailSectionHeader Label="@L["Summary"]" Icon="@Icons.Material.Filled.Summarize" WrapInItem="false" />
@@ -130,19 +97,6 @@
                         <EntityDetailField Label="@L["TotalSold"]" Value="@ViewModel.TotalSold.ToString()" />
                         <EntityDetailField Label="@L["StockLeft"]" Value="@ViewModel.StockLeft.ToString()" />
                         <EntityDetailField Label="@L["Revenue"]" Value="@MoneyUtils.FormatEuro(ViewModel.TotalRevenueCents)" />
-
-                        <MudDivider Class="my-2" />
-                        <SectionSubtitle Text="@L["TotalsByAttribute"]" Class="mb-1" />
-                        @foreach (var def in ViewModel.AttributeTotals)
-                        {
-                            <SectionSubtitle Text="@def.Key" Class="mt-2" />
-                            <MudStack>
-                                @foreach (var kv in def.Value)
-                                {
-                                    <MudText>- @kv.Key: <b>@kv.Value</b></MudText>
-                                }
-                            </MudStack>
-                        }
                     </MudItem>
                     <MudItem xs="12" md="4" Class="mt-4">
                         <SectionSubtitle Typo="Typo.h6" Text="@L["StockAdjustments"]" Class="mb-2" />
@@ -180,9 +134,6 @@
             <MudTextField @bind-Value="currentItem.Name" Label="@L["Name"]" Required="true" Variant="Variant.Outlined" />
             <MudGrid>
                 <MudItem xs="12" md="4">
-                    <MudTextField @bind-Value="currentItem.Sku" Label="@L["SKU"]" Variant="Variant.Outlined" />
-                </MudItem>
-                <MudItem xs="12" md="4">
                     <MudNumericField T="decimal?" @bind-Value="priceSocioEuro" Label="@L["MemberPrice"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
                 </MudItem>
                 <MudItem xs="12" md="4">
@@ -197,25 +148,39 @@
     </FormContent>
 </CrudPage>
 
+<RecordSaleDialog Visible="@showRecordSaleDialog"
+                  VisibleChanged="@((bool v) => showRecordSaleDialog = v)"
+                  Item="@ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId)"
+                  AvailableSocios="@ViewModel.Socios"
+                  AvailableClientes="@ViewModel.Clientes"
+                  AvailableEventos="@ViewModel.Eventos"
+                  IsBusy="@isRecordingSale"
+                  OnConfirm="@HandleRecordSale"
+                  OnCancel="@(() => showRecordSaleDialog = false)" />
+
+<VoidSaleDialog Visible="@showVoidSaleDialog"
+                VisibleChanged="@((bool v) => showVoidSaleDialog = v)"
+                Sale="@saleToVoid"
+                IsBusy="@isVoidingSale"
+                OnConfirm="@HandleVoidSale"
+                OnCancel="@(() => showVoidSaleDialog = false)" />
+
 @code {
     private CRMLight.Core.Models.EquipmentItem currentItem = new();
     private CrudPage<CRMLight.Core.Models.EquipmentItem> crudPageRef = null!;
     private int? currentExpandedId;
 
     // Item form helpers
-        private decimal? priceSocioEuro;
+    private decimal? priceSocioEuro;
     private decimal? priceClienteEuro;
 
-    // Sale draft
-    private int saleQuantity = 1;
-    private decimal? saleUnitPriceEuro;
-    private string buyerType = "socio";
-    private CRMLight.Core.Models.Socio? selectedSocio;
-    private CRMLight.Core.Models.Cliente? selectedCliente;
-    private CRMLight.Core.Models.Evento? selectedEvento;
-    private string? saleNotes;
+    // Dialog state
+    private bool showRecordSaleDialog;
+    private bool isRecordingSale;
+    private bool showVoidSaleDialog;
+    private bool isVoidingSale;
+    private CRMLight.Core.Models.EquipmentSale? saleToVoid;
 
-    private List<AttributeRow> attributeRows = new();
     private int stockAddQty;
     private string? stockAddNotes;
 
@@ -230,11 +195,9 @@
         StateHasChanged();
     }
 
-    
-
     private async Task<CRMLight.Core.Models.EquipmentItem> AddItem(CRMLight.Core.Models.EquipmentItem item)
     {
-                if (priceSocioEuro.HasValue)
+        if (priceSocioEuro.HasValue)
             item.PriceSocioCents = (int)(priceSocioEuro.Value * 100);
         if (priceClienteEuro.HasValue)
             item.PriceClienteCents = (int)(priceClienteEuro.Value * 100);
@@ -244,7 +207,7 @@
 
     private async Task<(CRMLight.Core.Models.EquipmentItem, bool)> UpdateItem(CRMLight.Core.Models.EquipmentItem item)
     {
-                if (priceSocioEuro.HasValue)
+        if (priceSocioEuro.HasValue)
             item.PriceSocioCents = (int)(priceSocioEuro.Value * 100);
         if (priceClienteEuro.HasValue)
             item.PriceClienteCents = (int)(priceClienteEuro.Value * 100);
@@ -262,123 +225,81 @@
         currentExpandedId = itemId;
         crudPageRef?.ToggleExpand(itemId);
         await ViewModel.LoadSalesAsync(itemId);
-        ResetSaleDraftFromItem();
         StateHasChanged();
     }
 
-    private void ResetSaleDraftFromItem()
+    private void ShowRecordSaleDialog()
     {
-        var item = ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId);
-        saleUnitPriceEuro = GetDefaultPriceEuroForBuyer(item, buyerType);
-        saleQuantity = 1;
-        buyerType = "socio";
-        selectedSocio = null;
-        selectedCliente = null;
-        selectedEvento = null;
-        saleNotes = null;
-        attributeRows.Clear();
+        showRecordSaleDialog = true;
     }
 
-    private decimal? GetDefaultPriceEuroForBuyer(CRMLight.Core.Models.EquipmentItem? item, string buyer)
+    private void ShowVoidSaleDialog(CRMLight.Core.Models.EquipmentSale sale)
     {
-        if (item is null) return null;
-        int? cents = buyer == "socio" ? item.PriceSocioCents ?? item.DefaultPriceCents : item.PriceClienteCents ?? item.DefaultPriceCents;
-        return cents.HasValue ? cents.Value / 100.0M : null;
+        saleToVoid = sale;
+        showVoidSaleDialog = true;
     }
 
-    private void AddAttributeRow() => attributeRows.Add(new AttributeRow());
-    private void RemoveAttributeRow(int index)
+    private async Task HandleRecordSale(RecordSaleDialog.SaleData saleData)
     {
-        if (index >= 0 && index < attributeRows.Count) attributeRows.RemoveAt(index);
-    }
-
-    private Task<IEnumerable<CRMLight.Core.Models.Socio>> SearchSocio(string value, CancellationToken _)
-    {
-        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
-        var items = string.IsNullOrEmpty(q) ? ViewModel.Socios : ViewModel.Socios.Where(s => (s.NomeCompleto ?? "").ToLowerInvariant().Contains(q)).ToList();
-        return Task.FromResult<IEnumerable<CRMLight.Core.Models.Socio>>(items);
-    }
-    private Task<IEnumerable<CRMLight.Core.Models.Cliente>> SearchCliente(string value, CancellationToken _)
-    {
-        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
-        var items = string.IsNullOrEmpty(q) ? ViewModel.Clientes : ViewModel.Clientes.Where(c => (c.NomeCompleto ?? "").ToLowerInvariant().Contains(q)).ToList();
-        return Task.FromResult<IEnumerable<CRMLight.Core.Models.Cliente>>(items);
-    }
-    private Task<IEnumerable<CRMLight.Core.Models.Evento>> SearchEvento(string value, CancellationToken _)
-    {
-        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
-        var items = string.IsNullOrEmpty(q) ? ViewModel.Eventos : ViewModel.Eventos.Where(e => (e.TipoEvento ?? "").ToLowerInvariant().Contains(q)).ToList();
-        return Task.FromResult<IEnumerable<CRMLight.Core.Models.Evento>>(items);
-    }
-
-    private Task<IEnumerable<string>> SearchAttributeDef(string value, CancellationToken _)
-    {
-        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
-        IEnumerable<string> items = ViewModel.AttributeDefinitions;
-        if (!string.IsNullOrEmpty(q)) items = items.Where(x => x.ToLowerInvariant().Contains(q));
-        return Task.FromResult(items);
-    }
-
-    private async Task<IEnumerable<string>> SearchAttributeValue(string defName, string value, CancellationToken _)
-    {
-        if (string.IsNullOrWhiteSpace(defName)) return [];
-        var suggestions = await ViewModel.GetValueSuggestionsAsync(defName);
-        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
-        IEnumerable<string> items = suggestions;
-        if (!string.IsNullOrEmpty(q)) items = items.Where(x => x.ToLowerInvariant().Contains(q));
-        return items;
-    }
-
-    private async Task AddSale()
-    {
-        if (currentExpandedId is null) return;
-        var item = ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId);
-        if (item is null) return;
-
-        var unitPriceCents = saleUnitPriceEuro.HasValue ? (int)(saleUnitPriceEuro.Value * 100) : (item.DefaultPriceCents ?? 0);
-        if (unitPriceCents < 0 || saleQuantity <= 0) return;
-
-        var sale = new CRMLight.Core.Models.EquipmentSale
+        try
         {
-            Quantity = saleQuantity,
-            UnitPriceCents = unitPriceCents,
-            Notes = saleNotes,
-            SocioId = buyerType == "socio" ? selectedSocio?.ID : null,
-            ClienteId = buyerType == "cliente" ? selectedCliente?.ID : null,
-            EventoId = selectedEvento?.ID
-        };
+            isRecordingSale = true;
+            StateHasChanged();
 
-        // Ensure attribute definitions exist
-        foreach (var r in attributeRows)
-        {
-            await ViewModel.EnsureDefinitionExistsAsync(r.Name);
-        }
-
-        var attrs = attributeRows
-            .Where(r => !string.IsNullOrWhiteSpace(r.Name) && !string.IsNullOrWhiteSpace(r.Value))
-            .Select(r => (r.Name!.Trim(), r.Value!.Trim()))
-            .ToList();
-
-        await ViewModel.AddSaleAsync(sale, attrs);
-        if (selectedEvento is not null)
-        {
-            var receita = sale.Quantity * sale.UnitPriceCents;
-            await EventoService.AddLancamentoAsync(new CRMLight.Core.Models.EventoLancamento
+            var sale = new CRMLight.Core.Models.EquipmentSale
             {
-                EventoId = selectedEvento.ID,
-                Nome = $"Venda - {item.Name}",
-                Receita = receita,
-                Despesa = 0
-            });
+                ItemId = currentExpandedId!.Value,
+                Quantity = saleData.Quantity,
+                UnitPriceCents = saleData.UnitPriceCents,
+                Notes = saleData.Notes,
+                SocioId = saleData.Socio?.ID,
+                ClienteId = saleData.Cliente?.ID,
+                EventoId = saleData.Evento?.ID
+            };
+
+            await ViewModel.AddSaleAsync(sale);
+
+            // Add event transaction if event was selected
+            if (saleData.Evento is not null)
+            {
+                var item = ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId);
+                var receita = sale.Quantity * sale.UnitPriceCents;
+                await EventoService.AddLancamentoAsync(new CRMLight.Core.Models.EventoLancamento
+                {
+                    EventoId = saleData.Evento.ID,
+                    Nome = $"Venda - {item?.Name ?? "Equipment"}",
+                    Receita = receita,
+                    Despesa = 0
+                });
+            }
+
+            showRecordSaleDialog = false;
+            StateHasChanged();
         }
-        ResetSaleDraftFromItem();
-        StateHasChanged();
+        finally
+        {
+            isRecordingSale = false;
+        }
     }
 
-    private async Task DeleteSale(int saleId)
+    private async Task HandleVoidSale((int saleId, string reason) data)
     {
-        await ViewModel.DeleteSaleAsync(saleId);
-        StateHasChanged();
+        try
+        {
+            isVoidingSale = true;
+            StateHasChanged();
+
+            // TODO: Call EquipmentService.VoidSaleAsync once it's implemented
+            // await EquipmentService.VoidSaleAsync(data.saleId, data.reason);
+            
+            await ViewModel.LoadSalesAsync(currentExpandedId!.Value);
+            showVoidSaleDialog = false;
+            StateHasChanged();
+        }
+        finally
+        {
+            isVoidingSale = false;
+        }
     }
 
     private async Task AddStockEntry()
@@ -387,20 +308,6 @@
         await ViewModel.AddStockAsync(currentExpandedId.Value, stockAddQty, stockAddNotes);
         stockAddQty = 0; stockAddNotes = null;
         StateHasChanged();
-    }
-
-    private void OnBuyerTypeChanged(string newType)
-    {
-        buyerType = newType;
-        var item = ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId);
-        saleUnitPriceEuro = GetDefaultPriceEuroForBuyer(item, buyerType);
-        StateHasChanged();
-    }
-
-    private class AttributeRow
-    {
-        public string? Name { get; set; }
-        public string? Value { get; set; }
     }
 }
 

@@ -24,7 +24,6 @@ public static class SearchUtils
 
     public static IEnumerable<string> EquipmentItemFields(EquipmentItem item) =>
     [
-        item.Name ?? string.Empty,
-        item.Sku ?? string.Empty
+        item.Name ?? string.Empty
     ];
 }
