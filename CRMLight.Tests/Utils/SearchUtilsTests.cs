@@ -134,17 +134,15 @@ public class SearchUtilsTests
         // Arrange
         var item = new EquipmentItem
         {
-            Name = "Running Shoes",
-            Sku = "RS-001"
+            Name = "Running Shoes"
         };
 
         // Act
         var fields = SearchUtils.EquipmentItemFields(item).ToList();
 
         // Assert
-        Assert.Equal(2, fields.Count);
+        Assert.Single(fields);
         Assert.Contains("Running Shoes", fields);
-        Assert.Contains("RS-001", fields);
     }
 
     [Fact]
@@ -157,7 +155,7 @@ public class SearchUtilsTests
         var fields = SearchUtils.EquipmentItemFields(item).ToList();
 
         // Assert
-        Assert.Equal(2, fields.Count);
+        Assert.Single(fields);
         Assert.All(fields, field => Assert.Equal(string.Empty, field));
     }
 
@@ -168,15 +166,13 @@ public class SearchUtilsTests
         var item = new EquipmentItem
         {
             Name = "Hydration Pack"
-            // Sku is null
         };
 
         // Act
         var fields = SearchUtils.EquipmentItemFields(item).ToList();
 
         // Assert
-        Assert.Equal(2, fields.Count);
+        Assert.Single(fields);
         Assert.Contains("Hydration Pack", fields);
-        Assert.Contains(string.Empty, fields);
     }
 }

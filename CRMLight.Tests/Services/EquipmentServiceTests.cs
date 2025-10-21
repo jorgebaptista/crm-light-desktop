@@ -68,7 +68,6 @@ public class EquipmentServiceTests
         var item = new EquipmentItem
         {
             Name = "Test Item",
-            Sku = "SKU001",
             DefaultPriceCents = 2500,
             PriceSocioCents = 2000,
             PriceClienteCents = 3000,
@@ -82,7 +81,6 @@ public class EquipmentServiceTests
         // Assert
         Assert.NotEqual(0, added.ID);
         Assert.Equal("Test Item", added.Name);
-        Assert.Equal("SKU001", added.Sku);
         Assert.Equal(2500, added.DefaultPriceCents);
         Assert.Equal(2000, added.PriceSocioCents);
         Assert.Equal(3000, added.PriceClienteCents);
@@ -207,45 +205,6 @@ public class EquipmentServiceTests
     }
 
     [Fact]
-    public async Task AddSaleAsync_WithAttributes_SavesCorrectly()
-    {
-        // Arrange
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var service = CreateService(db);
-
-        var item = new EquipmentItem { Name = "Test Item" };
-        await service.AddItemAsync(item);
-
-        var sale = new EquipmentSale
-        {
-            ItemId = item.ID,
-            Quantity = 3,
-            UnitPriceCents = 1500,
-            Notes = "Test sale"
-        };
-
-        var attributes = new List<(string Name, string Value)>
-        {
-            ("Size", "Large"),
-            ("Color", "Blue")
-        };
-
-        // Act
-        await service.AddSaleAsync(sale, attributes);
-        var sales = await service.GetSalesForItemAsync(item.ID);
-
-        // Assert
-        Assert.Single(sales);
-        Assert.Equal(3, sales[0].Quantity);
-        Assert.Equal(1500, sales[0].UnitPriceCents);
-        Assert.Equal(2, sales[0].Attributes.Count);
-        Assert.Contains(sales[0].Attributes, a => a.Value == "Large");
-        Assert.Contains(sales[0].Attributes, a => a.Value == "Blue");
-    }
-
-    [Fact]
     public async Task AddSaleAsync_WithoutAttributes_SavesCorrectly()
     {
         // Arrange
@@ -265,13 +224,12 @@ public class EquipmentServiceTests
         };
 
         // Act
-        await service.AddSaleAsync(sale, []);
+        await service.AddSaleAsync(sale);
         var sales = await service.GetSalesForItemAsync(item.ID);
 
         // Assert
         Assert.Single(sales);
         Assert.Equal(5, sales[0].Quantity);
-        Assert.Empty(sales[0].Attributes);
     }
 
     [Fact]
@@ -287,7 +245,7 @@ public class EquipmentServiceTests
         await service.AddItemAsync(item);
 
         var sale = new EquipmentSale { ItemId = item.ID, Quantity = 2, UnitPriceCents = 1000 };
-        await service.AddSaleAsync(sale, []);
+        await service.AddSaleAsync(sale);
 
         var sales = await service.GetSalesForItemAsync(item.ID);
         var saleId = sales[0].ID;
@@ -315,8 +273,8 @@ public class EquipmentServiceTests
         var sale1 = new EquipmentSale { ItemId = item.ID, Quantity = 2, UnitPriceCents = 1000 };
         var sale2 = new EquipmentSale { ItemId = item.ID, Quantity = 3, UnitPriceCents = 1500 };
 
-        await service.AddSaleAsync(sale1, []);
-        await service.AddSaleAsync(sale2, []);
+        await service.AddSaleAsync(sale1);
+        await service.AddSaleAsync(sale2);
 
         // Act
         var sales = await service.GetSalesForItemAsync(item.ID);
@@ -391,9 +349,9 @@ public class EquipmentServiceTests
         var sale2 = new EquipmentSale { ItemId = item1.ID, Quantity = 3, UnitPriceCents = 1000 };
         var sale3 = new EquipmentSale { ItemId = item2.ID, Quantity = 7, UnitPriceCents = 1000 };
 
-        await service.AddSaleAsync(sale1, []);
-        await service.AddSaleAsync(sale2, []);
-        await service.AddSaleAsync(sale3, []);
+        await service.AddSaleAsync(sale1);
+        await service.AddSaleAsync(sale2);
+        await service.AddSaleAsync(sale3);
 
         // Act
         var soldByItem = await service.GetSoldByItemAsync();
@@ -423,120 +381,10 @@ public class EquipmentServiceTests
         // Act
         var stockByItem = await service.GetStockTotalByItemAsync();
 
+        
         // Assert
         Assert.Equal(30, stockByItem[item1.ID]); // 20 + 10
         Assert.Equal(35, stockByItem[item2.ID]); // 30 + 5
     }
-
-    [Fact]
-    public async Task EnsureAttributeDefinitionExistsAsync_NewDefinition_Creates()
-    {
-        // Arrange
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var service = CreateService(db);
-
-        // Act
-        await service.EnsureAttributeDefinitionExistsAsync("Size");
-        await service.EnsureAttributeDefinitionExistsAsync("Color");
-
-        var definitions = await service.GetAttributeDefinitionsAsync();
-
-        // Assert
-        Assert.Equal(2, definitions.Count);
-        Assert.Contains("Size", definitions);
-        Assert.Contains("Color", definitions);
-    }
-
-    [Fact]
-    public async Task EnsureAttributeDefinitionExistsAsync_ExistingDefinition_DoesNotDuplicate()
-    {
-        // Arrange
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var service = CreateService(db);
-
-        // Act
-        await service.EnsureAttributeDefinitionExistsAsync("Size");
-        await service.EnsureAttributeDefinitionExistsAsync("size"); // Different case
-        await service.EnsureAttributeDefinitionExistsAsync("Size"); // Same case
-
-        var definitions = await service.GetAttributeDefinitionsAsync();
-
-        // Assert
-        Assert.Single(definitions); // Should only have one
-    }
-
-    [Fact]
-    public async Task EnsureAttributeDefinitionExistsAsync_NullOrWhitespace_DoesNothing()
-    {
-        // Arrange
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var service = CreateService(db);
-
-        // Act
-        await service.EnsureAttributeDefinitionExistsAsync(null);
-        await service.EnsureAttributeDefinitionExistsAsync("");
-        await service.EnsureAttributeDefinitionExistsAsync("   ");
-
-        var definitions = await service.GetAttributeDefinitionsAsync();
-
-        // Assert
-        Assert.Empty(definitions);
-    }
-
-    [Fact]
-    public async Task GetAttributeValueSuggestionsAsync_ReturnsDistinctValues()
-    {
-        // Arrange
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var service = CreateService(db);
-
-        var item = new EquipmentItem { Name = "Test Item" };
-        await service.AddItemAsync(item);
-
-        var sale1 = new EquipmentSale { ItemId = item.ID, Quantity = 1, UnitPriceCents = 1000 };
-        var sale2 = new EquipmentSale { ItemId = item.ID, Quantity = 1, UnitPriceCents = 1000 };
-        var sale3 = new EquipmentSale { ItemId = item.ID, Quantity = 1, UnitPriceCents = 1000 };
-
-        await service.AddSaleAsync(sale1, [("Size", "Small")]);
-        await service.AddSaleAsync(sale2, [("Size", "Medium")]);
-        await service.AddSaleAsync(sale3, [("Size", "Small")]); // Duplicate
-
-        // Act
-        var suggestions = await service.GetAttributeValueSuggestionsAsync(item.ID, "Size");
-
-        // Assert
-        Assert.Equal(2, suggestions.Count); // Should be distinct
-        Assert.Contains("Small", suggestions);
-        Assert.Contains("Medium", suggestions);
-    }
-
-    [Fact]
-    public async Task GetAttributeDefinitionsAsync_ReturnsOrderedList()
-    {
-        // Arrange
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var service = CreateService(db);
-
-        await service.EnsureAttributeDefinitionExistsAsync("Zebra");
-        await service.EnsureAttributeDefinitionExistsAsync("Apple");
-        await service.EnsureAttributeDefinitionExistsAsync("Banana");
-
-        // Act
-        var definitions = await service.GetAttributeDefinitionsAsync();
-
-        // Assert
-        Assert.Equal("Apple", definitions[0]);
-        Assert.Equal("Banana", definitions[1]);
-        Assert.Equal("Zebra", definitions[2]);
-    }
 }
+
