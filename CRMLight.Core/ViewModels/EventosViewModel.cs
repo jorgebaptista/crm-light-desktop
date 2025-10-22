@@ -186,6 +186,12 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
         await LoadLancamentosAsync(eventoId);
     }
 
+    public async Task VoidLancamentoAsync(int eventoId, int lancamentoId, string reason)
+    {
+        await eventoService.VoidLancamentoAsync(lancamentoId, reason);
+        await LoadLancamentosAsync(eventoId);
+    }
+
     public int GetLancamentosReceitaCents(int eventoId) => GetLancamentosFor(eventoId).Sum(l => l.Receita);
 
     public int GetLancamentosDespesaCents(int eventoId) => GetLancamentosFor(eventoId).Sum(l => l.Despesa);

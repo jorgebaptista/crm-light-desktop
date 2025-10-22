@@ -417,6 +417,8 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         {
             try
             {
+                int? primaryTransactionId = null;
+
                 // Create income transaction if present
                 if (lancamento.Receita > 0)
                 {
@@ -435,6 +437,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                         ModifiedUtc = DateTime.UtcNow
                     };
                     await _transactions.CreateTransactionAsync(incomeTransaction);
+                    primaryTransactionId = incomeTransaction.ID;
                     _logger?.LogInformation("Created income Transaction {TransactionId} for EventoLancamento {LancamentoId}", incomeTransaction.ID, lancamento.ID);
                 }
 
@@ -456,7 +459,17 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
                         ModifiedUtc = DateTime.UtcNow
                     };
                     await _transactions.CreateTransactionAsync(expenseTransaction);
+                    // If no income transaction, store expense transaction ID
+                    if (primaryTransactionId == null)
+                        primaryTransactionId = expenseTransaction.ID;
                     _logger?.LogInformation("Created expense Transaction {TransactionId} for EventoLancamento {LancamentoId}", expenseTransaction.ID, lancamento.ID);
+                }
+
+                // Store primary transaction ID back to lancamento
+                if (primaryTransactionId.HasValue)
+                {
+                    lancamento.TransactionId = primaryTransactionId.Value;
+                    await context.SaveChangesAsync();
                 }
             }
             catch (Exception ex)
@@ -607,5 +620,29 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
             context.Set<EventoLancamento>().Remove(existing);
             await context.SaveChangesAsync();
         }
+    }
+
+    /// <summary>
+    /// Voids an event lancamento by marking it as voided.
+    /// TODO: Implement voiding of associated transactions/receipts when those features are available.
+    /// </summary>
+    public async Task VoidLancamentoAsync(int lancamentoId, string reason)
+    {
+        var lancamento = await context.Set<EventoLancamento>()
+            .FirstOrDefaultAsync(l => l.ID == lancamentoId);
+
+        if (lancamento == null)
+            throw new InvalidOperationException($"Lancamento {lancamentoId} not found");
+
+        if (lancamento.IsVoided)
+            throw new InvalidOperationException($"Lancamento {lancamentoId} is already voided");
+
+        // Mark lancamento as voided
+        lancamento.IsVoided = true;
+        lancamento.VoidedReason = reason;
+        lancamento.VoidedAt = DateTime.UtcNow;
+
+        await context.SaveChangesAsync();
+        _logger?.LogInformation("Voided EventoLancamento {LancamentoId} with reason: {Reason}", lancamentoId, reason);
     }
 }

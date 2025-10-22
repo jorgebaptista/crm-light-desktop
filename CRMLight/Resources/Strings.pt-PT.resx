@@ -901,6 +901,60 @@
   <data name="SaleReceipt" xml:space="preserve">
     <value>Existe recibo da venda</value>
   </data>
+  <data name="StockAddedSuccessfully" xml:space="preserve">
+    <value>Stock adicionado com sucesso</value>
+  </data>
+  <data name="ErrorAddingStock" xml:space="preserve">
+    <value>Erro ao adicionar stock</value>
+  </data>
+  <data name="PleaseSelectAnItem" xml:space="preserve">
+    <value>Por favor selecione um item primeiro</value>
+  </data>
+  <data name="PleaseEnterAQuantity" xml:space="preserve">
+    <value>Por favor insira uma quantidade</value>
+  </data>
+  <data name="AttachInvoice" xml:space="preserve">
+    <value>Anexar Fatura/Recibo</value>
+  </data>
+  <data name="QuantityHelperText" xml:space="preserve">
+    <value>Use números positivos para adicionar stock, negativos para remover</value>
+  </data>
+  <data name="StockNotesPlaceholder" xml:space="preserve">
+    <value>Ex: Compra ao fornecedor X, itens danificados, etc.</value>
+  </data>
+  <data name="FileTooLarge" xml:space="preserve">
+    <value>O ficheiro deve ter menos de 10 MB</value>
+  </data>
+  <data name="AddingStock" xml:space="preserve">
+    <value>A adicionar stock</value>
+  </data>
+  <data name="RemovingStock" xml:space="preserve">
+    <value>A remover stock</value>
+  </data>
+  <data name="Units" xml:space="preserve">
+    <value>unidades</value>
+  </data>
+  <data name="SelectFile" xml:space="preserve">
+    <value>Selecionar Ficheiro</value>
+  </data>
+  <data name="VoidMovement" xml:space="preserve">
+    <value>Anular Movimento</value>
+  </data>
+  <data name="VoidMovementConfirmation" xml:space="preserve">
+    <value>Tem a certeza que deseja anular este movimento? Esta ação não pode ser desfeita e afetará o saldo.</value>
+  </data>
+  <data name="MovementHasReceipt" xml:space="preserve">
+    <value>Movimento tem recibo</value>
+  </data>
+  <data name="AddingRevenue" xml:space="preserve">
+    <value>A adicionar receita</value>
+  </data>
+  <data name="AddingExpense" xml:space="preserve">
+    <value>A adicionar despesa</value>
+  </data>
+  <data name="OptionalDetails" xml:space="preserve">
+    <value>Detalhes adicionais opcionais</value>
+  </data>
   <data name="Optional" xml:space="preserve">
     <value>Opcional</value>
   </data>

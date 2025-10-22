@@ -901,6 +901,60 @@
   <data name="SaleReceipt" xml:space="preserve">
     <value>Sale receipt exists</value>
   </data>
+  <data name="StockAddedSuccessfully" xml:space="preserve">
+    <value>Stock added successfully</value>
+  </data>
+  <data name="ErrorAddingStock" xml:space="preserve">
+    <value>Error adding stock</value>
+  </data>
+  <data name="PleaseSelectAnItem" xml:space="preserve">
+    <value>Please select an item first</value>
+  </data>
+  <data name="PleaseEnterAQuantity" xml:space="preserve">
+    <value>Please enter a quantity</value>
+  </data>
+  <data name="AttachInvoice" xml:space="preserve">
+    <value>Attach Invoice/Receipt</value>
+  </data>
+  <data name="QuantityHelperText" xml:space="preserve">
+    <value>Use positive numbers to add stock, negative to remove</value>
+  </data>
+  <data name="StockNotesPlaceholder" xml:space="preserve">
+    <value>E.g., Purchase from supplier X, damaged items, etc.</value>
+  </data>
+  <data name="FileTooLarge" xml:space="preserve">
+    <value>File size must be less than 10 MB</value>
+  </data>
+  <data name="AddingStock" xml:space="preserve">
+    <value>Adding stock</value>
+  </data>
+  <data name="RemovingStock" xml:space="preserve">
+    <value>Removing stock</value>
+  </data>
+  <data name="Units" xml:space="preserve">
+    <value>units</value>
+  </data>
+  <data name="SelectFile" xml:space="preserve">
+    <value>Select File</value>
+  </data>
+  <data name="VoidMovement" xml:space="preserve">
+    <value>Void Movement</value>
+  </data>
+  <data name="VoidMovementConfirmation" xml:space="preserve">
+    <value>Are you sure you want to void this movement? This action cannot be undone and will affect the balance.</value>
+  </data>
+  <data name="MovementHasReceipt" xml:space="preserve">
+    <value>Movement has receipt</value>
+  </data>
+  <data name="AddingRevenue" xml:space="preserve">
+    <value>Adding revenue</value>
+  </data>
+  <data name="AddingExpense" xml:space="preserve">
+    <value>Adding expense</value>
+  </data>
+  <data name="OptionalDetails" xml:space="preserve">
+    <value>Optional additional details</value>
+  </data>
   <data name="Optional" xml:space="preserve">
     <value>Optional</value>
   </data>

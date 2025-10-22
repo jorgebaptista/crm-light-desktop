@@ -1,7 +1,9 @@
 @page "/equipamento"
+@using CRMLight.Components.Shared
 @inject CRMLight.Core.ViewModels.EquipmentViewModel ViewModel
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject MudBlazor.ISnackbar Snackbar
 
 <PageTitle>@L["Equipment"] - @L["BrandName"]</PageTitle>
 
@@ -100,6 +102,15 @@
                     </MudItem>
                     <MudItem xs="12" md="4" Class="mt-4">
                         <SectionSubtitle Typo="Typo.h6" Text="@L["StockAdjustments"]" Class="mb-2" />
+                        
+                        <MudButton Color="Color.Primary" 
+                                   Variant="Variant.Filled" 
+                                   StartIcon="@Icons.Material.Filled.Add"
+                                   OnClick="@ShowAddStockDialog"
+                                   Class="mb-3">
+                            @L["AddStock"]
+                        </MudButton>
+
                         <MudTable Items="@ViewModel.StockEntries" Dense="true" Hover="true" Class="mb-2">
                             <HeaderContent>
                                 <MudTh>@L["When"]</MudTh>
@@ -112,19 +123,6 @@
                                 <MudTd>@e.Notes</MudTd>
                             </RowTemplate>
                         </MudTable>
-
-                        <MudText Typo="Typo.subtitle2" Class="mb-1">@L["AddStock"]</MudText>
-                        <MudGrid>
-                            <MudItem xs="6">
-                                <MudNumericField T="int" @bind-Value="stockAddQty" Label="@L["Quantity"]" Variant="Variant.Outlined" />
-                            </MudItem>
-                            <MudItem xs="6">
-                                <MudTextField @bind-Value="stockAddNotes" Label="@L["Notes"]" Variant="Variant.Outlined" />
-                            </MudItem>
-                            <MudItem xs="12">
-                                <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="AddStockEntry" StartIcon="@Icons.Material.Filled.Add">@L["AddStock"]</MudButton>
-                            </MudItem>
-                        </MudGrid>
                     </MudItem>
             </MudGrid>
         </EntityDetailCard>
@@ -165,6 +163,13 @@
                 OnConfirm="@HandleVoidSale"
                 OnCancel="@(() => showVoidSaleDialog = false)" />
 
+<AddStockDialog Visible="@showAddStockDialog"
+                VisibleChanged="@((bool v) => showAddStockDialog = v)"
+                Item="@ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId)"
+                IsBusy="@isAddingStock"
+                OnConfirm="@HandleAddStock"
+                OnCancel="@(() => showAddStockDialog = false)" />
+
 @code {
     private CRMLight.Core.Models.EquipmentItem currentItem = new();
     private CrudPage<CRMLight.Core.Models.EquipmentItem> crudPageRef = null!;
@@ -180,9 +185,8 @@
     private bool showVoidSaleDialog;
     private bool isVoidingSale;
     private CRMLight.Core.Models.EquipmentSale? saleToVoid;
-
-    private int stockAddQty;
-    private string? stockAddNotes;
+    private bool showAddStockDialog;
+    private bool isAddingStock;
 
     protected override async Task OnInitializedAsync()
     {
@@ -302,12 +306,39 @@
         }
     }
 
-    private async Task AddStockEntry()
+    private void ShowAddStockDialog()
     {
-        if (currentExpandedId is null || stockAddQty == 0) return;
-        await ViewModel.AddStockAsync(currentExpandedId.Value, stockAddQty, stockAddNotes);
-        stockAddQty = 0; stockAddNotes = null;
-        StateHasChanged();
+        showAddStockDialog = true;
+    }
+
+    private async Task HandleAddStock(AddStockDialog.StockData stockData)
+    {
+        try
+        {
+            isAddingStock = true;
+            StateHasChanged();
+
+            // TODO: Implement file handling logic:
+            // 1. Save file to local storage
+            // 2. Create Transaction if file attached
+            // 3. Create TransactionAttachment
+            // 4. Upload to Google Drive
+            // 5. Link transaction to stock entry
+
+            await ViewModel.AddStockAsync(currentExpandedId!.Value, stockData.Quantity, stockData.Notes);
+
+            showAddStockDialog = false;
+            Snackbar.Add(L["StockAddedSuccessfully"], MudBlazor.Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"{L["ErrorAddingStock"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isAddingStock = false;
+        }
     }
 }
 

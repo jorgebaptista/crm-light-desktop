@@ -1,0 +1,252 @@
+@using Microsoft.Extensions.Localization
+@using CRMLight.Core.Models
+@using CRMLight.Components.Shared
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Forms
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["AddMovement"]</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            <MudRadioGroup @bind-Value="Type" T="MovementType">
+                <MudRadio Value="MovementType.Revenue" Color="Color.Success">
+                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Size="MudBlazor.Size.Small" />
+                        <MudText>@L["Revenue"]</MudText>
+                    </MudStack>
+                </MudRadio>
+                <MudRadio Value="MovementType.Expense" Color="Color.Error">
+                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.TrendingDown" Size="MudBlazor.Size.Small" />
+                        <MudText>@L["Expense"]</MudText>
+                    </MudStack>
+                </MudRadio>
+            </MudRadioGroup>
+
+            <MudTextField T="string"
+                          @bind-Value="Name"
+                          Label="@L["Name"]"
+                          Variant="Variant.Outlined"
+                          Required="true"
+                          Immediate="true" />
+
+            <MudNumericField T="decimal?"
+                             @bind-Value="AmountEuro"
+                             Label="@L["Amount"]"
+                             Variant="Variant.Outlined"
+                             Min="0.01m"
+                             Step="0.01m"
+                             Format="F2"
+                             Adornment="Adornment.Start"
+                             AdornmentText="€"
+                             Required="true"
+                             Immediate="true" />
+
+            <MudTextField T="string"
+                          @bind-Value="Details"
+                          Label="@L["Details"]"
+                          Variant="Variant.Outlined"
+                          Lines="2"
+                          Placeholder="@L["OptionalDetails"]" />
+
+            <MudDatePicker @bind-Date="Date"
+                           Label="@L["Date"]"
+                           Variant="Variant.Outlined"
+                           Required="true" />
+
+            <MudDivider />
+
+            @if (Type == MovementType.Expense)
+            {
+                <MudText Typo="Typo.subtitle2">@L["AttachInvoice"] (@L["Optional"])</MudText>
+
+                <MudFileUpload T="IBrowserFile"
+                               Accept=".pdf,.jpg,.jpeg,.png"
+                               FilesChanged="OnFileSelected"
+                               MaximumFileCount="1">
+                    <ActivatorContent>
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.AttachFile"
+                                   Disabled="IsBusy">
+                            @(SelectedFile != null ? SelectedFile.Name : L["SelectFile"])
+                        </MudButton>
+                    </ActivatorContent>
+                </MudFileUpload>
+
+                @if (SelectedFile != null)
+                {
+                    <MudChip T="string"
+                             Icon="@Icons.Material.Filled.Description"
+                             Color="Color.Primary"
+                             OnClose="RemoveFile">
+                        @SelectedFile.Name (@FormatFileSize(SelectedFile.Size))
+                    </MudChip>
+                }
+
+                @if (!string.IsNullOrEmpty(ErrorMessage))
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true">@ErrorMessage</MudAlert>
+                }
+            }
+
+            @if (Type == MovementType.Revenue)
+            {
+                <MudSwitch @bind-Value="GenerateReceipt" 
+                           Color="Color.Primary"
+                           Label="@L["GenerateReceipt"]" />
+            }
+
+            @if (AmountEuro.HasValue && AmountEuro.Value > 0)
+            {
+                <MudAlert Severity="@(Type == MovementType.Revenue ? Severity.Success : Severity.Warning)" Dense="true">
+                    @if (Type == MovementType.Revenue)
+                    {
+                        <text>@L["AddingRevenue"]: +€@AmountEuro.Value.ToString("F2")</text>
+                    }
+                    else
+                    {
+                        <text>@L["AddingExpense"]: -€@AmountEuro.Value.ToString("F2")</text>
+                    }
+                </MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Disabled="IsBusy">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   OnClick="OnConfirmClick"
+                   Disabled="IsBusy || !IsValid">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Size="MudBlazor.Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                @L["Add"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    [Parameter]
+    public Evento? Evento { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback<MovementData> OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private MovementType Type { get; set; } = MovementType.Revenue;
+    private string? Name { get; set; }
+    private decimal? AmountEuro { get; set; }
+    private string? Details { get; set; }
+    private DateTime? Date { get; set; } = DateTime.Today;
+    private bool GenerateReceipt { get; set; }
+    private IBrowserFile? SelectedFile { get; set; }
+    private string? ErrorMessage { get; set; }
+
+    private bool IsValid => !string.IsNullOrWhiteSpace(Name) && AmountEuro.HasValue && AmountEuro.Value > 0 && Date.HasValue;
+
+    protected override void OnParametersSet()
+    {
+        if (Visible)
+        {
+            // Reset form when dialog opens
+            Type = MovementType.Revenue;
+            Name = null;
+            AmountEuro = null;
+            Details = null;
+            Date = DateTime.Today;
+            GenerateReceipt = false;
+            SelectedFile = null;
+            ErrorMessage = null;
+        }
+    }
+
+    private void OnFileSelected(IBrowserFile? file)
+    {
+        ErrorMessage = null;
+        SelectedFile = file;
+
+        if (file != null && file.Size > 10 * 1024 * 1024) // 10 MB
+        {
+            ErrorMessage = L["FileTooLarge"];
+            SelectedFile = null;
+        }
+    }
+
+    private void RemoveFile()
+    {
+        SelectedFile = null;
+        ErrorMessage = null;
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        double len = bytes;
+        int order = 0;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+
+    private async Task OnConfirmClick()
+    {
+        if (!IsValid) return;
+
+        var data = new MovementData
+        {
+            Type = Type,
+            Name = Name!,
+            AmountEuro = AmountEuro!.Value,
+            Details = Details,
+            Date = Date!.Value,
+            GenerateReceipt = GenerateReceipt,
+            AttachmentFile = SelectedFile
+        };
+
+        await OnConfirm.InvokeAsync(data);
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+
+    public enum MovementType
+    {
+        Revenue,
+        Expense
+    }
+
+    public class MovementData
+    {
+        public MovementType Type { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public decimal AmountEuro { get; set; }
+        public string? Details { get; set; }
+        public DateTime Date { get; set; }
+        public bool GenerateReceipt { get; set; }
+        public IBrowserFile? AttachmentFile { get; set; }
+    }
+}

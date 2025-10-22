@@ -1,0 +1,120 @@
+@using Microsoft.Extensions.Localization
+@using CRMLight.Core.Models
+@using CRMLight.Core.Utils
+@using CRMLight.Components.Shared
+@using MudBlazor
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["VoidMovement"]</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            <MudAlert Severity="Severity.Warning">
+                @L["VoidMovementConfirmation"]
+            </MudAlert>
+
+            @if (Lancamento != null)
+            {
+                <MudText Typo="Typo.body1">
+                    <strong>@L["Name"]:</strong> @Lancamento.Nome
+                </MudText>
+
+                <MudText Typo="Typo.body1">
+                    <strong>@L["Date"]:</strong> @Lancamento.DataLancamento.ToString("dd/MM/yyyy")
+                </MudText>
+
+                @if (Lancamento.Receita > 0)
+                {
+                    <MudText Typo="Typo.body1" Color="Color.Success">
+                        <strong>@L["Revenue"]:</strong> @MoneyUtils.FormatEuro(Lancamento.Receita)
+                    </MudText>
+                }
+
+                @if (Lancamento.Despesa > 0)
+                {
+                    <MudText Typo="Typo.body1" Color="Color.Error">
+                        <strong>@L["Expense"]:</strong> @MoneyUtils.FormatEuro(Lancamento.Despesa)
+                    </MudText>
+                }
+
+                @if (!string.IsNullOrEmpty(Lancamento.Detalhes))
+                {
+                    <MudText Typo="Typo.body2">
+                        <strong>@L["Details"]:</strong> @Lancamento.Detalhes
+                    </MudText>
+                }
+
+                @if (Lancamento.ReceiptId.HasValue)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Warning">
+                        @L["MovementHasReceipt"] - @L["WillBeVoided"]
+                    </MudText>
+                }
+            }
+
+            <MudTextField 
+                @bind-Value="VoidReason"
+                Label="@L["VoidReason"]"
+                Variant="Variant.Outlined"
+                Lines="3"
+                Required
+                RequiredError="@L["VoidReasonRequired"]"
+                Immediate />
+        </MudStack>
+    </DialogContent>
+    
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Color="Color.Default">
+            @L["Cancel"]
+        </MudButton>
+        <MudButton 
+            OnClick="OnConfirmClick" 
+            Color="Color.Error" 
+            Variant="Variant.Filled"
+            Disabled="@(string.IsNullOrWhiteSpace(VoidReason) || IsBusy)">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Processing"]</MudText>
+            }
+            else
+            {
+                @L["Void"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public EventoLancamento? Lancamento { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback<(int lancamentoId, string reason)> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string VoidReason { get; set; } = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        if (Visible)
+        {
+            // Reset form when dialog opens
+            VoidReason = string.Empty;
+        }
+    }
+
+    private async Task OnConfirmClick()
+    {
+        if (string.IsNullOrWhiteSpace(VoidReason) || Lancamento == null)
+            return;
+
+        await OnConfirm.InvokeAsync((Lancamento.ID, VoidReason));
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+}
