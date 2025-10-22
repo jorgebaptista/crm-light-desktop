@@ -247,12 +247,36 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
     public async Task VoidStockEntryAsync(int entryId, string reason)
     {
         var entry = await context.Set<EquipmentStockEntry>()
+            .Include(e => e.Item)
             .FirstOrDefaultAsync(e => e.ID == entryId);
 
         if (entry == null)
             throw new InvalidOperationException($"Stock entry {entryId} not found");
         if (entry.IsVoided)
             throw new InvalidOperationException($"Stock entry {entryId} is already voided");
+
+        // Check if voiding would make stock negative (meaning items were already sold)
+        // Calculate current stock for this item
+        var currentStock = await context.Set<EquipmentStockEntry>()
+            .Where(e => e.ItemId == entry.ItemId && !e.IsVoided)
+            .SumAsync(e => e.QuantityChange);
+
+        // Calculate what stock would be after voiding this entry
+        var stockAfterVoid = currentStock - entry.QuantityChange;
+
+        // Check how many units have been sold
+        var totalSold = await context.Set<EquipmentSale>()
+            .Where(s => s.ItemId == entry.ItemId && !s.IsVoided)
+            .SumAsync(s => s.Quantity);
+
+        // If stock after voiding would be less than what's been sold, prevent voiding
+        if (stockAfterVoid < totalSold)
+        {
+            var unitsBlocking = totalSold - stockAfterVoid;
+            throw new InvalidOperationException(
+                $"Cannot void stock entry: {unitsBlocking} unit(s) from this entry have already been sold. " +
+                $"Current stock: {currentStock}, Total sold: {totalSold}, Entry quantity: {entry.QuantityChange}");
+        }
 
         entry.IsVoided = true;
         entry.VoidedReason = reason;
@@ -278,6 +302,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
     public async Task<Dictionary<int, int>> GetStockTotalByItemAsync()
     {
         return await context.Set<EquipmentStockEntry>()
+            .Where(e => !e.IsVoided)
             .GroupBy(e => e.ItemId)
             .Select(g => new { g.Key, Qty = g.Sum(x => x.QuantityChange) })
             .ToDictionaryAsync(x => x.Key, x => x.Qty);

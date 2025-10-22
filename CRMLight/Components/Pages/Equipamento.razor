@@ -116,11 +116,37 @@
                                 <MudTh>@L["When"]</MudTh>
                                 <MudTh>@L["Change"]</MudTh>
                                 <MudTh>@L["Notes"]</MudTh>
+                                <MudTh>@L["Status"]</MudTh>
+                                <MudTh>@L["Actions"]</MudTh>
                             </HeaderContent>
                             <RowTemplate Context="e">
                                 <MudTd>@e.When.ToString("dd/MM/yyyy")</MudTd>
-                                <MudTd>@e.QuantityChange</MudTd>
+                                <MudTd>
+                                    <MudText Color="@(e.QuantityChange > 0 ? Color.Success : Color.Error)">
+                                        @(e.QuantityChange > 0 ? $"+{e.QuantityChange}" : e.QuantityChange.ToString())
+                                    </MudText>
+                                </MudTd>
                                 <MudTd>@e.Notes</MudTd>
+                                <MudTd>
+                                    @if (e.IsVoided)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
+                                    }
+                                    else
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
+                                    }
+                                </MudTd>
+                                <MudTd>
+                                    @if (!e.IsVoided)
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" 
+                                                       Color="Color.Error" 
+                                                       Size="Size.Small" 
+                                                       OnClick="@(() => ShowVoidStockEntryDialog(e))"
+                                                       Title="@L["VoidStockEntry"]" />
+                                    }
+                                </MudTd>
                             </RowTemplate>
                         </MudTable>
                     </MudItem>
@@ -170,6 +196,13 @@
                 OnConfirm="@HandleAddStock"
                 OnCancel="@(() => showAddStockDialog = false)" />
 
+<VoidStockEntryDialog Visible="@showVoidStockEntryDialog"
+                      VisibleChanged="@((bool v) => showVoidStockEntryDialog = v)"
+                      Entry="@stockEntryToVoid"
+                      IsBusy="@isVoidingStockEntry"
+                      OnConfirm="@HandleVoidStockEntry"
+                      OnCancel="@(() => showVoidStockEntryDialog = false)" />
+
 @code {
     private CRMLight.Core.Models.EquipmentItem currentItem = new();
     private CrudPage<CRMLight.Core.Models.EquipmentItem> crudPageRef = null!;
@@ -187,6 +220,9 @@
     private CRMLight.Core.Models.EquipmentSale? saleToVoid;
     private bool showAddStockDialog;
     private bool isAddingStock;
+    private bool showVoidStockEntryDialog;
+    private bool isVoidingStockEntry;
+    private CRMLight.Core.Models.EquipmentStockEntry? stockEntryToVoid;
 
     protected override async Task OnInitializedAsync()
     {
@@ -293,12 +329,15 @@
             isVoidingSale = true;
             StateHasChanged();
 
-            // TODO: Call EquipmentService.VoidSaleAsync once it's implemented
-            // await EquipmentService.VoidSaleAsync(data.saleId, data.reason);
+            await ViewModel.VoidSaleAsync(data.saleId, data.reason);
             
-            await ViewModel.LoadSalesAsync(currentExpandedId!.Value);
             showVoidSaleDialog = false;
+            Snackbar.Add(L["SaleVoidedSuccessfully"], MudBlazor.Severity.Success);
             StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"{L["ErrorVoidingSale"]}: {ex.Message}", MudBlazor.Severity.Error);
         }
         finally
         {
@@ -309,6 +348,12 @@
     private void ShowAddStockDialog()
     {
         showAddStockDialog = true;
+    }
+
+    private void ShowVoidStockEntryDialog(CRMLight.Core.Models.EquipmentStockEntry entry)
+    {
+        stockEntryToVoid = entry;
+        showVoidStockEntryDialog = true;
     }
 
     private async Task HandleAddStock(AddStockDialog.StockData stockData)
@@ -340,6 +385,28 @@
             isAddingStock = false;
         }
     }
-}
 
+    private async Task HandleVoidStockEntry((int entryId, string reason) data)
+    {
+        try
+        {
+            isVoidingStockEntry = true;
+            StateHasChanged();
+
+            await ViewModel.VoidStockEntryAsync(data.entryId, data.reason);
+
+            showVoidStockEntryDialog = false;
+            Snackbar.Add(L["StockEntryVoidedSuccessfully"], MudBlazor.Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"{L["ErrorVoidingStockEntry"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isVoidingStockEntry = false;
+        }
+    }
+}
 

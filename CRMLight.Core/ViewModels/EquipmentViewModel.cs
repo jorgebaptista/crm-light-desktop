@@ -110,6 +110,26 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
         NotifyAll();
     }
 
+    public async Task VoidStockEntryAsync(int entryId, string reason)
+    {
+        await equipmentService.VoidStockEntryAsync(entryId, reason);
+        await LoadSalesAsync(_currentItemId);
+        // refresh aggregates
+        _soldByItem = await equipmentService.GetSoldByItemAsync();
+        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
+        NotifyAll();
+    }
+
+    public async Task VoidSaleAsync(int saleId, string reason)
+    {
+        await equipmentService.VoidSaleAsync(saleId, reason);
+        await LoadSalesAsync(_currentItemId);
+        // refresh aggregates
+        _soldByItem = await equipmentService.GetSoldByItemAsync();
+        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
+        NotifyAll();
+    }
+
     public int GetStockLeftForItem(int itemId)
     {
         _soldByItem.TryGetValue(itemId, out var sold);
