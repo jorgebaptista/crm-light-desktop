@@ -124,11 +124,11 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
                 };
 
                 await transactions.CreateTransactionAsync(transaction);
-                
+
                 // Store the transaction ID in the sale
                 sale.TransactionId = transaction.ID;
                 await context.SaveChangesAsync();
-                
+
                 logger?.LogInformation("Created Transaction {TransactionId} for EquipmentSale {SaleId}", transaction.ID, sale.ID);
             }
             catch (Exception ex)
@@ -221,10 +221,49 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
     public async Task<EquipmentStockEntry> AddStockEntryAsync(int itemId, int quantityChange, string? notes)
     {
         logger?.LogInformation("Adding stock entry {Qty} for item {ItemId}", quantityChange, itemId);
-        var entry = new EquipmentStockEntry { ItemId = itemId, QuantityChange = quantityChange, Notes = notes };
+
+        var item = await context.Set<EquipmentItem>().FindAsync(itemId);
+        if (item == null)
+            throw new InvalidOperationException($"Equipment item {itemId} not found");
+
+        var entry = new EquipmentStockEntry
+        {
+            ItemId = itemId,
+            QuantityChange = quantityChange,
+            Notes = notes
+        };
         context.Set<EquipmentStockEntry>().Add(entry);
         await context.SaveChangesAsync();
+
+        // TODO: Create transaction when cost tracking is implemented
+        // Stock entries don't have cost information yet, so we can't create meaningful transactions
+        // When cost tracking is added:
+        //   - Positive quantity = purchase = expense transaction
+        //   - Negative quantity from sales already have transactions
+
         return entry;
+    }
+
+    public async Task VoidStockEntryAsync(int entryId, string reason)
+    {
+        var entry = await context.Set<EquipmentStockEntry>()
+            .FirstOrDefaultAsync(e => e.ID == entryId);
+
+        if (entry == null)
+            throw new InvalidOperationException($"Stock entry {entryId} not found");
+        if (entry.IsVoided)
+            throw new InvalidOperationException($"Stock entry {entryId} is already voided");
+
+        entry.IsVoided = true;
+        entry.VoidedReason = reason;
+        entry.VoidedAt = DateTime.UtcNow;
+
+        await context.SaveChangesAsync();
+        logger?.LogInformation("Voided EquipmentStockEntry {EntryId} with reason: {Reason}", entryId, reason);
+
+        // TODO: Void associated transaction when transaction voiding API is available
+        // if (entry.TransactionId.HasValue)
+        //     await transactions.VoidTransactionAsync(entry.TransactionId.Value, reason);
     }
 
     // Aggregates

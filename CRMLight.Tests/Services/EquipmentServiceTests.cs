@@ -381,7 +381,7 @@ public class EquipmentServiceTests
         // Act
         var stockByItem = await service.GetStockTotalByItemAsync();
 
-        
+
         // Assert
         Assert.Equal(30, stockByItem[item1.ID]); // 20 + 10
         Assert.Equal(35, stockByItem[item2.ID]); // 30 + 5

@@ -958,6 +958,18 @@
   <data name="Optional" xml:space="preserve">
     <value>Opcional</value>
   </data>
+  <data name="VoidStockEntry" xml:space="preserve">
+    <value>Anular Entrada de Stock</value>
+  </data>
+  <data name="VoidStockEntryConfirmation" xml:space="preserve">
+    <value>Tem a certeza que deseja anular esta entrada de stock? Esta ação não pode ser desfeita e afetará os níveis de inventário.</value>
+  </data>
+  <data name="StockEntryVoidedSuccessfully" xml:space="preserve">
+    <value>Entrada de stock anulada com sucesso</value>
+  </data>
+  <data name="ErrorVoidingStockEntry" xml:space="preserve">
+    <value>Erro ao anular entrada de stock</value>
+  </data>
   <data name="CopiedToClipboard" xml:space="preserve">
     <value>Copiado para a área de transferência</value>
   </data>

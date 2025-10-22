@@ -1,0 +1,98 @@
+@using Microsoft.Extensions.Localization
+@using CRMLight.Core.Models
+@using CRMLight.Components.Shared
+@using MudBlazor
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["VoidStockEntry"]</SectionSubtitle>
+        
+        @if (Entry != null)
+        {
+            <MudStack Spacing="3" Class="mt-4">
+                <MudAlert Severity="Severity.Warning" Dense="true">
+                    @L["VoidStockEntryConfirmation"]
+                </MudAlert>
+
+                <MudCard Outlined="true">
+                    <MudCardContent>
+                        <MudStack Spacing="2">
+                            <EntityDetailField Label="@L["Item"]" Value="@Entry.Item?.Name" />
+                            <EntityDetailField Label="@L["When"]" Value="@Entry.When.ToString("g")" />
+                            <EntityDetailField Label="@L["Quantity"]" 
+                                             Value="@(Entry.QuantityChange > 0 ? $"+{Entry.QuantityChange}" : Entry.QuantityChange.ToString())"
+                                             ValueColor="@(Entry.QuantityChange > 0 ? Color.Success : Color.Error)" />
+                            @if (!string.IsNullOrEmpty(Entry.Notes))
+                            {
+                                <EntityDetailField Label="@L["Notes"]" Value="@Entry.Notes" />
+                            }
+                            @if (!string.IsNullOrEmpty(Entry.AttachmentPath))
+                            {
+                                <EntityDetailField Label="@L["Attachment"]" Value="@Entry.AttachmentPath" />
+                            }
+                        </MudStack>
+                    </MudCardContent>
+                </MudCard>
+
+                <MudTextField T="string"
+                              @bind-Value="VoidReason"
+                              Label="@L["VoidReason"]"
+                              Variant="Variant.Outlined"
+                              Lines="3"
+                              Required="true"
+                              Placeholder="@L["VoidReasonPlaceholder"]"
+                              HelperText="@L["Required"]" />
+            </MudStack>
+        }
+    </DialogContent>
+    
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Disabled="IsBusy">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Error" 
+                   Variant="Variant.Filled" 
+                   OnClick="OnConfirmClick"
+                   Disabled="IsBusy || string.IsNullOrWhiteSpace(VoidReason)">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Size="MudBlazor.Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                @L["VoidStockEntry"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public EquipmentStockEntry? Entry { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback<(int entryId, string reason)> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string VoidReason { get; set; } = string.Empty;
+
+    private async Task OnConfirmClick()
+    {
+        if (Entry == null || string.IsNullOrWhiteSpace(VoidReason)) return;
+
+        await OnConfirm.InvokeAsync((Entry.ID, VoidReason));
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Reset form when dialog opens
+        if (Visible)
+        {
+            VoidReason = string.Empty;
+        }
+    }
+}

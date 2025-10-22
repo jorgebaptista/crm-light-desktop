@@ -19,5 +19,17 @@ namespace CRMLight.Core.Models
         public DateTime When { get; set; } = DateTime.UtcNow;
 
         public string? Notes { get; set; }
+
+        // Voiding support
+        public bool IsVoided { get; set; }
+        public string? VoidedReason { get; set; }
+        public DateTime? VoidedAt { get; set; }
+
+        // Link to the transaction record (for balance integration)
+        // Stock entries create expense transactions when purchasing inventory
+        public int? TransactionId { get; set; }
+
+        // Optional file attachment path (invoice, purchase receipt, etc.)
+        public string? AttachmentPath { get; set; }
     }
 }

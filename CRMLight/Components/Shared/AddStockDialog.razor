@@ -1,0 +1,190 @@
+@using Microsoft.Extensions.Localization
+@using CRMLight.Core.Models
+@using CRMLight.Components.Shared
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Forms
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["AddStock"]</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            <MudTextField T="string"
+                          Label="@L["Item"]"
+                          Value="@Item?.Name"
+                          ReadOnly="true"
+                          Variant="Variant.Outlined"
+                          Dense="true" />
+
+            <MudNumericField T="int"
+                             @bind-Value="Quantity"
+                             Label="@L["Quantity"]"
+                             Variant="Variant.Outlined"
+                             Dense="true"
+                             HelperText="@L["QuantityHelperText"]"
+                             Required="true" />
+
+            <MudTextField T="string"
+                          @bind-Value="Notes"
+                          Label="@L["Notes"]"
+                          Variant="Variant.Outlined"
+                          Dense="true"
+                          Lines="2"
+                          Placeholder="@L["StockNotesPlaceholder"]" />
+
+            <MudDivider />
+
+            <MudText Typo="Typo.subtitle2">@L["AttachInvoice"] (@L["Optional"])</MudText>
+            
+            <MudFileUpload T="IBrowserFile"
+                           Accept=".pdf,.jpg,.jpeg,.png"
+                           FilesChanged="OnFileSelected"
+                           MaximumFileCount="1">
+                <ActivatorContent>
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.AttachFile"
+                               FullWidth="true">
+                        @(SelectedFile != null ? SelectedFile.Name : L["SelectFile"])
+                    </MudButton>
+                </ActivatorContent>
+            </MudFileUpload>
+
+            @if (SelectedFile != null)
+            {
+                <MudChip T="string"
+                         Icon="@Icons.Material.Filled.Description"
+                         Color="Color.Primary"
+                         OnClose="RemoveFile">
+                    @SelectedFile.Name (@FormatFileSize(SelectedFile.Size))
+                </MudChip>
+            }
+
+            @if (!string.IsNullOrEmpty(ErrorMessage))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@ErrorMessage</MudAlert>
+            }
+
+            @if (Quantity != 0)
+            {
+                <MudAlert Severity="@(Quantity > 0 ? Severity.Success : Severity.Warning)" Dense="true">
+                    @if (Quantity > 0)
+                    {
+                        <text>@L["AddingStock"]: +@Quantity @L["Units"]</text>
+                    }
+                    else
+                    {
+                        <text>@L["RemovingStock"]: @Quantity @L["Units"]</text>
+                    }
+                </MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Disabled="IsBusy">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   OnClick="OnConfirmClick"
+                   Disabled="IsBusy || !IsValid">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Size="MudBlazor.Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                @L["AddStock"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public EquipmentItem? Item { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback<StockData> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private int Quantity { get; set; } = 0;
+    private string? Notes { get; set; }
+    private IBrowserFile? SelectedFile { get; set; }
+    private string? ErrorMessage { get; set; }
+
+    private bool IsValid => Quantity != 0;
+
+    private void OnFileSelected(IBrowserFile? file)
+    {
+        ErrorMessage = null;
+        SelectedFile = file;
+
+        if (file != null)
+        {
+            // Validate file size (max 10MB)
+            if (file.Size > 10 * 1024 * 1024)
+            {
+                ErrorMessage = L["FileTooLarge"];
+                SelectedFile = null;
+            }
+        }
+    }
+
+    private void RemoveFile()
+    {
+        SelectedFile = null;
+        ErrorMessage = null;
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        double len = bytes;
+        int order = 0;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+
+    private async Task OnConfirmClick()
+    {
+        if (!IsValid) return;
+
+        var stockData = new StockData
+        {
+            Quantity = Quantity,
+            Notes = Notes,
+            AttachmentFile = SelectedFile
+        };
+
+        await OnConfirm.InvokeAsync(stockData);
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Reset form when dialog opens
+        if (Visible)
+        {
+            Quantity = 0;
+            Notes = null;
+            SelectedFile = null;
+            ErrorMessage = null;
+        }
+    }
+
+    public class StockData
+    {
+        public int Quantity { get; set; }
+        public string? Notes { get; set; }
+        public IBrowserFile? AttachmentFile { get; set; }
+    }
+}

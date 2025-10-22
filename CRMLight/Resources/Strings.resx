@@ -958,6 +958,18 @@
   <data name="Optional" xml:space="preserve">
     <value>Optional</value>
   </data>
+  <data name="VoidStockEntry" xml:space="preserve">
+    <value>Void Stock Entry</value>
+  </data>
+  <data name="VoidStockEntryConfirmation" xml:space="preserve">
+    <value>Are you sure you want to void this stock entry? This action cannot be undone and will affect inventory levels.</value>
+  </data>
+  <data name="StockEntryVoidedSuccessfully" xml:space="preserve">
+    <value>Stock entry voided successfully</value>
+  </data>
+  <data name="ErrorVoidingStockEntry" xml:space="preserve">
+    <value>Error voiding stock entry</value>
+  </data>
   <data name="CopiedToClipboard" xml:space="preserve">
     <value>Copied to clipboard</value>
   </data>

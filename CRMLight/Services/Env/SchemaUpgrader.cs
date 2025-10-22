@@ -13,7 +13,7 @@ public static class SchemaUpgrader
             EnsureColumn(db, "Receipts", "Md5", "TEXT");
             EnsureColumn(db, "Receipts", "IsVoided", "INTEGER NOT NULL DEFAULT 0");
             EnsureReceiptAuditsTable(db);
-            
+
             // Equipment sale voiding and linking support
             EnsureColumn(db, "EquipmentSales", "IsVoided", "INTEGER NOT NULL DEFAULT 0");
             EnsureColumn(db, "EquipmentSales", "VoidedReason", "TEXT");
