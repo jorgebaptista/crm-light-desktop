@@ -6,6 +6,12 @@ Purpose
 - Enforce consistency, localization, and professional quality.
 - Require a clean build and passing tests before finishing any task.
 
+Development Status
+
+- **This app is in active development and has not been released to users yet.**
+- Database migrations are NOT needed now; users can delete and recreate the DB during development.
+- Schema migrations will be considered later when the app is deployed to real users.
+
 Project Guardrails
 
 - Tech stack: .NET 9, MAUI Blazor, MudBlazor 8.x, EF Core + SQLite.
