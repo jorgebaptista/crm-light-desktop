@@ -235,8 +235,8 @@ else
         }
     </MudButton>
     <MudText Typo="Typo.caption" Color="Color.Error" Class="mt-2">
-        Deletes ALL local database files (main, WAL, SHM). Creates fresh database.<br/>
-        <strong>Note:</strong> Manually delete Drive backup files from Google Drive folder if needed.
+        Deletes ALL local data and creates a fresh empty database.<br/>
+        The new empty database will automatically sync to Google Drive, replacing any existing backup.
     </MudText>
 </MudPaper>
 
@@ -251,13 +251,13 @@ else
     private async Task ResetDatabaseCompletely()
     {
         var result = await DialogService.ShowMessageBox(
-            "RESET DATABASE",
+            "⚠️ RESET DATABASE",
             "Are you ABSOLUTELY SURE you want to COMPLETELY RESET the database?\n\n" +
             "This will:\n" +
-            "• Delete ALL local database files\n" +
-            "• Delete ALL Google Drive backup files\n" +
-            "• Create a fresh empty database\n\n" +
-            "This action CANNOT be undone!",
+            "• Delete ALL local database files (.db, .db-wal, .db-shm)\n" +
+            "• Create a fresh empty database with schema\n" +
+            "• Upload the new empty database to Google Drive (replacing the old one)\n\n" +
+            "⚠️ This action CANNOT be undone!",
             yesText: "YES, RESET EVERYTHING",
             cancelText: "Cancel",
             options: new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
@@ -272,13 +272,10 @@ else
                 var resetService = ServiceProvider.GetRequiredService<CRMLight.Services.Env.DatabaseResetService>();
                 await resetService.ResetDatabaseCompletelyAsync();
 
-                Snackbar.Add("Database reset complete! Application will reload.", Severity.Success);
+                Snackbar.Add("Database reset complete! New empty database created.", Severity.Success);
                 
-                // Wait a bit for the user to see the message
-                await Task.Delay(2000);
-                
-                // Reload the page to reinitialize everything
-                Nav.NavigateTo("/", forceLoad: true);
+                // Reload dashboard data to reflect empty state
+                await ViewModel.LoadDashboardDataAsync();
             }
             catch (Exception ex)
             {

@@ -15,19 +15,26 @@ public static class DatabaseInitializer
     /// </summary>
     public static void Initialize(AppDbContext dbContext)
     {
-        // Check if database has any user tables (handles 0KB empty file case)
+        System.Diagnostics.Debug.WriteLine("DATABASE INIT: Starting initialization...");
+        
+        // Always call EnsureCreated - it's idempotent and will only create if needed
+        // This handles the 0KB file case where HasSchema might fail
+        System.Diagnostics.Debug.WriteLine("DATABASE INIT: Calling EnsureCreated...");
+        var created = dbContext.Database.EnsureCreated();
+        System.Diagnostics.Debug.WriteLine($"DATABASE INIT: EnsureCreated returned: {created} (true = created, false = already existed)");
+        
+        // Verify schema was created
         if (!HasSchema(dbContext))
         {
-            // Database file exists but has no schema - create it
-            dbContext.Database.EnsureCreated();
+            System.Diagnostics.Debug.WriteLine("DATABASE INIT ERROR: Schema check failed after EnsureCreated!");
+            throw new InvalidOperationException("Failed to create database schema");
         }
-
-        // Apply any additive schema changes for existing databases
-        // Temporarily disabled during development - just delete and recreate DB instead
-        // SchemaUpgrader.Run(dbContext);
+        
+        System.Diagnostics.Debug.WriteLine("DATABASE INIT: Schema verified successfully");
 
         // Enable WAL mode for better concurrency
         dbContext.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
+        System.Diagnostics.Debug.WriteLine("DATABASE INIT: WAL mode enabled");
     }
 
     /// <summary>
@@ -38,6 +45,7 @@ public static class DatabaseInitializer
     {
         try
         {
+            System.Diagnostics.Debug.WriteLine("DATABASE INIT: Checking if schema exists...");
             dbContext.Database.OpenConnection();
             using var cmd = dbContext.Database.GetDbConnection().CreateCommand();
 
@@ -45,11 +53,14 @@ public static class DatabaseInitializer
             cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' LIMIT 1";
             var result = cmd.ExecuteScalar();
 
-            return result is not null && result != DBNull.Value;
+            var hasSchema = result is not null && result != DBNull.Value;
+            System.Diagnostics.Debug.WriteLine($"DATABASE INIT: Schema check result: {hasSchema} (found table: {result})");
+            return hasSchema;
         }
-        catch
+        catch (Exception ex)
         {
             // If we can't check, assume no schema and let EnsureCreated handle it
+            System.Diagnostics.Debug.WriteLine($"DATABASE INIT: Error checking schema (will assume no schema): {ex.Message}");
             return false;
         }
         finally
