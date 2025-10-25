@@ -209,6 +209,25 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         logger?.LogInformation("Voided equipment sale {SaleId} with reason: {Reason}", saleId, reason);
     }
 
+    /// <summary>
+    /// Updates an equipment sale with a receipt ID (for generating receipts later).
+    /// </summary>
+    /// <param name="saleId">Equipment sale ID</param>
+    /// <param name="receiptId">Receipt ID to link</param>
+    public async Task UpdateSaleReceiptAsync(int saleId, int receiptId)
+    {
+        var sale = await context.Set<EquipmentSale>().FindAsync(saleId);
+        if (sale == null)
+        {
+            throw new InvalidOperationException("Sale not found");
+        }
+
+        sale.ReceiptId = receiptId;
+        await context.SaveChangesAsync();
+
+        logger?.LogInformation("Updated equipment sale {SaleId} with receipt {ReceiptId}", saleId, receiptId);
+    }
+
     // Stock entries
     public async Task<List<EquipmentStockEntry>> GetStockEntriesAsync(int itemId)
     {

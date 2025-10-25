@@ -130,6 +130,12 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
         NotifyAll();
     }
 
+    public async Task UpdateSaleReceiptAsync(int saleId, int receiptId)
+    {
+        await equipmentService.UpdateSaleReceiptAsync(saleId, receiptId);
+        await LoadSalesAsync(_currentItemId);
+    }
+
     public int GetStockLeftForItem(int itemId)
     {
         _soldByItem.TryGetValue(itemId, out var sold);

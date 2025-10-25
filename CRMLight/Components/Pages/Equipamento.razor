@@ -1,9 +1,14 @@
 @page "/equipamento"
 @using CRMLight.Components.Shared
+@using Microsoft.Extensions.Logging
 @inject CRMLight.Core.ViewModels.EquipmentViewModel ViewModel
 @inject CRMLight.Core.Services.EventoService EventoService
+@inject CRMLight.Core.Services.ReceiptService ReceiptService
+@inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
+@inject CRMLight.Services.Env.ClubProfileSettingsStore ClubProfileStore
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject MudBlazor.ISnackbar Snackbar
+@inject ILogger<Equipamento> Logger
 
 <PageTitle>@L["Equipment"] - @L["BrandName"]</PageTitle>
 
@@ -43,44 +48,76 @@
     <ExpandableContent>
         <EntityDetailCard>
             <MudGrid>
-                    <MudItem xs="12" md="8">
-                        <EntityDetailSectionHeader Label="@L["Sales"]" Icon="@Icons.Material.Filled.PointOfSale" WrapInItem="false" />
-                        
-                        <MudButton Color="Color.Primary" 
-                                   Variant="Variant.Filled" 
-                                   StartIcon="@Icons.Material.Filled.Add"
-                                   OnClick="@(() => ShowRecordSaleDialog())"
-                                   Class="mb-3">
-                            @L["RecordSale"]
-                        </MudButton>
+                @* Summary Section - Horizontal at the top *@
+                <MudItem xs="12">
+                    <EntityDetailSectionHeader Label="@L["Summary"]" Icon="@Icons.Material.Filled.Summarize" WrapInItem="false" />
+                </MudItem>
+                
+                <MudItem xs="12" md="3">
+                    <EntityDetailField Label="@L["TotalStock"]" Value="@ViewModel.StockEntries.Sum(e => e.QuantityChange).ToString()" />
+                </MudItem>
+                <MudItem xs="12" md="3">
+                    <EntityDetailField Label="@L["TotalSold"]" Value="@ViewModel.TotalSold.ToString()" />
+                </MudItem>
+                <MudItem xs="12" md="3">
+                    <EntityDetailField Label="@L["StockLeft"]" Value="@ViewModel.StockLeft.ToString()" />
+                </MudItem>
+                <MudItem xs="12" md="3">
+                    <EntityDetailField Label="@L["Revenue"]" Value="@MoneyUtils.FormatEuro(ViewModel.TotalRevenueCents)" />
+                </MudItem>
 
-                        <MudTable Items="@ViewModel.Sales" Dense="true" Hover="true" Class="mb-2">
-                            <HeaderContent>
-                                <MudTh>@L["When"]</MudTh>
-                                <MudTh>@L["Quantity"]</MudTh>
-                                <MudTh>@L["UnitPrice"]</MudTh>
-                                <MudTh>@L["Buyer"]</MudTh>
-                                <MudTh>@L["Event"]</MudTh>
-                                <MudTh>@L["Status"]</MudTh>
-                                <MudTh>@L["Actions"]</MudTh>
-                            </HeaderContent>
-                            <RowTemplate Context="s">
-                                <MudTd>@s.When.ToString("dd/MM/yyyy")</MudTd>
-                                <MudTd>@s.Quantity</MudTd>
-                                <MudTd>@(CRMLight.Core.Utils.MoneyUtils.FormatEuro(s.UnitPriceCents))</MudTd>
-                                <MudTd>@(s.Socio?.NomeCompleto ?? s.Cliente?.NomeCompleto ?? "-")</MudTd>
-                                <MudTd>@(s.Evento?.TipoEvento ?? "-")</MudTd>
-                                <MudTd>
-                                    @if (s.IsVoided)
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
-                                    }
-                                    else
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
-                                    }
-                                </MudTd>
-                                <MudTd>
+                @* Sales Section - Full width *@
+                <MudItem xs="12" Class="mt-4">
+                    <EntityDetailSectionHeader Label="@L["Sales"]" Icon="@Icons.Material.Filled.PointOfSale" WrapInItem="false" />
+                    
+                    <MudButton Color="Color.Primary" 
+                               Variant="Variant.Filled" 
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="@(() => ShowRecordSaleDialog())"
+                               Class="mb-3">
+                        @L["RecordSale"]
+                    </MudButton>
+
+                    <MudTable Items="@ViewModel.Sales" Dense="true" Hover="true" Class="mb-2">
+                        <HeaderContent>
+                            <MudTh>@L["Date"]</MudTh>
+                            <MudTh>@L["Quantity"]</MudTh>
+                            <MudTh>@L["Amount"]</MudTh>
+                            <MudTh>@L["Buyer"]</MudTh>
+                            <MudTh>@L["Event"]</MudTh>
+                            <MudTh>@L["Receipt"]</MudTh>
+                            <MudTh>@L["Status"]</MudTh>
+                            <MudTh>@L["Actions"]</MudTh>
+                        </HeaderContent>
+                        <RowTemplate Context="s">
+                            <MudTd>@s.When.ToString("dd/MM/yyyy")</MudTd>
+                            <MudTd>@s.Quantity</MudTd>
+                            <MudTd>@(CRMLight.Core.Utils.MoneyUtils.FormatEuro(s.UnitPriceCents * s.Quantity))</MudTd>
+                            <MudTd>@(s.Socio?.NomeCompleto ?? s.Cliente?.NomeCompleto ?? "-")</MudTd>
+                            <MudTd>@(s.Evento?.TipoEvento ?? "-")</MudTd>
+                            <MudTd>
+                                <ReceiptStatusChip 
+                                    ReceiptId="@s.ReceiptId"
+                                    ReceiptNumber="@s.Receipt?.Number"
+                                    IsVoided="@s.IsVoided" />
+                            </MudTd>
+                            <MudTd>
+                                @if (s.IsVoided)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
+                                }
+                            </MudTd>
+                            <MudTd>
+                                <MudStack Row="true" Spacing="1">
+                                    <ReceiptActionButtons 
+                                        ReceiptId="@s.ReceiptId"
+                                        IsVoided="@s.IsVoided"
+                                        OnViewReceipt="@(() => ViewReceipt(s.ReceiptId!.Value))"
+                                        OnGenerateReceipt="@(() => GenerateReceiptLater(s))" />
                                     @if (!s.IsVoided)
                                     {
                                         <MudIconButton Icon="@Icons.Material.Filled.Cancel" 
@@ -89,67 +126,63 @@
                                                        OnClick="@(() => ShowVoidSaleDialog(s))"
                                                        Title="@L["VoidSale"]" />
                                     }
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
-                    </MudItem>
-                    <MudItem xs="12" md="4">
-                        <EntityDetailSectionHeader Label="@L["Summary"]" Icon="@Icons.Material.Filled.Summarize" WrapInItem="false" />
-                        <EntityDetailField Label="@L["TotalStock"]" Value="@ViewModel.StockEntries.Sum(e => e.QuantityChange).ToString()" />
-                        <EntityDetailField Label="@L["TotalSold"]" Value="@ViewModel.TotalSold.ToString()" />
-                        <EntityDetailField Label="@L["StockLeft"]" Value="@ViewModel.StockLeft.ToString()" />
-                        <EntityDetailField Label="@L["Revenue"]" Value="@MoneyUtils.FormatEuro(ViewModel.TotalRevenueCents)" />
-                    </MudItem>
-                    <MudItem xs="12" md="4" Class="mt-4">
-                        <SectionSubtitle Typo="Typo.h6" Text="@L["StockAdjustments"]" Class="mb-2" />
-                        
-                        <MudButton Color="Color.Primary" 
-                                   Variant="Variant.Filled" 
-                                   StartIcon="@Icons.Material.Filled.Add"
-                                   OnClick="@ShowAddStockDialog"
-                                   Class="mb-3">
-                            @L["AddStock"]
-                        </MudButton>
+                                </MudStack>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudItem>
 
-                        <MudTable Items="@ViewModel.StockEntries" Dense="true" Hover="true" Class="mb-2">
-                            <HeaderContent>
-                                <MudTh>@L["When"]</MudTh>
-                                <MudTh>@L["Change"]</MudTh>
-                                <MudTh>@L["Notes"]</MudTh>
-                                <MudTh>@L["Status"]</MudTh>
-                                <MudTh>@L["Actions"]</MudTh>
-                            </HeaderContent>
-                            <RowTemplate Context="e">
-                                <MudTd>@e.When.ToString("dd/MM/yyyy")</MudTd>
-                                <MudTd>
-                                    <MudText Color="@(e.QuantityChange > 0 ? Color.Success : Color.Error)">
-                                        @(e.QuantityChange > 0 ? $"+{e.QuantityChange}" : e.QuantityChange.ToString())
-                                    </MudText>
-                                </MudTd>
-                                <MudTd>@e.Notes</MudTd>
-                                <MudTd>
-                                    @if (e.IsVoided)
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
-                                    }
-                                    else
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
-                                    }
-                                </MudTd>
-                                <MudTd>
-                                    @if (!e.IsVoided)
-                                    {
-                                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" 
-                                                       Color="Color.Error" 
-                                                       Size="Size.Small" 
-                                                       OnClick="@(() => ShowVoidStockEntryDialog(e))"
-                                                       Title="@L["VoidStockEntry"]" />
-                                    }
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
-                    </MudItem>
+                @* Stock Adjustments Section - Full width *@
+                <MudItem xs="12" Class="mt-4">
+                    <EntityDetailSectionHeader Label="@L["StockAdjustments"]" Icon="@Icons.Material.Filled.Inventory" WrapInItem="false" />
+                    
+                    <MudButton Color="Color.Primary" 
+                               Variant="Variant.Filled" 
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="@ShowAddStockDialog"
+                               Class="mb-3">
+                        @L["AddStock"]
+                    </MudButton>
+
+                    <MudTable Items="@ViewModel.StockEntries" Dense="true" Hover="true" Class="mb-2">
+                        <HeaderContent>
+                            <MudTh>@L["Date"]</MudTh>
+                            <MudTh>@L["Change"]</MudTh>
+                            <MudTh>@L["Notes"]</MudTh>
+                            <MudTh>@L["Status"]</MudTh>
+                            <MudTh>@L["Actions"]</MudTh>
+                        </HeaderContent>
+                        <RowTemplate Context="e">
+                            <MudTd>@e.When.ToString("dd/MM/yyyy")</MudTd>
+                            <MudTd>
+                                <MudText Color="@(e.QuantityChange > 0 ? Color.Success : Color.Error)">
+                                    @(e.QuantityChange > 0 ? $"+{e.QuantityChange}" : e.QuantityChange.ToString())
+                                </MudText>
+                            </MudTd>
+                            <MudTd>@e.Notes</MudTd>
+                            <MudTd>
+                                @if (e.IsVoided)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
+                                }
+                            </MudTd>
+                            <MudTd>
+                                @if (!e.IsVoided)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.Cancel" 
+                                                   Color="Color.Error" 
+                                                   Size="Size.Small" 
+                                                   OnClick="@(() => ShowVoidStockEntryDialog(e))"
+                                                   Title="@L["VoidStockEntry"]" />
+                                }
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudItem>
             </MudGrid>
         </EntityDetailCard>
     </ExpandableContent>
@@ -406,6 +439,67 @@
         finally
         {
             isVoidingStockEntry = false;
+        }
+    }
+
+    private async Task ViewReceipt(int receiptId)
+    {
+        try
+        {
+            var receipt = await ReceiptService.GetByIdAsync(receiptId);
+            if (receipt != null)
+            {
+                await ReceiptManager.OpenReceiptInDriveAsync(receipt);
+            }
+            else
+            {
+                Snackbar.Add("Receipt not found", MudBlazor.Severity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error viewing receipt {ReceiptId}", receiptId);
+            Snackbar.Add($"Error: {ex.Message}", MudBlazor.Severity.Error);
+        }
+    }
+
+    private async Task GenerateReceiptLater(EquipmentSale sale)
+    {
+        if (sale.Socio == null && sale.Cliente == null)
+        {
+            Snackbar.Add("Receipt requires a buyer (Socio or Cliente)", MudBlazor.Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            var totalCents = sale.UnitPriceCents * sale.Quantity;
+            var item = ViewModel.Items.FirstOrDefault(i => i.ID == sale.ItemId);
+            var reference = $"Venda Equipamento - {item?.Name ?? "Item"}";
+
+            // Create receipt using CreateForSocioAsync (or for Cliente if no Socio)
+            var result = sale.SocioId.HasValue && sale.Socio != null
+                ? await ReceiptManager.CreateForSocioAsync(
+                    sale.Socio,
+                    totalCents,
+                    reference,
+                    ClubProfileStore.Get().DefaultPlace,
+                    DateTime.UtcNow)
+                : throw new NotImplementedException("Receipt generation for Clientes not yet implemented");
+
+            // Update sale with receipt ID
+            await ViewModel.UpdateSaleReceiptAsync(sale.ID, result.receipt.ID);
+
+            // Reload sales to show updated receipt status
+            await ViewModel.LoadSalesAsync(sale.ItemId);
+
+            Snackbar.Add(L["ReceiptGenerated"], MudBlazor.Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error generating receipt for equipment sale {SaleId}", sale.ID);
+            Snackbar.Add($"Error: {ex.Message}", MudBlazor.Severity.Error);
         }
     }
 }
