@@ -1,0 +1,152 @@
+@using Microsoft.Extensions.Localization
+@using Microsoft.AspNetCore.Components.Forms
+@using MudBlazor
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@Title</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            <MudText Typo="Typo.body2">@Description</MudText>
+
+            <MudFileUpload T="IBrowserFile"
+                           Accept=".pdf,.jpg,.jpeg,.png"
+                           FilesChanged="OnFileSelected"
+                           MaximumFileCount="1">
+                <ActivatorContent>
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.AttachFile"
+                               FullWidth="true"
+                               Disabled="IsBusy">
+                        @(SelectedFile != null ? SelectedFile.Name : L["SelectFile"])
+                    </MudButton>
+                </ActivatorContent>
+            </MudFileUpload>
+
+            @if (SelectedFile != null)
+            {
+                <MudChip T="string"
+                         Icon="@Icons.Material.Filled.Description"
+                         Color="Color.Primary"
+                         OnClose="RemoveFile">
+                    @SelectedFile.Name (@FormatFileSize(SelectedFile.Size))
+                </MudChip>
+            }
+
+            @if (!string.IsNullOrEmpty(ErrorMessage))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@ErrorMessage</MudAlert>
+            }
+
+            <MudTextField T="string"
+                          @bind-Value="FileDescription"
+                          Label="@L["Description"]"
+                          Variant="Variant.Outlined"
+                          Lines="2"
+                          Placeholder="@L["OptionalFileDescription"]" />
+        </MudStack>
+    </DialogContent>
+    
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Disabled="IsBusy">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   OnClick="OnConfirmClick"
+                   Disabled="IsBusy || SelectedFile == null">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Size="MudBlazor.Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                @L["Attach"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public string Title { get; set; } = "Attach File";
+    [Parameter] public string Description { get; set; } = "Select a file to attach (PDF, JPG, PNG)";
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback<FileAttachmentData> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private IBrowserFile? SelectedFile { get; set; }
+    private string? FileDescription { get; set; }
+    private string? ErrorMessage { get; set; }
+
+    private void OnFileSelected(IBrowserFile? file)
+    {
+        ErrorMessage = null;
+        SelectedFile = file;
+
+        if (file != null)
+        {
+            // Validate file size (max 10MB)
+            if (file.Size > 10 * 1024 * 1024)
+            {
+                ErrorMessage = L["FileTooLarge"];
+                SelectedFile = null;
+            }
+        }
+    }
+
+    private void RemoveFile()
+    {
+        SelectedFile = null;
+        ErrorMessage = null;
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        double len = bytes;
+        int order = 0;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+
+    private async Task OnConfirmClick()
+    {
+        if (SelectedFile == null) return;
+
+        var attachmentData = new FileAttachmentData
+        {
+            File = SelectedFile,
+            Description = FileDescription
+        };
+
+        await OnConfirm.InvokeAsync(attachmentData);
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Reset form when dialog opens
+        if (Visible)
+        {
+            SelectedFile = null;
+            FileDescription = null;
+            ErrorMessage = null;
+        }
+    }
+
+    public class FileAttachmentData
+    {
+        public IBrowserFile File { get; set; } = null!;
+        public string? Description { get; set; }
+    }
+}

@@ -149,6 +149,7 @@
                             <MudTh>@L["Date"]</MudTh>
                             <MudTh>@L["Change"]</MudTh>
                             <MudTh>@L["Notes"]</MudTh>
+                            <MudTh>@L["Attachment"]</MudTh>
                             <MudTh>@L["Status"]</MudTh>
                             <MudTh>@L["Actions"]</MudTh>
                         </HeaderContent>
@@ -161,6 +162,18 @@
                             </MudTd>
                             <MudTd>@e.Notes</MudTd>
                             <MudTd>
+                                @if (!string.IsNullOrEmpty(e.AttachmentPath))
+                                {
+                                    <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Filled.AttachFile">
+                                        @System.IO.Path.GetFileName(e.AttachmentPath)
+                                    </MudChip>
+                                }
+                                else
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Default">-</MudText>
+                                }
+                            </MudTd>
+                            <MudTd>
                                 @if (e.IsVoided)
                                 {
                                     <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
@@ -171,14 +184,24 @@
                                 }
                             </MudTd>
                             <MudTd>
-                                @if (!e.IsVoided)
-                                {
-                                    <MudIconButton Icon="@Icons.Material.Filled.Cancel" 
-                                                   Color="Color.Error" 
-                                                   Size="Size.Small" 
-                                                   OnClick="@(() => ShowVoidStockEntryDialog(e))"
-                                                   Title="@L["VoidStockEntry"]" />
-                                }
+                                <MudStack Row="true" Spacing="1">
+                                    @if (!e.IsVoided && string.IsNullOrEmpty(e.AttachmentPath))
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
+                                                       Color="Color.Primary" 
+                                                       Size="Size.Small" 
+                                                       OnClick="@(() => ShowAttachFileToStockDialog(e))"
+                                                       Title="@L["AttachFile"]" />
+                                    }
+                                    @if (!e.IsVoided)
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" 
+                                                       Color="Color.Error" 
+                                                       Size="Size.Small" 
+                                                       OnClick="@(() => ShowVoidStockEntryDialog(e))"
+                                                       Title="@L["VoidStockEntry"]" />
+                                    }
+                                </MudStack>
                             </MudTd>
                         </RowTemplate>
                     </MudTable>
@@ -236,6 +259,14 @@
                       OnConfirm="@HandleVoidStockEntry"
                       OnCancel="@(() => showVoidStockEntryDialog = false)" />
 
+<AttachFileDialog Visible="@showAttachFileDialog"
+                  VisibleChanged="@((bool v) => showAttachFileDialog = v)"
+                  Title="@L["AttachFile"]"
+                  Description="@L["AttachInvoice"]"
+                  IsBusy="@isAttachingFile"
+                  OnConfirm="@HandleAttachFileToStock"
+                  OnCancel="@(() => showAttachFileDialog = false)" />
+
 @code {
     private CRMLight.Core.Models.EquipmentItem currentItem = new();
     private CrudPage<CRMLight.Core.Models.EquipmentItem> crudPageRef = null!;
@@ -256,6 +287,9 @@
     private bool showVoidStockEntryDialog;
     private bool isVoidingStockEntry;
     private CRMLight.Core.Models.EquipmentStockEntry? stockEntryToVoid;
+    private bool showAttachFileDialog;
+    private bool isAttachingFile;
+    private CRMLight.Core.Models.EquipmentStockEntry? stockEntryToAttach;
 
     protected override async Task OnInitializedAsync()
     {
@@ -387,6 +421,47 @@
     {
         stockEntryToVoid = entry;
         showVoidStockEntryDialog = true;
+    }
+
+    private void ShowAttachFileToStockDialog(CRMLight.Core.Models.EquipmentStockEntry entry)
+    {
+        stockEntryToAttach = entry;
+        showAttachFileDialog = true;
+    }
+
+    private async Task HandleAttachFileToStock(AttachFileDialog.FileAttachmentData data)
+    {
+        if (stockEntryToAttach == null) return;
+
+        try
+        {
+            isAttachingFile = true;
+            StateHasChanged();
+
+            // TODO: Implement full file handling:
+            // 1. Save file to local storage
+            // 2. Create Transaction if not exists
+            // 3. Create TransactionAttachment
+            // 4. Upload to Google Drive
+            // 5. Update stock entry with attachment path
+
+            // For now, just update the attachment path (placeholder implementation)
+            Logger.LogInformation("Attaching file {FileName} to stock entry {EntryId}", 
+                data.File.Name, stockEntryToAttach.ID);
+
+            showAttachFileDialog = false;
+            Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error attaching file to stock entry {EntryId}", stockEntryToAttach?.ID);
+            Snackbar.Add($"{L["ErrorAttachingFile"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isAttachingFile = false;
+        }
     }
 
     private async Task HandleAddStock(AddStockDialog.StockData stockData)

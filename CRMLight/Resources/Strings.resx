@@ -1421,4 +1421,22 @@
   <data name="NoClients" xml:space="preserve">
     <value>No clients</value>
   </data>
+  <data name="Attach" xml:space="preserve">
+    <value>Attach</value>
+  </data>
+  <data name="AttachFile" xml:space="preserve">
+    <value>Attach File</value>
+  </data>
+  <data name="OptionalFileDescription" xml:space="preserve">
+    <value>Optional file description</value>
+  </data>
+  <data name="FileAttachedSuccessfully" xml:space="preserve">
+    <value>File attached successfully</value>
+  </data>
+  <data name="ErrorAttachingFile" xml:space="preserve">
+    <value>Error attaching file</value>
+  </data>
+  <data name="ViewAttachments" xml:space="preserve">
+    <value>View Attachments</value>
+  </data>
 </root>

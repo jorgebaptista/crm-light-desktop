@@ -1424,4 +1424,22 @@
   <data name="NoClients" xml:space="preserve">
     <value>Sem clientes</value>
   </data>
+  <data name="Attach" xml:space="preserve">
+    <value>Anexar</value>
+  </data>
+  <data name="AttachFile" xml:space="preserve">
+    <value>Anexar Ficheiro</value>
+  </data>
+  <data name="OptionalFileDescription" xml:space="preserve">
+    <value>Descrição opcional do ficheiro</value>
+  </data>
+  <data name="FileAttachedSuccessfully" xml:space="preserve">
+    <value>Ficheiro anexado com sucesso</value>
+  </data>
+  <data name="ErrorAttachingFile" xml:space="preserve">
+    <value>Erro ao anexar ficheiro</value>
+  </data>
+  <data name="ViewAttachments" xml:space="preserve">
+    <value>Ver Anexos</value>
+  </data>
 </root>

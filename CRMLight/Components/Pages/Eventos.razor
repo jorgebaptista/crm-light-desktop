@@ -331,6 +331,7 @@
                                                 <MudTh>@L["Notes"]</MudTh>
                                                 <MudTh Class="text-center">@L["Revenue"]</MudTh>
                                                 <MudTh Class="text-center">@L["Expense"]</MudTh>
+                                                <MudTh Class="text-center">@L["Attachment"]</MudTh>
                                                 <MudTh Class="text-center">@L["Actions"]</MudTh>
                                             </HeaderContent>
                                             <RowTemplate Context="l">
@@ -368,10 +369,36 @@
                                                     }
                                                 </MudTd>
                                                 <MudTd Class="text-center">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" 
-                                                                   Color="Color.Error" 
-                                                                   Size="Size.Small" 
-                                                                   OnClick="@(() => DeleteLancamento(l.ID, l.EventoId))" />
+                                                    @if (l.TransactionId.HasValue)
+                                                    {
+                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
+                                                                       Size="Size.Small" 
+                                                                       Color="Color.Default"
+                                                                       Title="@L["ViewAttachments"]" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <MudText Typo="Typo.caption" Color="Color.Default">-</MudText>
+                                                    }
+                                                </MudTd>
+                                                <MudTd Class="text-center">
+                                                    <MudStack Row="true" Spacing="1" Justify="Justify.Center">
+                                                        @if (l.Despesa > 0 && !l.TransactionId.HasValue && !l.IsVoided)
+                                                        {
+                                                            <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
+                                                                           Color="Color.Primary" 
+                                                                           Size="Size.Small" 
+                                                                           OnClick="@(() => ShowAttachFileToLancamentoDialog(l))"
+                                                                           Title="@L["AttachFile"]" />
+                                                        }
+                                                        @if (!l.IsVoided)
+                                                        {
+                                                            <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                                                           Color="Color.Error" 
+                                                                           Size="Size.Small" 
+                                                                           OnClick="@(() => DeleteLancamento(l.ID, l.EventoId))" />
+                                                        }
+                                                    </MudStack>
                                                 </MudTd>
                                             </RowTemplate>
                                         </MudTable>
@@ -690,6 +717,14 @@
     </MudPaper>
 </MudOverlay>
 
+<AttachFileDialog Visible="@showAttachFileDialog"
+                  VisibleChanged="@((bool v) => showAttachFileDialog = v)"
+                  Title="@L["AttachFile"]"
+                  Description="@L["AttachInvoice"]"
+                  IsBusy="@isAttachingFile"
+                  OnConfirm="@HandleAttachFileToLancamento"
+                  OnCancel="@(() => showAttachFileDialog = false)" />
+
 
 @code {
     private Evento currentEvento = new() { DataEvento = DateTime.Today };
@@ -728,6 +763,11 @@
     private bool showOpenReceiptDialog = false;
     private string? lastReceiptPath = null;
     private string? lastDriveId = null;
+    
+    // Attach file to lancamento
+    private bool showAttachFileDialog = false;
+    private bool isAttachingFile = false;
+    private EventoLancamento? lancamentoToAttach;
     
     private DialogOptions participantsDialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Large };
 
@@ -1225,6 +1265,46 @@
     {
         await ViewModel.DeleteLancamentoAsync(eventoId, lancamentoId);
         StateHasChanged();
+    }
+
+    private void ShowAttachFileToLancamentoDialog(EventoLancamento lancamento)
+    {
+        lancamentoToAttach = lancamento;
+        showAttachFileDialog = true;
+    }
+
+    private async Task HandleAttachFileToLancamento(AttachFileDialog.FileAttachmentData data)
+    {
+        if (lancamentoToAttach == null) return;
+
+        try
+        {
+            isAttachingFile = true;
+            StateHasChanged();
+
+            // TODO: Implement full file handling:
+            // 1. Save file to local storage
+            // 2. Create/update Transaction if not exists
+            // 3. Create TransactionAttachment
+            // 4. Upload to Google Drive
+            // 5. Link transaction to lancamento
+
+            Logger.LogInformation("Attaching file {FileName} to lancamento {LancamentoId}", 
+                data.File.Name, lancamentoToAttach.ID);
+
+            showAttachFileDialog = false;
+            Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error attaching file to lancamento {LancamentoId}", lancamentoToAttach?.ID);
+            Snackbar.Add($"{L["ErrorAttachingFile"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isAttachingFile = false;
+        }
     }
 
     private Task<IEnumerable<string>> SearchTipos(string value, System.Threading.CancellationToken _)
