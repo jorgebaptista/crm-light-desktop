@@ -1442,4 +1442,13 @@
   <data name="ViewAttachments" xml:space="preserve">
     <value>Ver Anexos</value>
   </data>
+  <data name="AdditionalMovements" xml:space="preserve">
+    <value>Movimentos Adicionais</value>
+  </data>
+  <data name="MovementAddedSuccessfully" xml:space="preserve">
+    <value>Movimento adicionado com sucesso</value>
+  </data>
+  <data name="ErrorAddingMovement" xml:space="preserve">
+    <value>Erro ao adicionar movimento</value>
+  </data>
 </root>

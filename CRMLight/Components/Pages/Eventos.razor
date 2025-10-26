@@ -249,169 +249,106 @@
                             </MudItem>
                         </MudGrid>
 
-                        <!-- Financial Movements Management -->
-                        <MudExpansionPanels MultiExpansion="false" Elevation="1">
-                            <MudExpansionPanel>
-                                <TitleContent>
-                                    <div style="display: flex; align-items: center">
-                                        <MudIcon Icon="@Icons.Material.Filled.Receipt" class="mr-3"></MudIcon>
-                                        <MudText>@L["ManageAdditionalMovements"]</MudText>
-                                        <MudSpacer />
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Info">
-                                            @movements.Count() @L["Movements"]
-                                        </MudChip>
-                                    </div>
-                                </TitleContent>
-                                <ChildContent>
-                                    <!-- Add New Movement Form -->
-                                    <MudCard Elevation="0" Class="mb-4" Style="background: #f5f5f5;">
-                                        <MudCardContent>
-                                            <MudText Typo="Typo.subtitle1" Class="mb-3">
-                                                <MudIcon Icon="@Icons.Material.Filled.Add" Class="me-2" />
-                                                @L["AddFinancialMovement"]
-                                            </MudText>
-                                            <MudGrid Spacing="2">
-                                                <MudItem xs="12" md="4">
-                                                    <MudTextField @bind-Value="GetDraft(context.ID).Nome" 
-                                                                  Label="@L["MovementDescription"]" 
-                                                                  Variant="Variant.Outlined"
-                                                                  Placeholder="@L["ExampleMovementDescription"]" />
-                                                </MudItem>
-                                                <MudItem xs="12" md="3">
-                                                    <MudRadioGroup T="LancamentoType"
-                                                                   @bind-Value="GetDraft(context.ID).Tipo"
-                                                                   Class="d-flex align-items-center gap-2">
-                                                        <MudRadio Value="LancamentoType.Revenue">@L["Revenue"]</MudRadio>
-                                                        <MudRadio Value="LancamentoType.Expense">@L["Expense"]</MudRadio>
-                                                    </MudRadioGroup>
-                                                </MudItem>
-                                                <MudItem xs="12" md="3">
-                                                    <MudNumericField T="decimal?" 
-                                                                     @bind-Value="GetDraft(context.ID).AmountEuro" 
-                                                                     Label="@GetLancamentoAmountLabel(context.ID)" 
-                                                                     Adornment="Adornment.End" 
-                                                                     AdornmentText="€"
-                                                                     Variant="Variant.Outlined"
-                                                                     Placeholder="0,00" />
-                                                </MudItem>
-                                                <MudItem xs="12" md="2">
-                                                    <MudDatePicker @bind-Date="GetDraft(context.ID).DataLancamento"
-                                                                   Label="@L["MovementDate"]"
-                                                                   Variant="Variant.Outlined"
-                                                                   DateFormat="dd/MM/yyyy"
-                                                                   Editable="true" />
-                                                </MudItem>
-                                                <MudItem xs="12" md="2" Class="d-flex align-items-end">
-                                                    <MudButton Color="Color.Primary" 
-                                                               Variant="Variant.Filled" 
-                                                               OnClick="@(() => AddLancamento(context.ID))" 
-                                                               StartIcon="@Icons.Material.Filled.Add"
-                                                               FullWidth="true">
-                                                        @L["Add"]
-                                                    </MudButton>
-                                                </MudItem>
-                                                <MudItem xs="12">
-                                                    <MudTextField @bind-Value="GetDraft(context.ID).Detalhes" 
-                                                                  Label="@L["AdditionalNotes"]" 
-                                                                  Variant="Variant.Outlined"
-                                                                  Lines="2"
-                                                                  Placeholder="@L["OptionalAdditionalDetails"]" />
-                                                </MudItem>
-                                            </MudGrid>
-                                        </MudCardContent>
-                                    </MudCard>
+                        @* Financial Movements Section - Full width *@
+                        <MudItem xs="12" Class="mt-4">
+                            <EntityDetailSectionHeader Label="@L["AdditionalMovements"]" Icon="@Icons.Material.Filled.Receipt" WrapInItem="false" />
+                            
+                            <MudButton Color="Color.Primary" 
+                                       Variant="Variant.Filled" 
+                                       StartIcon="@Icons.Material.Filled.Add"
+                                       OnClick="@(() => ShowAddLancamentoDialog(context.ID))"
+                                       Class="mb-3">
+                                @L["AddMovement"]
+                            </MudButton>
 
-                                    <!-- Existing Movements List -->
-                                    @if (movements.Any())
-                                    {
-                                        <MudTable Items="@movements" Dense="true" Hover="true" Class="mb-2">
-                                            <HeaderContent>
-                                                <MudTh>@L["MovementDate"]</MudTh>
-                                                <MudTh>@L["Description"]</MudTh>
-                                                <MudTh>@L["Notes"]</MudTh>
-                                                <MudTh Class="text-center">@L["Revenue"]</MudTh>
-                                                <MudTh Class="text-center">@L["Expense"]</MudTh>
-                                                <MudTh Class="text-center">@L["Attachment"]</MudTh>
-                                                <MudTh Class="text-center">@L["Actions"]</MudTh>
-                                            </HeaderContent>
-                                            <RowTemplate Context="l">
-                                                <MudTd>
-                                                    @l.DataLancamento.ToString("dd/MM/yyyy")
-                                                </MudTd>
-                                                <MudTd>
-                                                    <MudText Class="fw-semibold">@l.Nome</MudText>
-                                                </MudTd>
-                                                <MudTd>
-                                                    <MudText Typo="Typo.caption">@(string.IsNullOrWhiteSpace(l.Detalhes) ? "-" : l.Detalhes)</MudText>
-                                                </MudTd>
-                                                <MudTd Class="text-center">
-                                                    @if (l.Receita > 0)
-                                                    {
-                                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">
-                                                            @MoneyUtils.FormatEuro(l.Receita)
-                                                        </MudChip>
-                                                    }
-                                                    else
-                                                    {
-                                                        <MudText>-</MudText>
-                                                    }
-                                                </MudTd>
-                                                <MudTd Class="text-center">
-                                                    @if (l.Despesa > 0)
-                                                    {
-                                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">
-                                                            @MoneyUtils.FormatEuro(l.Despesa)
-                                                        </MudChip>
-                                                    }
-                                                    else
-                                                    {
-                                                        <MudText>-</MudText>
-                                                    }
-                                                </MudTd>
-                                                <MudTd Class="text-center">
-                                                    @if (l.TransactionId.HasValue)
-                                                    {
-                                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
-                                                                       Size="Size.Small" 
-                                                                       Color="Color.Default"
-                                                                       Title="@L["ViewAttachments"]" />
-                                                    }
-                                                    else
-                                                    {
-                                                        <MudText Typo="Typo.caption" Color="Color.Default">-</MudText>
-                                                    }
-                                                </MudTd>
-                                                <MudTd Class="text-center">
-                                                    <MudStack Row="true" Spacing="1" Justify="Justify.Center">
-                                                        @if (l.Despesa > 0 && !l.TransactionId.HasValue && !l.IsVoided)
-                                                        {
-                                                            <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
-                                                                           Color="Color.Primary" 
-                                                                           Size="Size.Small" 
-                                                                           OnClick="@(() => ShowAttachFileToLancamentoDialog(l))"
-                                                                           Title="@L["AttachFile"]" />
-                                                        }
-                                                        @if (!l.IsVoided)
-                                                        {
-                                                            <MudIconButton Icon="@Icons.Material.Filled.Delete" 
-                                                                           Color="Color.Error" 
-                                                                           Size="Size.Small" 
-                                                                           OnClick="@(() => DeleteLancamento(l.ID, l.EventoId))" />
-                                                        }
-                                                    </MudStack>
-                                                </MudTd>
-                                            </RowTemplate>
-                                        </MudTable>
-                                    }
-                                    else
-                                    {
-                                        <MudAlert Severity="Severity.Info">
-                                            <MudText>@L["NoAdditionalMovementsYet"]</MudText>
-                                        </MudAlert>
-                                    }
-                                </ChildContent>
-                            </MudExpansionPanel>
-                        </MudExpansionPanels>
+                            @if (movements.Any())
+                            {
+                                <MudTable Items="@movements" Dense="true" Hover="true" Class="mb-2">
+                                    <HeaderContent>
+                                        <MudTh>@L["Date"]</MudTh>
+                                        <MudTh>@L["Description"]</MudTh>
+                                        <MudTh>@L["Notes"]</MudTh>
+                                        <MudTh Class="text-center">@L["Revenue"]</MudTh>
+                                        <MudTh Class="text-center">@L["Expense"]</MudTh>
+                                        <MudTh Class="text-center">@L["Attachment"]</MudTh>
+                                        <MudTh Class="text-center">@L["Actions"]</MudTh>
+                                    </HeaderContent>
+                                    <RowTemplate Context="l">
+                                        <MudTd>
+                                            @l.DataLancamento.ToString("dd/MM/yyyy")
+                                        </MudTd>
+                                        <MudTd>
+                                            <MudText Class="fw-semibold">@l.Nome</MudText>
+                                        </MudTd>
+                                        <MudTd>
+                                            <MudText Typo="Typo.caption">@(string.IsNullOrWhiteSpace(l.Detalhes) ? "-" : l.Detalhes)</MudText>
+                                        </MudTd>
+                                        <MudTd Class="text-center">
+                                            @if (l.Receita > 0)
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Success">
+                                                    @MoneyUtils.FormatEuro(l.Receita)
+                                                </MudChip>
+                                            }
+                                            else
+                                            {
+                                                <MudText>-</MudText>
+                                            }
+                                        </MudTd>
+                                        <MudTd Class="text-center">
+                                            @if (l.Despesa > 0)
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Error">
+                                                    @MoneyUtils.FormatEuro(l.Despesa)
+                                                </MudChip>
+                                            }
+                                            else
+                                            {
+                                                <MudText>-</MudText>
+                                            }
+                                        </MudTd>
+                                        <MudTd Class="text-center">
+                                            @if (l.TransactionId.HasValue)
+                                            {
+                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
+                                                               Size="Size.Small" 
+                                                               Color="Color.Default"
+                                                               Title="@L["ViewAttachments"]" />
+                                            }
+                                            else
+                                            {
+                                                <MudText Typo="Typo.caption" Color="Color.Default">-</MudText>
+                                            }
+                                        </MudTd>
+                                        <MudTd Class="text-center">
+                                            <MudStack Row="true" Spacing="1" Justify="Justify.Center">
+                                                @if (l.Despesa > 0 && !l.TransactionId.HasValue && !l.IsVoided)
+                                                {
+                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
+                                                                   Color="Color.Primary" 
+                                                                   Size="Size.Small" 
+                                                                   OnClick="@(() => ShowAttachFileToLancamentoDialog(l))"
+                                                                   Title="@L["AttachFile"]" />
+                                                }
+                                                @if (!l.IsVoided)
+                                                {
+                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                                                   Color="Color.Error" 
+                                                                   Size="Size.Small" 
+                                                                   OnClick="@(() => DeleteLancamento(l.ID, l.EventoId))" />
+                                                }
+                                            </MudStack>
+                                        </MudTd>
+                                    </RowTemplate>
+                                </MudTable>
+                            }
+                            else
+                            {
+                                <MudAlert Severity="Severity.Info">
+                                    <MudText>@L["NoAdditionalMovementsYet"]</MudText>
+                                </MudAlert>
+                            }
+                        </MudItem>
                     </MudItem>
             </MudGrid>
         </EntityDetailCard>
@@ -725,6 +662,13 @@
                   OnConfirm="@HandleAttachFileToLancamento"
                   OnCancel="@(() => showAttachFileDialog = false)" />
 
+<AddLancamentoDialog Visible="@showAddLancamentoDialog"
+                     VisibleChanged="@((bool v) => showAddLancamentoDialog = v)"
+                     Evento="@currentEventForLancamento"
+                     IsBusy="@isAddingLancamento"
+                     OnConfirm="@HandleAddLancamento"
+                     OnCancel="@(() => showAddLancamentoDialog = false)" />
+
 
 @code {
     private Evento currentEvento = new() { DataEvento = DateTime.Today };
@@ -768,6 +712,11 @@
     private bool showAttachFileDialog = false;
     private bool isAttachingFile = false;
     private EventoLancamento? lancamentoToAttach;
+    
+    // Add lancamento dialog
+    private bool showAddLancamentoDialog = false;
+    private bool isAddingLancamento = false;
+    private Evento? currentEventForLancamento;
     
     private DialogOptions participantsDialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Large };
 
@@ -1265,6 +1214,56 @@
     {
         await ViewModel.DeleteLancamentoAsync(eventoId, lancamentoId);
         StateHasChanged();
+    }
+
+    private void ShowAddLancamentoDialog(int eventoId)
+    {
+        currentEventForLancamento = ViewModel.Eventos.FirstOrDefault(e => e.ID == eventoId);
+        showAddLancamentoDialog = true;
+    }
+
+    private async Task HandleAddLancamento(AddLancamentoDialog.MovementData data)
+    {
+        if (currentEventForLancamento == null) return;
+
+        try
+        {
+            isAddingLancamento = true;
+            StateHasChanged();
+
+            var amountCents = (int)(data.AmountEuro * 100);
+            var receita = data.Type == AddLancamentoDialog.MovementType.Revenue ? amountCents : 0;
+            var despesa = data.Type == AddLancamentoDialog.MovementType.Expense ? amountCents : 0;
+
+            await ViewModel.AddLancamentoAsync(
+                currentEventForLancamento.ID,
+                data.Name,
+                data.Details,
+                receita,
+                despesa,
+                data.Date.Date
+            );
+
+            // TODO: Handle file attachment if provided
+            if (data.AttachmentFile != null)
+            {
+                Logger.LogInformation("File attachment for lancamento: {FileName}", data.AttachmentFile.Name);
+                // Implement file handling logic here
+            }
+
+            showAddLancamentoDialog = false;
+            Snackbar.Add(L["MovementAddedSuccessfully"], MudBlazor.Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error adding lancamento to event {EventId}", currentEventForLancamento?.ID);
+            Snackbar.Add($"{L["ErrorAddingMovement"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isAddingLancamento = false;
+        }
     }
 
     private void ShowAttachFileToLancamentoDialog(EventoLancamento lancamento)
