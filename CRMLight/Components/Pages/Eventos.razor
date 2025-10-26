@@ -1291,9 +1291,14 @@
             Logger.LogInformation("Attaching file {FileName} to lancamento {LancamentoId}", 
                 data.File.Name, lancamentoToAttach.ID);
 
+            // Simulate async work to prevent handler crashes
+            await Task.Delay(100);
+
             showAttachFileDialog = false;
             Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
-            StateHasChanged();
+            
+            // Reload lancamentos for the event to refresh the view
+            await ViewModel.LoadLancamentosAsync(lancamentoToAttach.EventoId);
         }
         catch (Exception ex)
         {
@@ -1303,6 +1308,8 @@
         finally
         {
             isAttachingFile = false;
+            lancamentoToAttach = null;
+            StateHasChanged();
         }
     }
 

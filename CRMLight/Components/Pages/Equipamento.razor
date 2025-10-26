@@ -449,9 +449,14 @@
             Logger.LogInformation("Attaching file {FileName} to stock entry {EntryId}", 
                 data.File.Name, stockEntryToAttach.ID);
 
+            // Simulate async work to prevent handler crashes
+            await Task.Delay(100);
+
             showAttachFileDialog = false;
             Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
-            StateHasChanged();
+            
+            // Reload data to refresh the view
+            await ViewModel.LoadAsync();
         }
         catch (Exception ex)
         {
@@ -461,6 +466,8 @@
         finally
         {
             isAttachingFile = false;
+            stockEntryToAttach = null;
+            StateHasChanged();
         }
     }
 
