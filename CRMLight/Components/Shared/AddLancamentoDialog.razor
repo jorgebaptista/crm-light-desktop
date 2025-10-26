@@ -88,7 +88,7 @@
 
                 @if (!string.IsNullOrEmpty(ErrorMessage))
                 {
-                    <MudAlert Severity="Severity.Error" Dense="true">@ErrorMessage</MudAlert>
+                    <MudAlert Severity="Severity.Error" dense>@ErrorMessage</MudAlert>
                 }
             }
 
@@ -101,7 +101,7 @@
 
             @if (AmountEuro.HasValue && AmountEuro.Value > 0)
             {
-                <MudAlert Severity="@(Type == MovementType.Revenue ? Severity.Success : Severity.Warning)" Dense="true">
+                <MudAlert Severity="@(Type == MovementType.Revenue ? Severity.Success : Severity.Warning)" dense>
                     @if (Type == MovementType.Revenue)
                     {
                         <text>@L["AddingRevenue"]: +€@AmountEuro.Value.ToString("F2")</text>

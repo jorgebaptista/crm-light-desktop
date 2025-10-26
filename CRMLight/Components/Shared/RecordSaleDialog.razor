@@ -14,7 +14,7 @@
                           Value="@Item?.Name"
                           ReadOnly="true"
                           Variant="Variant.Outlined"
-                          Dense="true" />
+                          dense />
 
             <MudGrid Spacing="2">
                 <MudItem xs="6">
@@ -22,7 +22,7 @@
                                      @bind-Value="Quantity"
                                      Label="@L["Quantity"]"
                                      Variant="Variant.Outlined"
-                                     Dense="true"
+                                     dense
                                      Min="1"
                                      Required="true" />
                 </MudItem>
@@ -33,7 +33,7 @@
                                      Adornment="Adornment.End"
                                      AdornmentText="€"
                                      Variant="Variant.Outlined"
-                                     Dense="true"
+                                     dense
                                      Min="0" />
                 </MudItem>
             </MudGrid>
@@ -42,7 +42,7 @@
                        @bind-Value="BuyerType"
                        Label="@L["BuyerType"]"
                        Variant="Variant.Outlined"
-                       Dense="true"
+                       dense
                        Required="true">
                 <MudSelectItem Value="@("socio")">@L["Member"]</MudSelectItem>
                 <MudSelectItem Value="@("cliente")">@L["Client"]</MudSelectItem>
@@ -55,7 +55,7 @@
                                  @bind-Value="SelectedSocio"
                                  SearchFunc="SearchSocios"
                                  ToStringFunc="@(s => s?.NomeCompleto ?? "")"
-                                 Dense="true"
+                                 dense
                                  Variant="Variant.Outlined"
                                  Clearable="true"
                                  Required="true">
@@ -72,7 +72,7 @@
                                  @bind-Value="SelectedCliente"
                                  SearchFunc="SearchClientes"
                                  ToStringFunc="@(c => c?.NomeCompleto ?? "")"
-                                 Dense="true"
+                                 dense
                                  Variant="Variant.Outlined"
                                  Clearable="true"
                                  Required="true">
@@ -88,7 +88,7 @@
                              @bind-Value="SelectedEvento"
                              SearchFunc="SearchEventos"
                              ToStringFunc="@(e => e?.TipoEvento ?? "")"
-                             Dense="true"
+                             dense
                              Variant="Variant.Outlined"
                              Clearable="true"
                              Helpertext="@L["Optional"]">
@@ -102,20 +102,20 @@
                           @bind-Value="Notes"
                           Label="@L["Notes"]"
                           Variant="Variant.Outlined"
-                          Dense="true"
+                          dense
                           Lines="2" />
 
             <MudDivider />
 
             <MudCheckBox @bind-Value="GenerateReceipt"
                          Color="Color.Primary"
-                         Dense="true">
+                         dense>
                 @L["GenerateReceipt"]
             </MudCheckBox>
 
             @if (TotalPriceCents > 0)
             {
-                <MudAlert Severity="Severity.Info" Dense="true">
+                <MudAlert Severity="Severity.Info" dense>
                     @L["Total"]: @MoneyUtils.FormatEuro(TotalPriceCents)
                 </MudAlert>
             }

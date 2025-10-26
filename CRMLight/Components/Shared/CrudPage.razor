@@ -46,7 +46,7 @@
                   Items="@FilteredItems" 
                   Loading="@isLoading"
                   Hover="true"
-                  Dense="false"
+                  dense="false"
                   RowsPerPage="@rowsPerPage"
                   CurrentPage="@currentPage"
                   Breakpoint="Breakpoint.Sm"
@@ -118,7 +118,7 @@
                         <MudSelect T="int" 
                                    Value="@rowsPerPage" 
                                    ValueChanged="@OnRowsPerPageChanged"
-                                   Dense="true" 
+                                   dense 
                                    Class="me-4"
                                    Style="min-width: 70px;">
                             <MudSelectItem Value="10">10</MudSelectItem>

@@ -216,7 +216,8 @@
     private async Task ConfirmAddClienteToEventAsync()
     {
         if (addToEventCliente is null || !addToEventSelectedId.HasValue) return;
-        await EventoService.AddClienteToEventoAsync(addToEventSelectedId.Value, addToEventCliente.ID);
+        // Use the new method that supports transactions and receipts
+        await EventoService.AddClienteParticipantAsync(addToEventSelectedId.Value, addToEventCliente.ID, receipt: null);
         Snackbar.Add(L["AddedToEventSuccessfully"], Severity.Success);
         addToEventDialogVisible = false;
     }

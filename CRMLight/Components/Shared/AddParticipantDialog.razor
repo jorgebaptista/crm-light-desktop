@@ -13,7 +13,7 @@
                                  @bind-Value="SelectedSocio"
                                  SearchFunc="SearchSocios"
                                  ToStringFunc="@(s => s?.NomeCompleto ?? "")"
-                                 Dense="true"
+                                 dense
                                  Variant="Variant.Outlined"
                                  Clearable="true"
                                  Required="true"
@@ -31,7 +31,7 @@
                                  @bind-Value="SelectedCliente"
                                  SearchFunc="SearchClientes"
                                  ToStringFunc="@(c => c?.NomeCompleto ?? "")"
-                                 Dense="true"
+                                 dense
                                  Variant="Variant.Outlined"
                                  Clearable="true"
                                  Required="true"
@@ -50,12 +50,12 @@
                               Value="@MoneyUtils.FormatEuro(ParticipantPrice)"
                               ReadOnly="true"
                               Variant="Variant.Outlined"
-                              Dense="true" />
+                              dense />
             }
 
             <MudCheckBox @bind-Value="GenerateReceipt"
                          Color="Color.Primary"
-                         Dense="true">
+                         dense>
                 @L["GenerateReceipt"]
             </MudCheckBox>
         </MudStack>

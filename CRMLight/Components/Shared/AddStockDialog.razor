@@ -15,13 +15,13 @@
                           Value="@Item?.Name"
                           ReadOnly="true"
                           Variant="Variant.Outlined"
-                          Dense="true" />
+                          dense />
 
             <MudNumericField T="int"
                              @bind-Value="Quantity"
                              Label="@L["Quantity"]"
                              Variant="Variant.Outlined"
-                             Dense="true"
+                             dense
                              HelperText="@L["QuantityHelperText"]"
                              Required="true" />
 
@@ -29,7 +29,7 @@
                           @bind-Value="Notes"
                           Label="@L["Notes"]"
                           Variant="Variant.Outlined"
-                          Dense="true"
+                          dense
                           Lines="2"
                           Placeholder="@L["StockNotesPlaceholder"]" />
 
@@ -63,12 +63,12 @@
 
             @if (!string.IsNullOrEmpty(ErrorMessage))
             {
-                <MudAlert Severity="Severity.Error" Dense="true">@ErrorMessage</MudAlert>
+                <MudAlert Severity="Severity.Error" dense>@ErrorMessage</MudAlert>
             }
 
             @if (Quantity != 0)
             {
-                <MudAlert Severity="@(Quantity > 0 ? Severity.Success : Severity.Warning)" Dense="true">
+                <MudAlert Severity="@(Quantity > 0 ? Severity.Success : Severity.Warning)" dense>
                     @if (Quantity > 0)
                     {
                         <text>@L["AddingStock"]: +@Quantity @L["Units"]</text>

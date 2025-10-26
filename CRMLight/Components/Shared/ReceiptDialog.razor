@@ -8,7 +8,7 @@
         <MudStack Spacing="3">
             @if (!string.IsNullOrWhiteSpace(WarningMessage))
             {
-                <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined">
+                <MudAlert Severity="Severity.Warning" dense Variant="Variant.Outlined">
                     <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="me-1" />
                     @WarningMessage
                 </MudAlert>

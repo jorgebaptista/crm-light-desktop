@@ -208,7 +208,7 @@
                         <MudSpacer />
                         <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@(() => Nav.NavigateTo($"/recibos?socioId={context.ID}"))">@L["ViewAll"]</MudButton>
                     </MudStack>
-                    <MudTable T="Receipt" Items="@receipts" Dense="true">
+                    <MudTable T="Receipt" Items="@receipts" dense>
                         <HeaderContent>
                             <MudTh>@L["Number"]</MudTh>
                             <MudTh>@L["Date"]</MudTh>
@@ -940,7 +940,7 @@
         <MudStack Spacing="3">
             @if (renewActiveWarning)
             {
-                <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined">
+                <MudAlert Severity="Severity.Warning" dense Variant="Variant.Outlined">
                     <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="me-1" />
                     @L["MembershipStillActiveWarning"]
                 </MudAlert>

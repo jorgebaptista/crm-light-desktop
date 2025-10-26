@@ -265,7 +265,7 @@
 
                             @if (movements.Any())
                             {
-                                <MudTable Items="@movements" Dense="true" Hover="true" Class="mb-2">
+                                <MudTable Items="@movements" dense Hover="true" Class="mb-2">
                                     <HeaderContent>
                                         <MudTh>@L["Date"]</MudTh>
                                         <MudTh>@L["Description"]</MudTh>
@@ -315,7 +315,7 @@
                                                 <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
                                                                Size="Size.Small" 
                                                                Color="Color.Default"
-                                                               Title="@L["ViewAttachments"]" />
+                                                               title="@L["ViewAttachments"]" />
                                             }
                                             else
                                             {
@@ -377,7 +377,7 @@
                               Label="@L["EventType"]"
                               Required="true"
                               RequiredError="@L["RequiredFieldEventType"].Value"
-                              Dense="true"
+                              dense
                               Clearable="true"
                               Strict="false"
                               Immediate="true"
@@ -447,7 +447,7 @@
                     
                     @if (currentEventSocioParticipants.Any())
                     {
-                        <MudTable Items="@currentEventSocioParticipants" Dense="true" Hover="true">
+                        <MudTable Items="@currentEventSocioParticipants" dense Hover="true">
                             <HeaderContent>
                                 <MudTh>@L["Name"]</MudTh>
                                 <MudTh>@L["ParticipantPrice"]</MudTh>
@@ -482,7 +482,7 @@
                                                 Icon="@Icons.Material.Filled.Receipt"
                                                 Size="Size.Small"
                                                 Color="Color.Primary"
-                                                Title="@L["ViewReceipt"]"
+                                                title="@L["ViewReceipt"]"
                                                 OnClick="() => ViewReceipt(context.ReceiptId.Value)" />
                                         }
                                         @if (!context.ReceiptId.HasValue && !context.IsVoided)
@@ -491,7 +491,7 @@
                                                 Icon="@Icons.Material.Filled.RequestPage"
                                                 Size="Size.Small"
                                                 Color="Color.Secondary"
-                                                Title="@L["GenerateReceipt"]"
+                                                title="@L["GenerateReceipt"]"
                                                 OnClick="() => GenerateSocioReceiptLater(context)" />
                                         }
                                         @if (!context.IsVoided)
@@ -500,7 +500,7 @@
                                                 Icon="@Icons.Material.Filled.Cancel"
                                                 Size="Size.Small"
                                                 Color="Color.Error"
-                                                Title="@L["VoidParticipant"]"
+                                                title="@L["VoidParticipant"]"
                                                 OnClick="() => OpenVoidSocioDialog(context)" />
                                         }
                                     </MudStack>
@@ -510,7 +510,7 @@
                     }
                     else
                     {
-                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" dense>
                             @L["NoMembersRegistered"]
                         </MudAlert>
                     }
@@ -532,7 +532,7 @@
                     
                     @if (currentEventClienteParticipants.Any())
                     {
-                        <MudTable Items="@currentEventClienteParticipants" Dense="true" Hover="true">
+                        <MudTable Items="@currentEventClienteParticipants" dense Hover="true">
                             <HeaderContent>
                                 <MudTh>@L["Name"]</MudTh>
                                 <MudTh>@L["ParticipantPrice"]</MudTh>
@@ -567,7 +567,7 @@
                                                 Icon="@Icons.Material.Filled.Receipt"
                                                 Size="Size.Small"
                                                 Color="Color.Primary"
-                                                Title="@L["ViewReceipt"]"
+                                                title="@L["ViewReceipt"]"
                                                 OnClick="() => ViewReceipt(context.ReceiptId.Value)" />
                                         }
                                         @if (!context.ReceiptId.HasValue && !context.IsVoided)
@@ -576,7 +576,7 @@
                                                 Icon="@Icons.Material.Filled.RequestPage"
                                                 Size="Size.Small"
                                                 Color="Color.Secondary"
-                                                Title="@L["GenerateReceipt"]"
+                                                title="@L["GenerateReceipt"]"
                                                 OnClick="() => GenerateClienteReceiptLater(context)" />
                                         }
                                         @if (!context.IsVoided)
@@ -585,7 +585,7 @@
                                                 Icon="@Icons.Material.Filled.Cancel"
                                                 Size="Size.Small"
                                                 Color="Color.Error"
-                                                Title="@L["VoidParticipant"]"
+                                                title="@L["VoidParticipant"]"
                                                 OnClick="() => OpenVoidClienteDialog(context)" />
                                         }
                                     </MudStack>
@@ -595,7 +595,7 @@
                     }
                     else
                     {
-                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" dense>
                             @L["NoClientsRegistered"]
                         </MudAlert>
                     }
@@ -684,7 +684,6 @@
     // Participants modal state
     private bool showParticipantsModal = false;
     private bool isLoadingParticipants = false;
-    private bool isSavingParticipants = false;
     private int? currentParticipantsEventId;
     private Evento? currentEvent;
     private List<EventoSocio> currentEventSocioParticipants = new();

@@ -80,7 +80,7 @@
                         @L["RecordSale"]
                     </MudButton>
 
-                    <MudTable Items="@ViewModel.Sales" Dense="true" Hover="true" Class="mb-2">
+                    <MudTable Items="@ViewModel.Sales" dense Hover="true" Class="mb-2">
                         <HeaderContent>
                             <MudTh>@L["Date"]</MudTh>
                             <MudTh>@L["Quantity"]</MudTh>
@@ -126,7 +126,7 @@
                                                        Color="Color.Error" 
                                                        Size="Size.Small" 
                                                        OnClick="@(() => ShowVoidSaleDialog(s))"
-                                                       Title="@L["VoidSale"]" />
+                                                       title="@L["VoidSale"]" />
                                     }
                                 </MudStack>
                             </MudTd>
@@ -146,7 +146,7 @@
                         @L["AddStock"]
                     </MudButton>
 
-                    <MudTable Items="@ViewModel.StockEntries" Dense="true" Hover="true" Class="mb-2">
+                    <MudTable Items="@ViewModel.StockEntries" dense Hover="true" Class="mb-2">
                         <HeaderContent>
                             <MudTh>@L["Date"]</MudTh>
                             <MudTh>@L["Change"]</MudTh>
@@ -193,7 +193,7 @@
                                                        Color="Color.Primary" 
                                                        Size="Size.Small" 
                                                        OnClick="@(() => ShowAttachFileToStockDialog(e))"
-                                                       Title="@L["AttachFile"]" />
+                                                       title="@L["AttachFile"]" />
                                     }
                                     @if (!e.IsVoided)
                                     {
@@ -201,7 +201,7 @@
                                                        Color="Color.Error" 
                                                        Size="Size.Small" 
                                                        OnClick="@(() => ShowVoidStockEntryDialog(e))"
-                                                       Title="@L["VoidStockEntry"]" />
+                                                       title="@L["VoidStockEntry"]" />
                                     }
                                 </MudStack>
                             </MudTd>

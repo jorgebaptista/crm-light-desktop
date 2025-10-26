@@ -64,7 +64,7 @@
 
     <MudPaper Class="pa-4" Elevation="1">
         <SectionSubtitle Typo="Typo.h6">@L["ReceiptNumbering"]</SectionSubtitle>
-        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+        <MudAlert Severity="Severity.Info" dense Class="mb-3">
             @string.Format(L["ReceiptNumberingHelp"], DateTime.Today.Year, nextReceiptNumber)
         </MudAlert>
         <MudNumericField @bind-Value="nextReceiptNumber"
@@ -81,7 +81,7 @@
 
     <MudPaper Class="pa-4" Elevation="1">
         <SectionSubtitle Typo="Typo.h6">@L["DefaultQuotaPricing"]</SectionSubtitle>
-        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+        <MudAlert Severity="Severity.Info" dense Class="mb-3">
             @L["DefaultQuotaPricingHelp"]
         </MudAlert>
         <MudGrid>
