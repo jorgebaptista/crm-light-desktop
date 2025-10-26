@@ -7,6 +7,8 @@
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubProfileStore
+@inject CRMLight.Core.Data.AppDbContext DbContext
+@inject CRMLight.Services.GoogleDrive.GoogleDriveBackupService DriveService
 @inject MudBlazor.ISnackbar Snackbar
 @inject Microsoft.Extensions.Logging.ILogger<Eventos> Logger
 @using System.ComponentModel.DataAnnotations
@@ -1281,18 +1283,77 @@
             isAttachingFile = true;
             StateHasChanged();
 
-            // TODO: Implement full file handling:
-            // 1. Save file to local storage
-            // 2. Create/update Transaction if not exists
-            // 3. Create TransactionAttachment
-            // 4. Upload to Google Drive
-            // 5. Link transaction to lancamento
-
             Logger.LogInformation("Attaching file {FileName} to lancamento {LancamentoId}", 
                 data.File.Name, lancamentoToAttach.ID);
 
-            // Simulate async work to prevent handler crashes
-            await Task.Delay(100);
+            // 1. Save file to local storage
+            var attachmentsDir = Path.Combine(FileSystem.AppDataDirectory, "attachments", "eventos");
+            Directory.CreateDirectory(attachmentsDir);
+            
+            var sanitizedFileName = $"{lancamentoToAttach.ID}_{DateTime.Now:yyyyMMddHHmmss}_{Path.GetFileName(data.File.Name)}";
+            var filePath = Path.Combine(attachmentsDir, sanitizedFileName);
+            
+            using (var stream = data.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
+            using (var fileStream = File.Create(filePath))
+            {
+                await stream.CopyToAsync(fileStream);
+            }
+
+            // 2. Create Transaction for this lancamento
+            var transaction = new Transaction
+            {
+                TransactionDate = lancamentoToAttach.DataLancamento,
+                Type = lancamentoToAttach.Despesa > 0 ? TransactionType.EventExpense : TransactionType.EventIncome,
+                Description = $"{lancamentoToAttach.Nome} - {currentEvent?.NomeEvento ?? "Evento"}",
+                IncomeCents = lancamentoToAttach.Receita,
+                ExpenseCents = lancamentoToAttach.Despesa,
+                EventoId = lancamentoToAttach.EventoId,
+                EventoLancamentoId = lancamentoToAttach.ID,
+                Notes = lancamentoToAttach.Detalhes,
+                CreatedUtc = DateTime.UtcNow
+            };
+            DbContext.Transactions.Add(transaction);
+            await DbContext.SaveChangesAsync();
+
+            // 3. Create TransactionAttachment record
+            var attachment = new TransactionAttachment
+            {
+                TransactionId = transaction.ID,
+                FilePath = filePath,
+                FileName = Path.GetFileName(data.File.Name),
+                Description = data.Description,
+                FileSizeBytes = data.File.Size,
+                CreatedUtc = DateTime.UtcNow
+            };
+            DbContext.TransactionAttachments.Add(attachment);
+
+            // 4. Link transaction to lancamento
+            lancamentoToAttach.TransactionId = transaction.ID;
+            await DbContext.SaveChangesAsync();
+
+            Logger.LogInformation("File saved to {FilePath} for lancamento {LancamentoId}, Transaction {TransactionId} created", 
+                filePath, lancamentoToAttach.ID, transaction.ID);
+
+            // 5. Upload to Google Drive (if connected)
+            try
+            {
+                var driveFileId = await DriveService.UploadAttachmentAsync(
+                    filePath,
+                    new[] { "Eventos", currentEvent?.NomeEvento ?? "Unknown", lancamentoToAttach.Nome ?? "Lancamento" },
+                    CancellationToken.None);
+
+                if (!string.IsNullOrEmpty(driveFileId))
+                {
+                    attachment.DriveFileId = driveFileId;
+                    await DbContext.SaveChangesAsync();
+                    Logger.LogInformation("File uploaded to Drive with ID: {DriveFileId}", driveFileId);
+                }
+            }
+            catch (Exception driveEx)
+            {
+                Logger.LogWarning(driveEx, "Failed to upload attachment to Google Drive, but file saved locally");
+                // Don't fail the entire operation if Drive upload fails
+            }
 
             showAttachFileDialog = false;
             Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
