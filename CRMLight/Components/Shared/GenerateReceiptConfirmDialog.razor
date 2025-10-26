@@ -1,0 +1,81 @@
+@using Microsoft.Extensions.Localization
+@using CRMLight.Core.Models
+@using CRMLight.Core.Utils
+@using MudBlazor
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["GenerateReceipt"]</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            <MudAlert Severity="Severity.Info">
+                @L["GenerateReceiptConfirmation"]
+            </MudAlert>
+
+            @if (Sale != null)
+            {
+                <MudText Typo="Typo.body1">
+                    <strong>@L["Item"]:</strong> @Sale.Item?.Name
+                </MudText>
+
+                <MudText Typo="Typo.body1">
+                    <strong>@L["Buyer"]:</strong> @(Sale.Socio?.NomeCompleto ?? Sale.Cliente?.NomeCompleto ?? "-")
+                </MudText>
+
+                <MudText Typo="Typo.body1">
+                    <strong>@L["Quantity"]:</strong> @Sale.Quantity
+                </MudText>
+
+                <MudText Typo="Typo.body1">
+                    <strong>@L["UnitPrice"]:</strong> @MoneyUtils.FormatEuro(Sale.UnitPriceCents)
+                </MudText>
+
+                <MudText Typo="Typo.body1">
+                    <strong>@L["Total"]:</strong> @MoneyUtils.FormatEuro(Sale.UnitPriceCents * Sale.Quantity)
+                </MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Color="Color.Default" Disabled="@IsBusy">
+            @L["Cancel"]
+        </MudButton>
+        <MudButton 
+            OnClick="OnConfirmClick" 
+            Color="Color.Primary" 
+            Variant="Variant.Filled"
+            Disabled="@IsBusy">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Generating"]</MudText>
+            }
+            else
+            {
+                @L["Generate"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public EquipmentSale? Sale { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private async Task OnConfirmClick()
+    {
+        if (Sale == null) return;
+        await OnConfirm.InvokeAsync();
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+}

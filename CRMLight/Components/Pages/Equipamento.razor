@@ -269,6 +269,17 @@
                   OnConfirm="@HandleAttachFileToStock"
                   OnCancel="@(() => showAttachFileDialog = false)" />
 
+<GenerateReceiptConfirmDialog Visible="@showGenerateReceiptDialog"
+                              VisibleChanged="@((bool v) => showGenerateReceiptDialog = v)"
+                              Sale="@saleToGenerateReceipt"
+                              IsBusy="@isGeneratingReceipt"
+                              OnConfirm="@HandleGenerateReceiptConfirmed"
+                              OnCancel="@(() => showGenerateReceiptDialog = false)" />
+
+<OpenReceiptDialog @bind-Visible="showOpenReceiptDialog"
+                   FilePath="@lastReceiptPath"
+                   DriveFileId="@lastDriveId" />
+
 @code {
     private CRMLight.Core.Models.EquipmentItem currentItem = new();
     private CrudPage<CRMLight.Core.Models.EquipmentItem> crudPageRef = null!;
@@ -292,6 +303,12 @@
     private bool showAttachFileDialog;
     private bool isAttachingFile;
     private CRMLight.Core.Models.EquipmentStockEntry? stockEntryToAttach;
+    private bool showGenerateReceiptDialog;
+    private bool isGeneratingReceipt;
+    private CRMLight.Core.Models.EquipmentSale? saleToGenerateReceipt;
+    private bool showOpenReceiptDialog;
+    private string? lastReceiptPath;
+    private string? lastDriveId;
 
     protected override async Task OnInitializedAsync()
     {
@@ -576,7 +593,7 @@
         }
     }
 
-    private async Task GenerateReceiptLater(EquipmentSale sale)
+    private void GenerateReceiptLater(EquipmentSale sale)
     {
         if (sale.Socio == null && sale.Cliente == null)
         {
@@ -584,16 +601,27 @@
             return;
         }
 
+        saleToGenerateReceipt = sale;
+        showGenerateReceiptDialog = true;
+    }
+
+    private async Task HandleGenerateReceiptConfirmed()
+    {
+        if (saleToGenerateReceipt == null) return;
+
         try
         {
-            var totalCents = sale.UnitPriceCents * sale.Quantity;
-            var item = ViewModel.Items.FirstOrDefault(i => i.ID == sale.ItemId);
+            isGeneratingReceipt = true;
+            StateHasChanged();
+
+            var totalCents = saleToGenerateReceipt.UnitPriceCents * saleToGenerateReceipt.Quantity;
+            var item = ViewModel.Items.FirstOrDefault(i => i.ID == saleToGenerateReceipt.ItemId);
             var reference = $"Venda Equipamento - {item?.Name ?? "Item"}";
 
             // Create receipt using CreateForSocioAsync (or for Cliente if no Socio)
-            var result = sale.SocioId.HasValue && sale.Socio != null
+            var result = saleToGenerateReceipt.SocioId.HasValue && saleToGenerateReceipt.Socio != null
                 ? await ReceiptManager.CreateForSocioAsync(
-                    sale.Socio,
+                    saleToGenerateReceipt.Socio,
                     totalCents,
                     reference,
                     ClubProfileStore.Get().DefaultPlace,
@@ -601,18 +629,29 @@
                 : throw new NotImplementedException("Receipt generation for Clientes not yet implemented");
 
             // Update sale with receipt ID
-            await ViewModel.UpdateSaleReceiptAsync(sale.ID, result.receipt.ID);
+            await ViewModel.UpdateSaleReceiptAsync(saleToGenerateReceipt.ID, result.receipt.ID);
+
+            // Store receipt info for success dialog
+            lastReceiptPath = result.filePath;
+            lastDriveId = result.receipt.DriveFileId;
 
             // Reload sales to show updated receipt status
-            await ViewModel.LoadSalesAsync(sale.ItemId);
+            await ViewModel.LoadSalesAsync(saleToGenerateReceipt.ItemId);
 
-            Snackbar.Add(L["ReceiptGenerated"], MudBlazor.Severity.Success);
-            StateHasChanged();
+            // Show success dialog
+            showOpenReceiptDialog = true;
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Error generating receipt for equipment sale {SaleId}", sale.ID);
+            Logger.LogError(ex, "Error generating receipt for equipment sale {SaleId}", saleToGenerateReceipt?.ID);
             Snackbar.Add($"Error: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isGeneratingReceipt = false;
+            showGenerateReceiptDialog = false;
+            saleToGenerateReceipt = null;
+            StateHasChanged();
         }
     }
 }
