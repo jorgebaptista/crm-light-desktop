@@ -16,20 +16,20 @@ public static class DatabaseInitializer
     public static void Initialize(AppDbContext dbContext)
     {
         System.Diagnostics.Debug.WriteLine("DATABASE INIT: Starting initialization...");
-        
+
         // Always call EnsureCreated - it's idempotent and will only create if needed
         // This handles the 0KB file case where HasSchema might fail
         System.Diagnostics.Debug.WriteLine("DATABASE INIT: Calling EnsureCreated...");
         var created = dbContext.Database.EnsureCreated();
         System.Diagnostics.Debug.WriteLine($"DATABASE INIT: EnsureCreated returned: {created} (true = created, false = already existed)");
-        
+
         // Verify schema was created
         if (!HasSchema(dbContext))
         {
             System.Diagnostics.Debug.WriteLine("DATABASE INIT ERROR: Schema check failed after EnsureCreated!");
             throw new InvalidOperationException("Failed to create database schema");
         }
-        
+
         System.Diagnostics.Debug.WriteLine("DATABASE INIT: Schema verified successfully");
 
         // Enable WAL mode for better concurrency

@@ -27,7 +27,7 @@ public class DatabaseResetServiceTests : IDisposable
 
         // Setup DI container
         var services = new ServiceCollection();
-        
+
         // Add logging
         services.AddLogging(builder => builder.AddDebug());
 
@@ -54,7 +54,7 @@ public class DatabaseResetServiceTests : IDisposable
         using var scope = serviceProvider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         DatabaseInitializer.Initialize(db);
-        
+
         // Add test data
         db.Socios.Add(new Socio { NomeCompleto = "Test Member", DataNascimento = DateTime.Today });
         db.SaveChanges();
@@ -89,7 +89,7 @@ public class DatabaseResetServiceTests : IDisposable
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'";
         var tableCount = Convert.ToInt32(await cmd.ExecuteScalarAsync());
-        
+
         Assert.True(tableCount > 0, "Database should have schema tables");
 
         // Data should be empty
@@ -107,12 +107,12 @@ public class DatabaseResetServiceTests : IDisposable
         using var scope = serviceProvider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var newMember = new Socio 
-        { 
-            NomeCompleto = "New Test Member", 
-            DataNascimento = DateTime.Today 
+        var newMember = new Socio
+        {
+            NomeCompleto = "New Test Member",
+            DataNascimento = DateTime.Today
         };
-        
+
         db.Socios.Add(newMember);
         await db.SaveChangesAsync();
 
@@ -127,7 +127,7 @@ public class DatabaseResetServiceTests : IDisposable
         // Arrange - Create WAL and SHM files
         var walPath = $"{testDbPath}-wal";
         var shmPath = $"{testDbPath}-shm";
-        
+
         // Force WAL mode to create these files
         using (var connection = new SqliteConnection($"Data Source={testDbPath}"))
         {
@@ -135,7 +135,7 @@ public class DatabaseResetServiceTests : IDisposable
             using var command = connection.CreateCommand();
             command.CommandText = "PRAGMA journal_mode=WAL;";
             await command.ExecuteNonQueryAsync();
-            
+
             // Write something to ensure WAL file is created
             command.CommandText = "CREATE TABLE IF NOT EXISTS temp_test (id INTEGER);";
             await command.ExecuteNonQueryAsync();

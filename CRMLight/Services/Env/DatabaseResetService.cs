@@ -42,7 +42,7 @@ public class DatabaseResetService(
             var dbPath = databasePathProvider.GetDatabasePath();
             logger.LogInformation("DATABASE RESET: Clearing SQLite connection pools...");
             SqliteConnection.ClearAllPools();
-            
+
             // Give OS a moment to release file handles
             await Task.Delay(100);
 
@@ -119,12 +119,12 @@ public class DatabaseResetService(
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
             logger.LogInformation("DATABASE RESET: Initializing new database with schema...");
-            
+
             // Initialize the database using the same logic as startup
             DatabaseInitializer.Initialize(dbContext);
 
             logger.LogInformation("DATABASE RESET: Database recreated successfully with schema");
-            
+
             await Task.CompletedTask;
         }
         catch (Exception ex)
