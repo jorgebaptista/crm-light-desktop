@@ -156,33 +156,72 @@ public static class MauiProgram
 
     private static void RegisterServices(IServiceCollection services)
     {
+        // UI framework
         services.AddMudServices();
+
+        // Domain services (business logic)
+        RegisterDomainServices(services);
+
+        // Infrastructure services (cross-cutting concerns)
+        RegisterInfrastructureServices(services);
+    }
+
+    /// <summary>
+    /// Registers core business logic services (scoped per request)
+    /// </summary>
+    private static void RegisterDomainServices(IServiceCollection services)
+    {
+        // Member management
         services.AddScoped<SocioService>();
         services.AddScoped<SocioRenewalService>();
         services.AddScoped<ClienteService>();
+
+        // Events and transactions
         services.AddScoped<EventoService>();
         services.AddScoped<TransactionService>();
         services.AddScoped<BalancoService>();
-        services.AddScoped<CRMLight.Services.BirthdayMessageService>();
-        services.AddScoped<CRMLight.Services.Pdf.ReceiptPdfService>();
-        services.AddScoped<CRMLight.Core.Services.ReceiptService>();
-        services.AddScoped<CRMLight.Services.Pdf.ReceiptManager>();
-        services.AddScoped<EquipmentService>();
-        services.AddSingleton<CRMLight.Services.Logging.LogExportService>();
 
+        // Equipment management
+        services.AddScoped<EquipmentService>();
+
+        // Receipt generation and management
+        services.AddScoped<CRMLight.Core.Services.ReceiptService>();
+        services.AddScoped<CRMLight.Services.Pdf.ReceiptPdfService>();
+        services.AddScoped<CRMLight.Services.Pdf.ReceiptManager>();
+
+        // Communication
+        services.AddScoped<CRMLight.Services.BirthdayMessageService>();
+    }
+
+    /// <summary>
+    /// Registers infrastructure services (singletons for app lifetime)
+    /// </summary>
+    private static void RegisterInfrastructureServices(IServiceCollection services)
+    {
+        // Configuration and settings
         services.AddSingleton<GoogleDriveOptions>();
         services.AddSingleton<CRMLight.Services.Env.ClubProfileSettingsStore>();
-        services.AddSingleton<CRMLight.Services.ReceiptNumberService>();
         services.AddSingleton<CRMLight.Services.Env.PathRules>();
+
+        // Receipt numbering (must be singleton for sequence consistency)
+        services.AddSingleton<CRMLight.Services.ReceiptNumberService>();
+
+        // Cloud backup infrastructure
         services.AddSingleton<CloudBackupStateStore>();
         services.AddSingleton<GoogleDriveBackupService>();
         services.AddSingleton<ICloudBackupService>(sp => sp.GetRequiredService<GoogleDriveBackupService>());
         services.AddSingleton<IDatabaseSyncCoordinator, DatabaseSyncCoordinator>();
         services.AddSingleton<DriveSyncSaveChangesInterceptor>();
         services.AddSingleton<CloudBackupStartupManager>();
+
+        // System services
         services.AddSingleton<CRMLight.Services.Env.DatabaseResetService>();
+        services.AddSingleton<CRMLight.Services.Logging.LogExportService>();
     }
 
+    /// <summary>
+    /// Registers ViewModels for Blazor pages (scoped per navigation)
+    /// </summary>
     private static void RegisterViewModels(IServiceCollection services)
     {
         services.AddScoped<SociosViewModel>();

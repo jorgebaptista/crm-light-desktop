@@ -1278,9 +1278,10 @@ public class GoogleDriveBackupService : ICloudBackupService
                     await Task.Delay(wait.Value);
                     await UploadDatabaseAsync(CancellationToken.None);
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Retry failures will be handled by subsequent scheduling.
+                    // Background retry failures are logged and will be rescheduled on next change
+                    logger.LogWarning(ex, "Scheduled retry upload failed after {DelaySeconds}s", wait.Value.TotalSeconds);
                 }
             });
         }
