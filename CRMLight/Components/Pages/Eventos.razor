@@ -92,42 +92,32 @@
                     <EntityDetailSectionHeader Label="@L["EventInformation"]" Icon="@Icons.Material.Filled.Event" />
 
                     <MudItem xs="12" md="6">
-                        <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["EventStatus"]</MudText>
-                            <MudChip T="string" 
-                                     Size="Size.Small" 
-                                     Color="@GetEventStatusColor(context)"
-                                     Icon="@GetEventStatusIcon(context)"
-                                     Class="inline-flex-auto">
-                                @GetEventStatusText(context)
-                            </MudChip>
-                        </MudStack>
+                        <EntityDetailField Label="@L["EventStatus"]">
+                            <ValueContent>
+                                <MudChip T="string" 
+                                         Size="Size.Small" 
+                                         Color="@GetEventStatusColor(context)"
+                                         Icon="@GetEventStatusIcon(context)"
+                                         Class="inline-flex-auto">
+                                    @GetEventStatusText(context)
+                                </MudChip>
+                            </ValueContent>
+                        </EntityDetailField>
                     </MudItem>
 
                     <MudItem xs="12" md="6">
-                        <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["EventDate"]</MudText>
-                            <MudText Typo="Typo.body2" Class="fw-semibold">
-                                @context.DataEvento.ToString("dddd, dd/MM/yyyy")
-                            </MudText>
-                        </MudStack>
+                        <EntityDetailField Label="@L["EventDate"]" 
+                                          Value="@context.DataEvento.ToString("dddd, dd/MM/yyyy")" />
                     </MudItem>
 
                     <MudItem xs="12" md="6">
-                        <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["MemberPrice"]</MudText>
-                            <MudText Typo="Typo.body2" Class="fw-semibold">
-                                @MoneyUtils.FormatEuro(context.PrecoSocio)
-                            </MudText>
-                        </MudStack>
+                        <EntityDetailField Label="@L["MemberPrice"]" 
+                                          Value="@MoneyUtils.FormatEuro(context.PrecoSocio)" />
                     </MudItem>
+
                     <MudItem xs="12" md="6">
-                        <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["ClientPrice"]</MudText>
-                            <MudText Typo="Typo.body2" Class="fw-semibold">
-                                @MoneyUtils.FormatEuro(context.PrecoCliente)
-                            </MudText>
-                        </MudStack>
+                        <EntityDetailField Label="@L["ClientPrice"]" 
+                                          Value="@MoneyUtils.FormatEuro(context.PrecoCliente)" />
                     </MudItem>
 
                     <!-- Participants Overview and Management -->
@@ -281,6 +271,10 @@
                                         </MudTd>
                                         <MudTd>
                                             <MudText Class="fw-semibold">@l.Nome</MudText>
+                                            @if (l.IsVoided)
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Error" Class="mt-1">@L["Voided"]</MudChip>
+                                            }
                                         </MudTd>
                                         <MudTd>
                                             <MudText Typo="Typo.caption">@(string.IsNullOrWhiteSpace(l.Detalhes) ? "-" : l.Detalhes)</MudText>
@@ -647,6 +641,43 @@
     </EntityDetailsSection>
 </VoidDialog>
 
+<!-- Void Lancamento Dialog -->
+<VoidDialog TEntity="EventoLancamento"
+    @bind-Visible="showVoidLancamentoDialog"
+    Entity="@lancamentoToVoid"
+    Title="@L["VoidMovement"]"
+    WarningMessage="@L["VoidMovementConfirmation"]"
+    IsBusy="@isVoidingLancamento"
+    OnConfirm="@HandleVoidLancamento"
+    OnCancel="@(() => showVoidLancamentoDialog = false)">
+    <EntityDetailsSection>
+        @if (lancamentoToVoid != null)
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Description"]:</strong> @lancamentoToVoid.Nome
+            </MudText>
+            @if (lancamentoToVoid.Receita > 0)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Success">
+                    <strong>@L["Revenue"]:</strong> @MoneyUtils.FormatEuro(lancamentoToVoid.Receita)
+                </MudText>
+            }
+            @if (lancamentoToVoid.Despesa > 0)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Error">
+                    <strong>@L["Expense"]:</strong> @MoneyUtils.FormatEuro(lancamentoToVoid.Despesa)
+                </MudText>
+            }
+            @if (lancamentoToVoid.ReceiptId.HasValue)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Warning">
+                    @L["AssociatedReceipt"] - @L["WillBeVoided"]
+                </MudText>
+            }
+        }
+    </EntityDetailsSection>
+</VoidDialog>
+
 <!-- Open Receipt Dialog (After Generation) - Now using shared component -->
 <OpenReceiptDialog 
     @bind-Visible="showOpenReceiptDialog"
@@ -752,6 +783,11 @@
     private string voidParticipantName = string.Empty;
     private bool voidParticipantHasReceipt = false;
     private bool voidingIsSocio = false;
+
+    // Void lancamento dialog
+    private bool showVoidLancamentoDialog = false;
+    private bool isVoidingLancamento = false;
+    private EventoLancamento? lancamentoToVoid = null;
 
     // Receipt generation confirmation
     private bool showGenerateReceiptDialog = false;
@@ -1086,6 +1122,46 @@
         {
             isVoidingParticipant = false;
             showVoidDialog = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ShowVoidLancamentoDialog(EventoLancamento lancamento)
+    {
+        lancamentoToVoid = lancamento;
+        showVoidLancamentoDialog = true;
+    }
+
+    private async Task HandleVoidLancamento((EventoLancamento lancamento, string reason) args)
+    {
+        isVoidingLancamento = true;
+        StateHasChanged();
+
+        try
+        {
+            await EventoService.VoidLancamentoAsync(args.lancamento.ID, args.reason);
+
+            // Stamp the receipt PDF as voided if it exists
+            if (args.lancamento.ReceiptId.HasValue)
+            {
+                await ReceiptManager.StampAsVoidedAsync(args.lancamento.ReceiptId.Value, "ANULADO", args.reason);
+            }
+
+            // Reload lancamentos for this event
+            await ViewModel.LoadLancamentosAsync(args.lancamento.EventoId);
+            
+            Snackbar.Add(L["MovementVoided"].Value, Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error voiding lancamento");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isVoidingLancamento = false;
+            showVoidLancamentoDialog = false;
+            lancamentoToVoid = null;
             StateHasChanged();
         }
     }

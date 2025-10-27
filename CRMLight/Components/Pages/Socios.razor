@@ -244,9 +244,9 @@
                                                        Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptInDrive(r))" 
                                                        OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(r))" />
                                     </MudTooltip>
-                                    <MudTooltip Text="@L["EditRenewal"]">
-                                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Disabled="@r.IsVoided" OnClick="@(() => OpenEditReceiptDialog(r))" />
-                                    </MudTooltip>
+                                    <EditButton Disabled="@r.IsVoided" 
+                                                OnClick="@(() => OpenEditReceiptDialog(r))" 
+                                                TooltipKey="EditRenewal" />
                                     <VoidButton Disabled="@r.IsVoided" 
                                                 OnClick="@(() => OpenVoidReceiptDialog(r))" />
                                 
