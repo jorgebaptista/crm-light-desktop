@@ -57,13 +57,13 @@
     </TableHeaders>
     <TableRow>
         <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => ToggleExpandAndLoad(context))" />
-        <MudTd DataLabel="@L["EventName"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
+        <MudTd DataLabel="@L["EventName"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             <MudText Class="fw-semibold">@context.NomeEvento</MudText>
         </MudTd>
-        <MudTd DataLabel="@L["EventType"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
+        <MudTd DataLabel="@L["EventType"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             <MudText Class="fw-semibold">@context.TipoEvento</MudText>
         </MudTd>
-        <MudTd DataLabel="@L["EventDate"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
+        <MudTd DataLabel="@L["EventDate"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             @context.DataEvento.ToString("dd/MM/yyyy")
         </MudTd>
         <MudTd>
@@ -98,7 +98,7 @@
                                      Size="Size.Small" 
                                      Color="@GetEventStatusColor(context)"
                                      Icon="@GetEventStatusIcon(context)"
-                                     Style="display: inline-flex; width: auto;">
+                                     Class="inline-flex-auto">
                                 @GetEventStatusText(context)
                             </MudChip>
                         </MudStack>

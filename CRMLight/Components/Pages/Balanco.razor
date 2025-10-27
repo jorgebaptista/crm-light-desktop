@@ -38,7 +38,7 @@
                              @bind-Value="selectedYear"
                              Label="@L["Year"]"
                              Variant="Variant.Outlined"
-                             Style="max-width: 200px;" />
+                             Class="max-w-200" />
             <MudButton Color="Color.Primary" 
                        Variant="Variant.Filled" 
                        OnClick="LoadBalancoAnual" 
@@ -132,8 +132,8 @@
                         <MudTh Class="text-center">@L["Actions"]</MudTh>
                     </HeaderContent>
                     <RowTemplate>
-                        <MudTd DataLabel="@L["Date"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
-                        <MudTd DataLabel="@L["Description"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">
+                        <MudTd DataLabel="@L["Date"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
+                        <MudTd DataLabel="@L["Description"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             <MudStack Spacing="1">
                                 <MudText>@context.TipoEvento</MudText>
                                 @if (context.IsProjection)
@@ -142,22 +142,22 @@
                                 }
                             </MudStack>
                         </MudTd>
-                        <MudTd DataLabel="@L["Category"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">@L[context.Categoria]</MudTd>
-                        <MudTd DataLabel="@L["Entries"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">
+                        <MudTd DataLabel="@L["Category"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">@L[context.Categoria]</MudTd>
+                        <MudTd DataLabel="@L["Entries"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             @if (context.Receitas > 0)
                             {
                                 <MudText Color="Color.Success" Class="fw-bold">@MoneyUtils.FormatEuro(context.Receitas)</MudText>
                             }
                             else { <MudText Class="text-muted">-</MudText> }
                         </MudTd>
-                        <MudTd DataLabel="@L["Expenses"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">
+                        <MudTd DataLabel="@L["Expenses"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             @if (context.Despesas > 0)
                             {
                                 <MudText Color="Color.Warning" Class="fw-bold">@MoneyUtils.FormatEuro(context.Despesas)</MudText>
                             }
                             else { <MudText Class="text-muted">-</MudText> }
                         </MudTd>
-                        <MudTd DataLabel="@L["TotalBalance"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpand(context.TransactionId))">
+                        <MudTd DataLabel="@L["TotalBalance"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             <MudChip T="string" Size="Size.Small" Color="@(context.Saldo >= 0 ? Color.Success : Color.Error)" Icon="@(context.Saldo >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
                                 @MoneyUtils.FormatEuro(context.Saldo)
                             </MudChip>

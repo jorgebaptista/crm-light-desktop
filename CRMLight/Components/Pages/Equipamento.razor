@@ -44,8 +44,8 @@
     </TableHeaders>
     <TableRow>
         <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => ExpandAndLoad(context.ID))" />
-        <MudTd DataLabel="@L["Name"]" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))">@context.Name</MudTd>
-        <MudTd DataLabel="@L["Stock"]" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))">@ViewModel.GetStockLeftForItem(context.ID)</MudTd>
+        <MudTd DataLabel="@L["Name"]" Class="cursor-pointer" @onclick="@(() => ExpandAndLoad(context.ID))">@context.Name</MudTd>
+        <MudTd DataLabel="@L["Stock"]" Class="cursor-pointer" @onclick="@(() => ExpandAndLoad(context.ID))">@ViewModel.GetStockLeftForItem(context.ID)</MudTd>
     </TableRow>
     <ExpandableContent>
         <EntityDetailCard>

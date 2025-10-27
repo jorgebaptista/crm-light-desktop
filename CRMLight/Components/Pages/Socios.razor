@@ -55,7 +55,7 @@
     <AfterSearch>
         @if (ViewModel.ShowBirthdaysThisWeek)
         {
-            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-2" Style="cursor: pointer;" @onclick="@(() => OnBirthdaysWeekToggled(false))">
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-2 cursor-pointer" @onclick="@(() => OnBirthdaysWeekToggled(false))">
                 <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-2" />
                 @L["BirthdayFilterActiveInfo"]
             </MudAlert>
@@ -81,7 +81,7 @@
     </TableHeaders>
     <TableRow>
         <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => crudPageRef?.ToggleExpand(context.ID))" />
-        <MudTd DataLabel="@L["FullName"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+        <MudTd DataLabel="@L["FullName"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudText Class="fw-semibold">
                 @context.NomeCompleto
                 @if (IsBirthdayToday(context))
@@ -90,11 +90,11 @@
                 }
             </MudText>
         </MudTd>
-        <MudTd DataLabel="@L["BirthDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+        <MudTd DataLabel="@L["BirthDate"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             @(context.DataNascimento?.ToString("dd/MM/yyyy"))
         </MudTd>
-        <MudTd DataLabel="@L["Phone"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
-        <MudTd DataLabel="@L["FeeDueDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+        <MudTd DataLabel="@L["Phone"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
+        <MudTd DataLabel="@L["FeeDueDate"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudChip T="string" Color="@GetQuotaDueDateColor(context)">
                 @(context.DataVencimentoQuotas?.ToString("dd/MM/yyyy"))
             </MudChip>
@@ -169,7 +169,7 @@
                 <EntityDetailField Label="@L["IBAN"]">
                     <ValueContent>
                         <div class="d-flex align-center">
-                            <MudText Typo="Typo.body2" Class="fw-semibold" Style="font-family: monospace; flex-grow: 1;">
+                            <MudText Typo="Typo.body2" Class="fw-semibold font-mono" Style="flex-grow: 1;">
                                 @(!string.IsNullOrEmpty(context.IBAN) ? context.IBAN : L["NotAvailableShort"])
                             </MudText>
                             <CopyIconButton Text="@context.IBAN" />
@@ -185,7 +185,7 @@
                                  Size="Size.Small"
                                  Color="@GetMembershipStatusColor(context)"
                                  Icon="@GetMembershipStatusIcon(context)"
-                                 Style="display: inline-flex; width: auto;">
+                                 Class="inline-flex-auto">
                             @GetMembershipStatusText(context)
                         </MudChip>
                     </ValueContent>

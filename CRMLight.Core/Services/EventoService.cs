@@ -316,7 +316,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
     // Legacy methods - kept for backward compatibility but marked as obsolete
     // TODO: Remove these methods before v1.0 release - only kept for test backward compatibility during development
     // No active code uses these methods (verified 2025-10-28)
-    
+
     [Obsolete("Use AddSocioParticipantAsync instead. This method does not create transactions or support receipts.")]
     public async Task AddSocioToEventoAsync(int eventoId, int socioId)
     {
