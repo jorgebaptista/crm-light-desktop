@@ -1,5 +1,6 @@
 ﻿using CRMLight.Core.Health;
 using CRMLight.Core.Services;
+using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 
@@ -64,9 +65,9 @@ public class GoogleDriveHealthCheck : IHealthCheck
             }
 
             // Check last successful backup time
-            if (status.LastUploadedUtc.HasValue)
+            if (status.LastSuccessfulSyncUtc.HasValue)
             {
-                var timeSinceLastBackup = DateTime.UtcNow - status.LastUploadedUtc.Value;
+                var timeSinceLastBackup = DateTime.UtcNow - status.LastSuccessfulSyncUtc.Value;
                 data["last_backup_ago_minutes"] = (int)timeSinceLastBackup.TotalMinutes;
 
                 // Warn if no backup in last 24 hours
