@@ -1,4 +1,5 @@
 ﻿using CRMLight.Core.Services;
+using CRMLight.Core.Utils;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
 using System.IO.Compression;
@@ -155,7 +156,6 @@ public class LogExportService
             var state = stateStore.Load();
             sb.AppendLine();
             sb.AppendLine("CloudBackupState (sanitized):");
-            static string Mask(string? s) => string.IsNullOrEmpty(s) ? "" : (s.Length <= 6 ? new string('*', s.Length) : new string('*', s.Length - 4) + s[^4..]);
             sb.AppendLine($"  FileName: {state.FileName}");
             sb.AppendLine($"  FileLocation: {state.FileLocation}");
             sb.AppendLine($"  CheckRemoteOnStartup: {state.CheckRemoteOnStartup}");
@@ -164,8 +164,8 @@ public class LogExportService
             sb.AppendLine($"  HasPendingChanges: {state.HasPendingChanges}");
             sb.AppendLine($"  ConsecutiveFailures: {state.ConsecutiveFailures}");
             sb.AppendLine($"  LastError: {state.LastError}");
-            sb.AppendLine($"  LastRemoteMd5: {Mask(state.LastRemoteMd5)}");
-            sb.AppendLine($"  FileId: {Mask(state.FileId)}");
+            sb.AppendLine($"  LastRemoteMd5: {DataMasking.MaskSensitive(state.LastRemoteMd5)}");
+            sb.AppendLine($"  FileId: {DataMasking.MaskSensitive(state.FileId)}");
         }
         catch { }
 

@@ -2,6 +2,7 @@
 @inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @using System.ComponentModel.DataAnnotations
+@using CRMLight.Core.Constants
 
 <MudStack Class="pa-6" Spacing="4">
     <!-- Modern Header with Action -->
@@ -120,10 +121,10 @@
                                    ValueChanged="@OnRowsPerPageChanged"
                                    dense 
                                    Class="me-4 min-w-70">
-                            <MudSelectItem Value="10">10</MudSelectItem>
-                            <MudSelectItem Value="15">15</MudSelectItem>
-                            <MudSelectItem Value="25">25</MudSelectItem>
-                            <MudSelectItem Value="50">50</MudSelectItem>
+                            @foreach (var option in PaginationDefaults.RowsPerPageOptions)
+                            {
+                                <MudSelectItem Value="@option">@option</MudSelectItem>
+                            }
                         </MudSelect>
                         
                         <MudText Typo="Typo.body2" Class="me-3">
@@ -281,7 +282,7 @@
     private string searchText = "";
     private string deleteConfirmationText = "";
     
-    private int rowsPerPage = 15;
+    private int rowsPerPage = PaginationDefaults.DefaultRowsPerPage;
     private int currentPage = 0;
     private HashSet<int> expandedRows = new();
     
