@@ -206,6 +206,14 @@ public static class MauiProgram
         // Receipt numbering (must be singleton for sequence consistency)
         services.AddSingleton<CRMLight.Services.ReceiptNumberService>();
 
+        // Caching (singleton for app-wide cache)
+        services.AddSingleton<CRMLight.Core.Caching.SimpleCacheService>();
+
+        // Health checks
+        services.AddScoped<CRMLight.Core.Health.IHealthCheck, CRMLight.Services.Health.DatabaseHealthCheck>();
+        services.AddScoped<CRMLight.Core.Health.IHealthCheck, CRMLight.Services.Health.GoogleDriveHealthCheck>();
+        services.AddSingleton<CRMLight.Core.Health.HealthCheckService>();
+
         // Cloud backup infrastructure
         services.AddSingleton<CloudBackupStateStore>();
         services.AddSingleton<GoogleDriveBackupService>();
