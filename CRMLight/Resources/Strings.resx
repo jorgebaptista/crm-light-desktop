@@ -943,6 +943,12 @@
   <data name="VoidMovementConfirmation" xml:space="preserve">
     <value>Are you sure you want to void this movement? This action cannot be undone and will affect the balance.</value>
   </data>
+  <data name="MovementVoided" xml:space="preserve">
+    <value>Movement voided successfully</value>
+  </data>
+  <data name="AssociatedReceipt" xml:space="preserve">
+    <value>Associated Receipt</value>
+  </data>
   <data name="MovementHasReceipt" xml:space="preserve">
     <value>Movement has receipt</value>
   </data>
@@ -1171,6 +1177,9 @@
   <data name="AdjustDueDate" xml:space="preserve">
     <value>Adjust Due Date</value>
   </data>
+  <data name="Void" xml:space="preserve">
+    <value>Void</value>
+  </data>
   <data name="VoidReceipt" xml:space="preserve">
     <value>Void Receipt</value>
   </data>
@@ -1200,9 +1209,6 @@
   </data>
   <data name="AdjustMembership" xml:space="preserve">
     <value>Adjust membership due date</value>
-  </data>
-  <data name="Void" xml:space="preserve">
-    <value>Void</value>
   </data>
   <data name="EditStartDate" xml:space="preserve">
     <value>Edit start date</value>

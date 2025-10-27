@@ -247,9 +247,9 @@
                                     <MudTooltip Text="@L["EditRenewal"]">
                                         <MudIconButton Icon="@Icons.Material.Filled.Edit" Disabled="@r.IsVoided" OnClick="@(() => OpenEditReceiptDialog(r))" />
                                     </MudTooltip>
-                                    <MudTooltip Text="@L["VoidReceipt"]">
-                                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" Disabled="@r.IsVoided" OnClick="@(() => OpenVoidReceiptDialog(r))" />
-                                    </MudTooltip>
+                                    <VoidButton Disabled="@r.IsVoided" 
+                                                OnClick="@(() => OpenVoidReceiptDialog(r))" />
+                                
                                 </MudStack>
                             </MudTd>
                         </RowTemplate>

@@ -120,14 +120,8 @@
                                         IsVoided="@s.IsVoided"
                                         OnViewReceipt="@(() => ViewReceipt(s.ReceiptId!.Value))"
                                         OnGenerateReceipt="@(() => GenerateReceiptLater(s))" />
-                                    @if (!s.IsVoided)
-                                    {
-                                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" 
-                                                       Color="Color.Error" 
-                                                       Size="Size.Small" 
-                                                       OnClick="@(() => ShowVoidSaleDialog(s))"
-                                                       title="@L["VoidSale"]" />
-                                    }
+                                    <VoidButton Disabled="@s.IsVoided" 
+                                                OnClick="@(() => ShowVoidSaleDialog(s))" />
                                 </MudStack>
                             </MudTd>
                         </RowTemplate>
@@ -195,14 +189,8 @@
                                                        OnClick="@(() => ShowAttachFileToStockDialog(e))"
                                                        title="@L["AttachFile"]" />
                                     }
-                                    @if (!e.IsVoided)
-                                    {
-                                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" 
-                                                       Color="Color.Error" 
-                                                       Size="Size.Small" 
-                                                       OnClick="@(() => ShowVoidStockEntryDialog(e))"
-                                                       title="@L["VoidStockEntry"]" />
-                                    }
+                                    <VoidButton Disabled="@e.IsVoided" 
+                                                OnClick="@(() => ShowVoidStockEntryDialog(e))" />
                                 </MudStack>
                             </MudTd>
                         </RowTemplate>

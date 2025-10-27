@@ -332,13 +332,8 @@
                                                                    OnClick="@(() => ShowAttachFileToLancamentoDialog(l))"
                                                                    title="@L["AttachFile"]" />
                                                 }
-                                                @if (!l.IsVoided)
-                                                {
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" 
-                                                                   Color="Color.Error" 
-                                                                   Size="Size.Small" 
-                                                                   OnClick="@(() => DeleteLancamento(l.ID, l.EventoId))" />
-                                                }
+                                                <VoidButton Disabled="@l.IsVoided" 
+                                                            OnClick="@(() => ShowVoidLancamentoDialog(l))" />
                                             </MudStack>
                                         </MudTd>
                                     </RowTemplate>

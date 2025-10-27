@@ -1,0 +1,42 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<IconActionButton Icon="@Icons.Material.Filled.Block"
+                  Color="Color.Warning"
+                  Size="@Size"
+                  Disabled="@Disabled"
+                  OnClick="@OnClick"
+                  TooltipText="@L["Void"]"
+                  TooltipPlacement="@TooltipPlacement"
+                  Class="@Class" />
+
+@code {
+    /// <summary>
+    /// Whether the button is disabled (typically when item is already voided)
+    /// </summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>
+    /// The click handler (opens void dialog)
+    /// </summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClick { get; set; }
+
+    /// <summary>
+    /// The size of the button
+    /// </summary>
+    [Parameter]
+    public Size Size { get; set; } = Size.Small;
+
+    /// <summary>
+    /// Tooltip placement
+    /// </summary>
+    [Parameter]
+    public Placement TooltipPlacement { get; set; } = Placement.Bottom;
+
+    /// <summary>
+    /// Additional CSS classes
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+}

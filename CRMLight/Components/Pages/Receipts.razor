@@ -52,8 +52,8 @@
                     <MudStack Row="true" Spacing="1">
                         <MudTooltip Text="@L["Open"]"><MudIconButton Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => ReceiptManager.OpenReceiptFile(context))" /></MudTooltip>
                         <MudTooltip Text="@L["OpenInDrive"]"><MudIconButton Icon="@Icons.Material.Filled.Cloud" Disabled="@string.IsNullOrWhiteSpace(context.DriveFileId)" OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(context))" /></MudTooltip>
-                        <MudTooltip Text="@L["EditRenewal"]"><MudIconButton Icon="@Icons.Material.Filled.Edit" Disabled="@context.IsVoided" OnClick="@(() => OpenEditDialog(context))" /></MudTooltip>
-                        <MudTooltip Text="@L["VoidReceipt"]"><MudIconButton Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" Disabled="@context.IsVoided" OnClick="@(() => OpenVoidDialog(context))" /></MudTooltip>
+                        <VoidButton Disabled="@context.IsVoided" 
+                                    OnClick="@(() => OpenVoidDialog(context))" />
                     </MudStack>
                 </MudTd>
             </RowTemplate>
