@@ -614,24 +614,49 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
     }
 
     /// <summary>
-    /// Voids an event lancamento by marking it as voided.
-    /// TODO: Implement voiding of associated transactions/receipts when those features are available.
+    /// Voids an event financial movement (lancamento). Also voids all associated transactions and receipts.
     /// </summary>
+    /// <param name="lancamentoId">EventoLancamento ID</param>
+    /// <param name="reason">Reason for voiding</param>
     public async Task VoidLancamentoAsync(int lancamentoId, string reason)
     {
         var lancamento = await context.Set<EventoLancamento>()
             .FirstOrDefaultAsync(l => l.ID == lancamentoId);
 
         if (lancamento == null)
+        {
+            _logger?.LogError("Lancamento {LancamentoId} not found", lancamentoId);
             throw new InvalidOperationException($"Lancamento {lancamentoId} not found");
+        }
 
         if (lancamento.IsVoided)
-            throw new InvalidOperationException($"Lancamento {lancamentoId} is already voided");
+        {
+            _logger?.LogWarning("Lancamento {LancamentoId} is already voided", lancamentoId);
+            return;
+        }
 
         // Mark lancamento as voided
         lancamento.IsVoided = true;
         lancamento.VoidedReason = reason;
         lancamento.VoidedAt = DateTime.UtcNow;
+
+        // Void ALL associated transactions (lancamentos can have both income and expense)
+        var relatedTransactions = await context.Set<Transaction>()
+            .Where(t => t.EventoLancamentoId == lancamentoId)
+            .ToListAsync();
+
+        foreach (var transaction in relatedTransactions)
+        {
+            await _transactions.VoidTransactionAsync(transaction.ID, reason);
+            _logger?.LogInformation("Voided Transaction {TransactionId} associated with Lancamento {LancamentoId}", transaction.ID, lancamentoId);
+        }
+
+        // Void the receipt if it exists
+        if (lancamento.ReceiptId.HasValue)
+        {
+            await _receiptService.MarkVoidedAsync(lancamento.ReceiptId.Value, $"Lancamento voided: {reason}");
+            _logger?.LogInformation("Voided Receipt {ReceiptId} associated with Lancamento {LancamentoId}", lancamento.ReceiptId.Value, lancamentoId);
+        }
 
         await context.SaveChangesAsync();
         _logger?.LogInformation("Voided EventoLancamento {LancamentoId} with reason: {Reason}", lancamentoId, reason);

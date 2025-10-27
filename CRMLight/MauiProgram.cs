@@ -187,6 +187,7 @@ public static class MauiProgram
         // Receipt generation and management
         services.AddScoped<CRMLight.Core.Services.ReceiptService>();
         services.AddScoped<CRMLight.Services.Pdf.ReceiptPdfService>();
+        services.AddScoped<CRMLight.Services.Pdf.IReceiptPdfService>(sp => sp.GetRequiredService<CRMLight.Services.Pdf.ReceiptPdfService>());
         services.AddScoped<CRMLight.Services.Pdf.ReceiptManager>();
 
         // Communication
