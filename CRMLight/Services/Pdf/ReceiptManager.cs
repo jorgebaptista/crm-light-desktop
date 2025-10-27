@@ -9,7 +9,7 @@ using System.Security.Cryptography;
 namespace CRMLight.Services.Pdf;
 
 public class ReceiptManager(
-    ReceiptPdfService pdf,
+    IReceiptPdfService pdf,
     ReceiptService receipts,
     SocioService socios,
     GoogleDriveBackupService drive,
@@ -17,7 +17,7 @@ public class ReceiptManager(
     CRMLight.Core.Services.TransactionService transactions,
     ILogger<ReceiptManager>? logger = null)
 {
-    private readonly ReceiptPdfService _pdf = pdf;
+    private readonly IReceiptPdfService _pdf = pdf;
     private readonly ReceiptService _receipts = receipts;
     private readonly SocioService _socios = socios;
     private readonly GoogleDriveBackupService _drive = drive;

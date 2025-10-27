@@ -15,7 +15,7 @@ public class ReceiptPdfService(
     CRMLight.Services.Env.ClubProfileSettingsStore clubStore,
     IStringLocalizer<CRMLight.Resources.Strings> localizer,
     ILogger<ReceiptPdfService>? logger = null,
-    CRMLight.Services.Env.PathRules? paths = null)
+    CRMLight.Services.Env.PathRules? paths = null) : IReceiptPdfService
 {
     public record ReceiptRequest(
         Socio Socio,

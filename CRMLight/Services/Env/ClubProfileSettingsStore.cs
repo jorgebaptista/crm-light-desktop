@@ -53,7 +53,7 @@ public class ClubProfileSettingsStore
 {
     private const string Prefix = "ClubProfile_";
 
-    public ClubProfileSettings Get()
+    public virtual ClubProfileSettings Get()
     {
         var defaults = new ClubProfileSettings();
         return new ClubProfileSettings
@@ -72,7 +72,7 @@ public class ClubProfileSettingsStore
         };
     }
 
-    public void Save(ClubProfileSettings s)
+    public virtual void Save(ClubProfileSettings s)
     {
         Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.ClubName), s.ClubName ?? string.Empty);
         Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.Tagline), s.Tagline ?? string.Empty);

@@ -93,7 +93,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     // Uploads an arbitrary file to Drive under a nested folder path inside My Drive.
     // Returns the created file id or null if not connected.
-    public async Task<string?> UploadAttachmentAsync(string localPath, IEnumerable<string> folderSegments, CancellationToken cancellationToken = default)
+    public virtual async Task<string?> UploadAttachmentAsync(string localPath, IEnumerable<string> folderSegments, CancellationToken cancellationToken = default)
     {
         if (!File.Exists(localPath))
             throw new FileNotFoundException("Attachment file not found", localPath);
