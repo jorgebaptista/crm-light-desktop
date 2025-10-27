@@ -15,7 +15,7 @@ public class EventoServiceTests
         var eventoClienteRepo = new GenericRepository<EventoCliente>(db);
         var transactionService = new TransactionService(db);
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         return new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, transactionService, receiptService);
     }
 

@@ -15,7 +15,7 @@ public class ReceiptServiceTests
         await using var _ = conn;
 
         var repo = new GenericRepository<Receipt>(db);
-        var service = new ReceiptService(db, repo);
+        var service = new ReceiptService(db, repo, new TransactionService(db));
 
         var socio = new Socio { NomeCompleto = "Tester" };
         db.Socios.Add(socio);
@@ -38,7 +38,7 @@ public class ReceiptServiceTests
         await using var _ = conn;
 
         var repo = new GenericRepository<Receipt>(db);
-        var service = new ReceiptService(db, repo);
+        var service = new ReceiptService(db, repo, new TransactionService(db));
 
         var socio = new Socio { NomeCompleto = "Tester" };
         db.Socios.Add(socio);

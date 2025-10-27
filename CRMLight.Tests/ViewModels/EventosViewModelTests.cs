@@ -22,7 +22,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -50,7 +50,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -89,7 +89,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -126,7 +126,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -162,7 +162,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -196,7 +196,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -228,7 +228,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -272,7 +272,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -317,7 +317,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -362,7 +362,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -397,7 +397,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -433,7 +433,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -466,7 +466,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -499,7 +499,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
@@ -534,7 +534,7 @@ public class EventosViewModelTests
         var clienteRepo = new GenericRepository<Cliente>(db);
 
         var receiptRepo = new GenericRepository<Receipt>(db);
-        var receiptService = new ReceiptService(db, receiptRepo);
+        var receiptService = new ReceiptService(db, receiptRepo, new TransactionService(db));
         var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db, new TransactionService(db), receiptService);
         var socioService = new SocioService(socioRepo);
         var clienteService = new ClienteService(clienteRepo);
