@@ -60,7 +60,7 @@
         </MudTable>
     </MudPaper>
     
-    <EditReceiptDialog
+    <ReceiptDialog
         @bind-Visible="showEditDialog"
         Title="@L["EditRenewal"]"
         Subtitle="@editingTitle"
@@ -82,13 +82,24 @@
         OnConfirm="@ConfirmEditAsync"
         OnCancel="@(() => showEditDialog = false)" />
 
-    <VoidReceiptDialog 
+    <VoidDialog TEntity="Receipt"
         @bind-Visible="showVoidDialog"
-        Receipt="@voidTarget"
-        @bind-Motive="voidMotive"
+        Entity="@voidTarget"
+        Title="@L["VoidReceipt"]"
+        WarningMessage="@L["ConfirmVoidReceipt"]"
         IsBusy="@isVoidingBusy"
         OnConfirm="@ConfirmVoidAsync"
-        OnCancel="@(() => showVoidDialog = false)" />
+        OnCancel="@(() => showVoidDialog = false)">
+        <EntityDetailsSection>
+            @if (voidTarget is not null)
+            {
+                <MudText Typo="Typo.caption">@L["Number"]: @voidTarget.Number</MudText>
+                <MudText Typo="Typo.caption">@L["Date"]: @voidTarget.IssueDate.ToString("dd/MM/yyyy")</MudText>
+                <MudText Typo="Typo.caption">@L["Amount"]: @MoneyUtils.FormatEuro(voidTarget.AmountCents)</MudText>
+                <MudText Typo="Typo.caption">@L["Reference"]: @voidTarget.Reference</MudText>
+            }
+        </EntityDetailsSection>
+    </VoidDialog>
 </MudStack>
 
 @code {
@@ -112,7 +123,6 @@
     // Void dialog state
     private bool showVoidDialog;
     private Receipt? voidTarget;
-    private string? voidMotive;
     private bool isVoidingBusy;
 
     protected override async Task OnInitializedAsync()
@@ -226,22 +236,22 @@
     private void OpenVoidDialog(Receipt r)
     {
         voidTarget = r;
-        voidMotive = null; // Reset motive each time
         showVoidDialog = true;
     }
 
-    private async Task ConfirmVoidAsync()
+    private async Task ConfirmVoidAsync((Receipt? receipt, string reason) args)
     {
-        if (voidTarget is null || string.IsNullOrWhiteSpace(voidMotive)) { showVoidDialog = false; return; }
+        var (receipt, voidMotive) = args;
+        if (receipt is null || string.IsNullOrWhiteSpace(voidMotive)) { showVoidDialog = false; return; }
         try
         {
             isVoidingBusy = true;
-            await ReceiptManager.StampAsVoidedAsync(voidTarget.ID, "ANULADO", voidMotive);
+            await ReceiptManager.StampAsVoidedAsync(receipt.ID, "ANULADO", voidMotive);
 
-            await ReceiptService.MarkVoidedAsync(voidTarget.ID, $"Manual void via UI: {voidMotive}");
-            if (voidTarget.Socio is not null && voidTarget.Socio.DataVencimentoQuotas.HasValue)
+            await ReceiptService.MarkVoidedAsync(receipt.ID, $"Manual void via UI: {voidMotive}");
+            if (receipt.Socio is not null && receipt.Socio.DataVencimentoQuotas.HasValue)
             {
-                var socio = voidTarget.Socio;
+                var socio = receipt.Socio;
                 socio.DataVencimentoQuotas = CRMLight.Core.Services.SocioService.RollbackQuotaPeriod(socio);
                 await SocioService.UpdateSocioAsync(socio);
             }

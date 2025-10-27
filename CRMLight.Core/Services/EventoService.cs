@@ -220,13 +220,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         // Void the transaction if it exists
         if (participant.TransactionId.HasValue)
         {
-            var transaction = await context.Set<Transaction>().FindAsync(participant.TransactionId.Value);
-            if (transaction != null)
-            {
-                transaction.IsVoided = true;
-                transaction.VoidedReason = reason;
-                transaction.VoidedAt = DateTime.UtcNow;
-            }
+            await _transactions.VoidTransactionAsync(participant.TransactionId.Value, reason);
         }
 
         // Void the receipt if it exists
@@ -271,13 +265,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         // Void the transaction if it exists
         if (participant.TransactionId.HasValue)
         {
-            var transaction = await context.Set<Transaction>().FindAsync(participant.TransactionId.Value);
-            if (transaction != null)
-            {
-                transaction.IsVoided = true;
-                transaction.VoidedReason = reason;
-                transaction.VoidedAt = DateTime.UtcNow;
-            }
+            await _transactions.VoidTransactionAsync(participant.TransactionId.Value, reason);
         }
 
         // Void the receipt if it exists
@@ -326,6 +314,9 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
     }
 
     // Legacy methods - kept for backward compatibility but marked as obsolete
+    // TODO: Remove these methods before v1.0 release - only kept for test backward compatibility during development
+    // No active code uses these methods (verified 2025-10-28)
+    
     [Obsolete("Use AddSocioParticipantAsync instead. This method does not create transactions or support receipts.")]
     public async Task AddSocioToEventoAsync(int eventoId, int socioId)
     {

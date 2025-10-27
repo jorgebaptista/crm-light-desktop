@@ -1,0 +1,204 @@
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@using CRMLight.Components.Shared
+@typeparam TEntity
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@Title</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            <MudAlert Severity="Severity.Warning" Dense="@AlertDense">
+                @WarningMessage
+            </MudAlert>
+
+            @if (Entity != null && EntityDetailsSection != null)
+            {
+                @EntityDetailsSection
+            }
+
+            <MudTextField 
+                @bind-Value="VoidReason"
+                Label="@ReasonLabel"
+                Variant="Variant.Outlined"
+                Lines="@ReasonLines"
+                Required
+                RequiredError="@ReasonRequiredError"
+                Placeholder="@ReasonPlaceholder"
+                HelperText="@ReasonHelperText"
+                Immediate />
+        </MudStack>
+    </DialogContent>
+    
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Color="Color.Default" Disabled="IsBusy">
+            @CancelButtonText
+        </MudButton>
+        <MudButton 
+            OnClick="OnConfirmClick" 
+            Color="Color.Error" 
+            Variant="Variant.Filled"
+            Disabled="@(string.IsNullOrWhiteSpace(VoidReason) || IsBusy)">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@LoadingText</MudText>
+            }
+            else
+            {
+                @ConfirmButtonText
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>
+    /// Controls the visibility of the dialog
+    /// </summary>
+    [Parameter]
+    public bool Visible { get; set; }
+
+    /// <summary>
+    /// Event callback when visibility changes
+    /// </summary>
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    /// <summary>
+    /// The entity to void
+    /// </summary>
+    [Parameter]
+    public TEntity? Entity { get; set; }
+
+    /// <summary>
+    /// Dialog title
+    /// </summary>
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Warning message to display
+    /// </summary>
+    [Parameter]
+    public string WarningMessage { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Whether the alert should be dense (compact)
+    /// </summary>
+    [Parameter]
+    public bool AlertDense { get; set; } = false;
+
+    /// <summary>
+    /// RenderFragment for displaying entity-specific details
+    /// </summary>
+    [Parameter]
+    public RenderFragment? EntityDetailsSection { get; set; }
+
+    /// <summary>
+    /// Label for the void reason field
+    /// </summary>
+    [Parameter]
+    public string ReasonLabel { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Number of lines for the reason text field
+    /// </summary>
+    [Parameter]
+    public int ReasonLines { get; set; } = 3;
+
+    /// <summary>
+    /// Error message when reason is required but empty
+    /// </summary>
+    [Parameter]
+    public string ReasonRequiredError { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Placeholder text for the reason field
+    /// </summary>
+    [Parameter]
+    public string? ReasonPlaceholder { get; set; }
+
+    /// <summary>
+    /// Helper text for the reason field
+    /// </summary>
+    [Parameter]
+    public string? ReasonHelperText { get; set; }
+
+    /// <summary>
+    /// Text for the cancel button
+    /// </summary>
+    [Parameter]
+    public string CancelButtonText { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Text for the confirm button
+    /// </summary>
+    [Parameter]
+    public string ConfirmButtonText { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Text to display when loading
+    /// </summary>
+    [Parameter]
+    public string LoadingText { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Whether the void operation is in progress
+    /// </summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>
+    /// Event callback when void is confirmed - receives the entity and void reason
+    /// </summary>
+    [Parameter]
+    public EventCallback<(TEntity? entity, string reason)> OnConfirm { get; set; }
+
+    /// <summary>
+    /// Event callback when cancel is clicked
+    /// </summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private string VoidReason { get; set; } = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        if (Visible)
+        {
+            // Reset form when dialog opens
+            VoidReason = string.Empty;
+        }
+
+        // Set defaults from localization if not provided
+        if (string.IsNullOrEmpty(ReasonLabel))
+            ReasonLabel = L["VoidReason"];
+        
+        if (string.IsNullOrEmpty(ReasonRequiredError))
+            ReasonRequiredError = L["VoidReasonRequired"];
+        
+        if (string.IsNullOrEmpty(CancelButtonText))
+            CancelButtonText = L["Cancel"];
+        
+        if (string.IsNullOrEmpty(ConfirmButtonText))
+            ConfirmButtonText = L["Void"];
+        
+        if (string.IsNullOrEmpty(LoadingText))
+            LoadingText = L["Processing"];
+    }
+
+    private async Task OnConfirmClick()
+    {
+        if (string.IsNullOrWhiteSpace(VoidReason) || Entity == null)
+            return;
+
+        await OnConfirm.InvokeAsync((Entity, VoidReason));
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+}

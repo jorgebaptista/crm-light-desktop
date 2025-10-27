@@ -171,6 +171,48 @@ public class TransactionService
     }
 
     /// <summary>
+    /// Voids a transaction with a reason. Voided transactions remain in the database but are excluded from financial calculations.
+    /// </summary>
+    /// <param name="transactionId">The ID of the transaction to void.</param>
+    /// <param name="reason">The reason for voiding the transaction.</param>
+    /// <returns>True if the transaction was voided, false if it was already voided or not found.</returns>
+    public async Task<bool> VoidTransactionAsync(int transactionId, string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            throw new ArgumentException("Void reason is required", nameof(reason));
+        }
+
+        var transaction = await _context.Transactions.FindAsync(transactionId);
+        if (transaction == null)
+        {
+            _logger?.LogWarning("Transaction ID={Id} not found for voiding", transactionId);
+            return false;
+        }
+
+        if (transaction.IsVoided)
+        {
+            _logger?.LogDebug("Transaction ID={Id} is already voided", transactionId);
+            return false;
+        }
+
+        transaction.IsVoided = true;
+        transaction.VoidedReason = reason;
+        transaction.VoidedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        _logger?.LogInformation(
+            "Voided transaction ID={Id}, Type={Type}, Description={Description}, Reason={Reason}",
+            transactionId,
+            transaction.Type,
+            transaction.Description,
+            reason);
+
+        return true;
+    }
+
+    /// <summary>
     /// Adds an attachment to a transaction.
     /// </summary>
     public async Task<TransactionAttachment> AddAttachmentAsync(int transactionId, TransactionAttachment attachment)

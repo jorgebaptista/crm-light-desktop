@@ -330,7 +330,7 @@
                                                                    Color="Color.Primary" 
                                                                    Size="Size.Small" 
                                                                    OnClick="@(() => ShowAttachFileToLancamentoDialog(l))"
-                                                                   Title="@L["AttachFile"]" />
+                                                                   title="@L["AttachFile"]" />
                                                 }
                                                 @if (!l.IsVoided)
                                                 {
@@ -631,20 +631,74 @@
     OnCancel="@(() => showAddClienteDialog = false)" />
 
 <!-- Void Participant Dialog -->
-<VoidParticipantDialog 
-    Visible="@showVoidDialog"
-    ParticipantId="@voidParticipantId"
-    ParticipantName="@voidParticipantName"
-    HasReceipt="@voidParticipantHasReceipt"
+<VoidDialog TEntity="int"
+    @bind-Visible="showVoidDialog"
+    Entity="@voidParticipantId"
+    Title="@L["VoidParticipant"]"
+    WarningMessage="@L["VoidParticipantConfirmation"]"
     IsBusy="@isVoidingParticipant"
     OnConfirm="@HandleVoidParticipant"
-    OnCancel="@(() => showVoidDialog = false)" />
+    OnCancel="@(() => showVoidDialog = false)">
+    <EntityDetailsSection>
+        <MudText Typo="Typo.body1">
+            <strong>@L["Participant"]:</strong> @voidParticipantName
+        </MudText>
+        @if (voidParticipantHasReceipt)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Warning">
+                @L["EventParticipantReceipt"] - @L["WillBeVoided"]
+            </MudText>
+        }
+    </EntityDetailsSection>
+</VoidDialog>
 
 <!-- Open Receipt Dialog (After Generation) - Now using shared component -->
 <OpenReceiptDialog 
     @bind-Visible="showOpenReceiptDialog"
     FilePath="@lastReceiptPath"
     DriveFileId="@lastDriveId" />
+
+<!-- Generate Receipt Confirmation Dialog -->
+<ConfirmationDialog 
+    Visible="@showGenerateReceiptDialog"
+    VisibleChanged="@((bool v) => showGenerateReceiptDialog = v)"
+    Title="@L["GenerateReceipt"]"
+    Message="@L["GenerateReceiptConfirmation"]"
+    MessageSeverity="Severity.Info"
+    ConfirmButtonText="@L["Generate"]"
+    LoadingText="@L["Generating"]"
+    IsBusy="@isGeneratingReceipt"
+    OnConfirm="@HandleGenerateParticipantReceiptConfirmed"
+    OnCancel="@(() => { showGenerateReceiptDialog = false; socioParticipantForReceipt = null; clienteParticipantForReceipt = null; })">
+    <ContentSection>
+        @if (!string.IsNullOrEmpty(socioParticipantForReceipt?.Socio?.NomeCompleto ?? clienteParticipantForReceipt?.Cliente?.NomeCompleto))
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Participant"]:</strong> @(socioParticipantForReceipt?.Socio?.NomeCompleto ?? clienteParticipantForReceipt?.Cliente?.NomeCompleto)
+            </MudText>
+        }
+
+        @if (!string.IsNullOrEmpty(currentEvent?.NomeEvento))
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Event"]:</strong> @currentEvent.NomeEvento
+            </MudText>
+        }
+
+        @if (socioParticipantForReceipt != null && currentEvent?.PrecoSocio != null)
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Amount"]:</strong> @MoneyUtils.FormatEuro(currentEvent.PrecoSocio)
+            </MudText>
+        }
+        else if (clienteParticipantForReceipt != null && currentEvent?.PrecoCliente != null)
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Amount"]:</strong> @MoneyUtils.FormatEuro(currentEvent.PrecoCliente)
+            </MudText>
+        }
+    </ContentSection>
+</ConfirmationDialog>
 
 <!-- Loading Overlay for Receipt Generation - Fixed z-index -->
 <MudOverlay Visible="@isAddingParticipant" DarkBackground="true" Absolute="true" ZIndex="9999">
@@ -703,6 +757,12 @@
     private string voidParticipantName = string.Empty;
     private bool voidParticipantHasReceipt = false;
     private bool voidingIsSocio = false;
+
+    // Receipt generation confirmation
+    private bool showGenerateReceiptDialog = false;
+    private bool isGeneratingReceipt = false;
+    private EventoSocio? socioParticipantForReceipt = null;
+    private EventoCliente? clienteParticipantForReceipt = null;
 
     // Open receipt dialog (after generation)
     private bool showOpenReceiptDialog = false;
@@ -1056,114 +1116,124 @@
         }
     }
 
-    private async Task GenerateSocioReceiptLater(EventoSocio participant)
+    private void GenerateSocioReceiptLater(EventoSocio participant)
     {
-        if (currentEvent == null || participant.Socio == null) return;
+        socioParticipantForReceipt = participant;
+        clienteParticipantForReceipt = null;
+        showGenerateReceiptDialog = true;
+    }
 
+    private void GenerateClienteReceiptLater(EventoCliente participant)
+    {
+        clienteParticipantForReceipt = participant;
+        socioParticipantForReceipt = null;
+        showGenerateReceiptDialog = true;
+    }
+
+    private async Task HandleGenerateParticipantReceiptConfirmed()
+    {
         try
         {
-            isAddingParticipant = true;
+            isGeneratingReceipt = true;
             StateHasChanged();
 
-            // Generate receipt
-            var result = await ReceiptManager.CreateForEventParticipantAsync(
-                participant.Socio,
-                currentEvent,
-                currentEvent.PrecoSocio,
-                ClubProfileStore.Get().DefaultPlace,
-                DateTime.UtcNow
-            );
-
-            // Store receipt info for dialog
-            lastReceiptPath = result.receipt.FilePath;
-            lastDriveId = result.receipt.DriveFileId;
-
-            // Update participant with receipt ID
-            await EventoService.UpdateSocioParticipantReceiptAsync(participant.Id, result.receipt.ID);
-
-            // Reload participants
-            if (currentParticipantsEventId.HasValue)
+            if (socioParticipantForReceipt != null)
             {
-                await LoadParticipantLists(currentParticipantsEventId.Value);
+                await GenerateSocioReceiptAsync(socioParticipantForReceipt);
+            }
+            else if (clienteParticipantForReceipt != null)
+            {
+                await GenerateClienteReceiptAsync(clienteParticipantForReceipt);
             }
 
-            // Show receipt dialog
+            // Close confirmation dialog
+            showGenerateReceiptDialog = false;
+            socioParticipantForReceipt = null;
+            clienteParticipantForReceipt = null;
+
+            // Show success dialog
             showOpenReceiptDialog = true;
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Error generating receipt for socio participant");
+            Logger.LogError(ex, "Error generating receipt for event participant");
             Snackbar.Add($"Error: {ex.Message}", Severity.Error);
         }
         finally
         {
-            isAddingParticipant = false;
+            isGeneratingReceipt = false;
             StateHasChanged();
         }
     }
 
-    private async Task GenerateClienteReceiptLater(EventoCliente participant)
+    private async Task GenerateSocioReceiptAsync(EventoSocio participant)
+    {
+        if (currentEvent == null || participant.Socio == null) return;
+
+        // Generate receipt
+        var result = await ReceiptManager.CreateForEventParticipantAsync(
+            participant.Socio,
+            currentEvent,
+            currentEvent.PrecoSocio,
+            ClubProfileStore.Get().DefaultPlace,
+            DateTime.UtcNow
+        );
+
+        // Store receipt info for dialog
+        lastReceiptPath = result.receipt.FilePath;
+        lastDriveId = result.receipt.DriveFileId;
+
+        // Update participant with receipt ID
+        await EventoService.UpdateSocioParticipantReceiptAsync(participant.Id, result.receipt.ID);
+
+        // Reload participants
+        if (currentParticipantsEventId.HasValue)
+        {
+            await LoadParticipantLists(currentParticipantsEventId.Value);
+        }
+    }
+
+    private async Task GenerateClienteReceiptAsync(EventoCliente participant)
     {
         if (currentEvent == null || participant.Cliente == null) return;
 
-        try
+        // Convert Cliente to Socio for receipt generation (receipts require Socio)
+        var socio = new Socio 
+        { 
+            ID = participant.Cliente.ID,
+            NomeCompleto = participant.Cliente.NomeCompleto,
+            Email = participant.Cliente.Email
+        };
+
+        // Generate receipt
+        var result = await ReceiptManager.CreateForEventParticipantAsync(
+            socio,
+            currentEvent,
+            currentEvent.PrecoCliente,
+            ClubProfileStore.Get().DefaultPlace,
+            DateTime.UtcNow
+        );
+
+        // Store receipt info for dialog
+        lastReceiptPath = result.receipt.FilePath;
+        lastDriveId = result.receipt.DriveFileId;
+
+        // Update participant with receipt ID
+        await EventoService.UpdateClienteParticipantReceiptAsync(participant.Id, result.receipt.ID);
+
+        // Reload participants
+        if (currentParticipantsEventId.HasValue)
         {
-            isAddingParticipant = true;
-            StateHasChanged();
-
-            // Convert Cliente to Socio for receipt generation (receipts require Socio)
-            var socio = new Socio 
-            { 
-                ID = participant.Cliente.ID,
-                NomeCompleto = participant.Cliente.NomeCompleto,
-                Email = participant.Cliente.Email
-            };
-
-            // Generate receipt
-            var result = await ReceiptManager.CreateForEventParticipantAsync(
-                socio,
-                currentEvent,
-                currentEvent.PrecoCliente,
-                ClubProfileStore.Get().DefaultPlace,
-                DateTime.UtcNow
-            );
-
-            // Store receipt info for dialog
-            lastReceiptPath = result.receipt.FilePath;
-            lastDriveId = result.receipt.DriveFileId;
-
-            // Update participant with receipt ID
-            await EventoService.UpdateClienteParticipantReceiptAsync(participant.Id, result.receipt.ID);
-
-            // Reload participants
-            if (currentParticipantsEventId.HasValue)
-            {
-                await LoadParticipantLists(currentParticipantsEventId.Value);
-            }
-
-            // Show receipt dialog
-            showOpenReceiptDialog = true;
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error generating receipt for cliente participant");
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
-        }
-        finally
-        {
-            isAddingParticipant = false;
-            StateHasChanged();
+            await LoadParticipantLists(currentParticipantsEventId.Value);
         }
     }
 
     [Obsolete("Use individual participant management with HandleAddSocio/HandleAddCliente")]
     private async Task SaveParticipants()
     {
-        isSavingParticipants = true;
         StateHasChanged();
 
         await ViewModel.SaveParticipantsAsync();
-        isSavingParticipants = false;
         CloseParticipantsModal();
         if (currentParticipantsEventId.HasValue)
         {

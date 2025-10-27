@@ -6,10 +6,11 @@ using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, ILogger<ReceiptService>? logger = null)
+public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, TransactionService transactionService, ILogger<ReceiptService>? logger = null)
 {
     private readonly AppDbContext _db = db;
     private readonly IGenericRepository<Receipt> _repo = repo;
+    private readonly TransactionService _transactionService = transactionService;
     private readonly ILogger<ReceiptService>? _logger = logger;
 
     public async Task<string> GetNextReceiptNumberAsync(int year, CancellationToken ct = default)
@@ -102,12 +103,9 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, I
 
             // Also void the associated transaction if it exists
             var transaction = await _db.Transactions.FirstOrDefaultAsync(t => t.ReceiptId == id, ct);
-            if (transaction != null && !transaction.IsVoided)
+            if (transaction != null)
             {
-                transaction.IsVoided = true;
-                transaction.VoidedReason = reason;
-                transaction.VoidedAt = DateTime.UtcNow;
-                _logger?.LogInformation("Voided Transaction {TransactionId} associated with Receipt {ReceiptId}", transaction.ID, receipt.ID);
+                await _transactionService.VoidTransactionAsync(transaction.ID, reason ?? "Receipt voided");
             }
 
             await _db.SaveChangesAsync(ct);

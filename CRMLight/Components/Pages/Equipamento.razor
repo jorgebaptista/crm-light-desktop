@@ -240,12 +240,41 @@
                   OnConfirm="@HandleRecordSale"
                   OnCancel="@(() => showRecordSaleDialog = false)" />
 
-<VoidSaleDialog Visible="@showVoidSaleDialog"
-                VisibleChanged="@((bool v) => showVoidSaleDialog = v)"
-                Sale="@saleToVoid"
-                IsBusy="@isVoidingSale"
-                OnConfirm="@HandleVoidSale"
-                OnCancel="@(() => showVoidSaleDialog = false)" />
+<VoidDialog TEntity="EquipmentSale"
+            @bind-Visible="showVoidSaleDialog"
+            Entity="@saleToVoid"
+            Title="@L["VoidSale"]"
+            WarningMessage="@L["VoidSaleConfirmation"]"
+            IsBusy="@isVoidingSale"
+            OnConfirm="@HandleVoidSaleTuple"
+            OnCancel="@(() => showVoidSaleDialog = false)">
+    <EntityDetailsSection>
+        @if (saleToVoid != null)
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Item"]:</strong> @saleToVoid.Item?.Name
+            </MudText>
+            <MudText Typo="Typo.body1">
+                <strong>@L["Buyer"]:</strong> @(saleToVoid.Socio?.NomeCompleto ?? saleToVoid.Cliente?.NomeCompleto ?? "-")
+            </MudText>
+            <MudText Typo="Typo.body1">
+                <strong>@L["Quantity"]:</strong> @saleToVoid.Quantity
+            </MudText>
+            <MudText Typo="Typo.body1">
+                <strong>@L["UnitPrice"]:</strong> @MoneyUtils.FormatEuro(saleToVoid.UnitPriceCents)
+            </MudText>
+            <MudText Typo="Typo.body1">
+                <strong>@L["Total"]:</strong> @MoneyUtils.FormatEuro(saleToVoid.UnitPriceCents * saleToVoid.Quantity)
+            </MudText>
+            @if (saleToVoid.ReceiptId.HasValue)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Warning">
+                    @L["SaleReceipt"] - @L["WillBeVoided"]
+                </MudText>
+            }
+        }
+    </EntityDetailsSection>
+</VoidDialog>
 
 <AddStockDialog Visible="@showAddStockDialog"
                 VisibleChanged="@((bool v) => showAddStockDialog = v)"
@@ -254,12 +283,40 @@
                 OnConfirm="@HandleAddStock"
                 OnCancel="@(() => showAddStockDialog = false)" />
 
-<VoidStockEntryDialog Visible="@showVoidStockEntryDialog"
-                      VisibleChanged="@((bool v) => showVoidStockEntryDialog = v)"
-                      Entry="@stockEntryToVoid"
-                      IsBusy="@isVoidingStockEntry"
-                      OnConfirm="@HandleVoidStockEntry"
-                      OnCancel="@(() => showVoidStockEntryDialog = false)" />
+<VoidDialog TEntity="EquipmentStockEntry"
+            @bind-Visible="showVoidStockEntryDialog"
+            Entity="@stockEntryToVoid"
+            Title="@L["VoidStockEntry"]"
+            WarningMessage="@L["VoidStockEntryConfirmation"]"
+            AlertDense="true"
+            IsBusy="@isVoidingStockEntry"
+            OnConfirm="@HandleVoidStockEntryTuple"
+            OnCancel="@(() => showVoidStockEntryDialog = false)">
+    <EntityDetailsSection>
+        @if (stockEntryToVoid != null)
+        {
+            <MudCard Outlined="true">
+                <MudCardContent>
+                    <MudStack Spacing="2">
+                        <EntityDetailField Label="@L["Item"]" Value="@stockEntryToVoid.Item?.Name" />
+                        <EntityDetailField Label="@L["When"]" Value="@stockEntryToVoid.When.ToString("g")" />
+                        <EntityDetailField Label="@L["Quantity"]" 
+                                         Value="@(stockEntryToVoid.QuantityChange > 0 ? $"+{stockEntryToVoid.QuantityChange}" : stockEntryToVoid.QuantityChange.ToString())"
+                                         ValueColor="@(stockEntryToVoid.QuantityChange > 0 ? Color.Success : Color.Error)" />
+                        @if (!string.IsNullOrEmpty(stockEntryToVoid.Notes))
+                        {
+                            <EntityDetailField Label="@L["Notes"]" Value="@stockEntryToVoid.Notes" />
+                        }
+                        @if (!string.IsNullOrEmpty(stockEntryToVoid.AttachmentPath))
+                        {
+                            <EntityDetailField Label="@L["Attachment"]" Value="@stockEntryToVoid.AttachmentPath" />
+                        }
+                    </MudStack>
+                </MudCardContent>
+            </MudCard>
+        }
+    </EntityDetailsSection>
+</VoidDialog>
 
 <AttachFileDialog Visible="@showAttachFileDialog"
                   VisibleChanged="@((bool v) => showAttachFileDialog = v)"
@@ -269,12 +326,41 @@
                   OnConfirm="@HandleAttachFileToStock"
                   OnCancel="@(() => showAttachFileDialog = false)" />
 
-<GenerateReceiptConfirmDialog Visible="@showGenerateReceiptDialog"
-                              VisibleChanged="@((bool v) => showGenerateReceiptDialog = v)"
-                              Sale="@saleToGenerateReceipt"
-                              IsBusy="@isGeneratingReceipt"
-                              OnConfirm="@HandleGenerateReceiptConfirmed"
-                              OnCancel="@(() => showGenerateReceiptDialog = false)" />
+<ConfirmationDialog Visible="@showGenerateReceiptDialog"
+                    VisibleChanged="@((bool v) => showGenerateReceiptDialog = v)"
+                    Title="@L["GenerateReceipt"]"
+                    Message="@L["GenerateReceiptConfirmation"]"
+                    MessageSeverity="Severity.Info"
+                    ConfirmButtonText="@L["Generate"]"
+                    LoadingText="@L["Generating"]"
+                    IsBusy="@isGeneratingReceipt"
+                    OnConfirm="@HandleGenerateReceiptConfirmed"
+                    OnCancel="@(() => showGenerateReceiptDialog = false)">
+    <ContentSection>
+        @if (saleToGenerateReceipt != null)
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Item"]:</strong> @saleToGenerateReceipt.Item?.Name
+            </MudText>
+
+            <MudText Typo="Typo.body1">
+                <strong>@L["Buyer"]:</strong> @(saleToGenerateReceipt.Socio?.NomeCompleto ?? saleToGenerateReceipt.Cliente?.NomeCompleto ?? "-")
+            </MudText>
+
+            <MudText Typo="Typo.body1">
+                <strong>@L["Quantity"]:</strong> @saleToGenerateReceipt.Quantity
+            </MudText>
+
+            <MudText Typo="Typo.body1">
+                <strong>@L["UnitPrice"]:</strong> @MoneyUtils.FormatEuro(saleToGenerateReceipt.UnitPriceCents)
+            </MudText>
+
+            <MudText Typo="Typo.body1">
+                <strong>@L["Total"]:</strong> @MoneyUtils.FormatEuro(saleToGenerateReceipt.UnitPriceCents * saleToGenerateReceipt.Quantity)
+            </MudText>
+        }
+    </ContentSection>
+</ConfirmationDialog>
 
 <OpenReceiptDialog @bind-Visible="showOpenReceiptDialog"
                    FilePath="@lastReceiptPath"
@@ -406,6 +492,12 @@
         {
             isRecordingSale = false;
         }
+    }
+
+    private async Task HandleVoidSaleTuple((EquipmentSale? sale, string reason) args)
+    {
+        if (args.sale == null) return;
+        await HandleVoidSale((args.sale.ID, args.reason));
     }
 
     private async Task HandleVoidSale((int saleId, string reason) data)
@@ -547,6 +639,12 @@
         {
             isAddingStock = false;
         }
+    }
+
+    private async Task HandleVoidStockEntryTuple((EquipmentStockEntry? entry, string reason) args)
+    {
+        if (args.entry == null) return;
+        await HandleVoidStockEntry((args.entry.ID, args.reason));
     }
 
     private async Task HandleVoidStockEntry((int entryId, string reason) data)

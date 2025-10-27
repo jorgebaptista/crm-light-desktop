@@ -334,7 +334,7 @@
     private decimal? renewAmountEuro;
     private string? renewReference;
     private TipoQuota renewSelectedQuotaType = TipoQuota.Semestral;
-    private bool showOpenFolderDialog;
+    private bool showOpenReceiptDialog;
     private string? lastReceiptPath;
     private string? lastDriveId;
     private bool isGeneratingReceipt;
@@ -362,7 +362,6 @@
     // Void receipt dialog (Socio page)
     private bool showVoidReceiptDialog;
     private Receipt? voidReceipt;
-    private string? voidMotive;
     private bool isVoidingReceiptBusy;
 
     private async Task LoadSocios(List<Socio> items)
@@ -400,7 +399,8 @@
     private async Task ConfirmAddToEventAsync()
     {
         if (socioToAdd is null || !selectedEventId.HasValue) return;
-        await EventoService.AddSocioToEventoAsync(selectedEventId.Value, socioToAdd.ID);
+        // Use the new method that supports transactions and receipts
+        await EventoService.AddSocioParticipantAsync(selectedEventId.Value, socioToAdd.ID, receipt: null);
         Snackbar.Add(L["AddedToEventSuccessfully"], Severity.Success);
         showAddToEventDialog = false;
     }
@@ -645,7 +645,7 @@
                 lastReceiptPath = result.filePath;
                 lastDriveId = result.receipt.DriveFileId;
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
-                showOpenFolderDialog = true;
+                showOpenReceiptDialog = true;
                 
                 // Refresh receipts cache
                 await RebuildReceiptsCacheForSocioAsync(receiptDialogSocio.ID);
@@ -713,13 +713,13 @@
     private void OpenVoidReceiptDialog(Receipt r)
     {
         voidReceipt = r;
-        voidMotive = null; // Reset motive each time
         showVoidReceiptDialog = true;
     }
 
-    private async Task ConfirmVoidReceiptAsync()
+    private async Task ConfirmVoidReceiptAsync((Receipt? receipt, string reason) args)
     {
-        if (voidReceipt is null || currentSocio is null || string.IsNullOrWhiteSpace(voidMotive)) 
+        var (receipt, voidMotive) = args;
+        if (receipt is null || currentSocio is null || string.IsNullOrWhiteSpace(voidMotive)) 
         { 
             showVoidReceiptDialog = false; 
             return; 
@@ -729,12 +729,12 @@
             isVoidingReceiptBusy = true;
             
             // Fetch a fresh, untracked socio instance to avoid EF Core tracking issues
-            var socio = await SocioService.GetSocioByIdUntrackedAsync(voidReceipt.SocioId);
+            var socio = await SocioService.GetSocioByIdUntrackedAsync(receipt.SocioId);
             if (socio is null) { showVoidReceiptDialog = false; return; }
             
             // Always stamp and void with motive
-            await ReceiptManager.StampAsVoidedAsync(voidReceipt.ID, "ANULADO", voidMotive);
-            await ReceiptService.MarkVoidedAsync(voidReceipt.ID, $"Manual void via Socio UI: {voidMotive}");
+            await ReceiptManager.StampAsVoidedAsync(receipt.ID, "ANULADO", voidMotive);
+            await ReceiptService.MarkVoidedAsync(receipt.ID, $"Manual void via Socio UI: {voidMotive}");
 
             // Always roll back membership per quota type
             if (socio.DataVencimentoQuotas.HasValue)
@@ -799,7 +799,7 @@
                 lastReceiptPath = result.filePath;
                 lastDriveId = result.receipt.DriveFileId;
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
-                showOpenFolderDialog = true;
+                showOpenReceiptDialog = true;
                 // refresh cache for receipts of this socio
                 await RebuildReceiptsCacheForSocioAsync(updated.ID);
             }
@@ -835,7 +835,7 @@
         
         lastReceiptPath = r.FilePath;
         lastDriveId = r.DriveFileId;
-        showOpenFolderDialog = true;
+        showOpenReceiptDialog = true;
     }
 
     private async Task RebuildReceiptsCacheForSocioAsync(int socioId)
@@ -870,7 +870,7 @@
         
         lastReceiptPath = latest.FilePath;
         lastDriveId = latest.DriveFileId;
-        showOpenFolderDialog = true;
+        showOpenReceiptDialog = true;
     }
 
     private void OnRenewQuotaTypeChanged(TipoQuota t)
@@ -995,7 +995,7 @@
 
 <!-- Open Receipt Dialog (After Generation) - Shared Component -->
 <OpenReceiptDialog 
-    @bind-Visible="showOpenFolderDialog"
+    @bind-Visible="showOpenReceiptDialog"
     FilePath="@lastReceiptPath"
     DriveFileId="@lastDriveId" />
 
@@ -1024,12 +1024,23 @@
                OnCancel="@(() => showReceiptDialog = false)" />
 
 <!-- Void Receipt Dialog (Socio page) -->
-<VoidReceiptDialog 
+<VoidDialog TEntity="Receipt"
     @bind-Visible="showVoidReceiptDialog"
-    Receipt="@voidReceipt"
-    @bind-Motive="voidMotive"
+    Entity="@voidReceipt"
+    Title="@L["VoidReceipt"]"
+    WarningMessage="@L["ConfirmVoidReceipt"]"
     IsBusy="@isVoidingReceiptBusy"
     OnConfirm="@ConfirmVoidReceiptAsync"
-    OnCancel="@(() => showVoidReceiptDialog = false)" />
+    OnCancel="@(() => showVoidReceiptDialog = false)">
+    <EntityDetailsSection>
+        @if (voidReceipt is not null)
+        {
+            <MudText Typo="Typo.caption">@L["Number"]: @voidReceipt.Number</MudText>
+            <MudText Typo="Typo.caption">@L["Date"]: @voidReceipt.IssueDate.ToString("dd/MM/yyyy")</MudText>
+            <MudText Typo="Typo.caption">@L["Amount"]: @MoneyUtils.FormatEuro(voidReceipt.AmountCents)</MudText>
+            <MudText Typo="Typo.caption">@L["Reference"]: @voidReceipt.Reference</MudText>
+        }
+    </EntityDetailsSection>
+</VoidDialog>
 
 

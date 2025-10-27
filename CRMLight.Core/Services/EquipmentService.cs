@@ -187,14 +187,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         // Void the transaction if it exists
         if (sale.TransactionId.HasValue)
         {
-            var transaction = await context.Set<Transaction>().FindAsync(sale.TransactionId.Value);
-            if (transaction != null)
-            {
-                transaction.IsVoided = true;
-                transaction.VoidedReason = reason;
-                transaction.VoidedAt = DateTime.UtcNow;
-                logger?.LogInformation("Voided Transaction {TransactionId} for EquipmentSale {SaleId}", transaction.ID, saleId);
-            }
+            await transactions.VoidTransactionAsync(sale.TransactionId.Value, reason);
         }
 
         // Void the receipt if it exists (using ReceiptService would be better but creates circular dependency)
@@ -301,12 +294,14 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         entry.VoidedReason = reason;
         entry.VoidedAt = DateTime.UtcNow;
 
+        // Void associated transaction if it exists
+        if (entry.TransactionId.HasValue)
+        {
+            await transactions.VoidTransactionAsync(entry.TransactionId.Value, reason);
+        }
+
         await context.SaveChangesAsync();
         logger?.LogInformation("Voided EquipmentStockEntry {EntryId} with reason: {Reason}", entryId, reason);
-
-        // TODO: Void associated transaction when transaction voiding API is available
-        // if (entry.TransactionId.HasValue)
-        //     await transactions.VoidTransactionAsync(entry.TransactionId.Value, reason);
     }
 
     // Aggregates
