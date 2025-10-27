@@ -1,4 +1,5 @@
-﻿using CRMLight.Core.Services;
+﻿using CRMLight.Core.Configuration;
+using CRMLight.Core.Services;
 using CRMLight.Core.Utils;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
@@ -110,8 +111,14 @@ public class LogExportService
 
     private static async Task AddFileToArchiveWithRetryAsync(ZipArchive archive, string sourcePath, string entryName)
     {
-        const int maxAttempts = 20;
-        const int baseDelayMs = 50;
+        // Use custom retry config for file operations with shorter delays (files typically lock briefly)
+        var retryConfig = new RetryConfiguration
+        {
+            MaxAttempts = 20,
+            BaseDelayMs = 50,
+            MaxDelayMs = 2000 // Cap at 2 seconds for file locks
+        };
+
         var attempts = 0;
 
         while (true)
@@ -124,10 +131,10 @@ public class LogExportService
                 await src.CopyToAsync(entryStream);
                 return;
             }
-            catch (IOException) when (attempts < maxAttempts)
+            catch (IOException) when (attempts < retryConfig.MaxAttempts)
             {
                 attempts++;
-                await Task.Delay(baseDelayMs * attempts);
+                await Task.Delay(retryConfig.GetDelay(attempts));
                 continue;
             }
         }

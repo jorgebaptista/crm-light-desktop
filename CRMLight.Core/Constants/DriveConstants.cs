@@ -14,8 +14,9 @@ public static class DriveConstants
     /// <summary>
     /// Debounce period for database change batching
     /// Waits this long after last change before triggering upload
+    /// Longer delay reduces API calls when multiple changes happen in quick succession
     /// </summary>
-    public static readonly TimeSpan ChangeDebounceDelay = TimeSpan.FromMilliseconds(500);
+    public static readonly TimeSpan ChangeDebounceDelay = TimeSpan.FromSeconds(3);
 
     /// <summary>
     /// Startup delay before checking for remote database updates

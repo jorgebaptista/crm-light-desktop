@@ -1,4 +1,5 @@
-﻿using CRMLight.Core.Data;
+﻿using CRMLight.Core.Constants;
+using CRMLight.Core.Data;
 using CRMLight.Core.Services;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Data.Sqlite;
@@ -44,7 +45,7 @@ public class DatabaseResetService(
             SqliteConnection.ClearAllPools();
 
             // Give OS a moment to release file handles
-            await Task.Delay(100);
+            await Task.Delay(DriveConstants.DatabaseLockTimeout);
 
             // Step 3: Delete local database files
             if (!string.IsNullOrEmpty(dbPath))

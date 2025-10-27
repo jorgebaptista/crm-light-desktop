@@ -1,4 +1,5 @@
-﻿using CRMLight.Core.Services;
+﻿using CRMLight.Core.Constants;
+using CRMLight.Core.Services;
 using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Services.GoogleDrive;
@@ -13,7 +14,7 @@ public class DatabaseSyncCoordinator(ICloudBackupService backupService, ILogger<
     private readonly SemaphoreSlim uploadLock = new(1, 1);
 
     public DatabaseSyncCoordinator(ICloudBackupService backupService, ILogger<DatabaseSyncCoordinator> logger)
-        : this(backupService, logger, TimeSpan.FromSeconds(3))
+        : this(backupService, logger, DriveConstants.ChangeDebounceDelay)
     {
     }
 

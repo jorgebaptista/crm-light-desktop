@@ -1,4 +1,6 @@
-﻿using CRMLight.Core.Services;
+﻿using CRMLight.Core.Configuration;
+using CRMLight.Core.Constants;
+using CRMLight.Core.Services;
 using Google;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
@@ -806,8 +808,14 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     private static async Task<FileStream> OpenSnapshotStreamWithRetryAsync(string path, CancellationToken cancellationToken)
     {
-        const int maxAttempts = 20;
-        const int baseDelayMs = 50;
+        // File lock retry configuration - short delays since locks are typically brief
+        var retryConfig = new RetryConfiguration
+        {
+            MaxAttempts = 20,
+            BaseDelayMs = 50,
+            MaxDelayMs = 2000
+        };
+
         int attempts = 0;
         while (true)
         {
@@ -815,10 +823,10 @@ public class GoogleDriveBackupService : ICloudBackupService
             {
                 return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             }
-            catch (IOException) when (attempts < maxAttempts)
+            catch (IOException) when (attempts < retryConfig.MaxAttempts)
             {
                 attempts++;
-                await Task.Delay(baseDelayMs * attempts, cancellationToken);
+                await Task.Delay(retryConfig.GetDelay(attempts), cancellationToken);
                 continue;
             }
         }
@@ -898,8 +906,13 @@ public class GoogleDriveBackupService : ICloudBackupService
     {
         // Ensure all pooled Microsoft.Data.Sqlite connections are closed before replacing the file
         // to avoid Windows file locking issues.
-        const int maxAttempts = 40;
-        const int baseDelayMs = 50;
+        var retryConfig = new RetryConfiguration
+        {
+            MaxAttempts = 40,
+            BaseDelayMs = 50,
+            MaxDelayMs = 2000
+        };
+
         int attempts = 0;
 
         while (true)
@@ -920,10 +933,10 @@ public class GoogleDriveBackupService : ICloudBackupService
                 }
                 return;
             }
-            catch (IOException) when (attempts < maxAttempts)
+            catch (IOException) when (attempts < retryConfig.MaxAttempts)
             {
                 attempts++;
-                await Task.Delay(baseDelayMs * attempts, cancellationToken);
+                await Task.Delay(retryConfig.GetDelay(attempts), cancellationToken);
                 continue;
             }
         }
