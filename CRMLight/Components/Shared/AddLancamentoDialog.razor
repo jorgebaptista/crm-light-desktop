@@ -1,5 +1,6 @@
 @using Microsoft.Extensions.Localization
 @using CRMLight.Core.Models
+@using CRMLight.Core.Utils
 @using CRMLight.Components.Shared
 @using MudBlazor
 @using Microsoft.AspNetCore.Components.Forms
@@ -184,7 +185,7 @@
         ErrorMessage = null;
         SelectedFile = file;
 
-        if (file != null && file.Size > 10 * 1024 * 1024) // 10 MB
+        if (file != null && !FileValidation.IsFileSizeValid(file.Size))
         {
             ErrorMessage = L["FileTooLarge"];
             SelectedFile = null;
@@ -197,18 +198,7 @@
         ErrorMessage = null;
     }
 
-    private string FormatFileSize(long bytes)
-    {
-        string[] sizes = { "B", "KB", "MB", "GB" };
-        double len = bytes;
-        int order = 0;
-        while (len >= 1024 && order < sizes.Length - 1)
-        {
-            order++;
-            len = len / 1024;
-        }
-        return $"{len:0.##} {sizes[order]}";
-    }
+    private string FormatFileSize(long bytes) => FileValidation.FormatFileSize(bytes);
 
     private async Task OnConfirmClick()
     {

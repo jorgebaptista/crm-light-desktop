@@ -167,6 +167,11 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
 
     public async Task AddLancamentoAsync(int eventoId, string nome, string? detalhes, int receitaCents, int despesaCents, DateTime dataLancamento)
     {
+        if (string.IsNullOrWhiteSpace(nome))
+        {
+            throw new ArgumentException("Lancamento name cannot be null or empty.", nameof(nome));
+        }
+
         var lanc = new CRMLight.Core.Models.EventoLancamento
         {
             EventoId = eventoId,

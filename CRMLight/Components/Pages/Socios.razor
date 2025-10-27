@@ -378,7 +378,12 @@
             receiptsBySocioId.Clear();
             foreach (var kv in map) receiptsBySocioId[kv.Key] = kv.Value;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load receipts for socios");
+            // Continue loading - receipt data is not critical for displaying socios
+        }
+        
         if (FocusId.HasValue)
         {
             highlightedSocioId = FocusId.Value;
@@ -446,7 +451,11 @@
             {
                 crudPageRef.GoToEntity(pendingFocusId.Value);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Failed to navigate to socio {SocioId}", pendingFocusId.Value);
+                // Non-critical UI navigation failure - continue silently
+            }
             finally
             {
                 pendingFocusId = null;

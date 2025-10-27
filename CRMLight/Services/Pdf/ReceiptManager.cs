@@ -84,10 +84,23 @@ public class ReceiptManager(
             var hash = await md5.ComputeHashAsync(stream, ct);
             rec.Md5 = Convert.ToHexString(hash);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to compute MD5 for receipt {ReceiptId}", rec.ID);
+            // Continue without MD5 - not critical for receipt functionality
+        }
 
         await _receipts.UpdateAsync(rec);
-        try { await _receipts.AddAuditAsync(rec.ID, "Generated", $"Number={number}; AmountCents={amountCents}; Reference={reference}", ct); } catch { }
+
+        try
+        {
+            await _receipts.AddAuditAsync(rec.ID, "Generated", $"Number={number}; AmountCents={amountCents}; Reference={reference}", ct);
+        }
+        catch (Exception ex)
+        {
+            // Don't fail the main operation, but log the audit failure
+            _logger?.LogWarning(ex, "Failed to write audit entry for receipt {ReceiptId}", rec.ID);
+        }
 
         try
         {
@@ -191,10 +204,23 @@ public class ReceiptManager(
             var hash = await md5.ComputeHashAsync(stream, ct);
             rec.Md5 = Convert.ToHexString(hash);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to compute MD5 for event receipt {ReceiptId}", rec.ID);
+            // Continue without MD5 - not critical for receipt functionality
+        }
 
         await _receipts.UpdateAsync(rec);
-        try { await _receipts.AddAuditAsync(rec.ID, "Generated", $"Number={number}; AmountCents={amountCents}; Event={evento.NomeEvento}", ct); } catch { }
+
+        try
+        {
+            await _receipts.AddAuditAsync(rec.ID, "Generated", $"Number={number}; AmountCents={amountCents}; Event={evento.NomeEvento}", ct);
+        }
+        catch (Exception ex)
+        {
+            // Don't fail the main operation, but log the audit failure
+            _logger?.LogWarning(ex, "Failed to write audit entry for event receipt {ReceiptId}", rec.ID);
+        }
 
         // Upload to Google Drive
         try
@@ -244,7 +270,11 @@ public class ReceiptManager(
             var hash = await md5.ComputeHashAsync(stream, ct);
             r.Md5 = Convert.ToHexString(hash);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to compute MD5 for voided receipt {ReceiptId}", r.ID);
+            // Continue without MD5 - not critical for receipt functionality
+        }
 
         r.FilePath = stampedPath;
         await _receipts.UpdateAsync(r);
@@ -263,7 +293,15 @@ public class ReceiptManager(
             _logger?.LogWarning(ex, "Failed to upload voided receipt to Drive.");
         }
 
-        try { await _receipts.AddAuditAsync(r.ID, "StampedVoided", $"Watermark={watermarkText}", ct); } catch { }
+        try
+        {
+            await _receipts.AddAuditAsync(r.ID, "StampedVoided", $"Watermark={watermarkText}", ct);
+        }
+        catch (Exception ex)
+        {
+            // Don't fail the main operation, but log the audit failure
+            _logger?.LogWarning(ex, "Failed to write audit entry for voided receipt {ReceiptId}", r.ID);
+        }
 
         return r;
     }
