@@ -426,3 +426,4 @@ credentials.json
 .env
 *.env
 
+nul
