@@ -237,6 +237,35 @@ public class ReceiptManager(
             _logger?.LogWarning(ex, "Failed to upload event participant receipt to Drive. Proceeding without Drive ID.");
         }
 
+        // Create Transaction record (mandatory for all receipts)
+        try
+        {
+            var transaction = new CRMLight.Core.Models.Transaction
+            {
+                TransactionDate = issueDate,
+                Type = CRMLight.Core.Models.TransactionType.EventIncome,
+                Description = $"Participação Evento - {evento.NomeEvento}",
+                IncomeCents = amountCents,
+                ExpenseCents = 0,
+                ReceiptId = rec.ID,
+                PersonId = person.ID,
+                EventoId = evento.ID,
+                PaymentMethod = null,
+                ExternalReference = null,
+                Notes = null,
+                IsProjected = false,
+                CreatedUtc = DateTime.UtcNow,
+                ModifiedUtc = DateTime.UtcNow
+            };
+            await _transactions.CreateTransactionAsync(transaction);
+            _logger?.LogInformation("Created Transaction {TransactionId} for Event Receipt {ReceiptId}", transaction.ID, rec.ID);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Failed to create Transaction for Event Receipt {ReceiptId}. Receipt saved but Transaction missing!", rec.ID);
+            // Don't fail the receipt creation if Transaction fails
+        }
+
         _logger?.LogInformation("Created event participant receipt {Number} for person {PersonId} at event {EventoId}",
             number, person.ID, evento.ID);
 
