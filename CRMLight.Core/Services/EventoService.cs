@@ -18,6 +18,24 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
 
     public async Task<List<Evento>> GetAllEventosAsync() => await eventoRepository.GetAllAsync();
 
+    /// <summary>
+    /// Gets all events where the specified person is NOT yet a participant (non-voided).
+    /// Use this to populate the "Add to Event" dialog to prevent duplicate registrations.
+    /// </summary>
+    public async Task<List<Evento>> GetAvailableEventosForPersonAsync(int personId)
+    {
+        var allEvents = await eventoRepository.GetAllAsync();
+        
+        // Get event IDs where this person is already a participant (non-voided)
+        var existingEventIds = await context.Set<EventoPerson>()
+            .Where(ep => ep.PersonId == personId && !ep.IsVoided)
+            .Select(ep => ep.EventoId)
+            .ToListAsync();
+        
+        // Filter out events where person is already registered
+        return allEvents.Where(e => !existingEventIds.Contains(e.ID)).ToList();
+    }
+
     public async Task<Evento?> GetEventoByIdAsync(int id) => await eventoRepository.GetByIdAsync(id);
 
     public async Task<Evento> AddEventoAsync(Evento evento) => await eventoRepository.CreateAsync(evento);

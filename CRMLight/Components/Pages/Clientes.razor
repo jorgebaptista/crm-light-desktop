@@ -240,7 +240,8 @@
     {
         addToEventPerson = person;
         addToEventSelectedId = null;
-        addToEventEvents = await EventoService.GetAllEventosAsync();
+        // Only show events where this person is NOT already registered
+        addToEventEvents = await EventoService.GetAvailableEventosForPersonAsync(person.ID);
         addToEventDialogVisible = true;
     }
 

@@ -97,12 +97,13 @@ namespace CRMLight.Core.Data
                 .OnDelete(DeleteBehavior.SetNull);
 
             // Receipt relations
-
+            // CRITICAL: Use SetNull instead of Cascade to preserve receipts when person is deleted
+            // This prevents data loss - receipts remain in the system with null PersonId for audit trail
             modelBuilder.Entity<Receipt>()
                 .HasOne(r => r.Person)
                 .WithMany()
                 .HasForeignKey(r => r.PersonId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.SetNull);
 
             modelBuilder.Entity<ReceiptAudit>()
                 .HasOne(a => a.Receipt)
