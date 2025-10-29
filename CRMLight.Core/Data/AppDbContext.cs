@@ -1,5 +1,7 @@
+using CRMLight.Core.Interfaces;
 using CRMLight.Core.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace CRMLight.Core.Data
 {
@@ -22,6 +24,23 @@ namespace CRMLight.Core.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // ==================== Soft Delete Query Filters ====================
+            // Apply soft delete filter to all ISoftDeletable entities
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                if (typeof(ISoftDeletable).IsAssignableFrom(entityType.ClrType))
+                {
+                    var parameter = Expression.Parameter(entityType.ClrType, "e");
+                    var property = Expression.Property(parameter, nameof(ISoftDeletable.DeletedAt));
+                    var filter = Expression.Lambda(
+                        Expression.Equal(property, Expression.Constant(null, typeof(DateTime?))),
+                        parameter
+                    );
+                    modelBuilder.Entity(entityType.ClrType).HasQueryFilter(filter);
+                }
+            }
+
+            // ==================== Entity Configurations ====================
             // Configure many-to-many relationship for Evento-Socio
             // Unique constraint only for non-voided records (allows re-adding after void)
             modelBuilder.Entity<EventoSocio>()

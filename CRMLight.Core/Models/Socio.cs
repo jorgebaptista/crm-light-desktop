@@ -1,8 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using CRMLight.Core.Interfaces;
 
 namespace CRMLight.Core.Models
 {
-    public class Socio
+    public class Socio : ISoftDeletable
     {
         [Key]
         public int ID { get; set; }
@@ -26,5 +27,17 @@ namespace CRMLight.Core.Models
         public TipoQuota TipoQuota { get; set; } = TipoQuota.Semestral;
 
         public int? ValorQuotas { get; set; }
+
+        // ==================== Soft Delete ====================
+        
+        /// <summary>
+        /// Timestamp when this socio was soft-deleted (null = active).
+        /// </summary>
+        public DateTime? DeletedAt { get; set; }
+
+        /// <summary>
+        /// Username or identifier of who deleted this socio.
+        /// </summary>
+        public string? DeletedBy { get; set; }
     }
 }
