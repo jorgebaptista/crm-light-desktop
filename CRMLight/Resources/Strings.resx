@@ -207,8 +207,14 @@
   <data name="ClientPrice" xml:space="preserve">
     <value>Client Price (€)</value>
   </data>
+  <data name="Participant" xml:space="preserve">
+    <value>Participant</value>
+  </data>
   <data name="Participants" xml:space="preserve">
     <value>Participants</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Total</value>
   </data>
   <data name="ParticipantIncome" xml:space="preserve">
     <value>Participant Income</value>
@@ -1432,9 +1438,6 @@
   </data>
   <data name="ParticipantStatus" xml:space="preserve">
     <value>Status</value>
-  </data>
-  <data name="Participant" xml:space="preserve">
-    <value>Participant</value>
   </data>
   <data name="WillBeVoided" xml:space="preserve">
     <value>The receipt will also be marked as voided</value>

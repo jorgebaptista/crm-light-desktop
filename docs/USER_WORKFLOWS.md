@@ -781,7 +781,76 @@ In the expanded event view, I see the Financial Summary section with 4 KPI cards
 - OR I need to reduce expenses
 - OR I need to find sponsors (additional income)
 
-### Workflow 4.6a: Event Finance Updates
+### Workflow 4.6a: View Event Participant Statistics
+
+**As a user, when I expand an event, I see participant statistics at the top:**
+
+In the Event Information section, I see a "Participants" field showing:
+- **Total chip** (blue): "5 Total" - total number of registered participants
+- **Members chip** (green): "3 Sócios" - number of members (if any)
+- **Clients chip** (gray): "2 Clientes" - number of clients (if any)
+
+This gives me an instant overview without opening "Gerir Participantes".
+
+**Example:**
+- Event has 5 participants total
+- 3 are members (paying €5 each)
+- 2 are clients (paying €10 each)
+- I see: [5 Total] [3 Sócios] [2 Clientes]
+
+**Notes:**
+- Voided participants are excluded from counts
+- Chips only show if count > 0 (no "0 Clients" chip shown)
+- Click "Gerir Participantes" button to see full list with names
+
+### Workflow 4.6b: View All Event Transactions (Unified List)
+
+**As a user, I want to see ALL financial movements for an event in one place:**
+
+In the expanded event view, the "Movements" section shows a unified table with:
+- **Participant registrations** - income from people joining the event
+- **Lancamento income** - additional revenue (sponsorships, donations)
+- **Lancamento expenses** - event costs (venue, equipment, supplies)
+
+**Table Columns:**
+1. **Date**: When the transaction occurred (dd/MM/yyyy)
+2. **Type**: Chip showing transaction category
+   - Blue "Participant" chip with person icon - participant registration
+   - Green "Entry" chip with money icon - additional income
+   - Red "Expense" chip with receipt icon - event expense
+3. **Description**: What happened
+   - Participants: "João Silva - Sócio" or "Maria Costa - Cliente"
+   - Income: "Sponsorship - Receita"
+   - Expense: "T-shirt printing - Despesa"
+4. **Notes**: Additional details (if any)
+5. **Revenue**: Green chip showing income amount (€)
+6. **Expense**: Red chip showing expense amount (€)
+
+**Example View:**
+
+| Date | Type | Description | Notes | Revenue | Expense |
+|------|------|-------------|-------|---------|---------|
+| 02/11/2025 | Participant | João Silva - Sócio | - | €5.00 | - |
+| 02/11/2025 | Participant | Maria Costa - Cliente | - | €10.00 | - |
+| 01/11/2025 | Entry | Sponsorship - Receita | Local business | €100.00 | - |
+| 31/10/2025 | Expense | T-shirt printing - Despesa | 50 shirts @ €3 | - | €150.00 |
+
+**Voided Transactions:**
+- Voided transactions still appear in the list (for audit trail)
+- They show a red "VOIDED" badge next to the description
+- They are excluded from financial summary calculations
+
+**Sorting:**
+- Transactions are sorted by date (most recent first)
+- This shows the chronological order of financial activity
+
+**What This Tells Me:**
+- I can see exactly who paid and how much
+- I can track all income sources (participants + other revenue)
+- I can see all event costs in one place
+- I have a complete financial audit trail
+
+### Workflow 4.6c: Event Finance Updates
 
 **As a user, I see event finances update automatically when I:**
 
@@ -789,42 +858,50 @@ In the expanded event view, I see the Financial Summary section with 4 KPI cards
    - Participant Income increases by registration fee
    - Net Balance increases
    - Transaction created (Type: EventIncome)
+   - Participant appears in Movements table
 
 2. **Remove a Participant:**
    - Participant Income decreases
    - Net Balance decreases
    - Transaction voided
+   - Transaction marked as VOIDED in Movements table
 
 3. **Add Financial Movement (Income):**
    - Additional Income increases by entry amount
    - Net Balance increases
    - Transaction created (Type: EventIncome)
+   - Entry appears in Movements table
 
 4. **Add Financial Movement (Expense):**
    - Total Expenses increases by expense amount
    - Net Balance decreases
    - Transaction created (Type: EventExpense)
+   - Expense appears in Movements table
 
 5. **Add Financial Movement (Both Income & Expense):**
    - Both Additional Income and Total Expenses increase
    - TWO transactions created (one EventIncome, one EventExpense)
+   - TWO rows appear in Movements table
    - Net Balance shows net effect
 
 6. **Delete Financial Movement:**
    - Associated transactions deleted
    - All financial cards update immediately
+   - Transactions removed from Movements table
    - Net Balance recalculates
 
 7. **Void a Participant or Movement:**
    - Transaction marked as voided (IsVoided = true)
    - Voided transactions excluded from all financial calculations
    - Financial cards update to reflect voiding
+   - Transaction remains in Movements table with VOIDED badge
 
 **Key Features:**
-- **Real-time Updates**: All 4 financial cards refresh immediately after any operation
+- **Real-time Updates**: All 4 financial cards + Movements table refresh immediately after any operation
 - **Automatic Calculation**: No manual recalculation needed - system handles it
 - **Transaction-Based**: Single source of truth ensures balance page matches event finances
 - **Separation of Income Sources**: Clearly distinguishes participant fees from other revenue
+- **Complete Visibility**: ALL transactions visible in one unified list
 - **Audit Trail**: All transactions preserved (even voided) for historical tracking
 
 ### Workflow 4.7: Void Event Receipt (Quota Events)

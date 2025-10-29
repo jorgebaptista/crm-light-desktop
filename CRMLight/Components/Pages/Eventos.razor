@@ -35,7 +35,8 @@
           AddSuccessMessage="@L["EventAddedSuccessfully"]"
           UpdateSuccessMessage="@L["EventUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["EventDeletedSuccessfully"]"
-          @bind-CurrentEntity="currentEvento"
+          CurrentEntity="@currentEvento"
+          CurrentEntityChanged="@OnCurrentEventoChanged"
           @ref="crudPageRef">
     <TableHeaders>
         <MudTh>
@@ -116,7 +117,38 @@
                                           Value="@MoneyUtils.FormatEuro(context.PrecoCliente)" />
                     </MudItem>
 
-                    @* TODO: Participants overview removed - full management available in "Manage Participants" section below *@
+                    @* Participant Statistics *@
+                    <MudItem xs="12" md="12">
+                        <EntityDetailField Label="@L["Participants"]">
+                            <ValueContent>
+                                @{
+                                    var participants = ViewModel.GetParticipantsFor(context.ID)
+                                        .Where(p => !p.IsVoided)
+                                        .ToList();
+                                    var memberCount = participants.Count(p => p.Person?.Status == PersonStatus.Socio);
+                                    var clientCount = participants.Count(p => p.Person?.Status == PersonStatus.Cliente);
+                                    var totalCount = participants.Count;
+                                }
+                                <MudStack Row="true" Spacing="2">
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.People">
+                                        @totalCount @L["Total"]
+                                    </MudChip>
+                                    @if (memberCount > 0)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Filled.CardMembership">
+                                            @memberCount @L["Members"]
+                                        </MudChip>
+                                    }
+                                    @if (clientCount > 0)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Default" Icon="@Icons.Material.Filled.Person">
+                                            @clientCount @L["Clients"]
+                                        </MudChip>
+                                    }
+                                </MudStack>
+                            </ValueContent>
+                        </EntityDetailField>
+                    </MudItem>
 
                     <MudItem xs="12">
                         <MudButton Size="Size.Small" 
@@ -181,7 +213,7 @@
 
                         @* Financial Movements Section - Full width *@
                         <MudItem xs="12" Class="mt-4">
-                            <EntityDetailSectionHeader Label="@L["AdditionalMovements"]" Icon="@Icons.Material.Filled.Receipt" WrapInItem="false" />
+                            <EntityDetailSectionHeader Label="@L["Movements"]" Icon="@Icons.Material.Filled.Receipt" WrapInItem="false" />
                             
                             <MudButton Color="Color.Primary" 
                                        Variant="Variant.Filled" 
@@ -191,37 +223,60 @@
                                 @L["AddMovement"]
                             </MudButton>
 
-                            @if (movements.Any())
+                            @{ 
+                                var allTransactions = ViewModel.GetTransactionsFor(context.ID);
+                            }
+
+                            @if (allTransactions.Any())
                             {
-                                <MudTable Items="@movements" dense Hover="true" Class="mb-2">
+                                <MudTable Items="@allTransactions" dense Hover="true" Class="mb-2">
                                     <HeaderContent>
                                         <MudTh>@L["Date"]</MudTh>
+                                        <MudTh>@L["Type"]</MudTh>
                                         <MudTh>@L["Description"]</MudTh>
                                         <MudTh>@L["Notes"]</MudTh>
                                         <MudTh Class="text-center">@L["Revenue"]</MudTh>
                                         <MudTh Class="text-center">@L["Expense"]</MudTh>
-                                        <MudTh Class="text-center">@L["Attachment"]</MudTh>
-                                        <MudTh Class="text-center">@L["Actions"]</MudTh>
                                     </HeaderContent>
-                                    <RowTemplate Context="l">
+                                    <RowTemplate Context="t">
                                         <MudTd>
-                                            @l.DataLancamento.ToString("dd/MM/yyyy")
+                                            @t.Date.ToString("dd/MM/yyyy")
                                         </MudTd>
                                         <MudTd>
-                                            <MudText Class="fw-semibold">@l.Nome</MudText>
-                                            @if (l.IsVoided)
+                                            @if (t.Type == "Participant")
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Person">
+                                                    @L["Participant"]
+                                                </MudChip>
+                                            }
+                                            else if (t.Type == "Income")
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Filled.AttachMoney">
+                                                    @L["Entry"]
+                                                </MudChip>
+                                            }
+                                            else if (t.Type == "Expense")
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Filled.ReceiptLong">
+                                                    @L["Expense"]
+                                                </MudChip>
+                                            }
+                                        </MudTd>
+                                        <MudTd>
+                                            <MudText Class="fw-semibold">@t.Description</MudText>
+                                            @if (t.IsVoided)
                                             {
                                                 <StatusChip IsVoided="true" />
                                             }
                                         </MudTd>
                                         <MudTd>
-                                            <MudText Typo="Typo.caption">@(string.IsNullOrWhiteSpace(l.Detalhes) ? "-" : l.Detalhes)</MudText>
+                                            <MudText Typo="Typo.caption">@(string.IsNullOrWhiteSpace(t.Notes) ? "-" : t.Notes)</MudText>
                                         </MudTd>
                                         <MudTd Class="text-center">
-                                            @if (l.Receita > 0)
+                                            @if (t.IncomeCents > 0)
                                             {
                                                 <MudChip T="string" Size="Size.Small" Color="Color.Success">
-                                                    @MoneyUtils.FormatEuro(l.Receita)
+                                                    @MoneyUtils.FormatEuro(t.IncomeCents)
                                                 </MudChip>
                                             }
                                             else
@@ -230,39 +285,16 @@
                                             }
                                         </MudTd>
                                         <MudTd Class="text-center">
-                                            @if (l.Despesa > 0)
+                                            @if (t.ExpenseCents > 0)
                                             {
                                                 <MudChip T="string" Size="Size.Small" Color="Color.Error">
-                                                    @MoneyUtils.FormatEuro(l.Despesa)
+                                                    @MoneyUtils.FormatEuro(t.ExpenseCents)
                                                 </MudChip>
                                             }
                                             else
                                             {
                                                 <MudText>-</MudText>
                                             }
-                                        </MudTd>
-                                        <MudTd Class="text-center">
-                                            @if (l.TransactionId.HasValue)
-                                            {
-                                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
-                                                               Size="Size.Small" 
-                                                               Color="Color.Default"
-                                                               title="@L["ViewAttachments"]" />
-                                            }
-                                            else
-                                            {
-                                                <MudText Typo="Typo.caption" Color="Color.Default">-</MudText>
-                                            }
-                                        </MudTd>
-                                        <MudTd Class="text-center">
-                                            <MudStack Row="true" Spacing="1" Justify="Justify.Center">
-                                                @if (l.Despesa > 0 && !l.TransactionId.HasValue && !l.IsVoided)
-                                                {
-                                                    <AttachFileButton OnClick="@(() => ShowAttachFileToLancamentoDialog(l))" />
-                                                }
-                                                <VoidButton Disabled="@l.IsVoided" 
-                                                            OnClick="@(() => ShowVoidLancamentoDialog(l))" />
-                                            </MudStack>
                                         </MudTd>
                                     </RowTemplate>
                                 </MudTable>
@@ -654,6 +686,7 @@
             await ViewModel.EnsureParticipantsLoadedAsync(evento.ID);
             await ViewModel.LoadLancamentosAsync(evento.ID);
             await ViewModel.EnsureFinancesLoadedAsync(evento.ID);
+            await ViewModel.EnsureTransactionsLoadedAsync(evento.ID);
         }
         
         StateHasChanged();
@@ -690,14 +723,25 @@
         };
     }
 
-    protected override async Task OnParametersSetAsync()
+    private Task OnCurrentEventoChanged(Evento evento)
     {
-        await base.OnParametersSetAsync();
-        
+        currentEvento = evento;
+        SyncFormFieldsFromEntity();
+        return Task.CompletedTask;
+    }
+
+    private void SyncFormFieldsFromEntity()
+    {
         eventoDate = currentEvento.DataEvento;
         precoSocioEuro = currentEvento.PrecoSocio > 0 ? currentEvento.PrecoSocio / 100.0M : null;
         precoClienteEuro = currentEvento.PrecoCliente > 0 ? currentEvento.PrecoCliente / 100.0M : null;
         tipoEventoText = currentEvento.TipoEvento;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        SyncFormFieldsFromEntity();
     }
 
     private void ConvertFormValuesToEntity(Evento evento)
@@ -801,8 +845,9 @@
             // Reload participants
             await LoadParticipantLists(currentParticipantsEventId.Value);
             
-            // Reload finances
+            // Reload finances and transactions
             await ViewModel.LoadEventFinancesAsync(currentParticipantsEventId.Value);
+            await ViewModel.LoadEventTransactionsAsync(currentParticipantsEventId.Value);
             
             // Show success message
             Snackbar.Add(L["ParticipantAdded"].Value, Severity.Success);
@@ -864,8 +909,9 @@
             // Reload participants
             await LoadParticipantLists(currentParticipantsEventId.Value);
             
-            // Reload finances
+            // Reload finances and transactions
             await ViewModel.LoadEventFinancesAsync(currentParticipantsEventId.Value);
+            await ViewModel.LoadEventTransactionsAsync(currentParticipantsEventId.Value);
             
             Snackbar.Add(L["ParticipantVoided"].Value, Severity.Success);
         }
@@ -906,8 +952,9 @@
             // Reload lancamentos for this event
             await ViewModel.LoadLancamentosAsync(args.lancamento.EventoId);
             
-            // Reload finances
+            // Reload finances and transactions
             await ViewModel.LoadEventFinancesAsync(args.lancamento.EventoId);
+            await ViewModel.LoadEventTransactionsAsync(args.lancamento.EventoId);
             
             Snackbar.Add(L["MovementVoided"].Value, Severity.Success);
         }
@@ -1018,6 +1065,7 @@
         await ViewModel.EnsureParticipantsLoadedAsync(evento.ID);
         await ViewModel.LoadLancamentosAsync(evento.ID);
         await ViewModel.EnsureFinancesLoadedAsync(evento.ID);
+        await ViewModel.EnsureTransactionsLoadedAsync(evento.ID);
         StateHasChanged();
     }
 
@@ -1093,8 +1141,9 @@
                 // Implement file handling logic here
             }
 
-            // Reload finances
+            // Reload finances and transactions
             await ViewModel.LoadEventFinancesAsync(currentEventForLancamento.ID);
+            await ViewModel.LoadEventTransactionsAsync(currentEventForLancamento.ID);
             
             showAddLancamentoDialog = false;
             Snackbar.Add(L["MovementAddedSuccessfully"], MudBlazor.Severity.Success);

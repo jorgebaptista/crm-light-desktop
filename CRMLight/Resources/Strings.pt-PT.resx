@@ -210,8 +210,14 @@
   <data name="ClientPrice" xml:space="preserve">
     <value>Preço Cliente (€)</value>
   </data>
+  <data name="Participant" xml:space="preserve">
+    <value>Participante</value>
+  </data>
   <data name="Participants" xml:space="preserve">
     <value>Participantes</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Total</value>
   </data>
   <data name="ParticipantIncome" xml:space="preserve">
     <value>Receita de Participantes</value>
@@ -1107,7 +1113,7 @@
     <value>Despesa</value>
   </data>
   <data name="Movements" xml:space="preserve">
-    <value>movimentos</value>
+    <value>Movimentos</value>
   </data>
   <data name="All" xml:space="preserve"><value>Todos</value></data>
   <data name="BirthdayEmailSubjectDefault" xml:space="preserve">
@@ -1435,9 +1441,6 @@
   </data>
   <data name="ParticipantStatus" xml:space="preserve">
     <value>Estado</value>
-  </data>
-  <data name="Participant" xml:space="preserve">
-    <value>Participante</value>
   </data>
   <data name="WillBeVoided" xml:space="preserve">
     <value>O recibo também será marcado como anulado</value>

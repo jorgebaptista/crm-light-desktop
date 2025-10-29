@@ -25,13 +25,13 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
     public async Task<List<Evento>> GetAvailableEventosForPersonAsync(int personId)
     {
         var allEvents = await eventoRepository.GetAllAsync();
-        
+
         // Get event IDs where this person is already a participant (non-voided)
         var existingEventIds = await context.Set<EventoPerson>()
             .Where(ep => ep.PersonId == personId && !ep.IsVoided)
             .Select(ep => ep.EventoId)
             .ToListAsync();
-        
+
         // Filter out events where person is already registered
         return allEvents.Where(e => !existingEventIds.Contains(e.ID)).ToList();
     }
@@ -526,7 +526,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
 
         // Participant income: EventIncome transactions linked to EventoPerson
         var participantIncome = transactions
-            .Where(t => t.Type == TransactionType.EventIncome && 
+            .Where(t => t.Type == TransactionType.EventIncome &&
                        context.Set<EventoPerson>().Any(ep => ep.TransactionId == t.ID))
             .Sum(t => t.IncomeCents);
 
@@ -552,6 +552,111 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
             NetBalanceCents = netBalance
         };
     }
+
+    /// <summary>
+    /// Gets all transactions for an event with details for display (participants + lancamentos).
+    /// Returns a unified list of all financial movements for the event.
+    /// </summary>
+    public async Task<List<EventTransactionDisplay>> GetEventTransactionsAsync(int eventoId)
+    {
+        var result = new List<EventTransactionDisplay>();
+
+        // Get participant transactions
+        var participants = await context.Set<EventoPerson>()
+            .Include(ep => ep.Person)
+            .Include(ep => ep.Transaction)
+            .Where(ep => ep.EventoId == eventoId && ep.TransactionId.HasValue)
+            .ToListAsync();
+
+        foreach (var participant in participants)
+        {
+            if (participant.Transaction == null || participant.Person == null) continue;
+
+            result.Add(new EventTransactionDisplay
+            {
+                Date = participant.CreatedAt,
+                Description = $"{participant.Person.NomeCompleto} - {(participant.Person.Status == PersonStatus.Socio ? "Sócio" : "Cliente")}",
+                Type = "Participant",
+                IncomeCents = participant.Transaction.IncomeCents,
+                ExpenseCents = 0,
+                IsVoided = participant.IsVoided || participant.Transaction.IsVoided,
+                TransactionId = participant.Transaction.ID
+            });
+        }
+
+        // Get lancamento transactions
+        var lancamentos = await context.Set<EventoLancamento>()
+            .Where(l => l.EventoId == eventoId)
+            .ToListAsync();
+
+        foreach (var lancamento in lancamentos)
+        {
+            // For lancamentos with income
+            if (lancamento.Receita > 0)
+            {
+                var incomeTransaction = await context.Set<Transaction>()
+                    .FirstOrDefaultAsync(t => t.EventoLancamentoId == lancamento.ID && t.Type == TransactionType.EventIncome);
+
+                if (incomeTransaction != null)
+                {
+                    result.Add(new EventTransactionDisplay
+                    {
+                        Date = lancamento.DataLancamento,
+                        Description = $"{lancamento.Nome} - Receita",
+                        Notes = lancamento.Detalhes,
+                        Type = "Income",
+                        IncomeCents = incomeTransaction.IncomeCents,
+                        ExpenseCents = 0,
+                        IsVoided = lancamento.IsVoided || incomeTransaction.IsVoided,
+                        TransactionId = incomeTransaction.ID,
+                        LancamentoId = lancamento.ID
+                    });
+                }
+            }
+
+            // For lancamentos with expense
+            if (lancamento.Despesa > 0)
+            {
+                var expenseTransaction = await context.Set<Transaction>()
+                    .FirstOrDefaultAsync(t => t.EventoLancamentoId == lancamento.ID && t.Type == TransactionType.EventExpense);
+
+                if (expenseTransaction != null)
+                {
+                    result.Add(new EventTransactionDisplay
+                    {
+                        Date = lancamento.DataLancamento,
+                        Description = $"{lancamento.Nome} - Despesa",
+                        Notes = lancamento.Detalhes,
+                        Type = "Expense",
+                        IncomeCents = 0,
+                        ExpenseCents = expenseTransaction.ExpenseCents,
+                        IsVoided = lancamento.IsVoided || expenseTransaction.IsVoided,
+                        TransactionId = expenseTransaction.ID,
+                        LancamentoId = lancamento.ID
+                    });
+                }
+            }
+        }
+
+        // Sort by date (most recent first)
+        return result.OrderByDescending(t => t.Date).ToList();
+    }
+}
+
+/// <summary>
+/// Display model for event transaction in the UI.
+/// </summary>
+public record EventTransactionDisplay
+{
+    public DateTime Date { get; init; }
+    public string Description { get; init; } = string.Empty;
+    public string? Notes { get; init; }
+    public string Type { get; init; } = string.Empty; // "Participant", "Income", "Expense"
+    public int IncomeCents { get; init; }
+    public int ExpenseCents { get; init; }
+    public bool IsVoided { get; init; }
+    public int TransactionId { get; init; }
+    public int? LancamentoId { get; init; }
 }
 
 /// <summary>

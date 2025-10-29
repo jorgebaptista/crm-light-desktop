@@ -73,7 +73,7 @@ public class PersonDeletionDataPreservationTests : IDisposable
         var personInDb = await _dbContext.Persons
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(p => p.ID == personId);
-        
+
         Assert.NotNull(personInDb);
         Assert.NotNull(personInDb.DeletedAt);
         Assert.Equal("Maria Santos", personInDb.NomeCompleto); // All data preserved
@@ -347,7 +347,7 @@ public class PersonDeletionDataPreservationTests : IDisposable
         var deletedPerson = await _dbContext.Persons
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(p => p.ID == personId);
-        
+
         Assert.NotNull(deletedPerson);
         Assert.NotNull(deletedPerson.DeletedAt);
         Assert.Equal("Clara Mendes", deletedPerson.NomeCompleto);
