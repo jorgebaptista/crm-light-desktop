@@ -3,6 +3,9 @@
 @inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject CRMLight.Core.Services.EventoService EventoService
+@inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
+@inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
+@using Microsoft.Extensions.Logging
 @using System.ComponentModel.DataAnnotations
 
 <CrudPage TEntity="Person"
@@ -183,6 +186,8 @@
 </CrudPage>
 
 @code {
+    [Inject] private ILogger<Clientes> Logger { get; set; } = null!;
+    
     private Person currentPerson = new() { Status = PersonStatus.Cliente };
     private CrudPage<Person> crudPageRef = null!;
     
@@ -291,12 +296,36 @@
                 ? customDueDate.Value
                 : CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(promotionDataAdesao.Value, promotionTipoQuota);
             
-            await ViewModel.PromoteToSocioAsync(
+            // Promote the person to Socio
+            var promotedPerson = await ViewModel.PromoteToSocioAsync(
                 personToPromote.ID,
                 promotionDataAdesao.Value,
                 promotionTipoQuota,
                 valorQuotasCents
             );
+            
+            // Generate receipt for the promotion (same workflow as renewal)
+            try
+            {
+                var settings = ClubSettings.Get();
+                var amountCents = valorQuotasCents ?? settings.GetDefaultQuotaAmount(promotionTipoQuota);
+                var reference = $"Quota {L[promotionTipoQuota.GetResourceKey()]} {DateTime.Today.Year}";
+                var result = await ReceiptManager.CreateForPersonAsync(
+                    promotedPerson,
+                    amountCents,
+                    reference,
+                    string.Empty,
+                    DateTime.Now,
+                    forceNew: true
+                );
+                Logger.LogInformation("Generated receipt {ReceiptId} for person promotion {PersonId}", result.receipt.ID, promotedPerson.ID);
+                Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to generate receipt for person promotion {PersonId}", personToPromote.ID);
+                Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
+            }
             
             Snackbar.Add(L["PromotedSuccessfully"], Severity.Success);
             showPromoteDialog = false;

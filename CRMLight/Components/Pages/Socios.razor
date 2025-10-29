@@ -416,6 +416,9 @@
 
     private async Task AddPerson(Person person)
     {
+        // Ensure person is created as Socio when added through Socios page
+        person.Status = PersonStatus.Socio;
+        
         await ViewModel.AddPersonAsync(person);
         
         isEditMode = false;
