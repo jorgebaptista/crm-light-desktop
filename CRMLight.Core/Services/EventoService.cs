@@ -11,11 +11,11 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
     private readonly TransactionService _transactions = transactions;
     private readonly ReceiptService _receiptService = receiptService;
     private readonly ILogger<EventoService>? _logger = logger;
-    
+
     // ============================================================================
     // BASIC EVENTO CRUD
     // ============================================================================
-    
+
     public async Task<List<Evento>> GetAllEventosAsync() => await eventoRepository.GetAllAsync();
 
     public async Task<Evento?> GetEventoByIdAsync(int id) => await eventoRepository.GetByIdAsync(id);
@@ -29,7 +29,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
     // ============================================================================
     // EVENT TYPES
     // ============================================================================
-    
+
     public async Task<List<string>> GetAllEventoTiposAsync()
     {
         return await context.Set<EventoTipo>()
@@ -55,7 +55,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
     // ============================================================================
     // EVENT LANCAMENTOS (Income/Expense Movements)
     // ============================================================================
-    
+
     public async Task<List<EventoLancamento>> GetLancamentosAsync(int eventoId)
     {
         return await context.Set<EventoLancamento>()

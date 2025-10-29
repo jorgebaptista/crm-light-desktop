@@ -46,7 +46,7 @@ public class PersonServiceTests
         Assert.NotEqual(0, result.ID);
         Assert.Equal("João Silva", result.NomeCompleto);
         Assert.Equal(PersonStatus.Cliente, result.Status);
-        
+
         var saved = await db.Persons.FindAsync(result.ID);
         Assert.NotNull(saved);
         Assert.Equal("João Silva", saved!.NomeCompleto);
@@ -116,13 +116,13 @@ public class PersonServiceTests
 
         Assert.NotNull(deleted); // Returns the deleted person
         Assert.NotNull(deleted.DeletedAt); // Verify DeletedAt is set
-        
+
         // Verify soft delete persisted to database
         var deletedPerson = await db.Persons.IgnoreQueryFilters()
             .FirstOrDefaultAsync(p => p.ID == person.ID);
         Assert.NotNull(deletedPerson);
         Assert.NotNull(deletedPerson.DeletedAt);
-        
+
         // Note: GetPersonByIdAsync uses FindAsync which bypasses query filters
         // In real usage, GetAllPersonsAsync and filtered queries will exclude soft-deleted entities
     }
@@ -197,22 +197,22 @@ public class PersonServiceTests
 
         var now = DateTime.UtcNow;
         db.Persons.AddRange(
-            new Person 
-            { 
-                NomeCompleto = "Recent Inactive", 
-                Status = PersonStatus.Inactive, 
+            new Person
+            {
+                NomeCompleto = "Recent Inactive",
+                Status = PersonStatus.Inactive,
                 DataSuspensao = now.AddDays(-30) // 30 days ago
             },
-            new Person 
-            { 
-                NomeCompleto = "Old Inactive", 
-                Status = PersonStatus.Inactive, 
+            new Person
+            {
+                NomeCompleto = "Old Inactive",
+                Status = PersonStatus.Inactive,
                 DataSuspensao = now.AddDays(-100) // 100 days ago
             },
-            new Person 
-            { 
-                NomeCompleto = "Socio", 
-                Status = PersonStatus.Socio 
+            new Person
+            {
+                NomeCompleto = "Socio",
+                Status = PersonStatus.Socio
             }
         );
         await db.SaveChangesAsync();
@@ -231,24 +231,24 @@ public class PersonServiceTests
 
         var today = DateTime.Today;
         db.Persons.AddRange(
-            new Person 
-            { 
-                NomeCompleto = "Overdue Socio", 
+            new Person
+            {
+                NomeCompleto = "Overdue Socio",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Anual,
                 DataVencimentoQuotas = today.AddDays(-10) // 10 days overdue
             },
-            new Person 
-            { 
-                NomeCompleto = "Current Socio", 
+            new Person
+            {
+                NomeCompleto = "Current Socio",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Anual,
                 DataVencimentoQuotas = today.AddDays(30) // 30 days until due
             },
-            new Person 
-            { 
-                NomeCompleto = "Cliente", 
-                Status = PersonStatus.Cliente 
+            new Person
+            {
+                NomeCompleto = "Cliente",
+                Status = PersonStatus.Cliente
             }
         );
         await db.SaveChangesAsync();
@@ -268,19 +268,19 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
-            NomeCompleto = "Test Cliente", 
-            Status = PersonStatus.Cliente 
+        var person = new Person
+        {
+            NomeCompleto = "Test Cliente",
+            Status = PersonStatus.Cliente
         };
         db.Persons.Add(person);
         await db.SaveChangesAsync();
 
         var dataAdesao = new DateTime(2025, 1, 1);
         var promoted = await service.PromoteToSocioAsync(
-            person.ID, 
-            dataAdesao, 
-            TipoQuota.Anual, 
+            person.ID,
+            dataAdesao,
+            TipoQuota.Anual,
             null);
 
         Assert.Equal(PersonStatus.Socio, promoted.Status);
@@ -298,9 +298,9 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
-            NomeCompleto = "Test Inactive", 
+        var person = new Person
+        {
+            NomeCompleto = "Test Inactive",
             Status = PersonStatus.Inactive,
             DataAdesao = new DateTime(2023, 1, 1), // Original join date
             DataSuspensao = new DateTime(2024, 6, 1)
@@ -310,9 +310,9 @@ public class PersonServiceTests
 
         var dataAdesao = new DateTime(2025, 1, 1);
         var promoted = await service.PromoteToSocioAsync(
-            person.ID, 
-            dataAdesao, 
-            TipoQuota.Semestral, 
+            person.ID,
+            dataAdesao,
+            TipoQuota.Semestral,
             null);
 
         Assert.Equal(PersonStatus.Socio, promoted.Status);
@@ -328,19 +328,19 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
-            NomeCompleto = "Test Cliente", 
-            Status = PersonStatus.Cliente 
+        var person = new Person
+        {
+            NomeCompleto = "Test Cliente",
+            Status = PersonStatus.Cliente
         };
         db.Persons.Add(person);
         await db.SaveChangesAsync();
 
         var customAmount = 5000; // 50.00 EUR
         var promoted = await service.PromoteToSocioAsync(
-            person.ID, 
-            DateTime.Today, 
-            TipoQuota.Anual, 
+            person.ID,
+            DateTime.Today,
+            TipoQuota.Anual,
             customAmount);
 
         Assert.Equal(customAmount, promoted.ValorQuotas);
@@ -352,9 +352,9 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
-            NomeCompleto = "Already Socio", 
+        var person = new Person
+        {
+            NomeCompleto = "Already Socio",
             Status = PersonStatus.Socio,
             TipoQuota = TipoQuota.Anual,
             DataAdesao = DateTime.Today.AddYears(-1)
@@ -384,9 +384,9 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
-            NomeCompleto = "Test Socio", 
+        var person = new Person
+        {
+            NomeCompleto = "Test Socio",
             Status = PersonStatus.Socio,
             TipoQuota = TipoQuota.Anual,
             DataAdesao = new DateTime(2023, 1, 1),
@@ -414,10 +414,10 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
-            NomeCompleto = "Already Cliente", 
-            Status = PersonStatus.Cliente 
+        var person = new Person
+        {
+            NomeCompleto = "Already Cliente",
+            Status = PersonStatus.Cliente
         };
         db.Persons.Add(person);
         await db.SaveChangesAsync();
@@ -432,9 +432,9 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
-            NomeCompleto = "Test Socio", 
+        var person = new Person
+        {
+            NomeCompleto = "Test Socio",
             Status = PersonStatus.Socio,
             TipoQuota = TipoQuota.Anual,
             DataAdesao = new DateTime(2023, 1, 1),
@@ -462,10 +462,10 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
-            NomeCompleto = "Already Inactive", 
-            Status = PersonStatus.Inactive 
+        var person = new Person
+        {
+            NomeCompleto = "Already Inactive",
+            Status = PersonStatus.Inactive
         };
         db.Persons.Add(person);
         await db.SaveChangesAsync();
@@ -484,23 +484,23 @@ public class PersonServiceTests
 
         var today = DateTime.Today;
         db.Persons.AddRange(
-            new Person 
-            { 
-                NomeCompleto = "Overdue 1", 
+            new Person
+            {
+                NomeCompleto = "Overdue 1",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Anual,
                 DataVencimentoQuotas = today.AddDays(-40) // 40 days overdue
             },
-            new Person 
-            { 
-                NomeCompleto = "Overdue 2", 
+            new Person
+            {
+                NomeCompleto = "Overdue 2",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Semestral,
                 DataVencimentoQuotas = today.AddDays(-35) // 35 days overdue
             },
-            new Person 
-            { 
-                NomeCompleto = "Current", 
+            new Person
+            {
+                NomeCompleto = "Current",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Anual,
                 DataVencimentoQuotas = today.AddDays(30) // Not overdue
@@ -523,16 +523,16 @@ public class PersonServiceTests
 
         var today = DateTime.Today;
         db.Persons.AddRange(
-            new Person 
-            { 
-                NomeCompleto = "Within Grace", 
+            new Person
+            {
+                NomeCompleto = "Within Grace",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Anual,
                 DataVencimentoQuotas = today.AddDays(-20) // 20 days overdue
             },
-            new Person 
-            { 
-                NomeCompleto = "Beyond Grace", 
+            new Person
+            {
+                NomeCompleto = "Beyond Grace",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Anual,
                 DataVencimentoQuotas = today.AddDays(-40) // 40 days overdue
@@ -551,8 +551,8 @@ public class PersonServiceTests
     [Fact]
     public void RollbackQuotaPeriod_ValidQuota_CalculatesCorrectly()
     {
-        var person = new Person 
-        { 
+        var person = new Person
+        {
             TipoQuota = TipoQuota.Anual,
             DataVencimentoQuotas = new DateTime(2027, 6, 15) // Future date that will still be future after rollback
         };
@@ -566,8 +566,8 @@ public class PersonServiceTests
     [Fact]
     public void RollbackQuotaPeriod_RollbackToPast_ReturnsNull()
     {
-        var person = new Person 
-        { 
+        var person = new Person
+        {
             TipoQuota = TipoQuota.Anual,
             DataVencimentoQuotas = new DateTime(2024, 1, 1) // Past date
         };
@@ -583,8 +583,8 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
+        var person = new Person
+        {
             NomeCompleto = "Test Socio",
             Status = PersonStatus.Socio,
             TipoQuota = TipoQuota.Semestral,
@@ -607,10 +607,10 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
-            NomeCompleto = "Test Person", 
-            Status = PersonStatus.Cliente 
+        var person = new Person
+        {
+            NomeCompleto = "Test Person",
+            Status = PersonStatus.Cliente
         };
         db.Persons.Add(person);
         await db.SaveChangesAsync();
@@ -634,27 +634,27 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
-        var person = new Person 
-        { 
-            NomeCompleto = "Test Person", 
-            Status = PersonStatus.Cliente 
+        var person = new Person
+        {
+            NomeCompleto = "Test Person",
+            Status = PersonStatus.Cliente
         };
         db.Persons.Add(person);
         await db.SaveChangesAsync();
 
         // Cliente → Socio
         await service.PromoteToSocioAsync(person.ID, DateTime.Today, TipoQuota.Anual, null);
-        
+
         // Socio → Inactive
         await service.DemoteToInactiveAsync(person.ID, "Quota expired");
-        
+
         // Inactive → Socio (renewal/reactivation)
         // Reload to get current state, then promote again (Inactive can be promoted)
         await service.PromoteToSocioAsync(person.ID, DateTime.Today, TipoQuota.Anual, null);
 
         var final = await db.Persons.FindAsync(person.ID);
         var history = JsonSerializer.Deserialize<List<Dictionary<string, string>>>(final!.StatusHistory!);
-        
+
         Assert.NotNull(history);
         Assert.Equal(3, history!.Count); // Three status changes
     }
@@ -685,8 +685,8 @@ public class PersonServiceTests
     [Fact]
     public void IsQuotaOverdue_OverdueQuota_ReturnsTrue()
     {
-        var person = new Person 
-        { 
+        var person = new Person
+        {
             Status = PersonStatus.Socio,
             DataVencimentoQuotas = DateTime.Today.AddDays(-10)
         };
@@ -696,8 +696,8 @@ public class PersonServiceTests
     [Fact]
     public void DaysOverdue_OverdueQuota_CalculatesCorrectly()
     {
-        var person = new Person 
-        { 
+        var person = new Person
+        {
             Status = PersonStatus.Socio,
             DataVencimentoQuotas = DateTime.Today.AddDays(-15)
         };

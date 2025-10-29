@@ -106,7 +106,7 @@ public class PersonService : CrudService<Person>
     {
         var cutoff = DateTime.UtcNow.AddDays(-daysThreshold);
         _logger.LogInformation("Retrieving members inactive within last {Days} days", daysThreshold);
-        
+
         return await _context.Persons
             .Where(p => p.Status == PersonStatus.Inactive &&
                         p.DataSuspensao.HasValue &&
@@ -123,7 +123,7 @@ public class PersonService : CrudService<Person>
     {
         var today = DateTime.Today;
         _logger.LogInformation("Retrieving members with overdue quotas");
-        
+
         return await _context.Persons
             .Where(p => p.Status == PersonStatus.Socio &&
                         p.DataVencimentoQuotas.HasValue &&

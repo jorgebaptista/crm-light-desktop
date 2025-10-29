@@ -25,7 +25,7 @@ namespace CRMLight.Core.Models
         public string? Notes { get; set; }
 
         // Buyer link
-        
+
         /// <summary>
         /// Person who purchased this equipment.
         /// </summary>

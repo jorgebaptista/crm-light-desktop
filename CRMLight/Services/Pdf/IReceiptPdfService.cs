@@ -1,4 +1,4 @@
-namespace CRMLight.Services.Pdf;
+﻿namespace CRMLight.Services.Pdf;
 
 /// <summary>
 /// Service for generating PDF receipts.

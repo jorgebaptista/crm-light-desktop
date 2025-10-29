@@ -11,7 +11,7 @@ namespace CRMLight.Core.Models;
 public class Person : ISoftDeletable
 {
     // ==================== Identity ====================
-    
+
     [Key]
     public int ID { get; set; }
 
@@ -19,7 +19,7 @@ public class Person : ISoftDeletable
     public string NomeCompleto { get; set; } = string.Empty;
 
     // ==================== Status & Type ====================
-    
+
     /// <summary>
     /// Current membership status of this person.
     /// Cliente = non-member, Socio = active member, Inactive = former member
@@ -34,7 +34,7 @@ public class Person : ISoftDeletable
     public string? StatusHistory { get; set; }
 
     // ==================== Contact Information ====================
-    
+
     public string? CartaoCidadao { get; set; } = string.Empty;
     public string? NIF { get; set; } = string.Empty;
     public DateTime? DataNascimento { get; set; }
@@ -47,7 +47,7 @@ public class Person : ISoftDeletable
     public string? IBAN { get; set; } = string.Empty;
 
     // ==================== Membership Data (nullable - only for Socios) ====================
-    
+
     /// <summary>
     /// Date when person became a Socio (first time).
     /// Preserved even if they downgrade to Cliente later.
@@ -78,7 +78,7 @@ public class Person : ISoftDeletable
     public DateTime? DataSuspensao { get; set; }
 
     // ==================== Soft Delete ====================
-    
+
     /// <summary>
     /// Timestamp when this person was soft-deleted (null = active).
     /// </summary>
@@ -90,7 +90,7 @@ public class Person : ISoftDeletable
     public string? DeletedBy { get; set; }
 
     // ==================== Audit ====================
-    
+
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
     public DateTime? ModifiedUtc { get; set; }
 
@@ -114,14 +114,14 @@ public class Person : ISoftDeletable
     /// <summary>
     /// Returns true if quota is overdue (only relevant for Socios).
     /// </summary>
-    public bool IsQuotaOverdue => IsSocio && 
-                                   DataVencimentoQuotas.HasValue && 
+    public bool IsQuotaOverdue => IsSocio &&
+                                   DataVencimentoQuotas.HasValue &&
                                    DataVencimentoQuotas.Value < DateTime.Today;
 
     /// <summary>
     /// Days overdue (negative if not overdue or not a Socio).
     /// </summary>
-    public int DaysOverdue => IsQuotaOverdue 
-        ? (DateTime.Today - DataVencimentoQuotas!.Value).Days 
+    public int DaysOverdue => IsQuotaOverdue
+        ? (DateTime.Today - DataVencimentoQuotas!.Value).Days
         : 0;
 }

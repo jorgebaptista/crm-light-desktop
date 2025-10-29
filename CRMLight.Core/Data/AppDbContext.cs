@@ -42,9 +42,9 @@ namespace CRMLight.Core.Data
             }
 
             // ==================== Entity Configurations ====================
-            
+
             // ==================== NEW: Person & EventoPerson Configuration ====================
-            
+
             // Configure Person entity
             modelBuilder.Entity<Person>()
                 .HasIndex(p => p.Status);
@@ -97,7 +97,7 @@ namespace CRMLight.Core.Data
                 .OnDelete(DeleteBehavior.SetNull);
 
             // Receipt relations
-            
+
             modelBuilder.Entity<Receipt>()
                 .HasOne(r => r.Person)
                 .WithMany()
