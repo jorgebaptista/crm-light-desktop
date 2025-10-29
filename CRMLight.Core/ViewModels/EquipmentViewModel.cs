@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
 
-public class EquipmentViewModel(EquipmentService equipmentService, SocioService socioService, ClienteService clienteService, EventoService eventoService) : INotifyPropertyChanged
+public class EquipmentViewModel(EquipmentService equipmentService, PersonService personService, EventoService eventoService) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -12,8 +12,7 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     public List<EquipmentSale> Sales { get; private set; } = [];
     public List<EquipmentStockEntry> StockEntries { get; private set; } = [];
 
-    public List<Socio> Socios { get; private set; } = [];
-    public List<Cliente> Clientes { get; private set; } = [];
+    public List<Person> Persons { get; private set; } = [];
     public List<Evento> Eventos { get; private set; } = [];
 
     private int _currentItemId;
@@ -23,8 +22,7 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     public async Task LoadAsync()
     {
         Items = await equipmentService.GetAllItemsAsync();
-        Socios = await socioService.GetAllSociosAsync();
-        Clientes = await clienteService.GetAllClientesAsync();
+        Persons = await personService.GetAllAsync();
         Eventos = await eventoService.GetAllEventosAsync();
         _soldByItem = await equipmentService.GetSoldByItemAsync();
         _stockByItem = await equipmentService.GetStockTotalByItemAsync();
@@ -146,8 +144,7 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     private void NotifyAll()
     {
         OnPropertyChanged(nameof(Items));
-        OnPropertyChanged(nameof(Socios));
-        OnPropertyChanged(nameof(Clientes));
+        OnPropertyChanged(nameof(Persons));
         OnPropertyChanged(nameof(Eventos));
     }
 

@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
 
-public class EventosViewModel(EventoService eventoService, SocioService socioService, ClienteService clienteService) : INotifyPropertyChanged
+public class EventosViewModel(EventoService eventoService) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -19,18 +19,6 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
             OnPropertyChanged();
         }
     }
-
-    // Participants cache per event for richer UI
-    private readonly Dictionary<int, List<SocioSelection>> _sociosByEvento = [];
-
-    private readonly Dictionary<int, List<ClienteSelection>> _clientesByEvento = [];
-
-    // For participants modal (current event)
-    public List<SocioSelection> SociosList { get; private set; } = [];
-
-    public List<ClienteSelection> ClientesList { get; private set; } = [];
-
-    private int _currentEventoId;
 
     // Lancamentos per event (incomes/expenses)
     private readonly Dictionary<int, List<CRMLight.Core.Models.EventoLancamento>> _lancByEvento = [];
@@ -69,91 +57,9 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
         return await eventoService.GetEventoByIdAsync(id);
     }
 
-    public async Task LoadParticipantsAsync(int eventoId)
-    {
-        _currentEventoId = eventoId;
-
-        var allSocios = await socioService.GetAllSociosAsync();
-        var allClientes = await clienteService.GetAllClientesAsync();
-
-        var eventoSocios = await eventoService.GetSociosForEventoAsync(eventoId);
-        var eventoClientes = await eventoService.GetClientesForEventoAsync(eventoId);
-
-        SociosList = [.. allSocios.Select(s => new SocioSelection
-        {
-            ID = s.ID,
-            NomeCompleto = s.NomeCompleto,
-            IsSelected = eventoSocios.Any(es => es.ID == s.ID)
-        })];
-
-        _sociosByEvento[eventoId] = [.. SociosList];
-
-        ClientesList = [.. allClientes.Select(c => new ClienteSelection
-        {
-            ID = c.ID,
-            NomeCompleto = c.NomeCompleto,
-            IsSelected = eventoClientes.Any(ec => ec.ID == c.ID)
-        })];
-
-        _clientesByEvento[eventoId] = [.. ClientesList];
-    }
-
-    public async Task SaveParticipantsAsync()
-    {
-        // Remove all existing participants
-        var existingSocios = await eventoService.GetSociosForEventoAsync(_currentEventoId);
-        var existingClientes = await eventoService.GetClientesForEventoAsync(_currentEventoId);
-
-        foreach (var socio in existingSocios)
-        {
-            await eventoService.RemoveSocioFromEventoAsync(_currentEventoId, socio.ID);
-        }
-
-        foreach (var cliente in existingClientes)
-        {
-            await eventoService.RemoveClienteFromEventoAsync(_currentEventoId, cliente.ID);
-        }
-
-        // Add selected participants
-        foreach (var socio in SociosList.Where(s => s.IsSelected))
-        {
-            await eventoService.AddSocioToEventoAsync(_currentEventoId, socio.ID);
-        }
-
-        foreach (var cliente in ClientesList.Where(c => c.IsSelected))
-        {
-            await eventoService.AddClienteToEventoAsync(_currentEventoId, cliente.ID);
-        }
-
-        // Refresh cache for current event
-        _sociosByEvento[_currentEventoId] = [.. SociosList];
-        _clientesByEvento[_currentEventoId] = [.. ClientesList];
-    }
-
     protected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    public List<SocioSelection> GetSociosFor(int eventoId)
-        => _sociosByEvento.TryGetValue(eventoId, out var list) ? list : [];
-
-    public List<ClienteSelection> GetClientesFor(int eventoId)
-        => _clientesByEvento.TryGetValue(eventoId, out var list) ? list : [];
-
-    public int GetParticipantsRevenueCents(int eventoId, int precoSocio, int precoCliente)
-    {
-        var socios = GetSociosFor(eventoId).Count(s => s.IsSelected);
-        var clientes = GetClientesFor(eventoId).Count(c => c.IsSelected);
-        return (socios * precoSocio) + (clientes * precoCliente);
-    }
-
-    public async Task EnsureParticipantsLoadedAsync(int eventoId)
-    {
-        if (!_sociosByEvento.ContainsKey(eventoId) || !_clientesByEvento.ContainsKey(eventoId))
-        {
-            await LoadParticipantsAsync(eventoId);
-        }
     }
 
     public async Task LoadLancamentosAsync(int eventoId)
@@ -208,40 +114,4 @@ public class EventosViewModel(EventoService eventoService, SocioService socioSer
     }
 
     public Task EnsureEventoTipoExistsAsync(string? nome) => eventoService.EnsureEventoTipoExistsAsync(nome);
-
-    public async Task RefreshParticipantDataAsync()
-    {
-        _sociosByEvento.Clear();
-        _clientesByEvento.Clear();
-
-        if (_currentEventoId > 0)
-        {
-            await LoadParticipantsAsync(_currentEventoId);
-        }
-
-        OnPropertyChanged(string.Empty);
-    }
-
-    public async Task RefreshEventParticipantsAsync(int eventoId)
-    {
-        if (_sociosByEvento.ContainsKey(eventoId) || _clientesByEvento.ContainsKey(eventoId))
-        {
-            await LoadParticipantsAsync(eventoId);
-            OnPropertyChanged(string.Empty);
-        }
-    }
-}
-
-public class SocioSelection
-{
-    public int ID { get; set; }
-    public string NomeCompleto { get; set; } = string.Empty;
-    public bool IsSelected { get; set; }
-}
-
-public class ClienteSelection
-{
-    public int ID { get; set; }
-    public string NomeCompleto { get; set; } = string.Empty;
-    public bool IsSelected { get; set; }
 }

@@ -24,28 +24,13 @@ namespace CRMLight.Core.Models
 
         public string? Notes { get; set; }
 
-        // Buyer links (one of them may be set)
+        // Buyer link
         
         /// <summary>
-        /// NEW: Person who purchased this equipment.
-        /// This replaces SocioId and ClienteId.
+        /// Person who purchased this equipment.
         /// </summary>
         public int? PersonId { get; set; }
         public Person? Person { get; set; }
-
-        /// <summary>
-        /// LEGACY: Socio who purchased this equipment.
-        /// Deprecated - use PersonId instead.
-        /// </summary>
-        public int? SocioId { get; set; }
-        public Socio? Socio { get; set; }
-
-        /// <summary>
-        /// LEGACY: Cliente who purchased this equipment.
-        /// Deprecated - use PersonId instead.
-        /// </summary>
-        public int? ClienteId { get; set; }
-        public Cliente? Cliente { get; set; }
 
         public int? EventoId { get; set; }
         public Evento? Evento { get; set; }

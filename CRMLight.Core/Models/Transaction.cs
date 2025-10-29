@@ -85,31 +85,12 @@ public class Transaction
     // ==================== Actor Information ====================
 
     /// <summary>
-    /// NEW: Person involved in this transaction (payer or recipient).
-    /// This replaces SocioId and ClienteId.
+    /// Person involved in this transaction (payer or recipient).
     /// </summary>
     public int? PersonId { get; set; }
 
     [ForeignKey(nameof(PersonId))]
     public Person? Person { get; set; }
-
-    /// <summary>
-    /// LEGACY: Socio involved in this transaction (payer or recipient).
-    /// Deprecated - use PersonId instead.
-    /// </summary>
-    public int? SocioId { get; set; }
-
-    [ForeignKey(nameof(SocioId))]
-    public Socio? Socio { get; set; }
-
-    /// <summary>
-    /// LEGACY: Cliente involved in this transaction (payer or recipient).
-    /// Deprecated - use PersonId instead.
-    /// </summary>
-    public int? ClienteId { get; set; }
-
-    [ForeignKey(nameof(ClienteId))]
-    public Cliente? Cliente { get; set; }
 
     // ==================== Metadata ====================
 

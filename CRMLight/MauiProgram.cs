@@ -172,10 +172,8 @@ public static class MauiProgram
     private static void RegisterDomainServices(IServiceCollection services)
     {
         // Member management
-        services.AddScoped<CRMLight.Core.Services.PersonService>(); // NEW: Unified person management (replaces Socio/Cliente services)
-        services.AddScoped<SocioService>(); // LEGACY: Kept for migration period
+        services.AddScoped<CRMLight.Core.Services.PersonService>();
         services.AddScoped<SocioRenewalService>();
-        services.AddScoped<ClienteService>(); // LEGACY: Kept for migration period
 
         // Events and transactions
         services.AddScoped<EventoService>();
@@ -234,13 +232,8 @@ public static class MauiProgram
     /// </summary>
     private static void RegisterViewModels(IServiceCollection services)
     {
-        // NEW: Unified Person ViewModel
+        // ViewModels
         services.AddScoped<PersonsViewModel>();
-        
-        // LEGACY: Keep old ViewModels during migration period
-        services.AddScoped<SociosViewModel>();
-        services.AddScoped<ClientesViewModel>();
-        
         services.AddScoped<EventosViewModel>();
         services.AddScoped<BalancoViewModel>();
         services.AddScoped<HomeViewModel>();

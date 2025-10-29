@@ -21,8 +21,5 @@ namespace CRMLight.Core.Models
 
         [Required(ErrorMessage = "O campo Preço Cliente é obrigatório.")]
         public int PrecoCliente { get; set; }
-
-        public List<EventoSocio> EventoSocios { get; set; } = [];
-        public List<EventoCliente> EventoClientes { get; set; } = [];
     }
 }

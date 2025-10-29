@@ -85,8 +85,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
     {
         return await context.Set<EquipmentSale>()
             .Where(s => s.ItemId == itemId)
-            .Include(s => s.Socio)
-            .Include(s => s.Cliente)
+            .Include(s => s.Person)
             .Include(s => s.Evento)
             .OrderByDescending(s => s.When)
             .ToListAsync();
@@ -114,8 +113,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
                     IncomeCents = totalCents,
                     ExpenseCents = 0,
                     EquipmentSaleId = sale.ID,
-                    SocioId = sale.SocioId,
-                    ClienteId = sale.ClienteId,
+                    PersonId = sale.PersonId,
                     EventoId = sale.EventoId,
                     Notes = sale.Notes,
                     IsProjected = false,

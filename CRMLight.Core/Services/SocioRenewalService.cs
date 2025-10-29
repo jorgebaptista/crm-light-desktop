@@ -7,25 +7,20 @@ namespace CRMLight.Core.Services;
 
 /// <summary>
 /// Service for renewing member (Person with Status=Socio) quotas.
-/// Updated to work with unified Person model instead of legacy Socio entity.
+/// Works with unified Person model.
 /// </summary>
 public class SocioRenewalService
 {
     private readonly IGenericRepository<Person> _personRepo;
-    private readonly IGenericRepository<Socio> _legacySocioRepo; // LEGACY: Kept for migration period
     private readonly ILogger<SocioRenewalService>? _logger;
 
     public SocioRenewalService(
         IGenericRepository<Person> personRepo,
-        IGenericRepository<Socio> legacySocioRepo,
         ILogger<SocioRenewalService>? logger = null)
     {
         _personRepo = personRepo;
-        _legacySocioRepo = legacySocioRepo;
         _logger = logger;
     }
-
-    // ==================== NEW: Person-based Renewal ====================
 
     /// <summary>
     /// Renews a Person's membership (must have Status = Socio).
@@ -69,34 +64,6 @@ public class SocioRenewalService
         await _personRepo.UpdateAsync(person);
 
         return (person, newDue);
-    }
-
-    // ==================== LEGACY: Socio-based Renewal (Deprecated) ====================
-
-    /// <summary>
-    /// LEGACY: Renews a Socio entity.
-    /// This method is deprecated and will be removed after migration to Person model is complete.
-    /// Use RenewPersonAsync instead.
-    /// </summary>
-    [Obsolete("Use RenewPersonAsync instead. This method works with legacy Socio entities.")]
-    public async Task<(Socio socio, DateTime? newDueDate)> RenewAsync(Socio socio, DateTime now)
-    {
-        ArgumentNullException.ThrowIfNull(socio);
-
-        var baseDate = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > now.Date
-            ? socio.DataVencimentoQuotas.Value
-            : now;
-
-        var newDue = DateUtils.CalculateQuotaDueDate(baseDate, socio.TipoQuota);
-
-        _logger?.LogInformation(
-            "Renewing membership for socio {SocioId} - PrevDue: {PrevDue}, BaseDate: {BaseDate}, NewDue: {NewDue}, TipoQuota: {TipoQuota}",
-            socio.ID, socio.DataVencimentoQuotas, baseDate, newDue, socio.TipoQuota);
-
-        socio.DataVencimentoQuotas = newDue;
-        await _legacySocioRepo.UpdateAsync(socio);
-
-        return (socio, newDue);
     }
 }
 

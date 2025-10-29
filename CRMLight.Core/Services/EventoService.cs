@@ -6,11 +6,16 @@ using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class EventoService(IGenericRepository<Evento> eventoRepository, IGenericRepository<EventoSocio> eventoSocioRepository, IGenericRepository<EventoCliente> eventoClienteRepository, AppDbContext context, TransactionService transactions, ReceiptService receiptService, ILogger<EventoService>? logger = null)
+public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbContext context, TransactionService transactions, ReceiptService receiptService, ILogger<EventoService>? logger = null)
 {
     private readonly TransactionService _transactions = transactions;
     private readonly ReceiptService _receiptService = receiptService;
     private readonly ILogger<EventoService>? _logger = logger;
+    
+    // ============================================================================
+    // BASIC EVENTO CRUD
+    // ============================================================================
+    
     public async Task<List<Evento>> GetAllEventosAsync() => await eventoRepository.GetAllAsync();
 
     public async Task<Evento?> GetEventoByIdAsync(int id) => await eventoRepository.GetByIdAsync(id);
@@ -21,349 +26,10 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
 
     public async Task<Evento?> DeleteEventoAsync(int id) => await eventoRepository.DeleteAsync(id);
 
-    public async Task<List<Socio>> GetSociosForEventoAsync(int eventoId)
-    {
-        return await context.Set<EventoSocio>()
-            .Where(es => es.EventoId == eventoId)
-            .Include(es => es.Socio)
-            .Select(es => es.Socio)
-            .ToListAsync();
-    }
-
-    public async Task<List<Cliente>> GetClientesForEventoAsync(int eventoId)
-    {
-        return await context.Set<EventoCliente>()
-            .Where(ec => ec.EventoId == eventoId)
-            .Include(ec => ec.Cliente)
-            .Select(ec => ec.Cliente)
-            .ToListAsync();
-    }
-
-    /// <summary>
-    /// Gets all participants (sócios and clientes) for an event with their details, receipts, and transactions.
-    /// </summary>
-    public async Task<(List<EventoSocio> socios, List<EventoCliente> clientes)> GetParticipantsWithDetailsAsync(int eventoId)
-    {
-        var socios = await context.Set<EventoSocio>()
-            .Where(es => es.EventoId == eventoId)
-            .Include(es => es.Socio)
-            .Include(es => es.Receipt)
-            .ToListAsync();
-
-        var clientes = await context.Set<EventoCliente>()
-            .Where(ec => ec.EventoId == eventoId)
-            .Include(ec => ec.Cliente)
-            .Include(ec => ec.Receipt)
-            .ToListAsync();
-
-        return (socios, clientes);
-    }
-
-    /// <summary>
-    /// Adds a sócio as a participant to an event. Creates a transaction and optional receipt.
-    /// </summary>
-    /// <param name="eventoId">Event ID</param>
-    /// <param name="socioId">Sócio ID</param>
-    /// <param name="receipt">Optional receipt to link. If null, no receipt is generated.</param>
-    public async Task<EventoSocio> AddSocioParticipantAsync(int eventoId, int socioId, Receipt? receipt = null)
-    {
-        // Check if participant already exists
-        var exists = await context.Set<EventoSocio>()
-            .AnyAsync(es => es.EventoId == eventoId && es.SocioId == socioId && !es.IsVoided);
-
-        if (exists)
-        {
-            _logger?.LogWarning("Sócio {SocioId} is already a participant in event {EventoId}", socioId, eventoId);
-            throw new InvalidOperationException("Participant already registered for this event");
-        }
-
-        // Get event and socio details
-        var evento = await eventoRepository.GetByIdAsync(eventoId);
-        if (evento == null)
-        {
-            _logger?.LogError("Event {EventoId} not found", eventoId);
-            throw new InvalidOperationException("Event not found");
-        }
-
-        var socio = await context.Set<Socio>().FindAsync(socioId);
-        if (socio == null)
-        {
-            _logger?.LogError("Sócio {SocioId} not found", socioId);
-            throw new InvalidOperationException("Sócio not found");
-        }
-
-        // Create transaction for the income
-        var transaction = new Transaction
-        {
-            TransactionDate = DateTime.UtcNow,
-            IncomeCents = evento.PrecoSocio,
-            ExpenseCents = 0,
-            Type = TransactionType.EventIncome,
-            Description = $"{evento.NomeEvento} - {socio.NomeCompleto}",
-            SocioId = socioId,
-            EventoId = eventoId
-        };
-        context.Set<Transaction>().Add(transaction);
-        await context.SaveChangesAsync(); // Save to get transaction ID
-
-        // Create participant entry
-        var eventoSocio = new EventoSocio
-        {
-            EventoId = eventoId,
-            SocioId = socioId,
-            TransactionId = transaction.ID,
-            ReceiptId = receipt?.ID,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        await eventoSocioRepository.CreateAsync(eventoSocio);
-
-        _logger?.LogInformation("Added sócio {SocioId} as participant to event {EventoId} with transaction {TransactionId}",
-            socioId, eventoId, transaction.ID);
-
-        return eventoSocio;
-    }
-
-    /// <summary>
-    /// Adds a cliente as a participant to an event. Creates a transaction and optional receipt.
-    /// </summary>
-    /// <param name="eventoId">Event ID</param>
-    /// <param name="clienteId">Cliente ID</param>
-    /// <param name="receipt">Optional receipt to link. If null, no receipt is generated.</param>
-    public async Task<EventoCliente> AddClienteParticipantAsync(int eventoId, int clienteId, Receipt? receipt = null)
-    {
-        // Check if participant already exists
-        var exists = await context.Set<EventoCliente>()
-            .AnyAsync(ec => ec.EventoId == eventoId && ec.ClienteId == clienteId && !ec.IsVoided);
-
-        if (exists)
-        {
-            _logger?.LogWarning("Cliente {ClienteId} is already a participant in event {EventoId}", clienteId, eventoId);
-            throw new InvalidOperationException("Participant already registered for this event");
-        }
-
-        // Get event and cliente details
-        var evento = await eventoRepository.GetByIdAsync(eventoId);
-        if (evento == null)
-        {
-            _logger?.LogError("Event {EventoId} not found", eventoId);
-            throw new InvalidOperationException("Event not found");
-        }
-
-        var cliente = await context.Set<Cliente>().FindAsync(clienteId);
-        if (cliente == null)
-        {
-            _logger?.LogError("Cliente {ClienteId} not found", clienteId);
-            throw new InvalidOperationException("Cliente not found");
-        }
-
-        // Create transaction for the income
-        var transaction = new Transaction
-        {
-            TransactionDate = DateTime.UtcNow,
-            IncomeCents = evento.PrecoCliente,
-            ExpenseCents = 0,
-            Type = TransactionType.EventIncome,
-            Description = $"{evento.NomeEvento} - {cliente.NomeCompleto}",
-            ClienteId = clienteId,
-            EventoId = eventoId
-        };
-        context.Set<Transaction>().Add(transaction);
-        await context.SaveChangesAsync(); // Save to get transaction ID
-
-        // Create participant entry
-        var eventoCliente = new EventoCliente
-        {
-            EventoId = eventoId,
-            ClienteId = clienteId,
-            TransactionId = transaction.ID,
-            ReceiptId = receipt?.ID,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        await eventoClienteRepository.CreateAsync(eventoCliente);
-
-        _logger?.LogInformation("Added cliente {ClienteId} as participant to event {EventoId} with transaction {TransactionId}",
-            clienteId, eventoId, transaction.ID);
-
-        return eventoCliente;
-    }
-
-    /// <summary>
-    /// Voids a sócio participant. Also deletes the associated transaction and voids the receipt if they exist.
-    /// </summary>
-    /// <param name="participantId">EventoSocio ID</param>
-    /// <param name="reason">Reason for voiding</param>
-    public async Task VoidSocioParticipantAsync(int participantId, string reason)
-    {
-        var participant = await context.Set<EventoSocio>()
-            .Include(es => es.Receipt)
-            .FirstOrDefaultAsync(es => es.Id == participantId);
-
-        if (participant == null)
-        {
-            _logger?.LogError("Sócio participant {ParticipantId} not found", participantId);
-            throw new InvalidOperationException("Participant not found");
-        }
-
-        if (participant.IsVoided)
-        {
-            _logger?.LogWarning("Sócio participant {ParticipantId} is already voided", participantId);
-            return;
-        }
-
-        // Void the participant
-        participant.IsVoided = true;
-        participant.VoidedReason = reason;
-        participant.VoidedAt = DateTime.UtcNow;
-
-        // Void the transaction if it exists
-        if (participant.TransactionId.HasValue)
-        {
-            await _transactions.VoidTransactionAsync(participant.TransactionId.Value, reason);
-        }
-
-        // Void the receipt if it exists
-        if (participant.ReceiptId.HasValue)
-        {
-            await _receiptService.MarkVoidedAsync(participant.ReceiptId.Value, $"Participant voided: {reason}");
-        }
-
-        await context.SaveChangesAsync();
-
-        _logger?.LogInformation("Voided sócio participant {ParticipantId} with reason: {Reason}", participantId, reason);
-    }
-
-    /// <summary>
-    /// Voids a cliente participant. Also deletes the associated transaction and voids the receipt if they exist.
-    /// </summary>
-    /// <param name="participantId">EventoCliente ID</param>
-    /// <param name="reason">Reason for voiding</param>
-    public async Task VoidClienteParticipantAsync(int participantId, string reason)
-    {
-        var participant = await context.Set<EventoCliente>()
-            .Include(ec => ec.Receipt)
-            .FirstOrDefaultAsync(ec => ec.Id == participantId);
-
-        if (participant == null)
-        {
-            _logger?.LogError("Cliente participant {ParticipantId} not found", participantId);
-            throw new InvalidOperationException("Participant not found");
-        }
-
-        if (participant.IsVoided)
-        {
-            _logger?.LogWarning("Cliente participant {ParticipantId} is already voided", participantId);
-            return;
-        }
-
-        // Void the participant
-        participant.IsVoided = true;
-        participant.VoidedReason = reason;
-        participant.VoidedAt = DateTime.UtcNow;
-
-        // Void the transaction if it exists
-        if (participant.TransactionId.HasValue)
-        {
-            await _transactions.VoidTransactionAsync(participant.TransactionId.Value, reason);
-        }
-
-        // Void the receipt if it exists
-        if (participant.ReceiptId.HasValue)
-        {
-            await _receiptService.MarkVoidedAsync(participant.ReceiptId.Value, $"Participant voided: {reason}");
-        }
-
-        await context.SaveChangesAsync();
-
-        _logger?.LogInformation("Voided cliente participant {ParticipantId} with reason: {Reason}", participantId, reason);
-    }
-
-    /// <summary>
-    /// Updates a socio participant with a receipt ID (for generating receipts later).
-    /// </summary>
-    public async Task UpdateSocioParticipantReceiptAsync(int participantId, int receiptId)
-    {
-        var participant = await context.Set<EventoSocio>().FindAsync(participantId);
-        if (participant == null)
-        {
-            throw new InvalidOperationException("Participant not found");
-        }
-
-        participant.ReceiptId = receiptId;
-        await context.SaveChangesAsync();
-
-        _logger?.LogInformation("Updated socio participant {ParticipantId} with receipt {ReceiptId}", participantId, receiptId);
-    }
-
-    /// <summary>
-    /// Updates a cliente participant with a receipt ID (for generating receipts later).
-    /// </summary>
-    public async Task UpdateClienteParticipantReceiptAsync(int participantId, int receiptId)
-    {
-        var participant = await context.Set<EventoCliente>().FindAsync(participantId);
-        if (participant == null)
-        {
-            throw new InvalidOperationException("Participant not found");
-        }
-
-        participant.ReceiptId = receiptId;
-        await context.SaveChangesAsync();
-
-        _logger?.LogInformation("Updated cliente participant {ParticipantId} with receipt {ReceiptId}", participantId, receiptId);
-    }
-
-    // Legacy methods - kept for backward compatibility but marked as obsolete
-    // TODO: Remove these methods before v1.0 release - only kept for test backward compatibility during development
-    // No active code uses these methods (verified 2025-10-28)
-
-    [Obsolete("Use AddSocioParticipantAsync instead. This method does not create transactions or support receipts.")]
-    public async Task AddSocioToEventoAsync(int eventoId, int socioId)
-    {
-        var exists = await context.Set<EventoSocio>()
-            .AnyAsync(es => es.EventoId == eventoId && es.SocioId == socioId);
-        if (exists) return;
-        var eventoSocio = new EventoSocio { EventoId = eventoId, SocioId = socioId };
-        await eventoSocioRepository.CreateAsync(eventoSocio);
-    }
-
-    [Obsolete("Use AddClienteParticipantAsync instead. This method does not create transactions or support receipts.")]
-    public async Task AddClienteToEventoAsync(int eventoId, int clienteId)
-    {
-        var exists = await context.Set<EventoCliente>()
-            .AnyAsync(ec => ec.EventoId == eventoId && ec.ClienteId == clienteId);
-        if (exists) return;
-        var eventoCliente = new EventoCliente { EventoId = eventoId, ClienteId = clienteId };
-        await eventoClienteRepository.CreateAsync(eventoCliente);
-    }
-
-    [Obsolete("Use VoidSocioParticipantAsync instead. This method hard-deletes and does not support voiding.")]
-    public async Task RemoveSocioFromEventoAsync(int eventoId, int socioId)
-    {
-        var eventoSocio = await context.Set<EventoSocio>()
-            .FirstOrDefaultAsync(es => es.EventoId == eventoId && es.SocioId == socioId);
-
-        if (eventoSocio != null)
-        {
-            context.Set<EventoSocio>().Remove(eventoSocio);
-            await context.SaveChangesAsync();
-        }
-    }
-
-    [Obsolete("Use VoidClienteParticipantAsync instead. This method hard-deletes and does not support voiding.")]
-    public async Task RemoveClienteFromEventoAsync(int eventoId, int clienteId)
-    {
-        var eventoCliente = await context.Set<EventoCliente>()
-            .FirstOrDefaultAsync(ec => ec.EventoId == eventoId && ec.ClienteId == clienteId);
-
-        if (eventoCliente != null)
-        {
-            context.Set<EventoCliente>().Remove(eventoCliente);
-            await context.SaveChangesAsync();
-        }
-    }
-
-    // Event types
+    // ============================================================================
+    // EVENT TYPES
+    // ============================================================================
+    
     public async Task<List<string>> GetAllEventoTiposAsync()
     {
         return await context.Set<EventoTipo>()
@@ -386,7 +52,10 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         }
     }
 
-    // Event incomes/expenses (lancamentos)
+    // ============================================================================
+    // EVENT LANCAMENTOS (Income/Expense Movements)
+    // ============================================================================
+    
     public async Task<List<EventoLancamento>> GetLancamentosAsync(int eventoId)
     {
         return await context.Set<EventoLancamento>()
@@ -663,7 +332,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
     }
 
     // ============================================================================
-    // PERSON-BASED METHODS (New unified approach)
+    // PERSON-BASED PARTICIPANTS (New unified approach)
     // ============================================================================
 
     /// <summary>

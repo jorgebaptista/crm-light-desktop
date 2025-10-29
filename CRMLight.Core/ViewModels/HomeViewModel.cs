@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
 
-public class HomeViewModel(SocioService socioService, EventoService eventoService) : INotifyPropertyChanged
+public class HomeViewModel(PersonService personService, EventoService eventoService) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -92,9 +92,9 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
         }
     }
 
-    private List<Socio> _aniversariantesHoje = [];
+    private List<Person> _aniversariantesHoje = [];
 
-    public List<Socio> AniversariantesHoje
+    public List<Person> AniversariantesHoje
     {
         get => _aniversariantesHoje;
         private set
@@ -122,25 +122,26 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
 
         try
         {
-            // Get real member count
-            var allSocios = await socioService.GetAllSociosAsync();
-            MembrosAtivos = allSocios.Count;
+            // Get real member count (only active Socios)
+            var allPersons = await personService.GetAllAsync();
+            var activeMembers = allPersons.Where(p => p.Status == PersonStatus.Socio).ToList();
+            MembrosAtivos = activeMembers.Count;
 
-            // Birthdays today
+            // Birthdays today (all persons with birthdays, not just Socios)
             var today = DateTime.Today;
-            AniversariantesHoje = [.. allSocios.Where(s => s.DataNascimento.HasValue &&
-                                                           s.DataNascimento.Value.Month == today.Month &&
-                                                           s.DataNascimento.Value.Day == today.Day)];
+            AniversariantesHoje = [.. allPersons.Where(p => p.DataNascimento.HasValue &&
+                                                            p.DataNascimento.Value.Month == today.Month &&
+                                                            p.DataNascimento.Value.Day == today.Day)];
 
             // Upcoming birthdays in next 7 days (excluding today)
-            ProximosAniversarios = [.. allSocios
-                .Where(s => s.DataNascimento.HasValue)
-                .Select(s => new { Socio = s, Next = CRMLight.Core.Utils.DateUtils.NextBirthday(s.DataNascimento!.Value, today) })
+            ProximosAniversarios = [.. allPersons
+                .Where(p => p.DataNascimento.HasValue)
+                .Select(p => new { Person = p, Next = CRMLight.Core.Utils.DateUtils.NextBirthday(p.DataNascimento!.Value, today) })
                 .Where(x => x.Next > today && (x.Next - today).TotalDays <= 7)
                 .Select(x => new UpcomingBirthday
                 {
-                    Id = x.Socio.ID,
-                    NomeCompleto = x.Socio.NomeCompleto,
+                    Id = x.Person.ID,
+                    NomeCompleto = x.Person.NomeCompleto,
                     Data = x.Next,
                     DaysUntil = (x.Next - today).Days
                 })
@@ -152,18 +153,18 @@ public class HomeViewModel(SocioService socioService, EventoService eventoServic
             var currentYear = DateTime.Now.Year;
             EventosEsteMes = allEventos.Count(e => e.DataEvento.Month == currentMonth && e.DataEvento.Year == currentYear);
 
-            // Calculate financial data based on member quotas
-            var totalQuotas = allSocios
-                .Where(s => s.ValorQuotas.HasValue)
-                .Sum(s => s.ValorQuotas!.Value);
+            // Calculate financial data based on member quotas (only Socios)
+            var totalQuotas = activeMembers
+                .Where(p => p.ValorQuotas.HasValue)
+                .Sum(p => p.ValorQuotas!.Value);
 
             // Convert from cents to euros
             SaldoAtual = totalQuotas / 100.0m;
 
             // Calculate this month's income (simplified - quotas for active members)
-            EntradasEsteMes = allSocios
-                .Where(s => s.ValorQuotas.HasValue && s.DataVencimentoQuotas >= DateTime.Now.AddDays(-30))
-                .Sum(s => s.ValorQuotas!.Value) / 100.0m;
+            EntradasEsteMes = activeMembers
+                .Where(p => p.ValorQuotas.HasValue && p.DataVencimentoQuotas >= DateTime.Now.AddDays(-30))
+                .Sum(p => p.ValorQuotas!.Value) / 100.0m;
 
             // Mock expenses (you can connect to real expense tracking later)
             DespesasEsteMes = EntradasEsteMes * 0.35m; // 35% of income as expenses

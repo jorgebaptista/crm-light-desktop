@@ -9,23 +9,12 @@ public class Receipt
     public int ID { get; set; }
 
     /// <summary>
-    /// NEW: Person who this receipt is issued to.
-    /// This replaces SocioId.
+    /// Person who this receipt is issued to.
     /// </summary>
     public int? PersonId { get; set; }
 
     [ForeignKey(nameof(PersonId))]
     public Person? Person { get; set; }
-
-    /// <summary>
-    /// LEGACY: Socio who this receipt is issued to.
-    /// Deprecated - use PersonId instead.
-    /// </summary>
-    [Required]
-    public int SocioId { get; set; }
-
-    [ForeignKey(nameof(SocioId))]
-    public Socio? Socio { get; set; }
 
     [Required]
     [MaxLength(32)]

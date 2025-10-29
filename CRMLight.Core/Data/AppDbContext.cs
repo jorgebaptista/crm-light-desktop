@@ -7,15 +7,9 @@ namespace CRMLight.Core.Data
 {
     public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
     {
-        // New unified model (replacing Socios + Clientes)
+        // Unified Person model
         public DbSet<Person> Persons { get; set; }
         public DbSet<EventoPerson> EventoPersons { get; set; }
-
-        // Legacy tables (will be dropped after successful migration)
-        public DbSet<Socio> Socios { get; set; }
-        public DbSet<Cliente> Clientes { get; set; }
-        public DbSet<EventoSocio> EventoSocios { get; set; }
-        public DbSet<EventoCliente> EventoClientes { get; set; }
 
         // Other entities
         public DbSet<Evento> Eventos { get; set; }
@@ -79,42 +73,6 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(ep => ep.PersonId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // ==================== LEGACY: Socio/Cliente Configuration ====================
-            
-            // Configure many-to-many relationship for Evento-Socio
-            // Unique constraint only for non-voided records (allows re-adding after void)
-            modelBuilder.Entity<EventoSocio>()
-                .HasIndex(es => new { es.EventoId, es.SocioId })
-                .IsUnique()
-                .HasFilter("[IsVoided] = 0");
-
-            modelBuilder.Entity<EventoSocio>()
-                .HasOne(es => es.Evento)
-                .WithMany(e => e.EventoSocios)
-                .HasForeignKey(es => es.EventoId);
-
-            modelBuilder.Entity<EventoSocio>()
-                .HasOne(es => es.Socio)
-                .WithMany()
-                .HasForeignKey(es => es.SocioId);
-
-            // Configure many-to-many relationship for Evento-Cliente
-            // Unique constraint only for non-voided records (allows re-adding after void)
-            modelBuilder.Entity<EventoCliente>()
-                .HasIndex(ec => new { ec.EventoId, ec.ClienteId })
-                .IsUnique()
-                .HasFilter("[IsVoided] = 0");
-
-            modelBuilder.Entity<EventoCliente>()
-                .HasOne(ec => ec.Evento)
-                .WithMany(e => e.EventoClientes)
-                .HasForeignKey(ec => ec.EventoId);
-
-            modelBuilder.Entity<EventoCliente>()
-                .HasOne(ec => ec.Cliente)
-                .WithMany()
-                .HasForeignKey(ec => ec.ClienteId);
-
             // Configure lancamentos relationship
             modelBuilder.Entity<EventoLancamento>()
                 .HasOne(l => l.Evento)
@@ -140,18 +98,10 @@ namespace CRMLight.Core.Data
 
             // Receipt relations
             
-            // NEW: Receipt <-> Person relationship
             modelBuilder.Entity<Receipt>()
                 .HasOne(r => r.Person)
                 .WithMany()
                 .HasForeignKey(r => r.PersonId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            // LEGACY: Keep old relationship for migration period
-            modelBuilder.Entity<Receipt>()
-                .HasOne(r => r.Socio)
-                .WithMany()
-                .HasForeignKey(r => r.SocioId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<ReceiptAudit>()
@@ -160,24 +110,10 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(a => a.ReceiptId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // NEW: EquipmentSale <-> Person relationship
             modelBuilder.Entity<EquipmentSale>()
                 .HasOne(s => s.Person)
                 .WithMany()
                 .HasForeignKey(s => s.PersonId)
-                .OnDelete(DeleteBehavior.NoAction);
-
-            // LEGACY: Keep old relationships for migration period
-            modelBuilder.Entity<EquipmentSale>()
-                .HasOne(s => s.Socio)
-                .WithMany()
-                .HasForeignKey(s => s.SocioId)
-                .OnDelete(DeleteBehavior.NoAction);
-
-            modelBuilder.Entity<EquipmentSale>()
-                .HasOne(s => s.Cliente)
-                .WithMany()
-                .HasForeignKey(s => s.ClienteId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             modelBuilder.Entity<EquipmentSale>()
@@ -224,24 +160,10 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(t => t.EventoId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // NEW: Transaction <-> Person relationship
             modelBuilder.Entity<Transaction>()
                 .HasOne(t => t.Person)
                 .WithMany()
                 .HasForeignKey(t => t.PersonId)
-                .OnDelete(DeleteBehavior.SetNull);
-
-            // LEGACY: Keep old relationships for migration period
-            modelBuilder.Entity<Transaction>()
-                .HasOne(t => t.Socio)
-                .WithMany()
-                .HasForeignKey(t => t.SocioId)
-                .OnDelete(DeleteBehavior.SetNull);
-
-            modelBuilder.Entity<Transaction>()
-                .HasOne(t => t.Cliente)
-                .WithMany()
-                .HasForeignKey(t => t.ClienteId)
                 .OnDelete(DeleteBehavior.SetNull);
 
             modelBuilder.Entity<TransactionAttachment>()

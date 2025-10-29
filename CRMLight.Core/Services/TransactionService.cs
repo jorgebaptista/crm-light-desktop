@@ -32,14 +32,13 @@ public class TransactionService
 
         var transactions = await _context.Transactions
             .Include(t => t.Receipt)
-                .ThenInclude(r => r!.Socio)
+                .ThenInclude(r => r!.Person)
             .Include(t => t.EventoLancamento)
                 .ThenInclude(el => el!.Evento)
             .Include(t => t.EquipmentSale)
                 .ThenInclude(es => es!.Item)
             .Include(t => t.Evento)
-            .Include(t => t.Socio)
-            .Include(t => t.Cliente)
+            .Include(t => t.Person)
             .Include(t => t.Attachments)
             .Where(t => t.TransactionDate >= startDate && t.TransactionDate <= endDate && !t.IsVoided)
             .OrderByDescending(t => t.TransactionDate)
@@ -60,14 +59,13 @@ public class TransactionService
 
         return await _context.Transactions
             .Include(t => t.Receipt)
-                .ThenInclude(r => r!.Socio)
+                .ThenInclude(r => r!.Person)
             .Include(t => t.EventoLancamento)
                 .ThenInclude(el => el!.Evento)
             .Include(t => t.EquipmentSale)
                 .ThenInclude(es => es!.Item)
             .Include(t => t.Evento)
-            .Include(t => t.Socio)
-            .Include(t => t.Cliente)
+            .Include(t => t.Person)
             .Include(t => t.Attachments)
             .Where(t => t.TransactionDate >= startDate && t.TransactionDate <= endDate && !t.IsVoided)
             .OrderByDescending(t => t.TransactionDate)
@@ -83,14 +81,13 @@ public class TransactionService
     {
         return await _context.Transactions
             .Include(t => t.Receipt)
-                .ThenInclude(r => r!.Socio)
+                .ThenInclude(r => r!.Person)
             .Include(t => t.EventoLancamento)
                 .ThenInclude(el => el!.Evento)
             .Include(t => t.EquipmentSale)
                 .ThenInclude(es => es!.Item)
             .Include(t => t.Evento)
-            .Include(t => t.Socio)
-            .Include(t => t.Cliente)
+            .Include(t => t.Person)
             .Include(t => t.Attachments)
             .FirstOrDefaultAsync(t => t.ID == id);
     }
@@ -286,8 +283,7 @@ public class TransactionService
     public async Task<List<Transaction>> GetTransactionsByTypeAsync(TransactionType type, int? year = null)
     {
         var query = _context.Transactions
-            .Include(t => t.Socio)
-            .Include(t => t.Cliente)
+            .Include(t => t.Person)
             .Include(t => t.Evento)
             .Where(t => t.Type == type);
 

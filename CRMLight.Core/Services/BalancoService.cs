@@ -64,11 +64,9 @@ public class BalancoService
             ReceiptNumber = t.Receipt?.Number,
             ReceiptReference = t.Receipt?.Reference,
 
-            // Actor information
-            SocioId = t.SocioId,
-            SocioNome = t.Socio?.NomeCompleto,
-            ClienteId = t.ClienteId,
-            ClienteNome = t.Cliente?.NomeCompleto,
+            // Actor information (Person)
+            PersonId = t.PersonId,
+            PersonNome = t.Person?.NomeCompleto,
 
             // Details
             Detalhes = t.Notes,
@@ -145,11 +143,9 @@ public class BalancoItem
     public string? ReceiptNumber { get; set; }
     public string? ReceiptReference { get; set; }
 
-    // Actor information
-    public int? SocioId { get; set; }
-    public string? SocioNome { get; set; }
-    public int? ClienteId { get; set; }
-    public string? ClienteNome { get; set; }
+    // Actor information (Person)
+    public int? PersonId { get; set; }
+    public string? PersonNome { get; set; }
 
     // Equipment sale details
     public string? ItemName { get; set; }
