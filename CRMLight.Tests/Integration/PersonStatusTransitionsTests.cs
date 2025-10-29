@@ -169,7 +169,7 @@ public class PersonStatusTransitionsTests : IDisposable
         Assert.NotNull(updated);
         Assert.Equal(PersonStatus.Inactive, updated.Status);
         Assert.NotNull(updated.DataSuspensao);
-        
+
         // Quota fields preserved for historical record
         Assert.Equal(TipoQuota.Anual, updated.TipoQuota);
         Assert.Equal(DateTime.Today.AddMonths(6).Date, updated.DataVencimentoQuotas!.Value.Date);
@@ -233,5 +233,144 @@ public class PersonStatusTransitionsTests : IDisposable
         Assert.Equal(DateTime.Today.AddMonths(12).Date, promoted.DataVencimentoQuotas!.Value.Date);
         Assert.Equal(4500, promoted.ValorQuotas);
         Assert.Null(promoted.DataSuspensao); // Cleared on promotion
+    }
+
+    [Fact]
+    public async Task ArchiveLongTermInactiveMembersAsync_ShouldDemoteOnlyOldInactive()
+    {
+        // Arrange: Create multiple Inactive members with different suspension dates
+        var oldInactive1 = new Person
+        {
+            NomeCompleto = "Carlos Antunes",
+            Status = PersonStatus.Inactive,
+            DataAdesao = DateTime.Today.AddYears(-2),
+            DataSuspensao = DateTime.Today.AddDays(-100), // 100 days ago
+            TipoQuota = TipoQuota.Anual,
+            DataVencimentoQuotas = DateTime.Today.AddMonths(-4),
+            Email = "carlos@example.com"
+        };
+        var oldInactive2 = new Person
+        {
+            NomeCompleto = "Beatriz Oliveira",
+            Status = PersonStatus.Inactive,
+            DataAdesao = DateTime.Today.AddYears(-1),
+            DataSuspensao = DateTime.Today.AddDays(-91), // 91 days ago (just over threshold)
+            TipoQuota = TipoQuota.Semestral,
+            DataVencimentoQuotas = DateTime.Today.AddMonths(-3),
+            Email = "beatriz@example.com"
+        };
+        var recentInactive = new Person
+        {
+            NomeCompleto = "Diogo Martins",
+            Status = PersonStatus.Inactive,
+            DataAdesao = DateTime.Today.AddMonths(-8),
+            DataSuspensao = DateTime.Today.AddDays(-60), // Only 60 days ago (within threshold)
+            TipoQuota = TipoQuota.Anual,
+            DataVencimentoQuotas = DateTime.Today.AddMonths(-2),
+            Email = "diogo@example.com"
+        };
+
+        await _personService.AddPersonAsync(oldInactive1);
+        await _personService.AddPersonAsync(oldInactive2);
+        await _personService.AddPersonAsync(recentInactive);
+
+        // Act: Archive members inactive for > 90 days
+        var archivedCount = await _personService.ArchiveLongTermInactiveMembersAsync(daysThreshold: 90);
+
+        // Assert: Only 2 old inactive members archived
+        Assert.Equal(2, archivedCount);
+
+        // Verify old inactive members were demoted to Cliente
+        var carlos = await _personService.GetPersonByIdAsync(oldInactive1.ID);
+        Assert.NotNull(carlos);
+        Assert.Equal(PersonStatus.Cliente, carlos.Status);
+        Assert.Null(carlos.TipoQuota); // Quota fields cleared
+        Assert.Null(carlos.DataVencimentoQuotas);
+
+        var beatriz = await _personService.GetPersonByIdAsync(oldInactive2.ID);
+        Assert.NotNull(beatriz);
+        Assert.Equal(PersonStatus.Cliente, beatriz.Status);
+        Assert.Null(beatriz.TipoQuota);
+        Assert.Null(beatriz.DataVencimentoQuotas);
+
+        // Verify recent inactive member was NOT archived
+        var diogo = await _personService.GetPersonByIdAsync(recentInactive.ID);
+        Assert.NotNull(diogo);
+        Assert.Equal(PersonStatus.Inactive, diogo.Status); // Still Inactive
+        Assert.NotNull(diogo.TipoQuota); // Quota fields preserved
+        Assert.NotNull(diogo.DataVencimentoQuotas);
+    }
+
+    [Fact]
+    public async Task ArchiveLongTermInactiveMembersAsync_WithNoOldInactive_ReturnsZero()
+    {
+        // Arrange: Create only recent inactive members
+        var recentInactive1 = new Person
+        {
+            NomeCompleto = "Fernanda Silva",
+            Status = PersonStatus.Inactive,
+            DataSuspensao = DateTime.Today.AddDays(-30),
+            Email = "fernanda@example.com"
+        };
+        var recentInactive2 = new Person
+        {
+            NomeCompleto = "Gabriel Costa",
+            Status = PersonStatus.Inactive,
+            DataSuspensao = DateTime.Today.AddDays(-60),
+            Email = "gabriel@example.com"
+        };
+
+        await _personService.AddPersonAsync(recentInactive1);
+        await _personService.AddPersonAsync(recentInactive2);
+
+        // Act: Try to archive with 90-day threshold
+        var archivedCount = await _personService.ArchiveLongTermInactiveMembersAsync(daysThreshold: 90);
+
+        // Assert: No members archived
+        Assert.Equal(0, archivedCount);
+
+        // Verify both remain Inactive
+        var fernanda = await _personService.GetPersonByIdAsync(recentInactive1.ID);
+        Assert.Equal(PersonStatus.Inactive, fernanda!.Status);
+
+        var gabriel = await _personService.GetPersonByIdAsync(recentInactive2.ID);
+        Assert.Equal(PersonStatus.Inactive, gabriel!.Status);
+    }
+
+    [Fact]
+    public async Task ArchiveLongTermInactiveMembersAsync_PreservesDataAdesao()
+    {
+        // Arrange: Create old inactive member with historical data
+        var oldInactive = new Person
+        {
+            NomeCompleto = "Helena Mendes",
+            Status = PersonStatus.Inactive,
+            DataAdesao = DateTime.Today.AddYears(-3), // Joined 3 years ago
+            DataSuspensao = DateTime.Today.AddDays(-120),
+            TipoQuota = TipoQuota.Anual,
+            DataVencimentoQuotas = DateTime.Today.AddMonths(-4),
+            ValorQuotas = 5000,
+            Email = "helena@example.com"
+        };
+        await _personService.AddPersonAsync(oldInactive);
+
+        // Act: Archive member
+        var archivedCount = await _personService.ArchiveLongTermInactiveMembersAsync(daysThreshold: 90);
+
+        // Assert: Member archived to Cliente
+        Assert.Equal(1, archivedCount);
+
+        var updated = await _personService.GetPersonByIdAsync(oldInactive.ID);
+        Assert.NotNull(updated);
+        Assert.Equal(PersonStatus.Cliente, updated.Status);
+
+        // Quota fields cleared
+        Assert.Null(updated.TipoQuota);
+        Assert.Null(updated.DataVencimentoQuotas);
+        Assert.Null(updated.ValorQuotas);
+
+        // Historical DataAdesao preserved for records
+        Assert.NotNull(updated.DataAdesao);
+        Assert.Equal(DateTime.Today.AddYears(-3).Date, updated.DataAdesao!.Value.Date);
     }
 }

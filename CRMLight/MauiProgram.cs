@@ -112,6 +112,10 @@ public static class MauiProgram
         var startupManager = app.Services.GetRequiredService<CloudBackupStartupManager>();
         startupManager.ScheduleStartupCheck();
 
+        // Start automatic status transition background service
+        var statusTransitionService = app.Services.GetRequiredService<StatusTransitionBackgroundService>();
+        statusTransitionService.Start();
+
         // Hook unhandled exceptions to log
         try
         {
@@ -175,6 +179,7 @@ public static class MauiProgram
         // Member management
         services.AddScoped<CRMLight.Core.Services.PersonService>();
         services.AddScoped<SocioRenewalService>();
+        services.AddSingleton<CRMLight.Core.Services.AutomaticStatusTransitionService>();
 
         // Events and transactions
         services.AddScoped<EventoService>();
@@ -227,6 +232,9 @@ public static class MauiProgram
         services.AddSingleton<CRMLight.Services.Env.DatabaseResetService>();
         services.AddSingleton<CRMLight.Services.Logging.LogExportService>();
         services.AddScoped<DatabaseSeederService>();
+
+        // Background services
+        services.AddSingleton<StatusTransitionBackgroundService>();
     }
 
     /// <summary>

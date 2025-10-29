@@ -213,6 +213,7 @@ public class PersonService : CrudService<Person>
         person.Status = PersonStatus.Cliente;
         person.DataVencimentoQuotas = null;
         person.TipoQuota = null;
+        person.ValorQuotas = null; // Clear custom quota amount
         person.DataSuspensao = DateTime.UtcNow;
         person.ModifiedUtc = DateTime.UtcNow;
 
@@ -312,6 +313,47 @@ public class PersonService : CrudService<Person>
 
         _logger.LogInformation("Successfully auto-demoted {Count} members", demoted.Count);
         return demoted;
+    }
+
+    /// <summary>
+    /// Archives long-term Inactive members to Cliente status.
+    /// Inactive members who have not renewed within the threshold period are considered "lapsed"
+    /// and are automatically converted to Cliente status, clearing their membership quota fields.
+    /// </summary>
+    /// <param name="daysThreshold">Number of days of inactivity before archiving (default: 90 days)</param>
+    /// <returns>Number of members archived</returns>
+    public async Task<int> ArchiveLongTermInactiveMembersAsync(int daysThreshold = 90)
+    {
+        var cutoffDate = DateTime.Today.AddDays(-daysThreshold);
+        var longTermInactive = await _context.Persons
+            .Where(p => p.Status == PersonStatus.Inactive &&
+                        p.DataSuspensao.HasValue &&
+                        p.DataSuspensao.Value < cutoffDate)
+            .ToListAsync();
+
+        _logger.LogInformation(
+            "Auto-archiving {Count} members inactive for {Days}+ days",
+            longTermInactive.Count, daysThreshold);
+
+        var archived = 0;
+        foreach (var member in longTermInactive)
+        {
+            try
+            {
+                var reason = $"Suspended on {member.DataSuspensao:yyyy-MM-dd} (auto-archived after {daysThreshold} days of inactivity)";
+                await DemoteToClienteAsync(member.ID, reason);
+                archived++;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Failed to auto-archive person {PersonId} ({Name})",
+                    member.ID, member.NomeCompleto);
+            }
+        }
+
+        _logger.LogInformation("Successfully auto-archived {Count} members to Cliente status", archived);
+        return archived;
     }
 
     // ==================== Quota Management ====================

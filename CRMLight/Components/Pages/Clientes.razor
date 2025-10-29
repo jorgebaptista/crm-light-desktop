@@ -200,6 +200,11 @@
     private bool promote_isCustomDueDateEnabled = false;
     private decimal? promote_valorQuotasEuro;
     private DateTime? customDueDate;
+    
+    // Receipt dialog state (for showing "Open Receipt" after promotion)
+    private bool showOpenReceiptDialog = false;
+    private string? lastReceiptPath;
+    private string? lastDriveId;
 
     // Add to event dialog state
     private bool addToEventDialogVisible;
@@ -319,7 +324,13 @@
                     forceNew: true
                 );
                 Logger.LogInformation("Generated receipt {ReceiptId} for person promotion {PersonId}", result.receipt.ID, promotedPerson.ID);
+                
+                // Store receipt details for "Open Receipt" dialog
+                lastReceiptPath = result.filePath;
+                lastDriveId = result.receipt.DriveFileId;
+                
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
+                showOpenReceiptDialog = true; // Show the "Open Receipt" dialog
             }
             catch (Exception ex)
             {
@@ -329,6 +340,9 @@
             
             Snackbar.Add(L["PromotedSuccessfully"], Severity.Success);
             showPromoteDialog = false;
+            
+            // Reload the list to remove the promoted person from Clientes page
+            await ViewModel.LoadClientesAsync();
             StateHasChanged();
         }
         finally
@@ -417,5 +431,35 @@
                   OnConfirm="@ConfirmAddPersonToEventAsync"
                   OnCancel="@(() => addToEventDialogVisible = false)"
                   EventoFormatter="@(e => $"{e.NomeEvento} ({e.DataEvento:dd/MM/yyyy})")" />
+
+<!-- Open Receipt Dialog (after successful promotion) -->
+<MudDialog @bind-Visible="showOpenReceiptDialog" Options="new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small }">
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudText Typo="Typo.h6">@L["ReceiptGenerated"]</MudText>
+            <MudText Typo="Typo.body2">@L["WouldYouLikeToOpenTheReceipt"]</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => showOpenReceiptDialog = false)">@L["Close"]</MudButton>
+        @if (!string.IsNullOrEmpty(lastDriveId))
+        {
+            <MudButton Color="Color.Info" 
+                       Variant="Variant.Filled" 
+                       Href="@($"https://drive.google.com/file/d/{lastDriveId}/view")" 
+                       Target="_blank">
+                @L["OpenInDrive"]
+            </MudButton>
+        }
+        @if (!string.IsNullOrEmpty(lastReceiptPath) && System.IO.File.Exists(lastReceiptPath))
+        {
+            <MudButton Color="Color.Primary" 
+                       Variant="Variant.Filled" 
+                       OnClick="@(() => { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(lastReceiptPath) { UseShellExecute = true }); showOpenReceiptDialog = false; })">
+                @L["OpenReceipt"]
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
 
 

@@ -427,6 +427,11 @@ All critical transaction creation scenarios are validated by integration tests i
 
 **As a club administrator, the system automatically manages member statuses based on quota payment status:**
 
+> **When It Runs**: The automatic status transition system runs:
+> - **Immediately on app startup** (checks all members as soon as the app opens)
+> - **Daily at midnight** (scheduled background task checks members every day)
+> - **No manual intervention required** (fully automatic, runs in the background)
+
 **Automatic Demotion: Socio → Inactive**
 
 1. João Silva is a Socio with Fee Due Date: 15/10/2025

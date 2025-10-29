@@ -26,14 +26,14 @@ public class NewSocioQuotaFieldsTests : IDisposable
     public NewSocioQuotaFieldsTests()
     {
         (_dbContext, _connection) = TestDbContextFactory.CreateInMemorySqliteDb();
-        
+
         _personLogger = new LoggerFactory().CreateLogger<PersonService>();
         _receiptLogger = new LoggerFactory().CreateLogger<ReceiptService>();
         _transactionLogger = new LoggerFactory().CreateLogger<TransactionService>();
-        
+
         var personRepo = new Core.Repositories.GenericRepository<Person>(_dbContext);
         var receiptRepo = new Core.Repositories.GenericRepository<Receipt>(_dbContext);
-        
+
         _personService = new PersonService(personRepo, _dbContext, _personLogger);
         _transactionService = new TransactionService(_dbContext, _transactionLogger);
         _receiptService = new ReceiptService(_dbContext, receiptRepo, _transactionService, _receiptLogger);

@@ -1,4 +1,4 @@
-using CRMLight.Core.Data;
+﻿using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
@@ -360,7 +360,7 @@ public class DatabaseSeederService
             When = today.AddDays(-90)
         };
         _dbContext.Set<EquipmentStockEntry>().Add(stockEntry1);
-        
+
         var stockEntry2 = new EquipmentStockEntry
         {
             ItemId = tshirt.ID,
