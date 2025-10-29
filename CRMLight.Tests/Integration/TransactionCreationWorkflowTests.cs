@@ -480,4 +480,161 @@ public class TransactionCreationWorkflowTests : IDisposable
             .CountAsync(t => t.EventoId == evento.ID && t.PersonId == person.ID && !t.IsVoided);
         Assert.Equal(initialTransactionCount, finalTransactionCount); // Count unchanged
     }
+
+    /// <summary>
+    /// Test: GetAvailableEventosForPersonAsync filters out events where person is already registered
+    /// Workflow: Prevents duplicate registrations by showing only events person is NOT in
+    /// Critical: UI should only show events where person can be added
+    /// </summary>
+    [Fact]
+    public async Task GetAvailableEventosForPersonAsync_FiltersOutEventsWherePersonIsRegistered()
+    {
+        // Arrange: Create events and person
+        var eventoRepo = new GenericRepository<Evento>(_dbContext);
+        var receiptRepo = new GenericRepository<Receipt>(_dbContext);
+        var transactionService = new TransactionService(_dbContext);
+        var receiptService = new ReceiptService(_dbContext, receiptRepo, transactionService);
+
+        var eventoService = new EventoService(
+            eventoRepo,
+            _dbContext,
+            transactionService,
+            receiptService
+        );
+
+        var evento1 = await eventoRepo.CreateAsync(new Evento
+        {
+            NomeEvento = "Event 1",
+            TipoEvento = "Trail",
+            DataEvento = DateTime.Today,
+            PrecoSocio = 1000,
+            PrecoCliente = 1500
+        });
+
+        var evento2 = await eventoRepo.CreateAsync(new Evento
+        {
+            NomeEvento = "Event 2",
+            TipoEvento = "Race",
+            DataEvento = DateTime.Today.AddDays(7),
+            PrecoSocio = 2000,
+            PrecoCliente = 2500
+        });
+
+        var evento3 = await eventoRepo.CreateAsync(new Evento
+        {
+            NomeEvento = "Event 3",
+            TipoEvento = "Training",
+            DataEvento = DateTime.Today.AddDays(14),
+            PrecoSocio = 500,
+            PrecoCliente = 1000
+        });
+
+        var person = new Person
+        {
+            NomeCompleto = "Test Person",
+            Status = PersonStatus.Socio,
+            Email = "test@example.com"
+        };
+        _dbContext.Set<Person>().Add(person);
+        await _dbContext.SaveChangesAsync();
+
+        // Act: Get available events before any registration
+        var availableBefore = await eventoService.GetAvailableEventosForPersonAsync(person.ID);
+
+        // Assert: All 3 events should be available
+        Assert.Equal(3, availableBefore.Count);
+        Assert.Contains(availableBefore, e => e.ID == evento1.ID);
+        Assert.Contains(availableBefore, e => e.ID == evento2.ID);
+        Assert.Contains(availableBefore, e => e.ID == evento3.ID);
+
+        // Act: Register person for Event 1
+        await eventoService.AddPersonParticipantAsync(evento1.ID, person.ID, receipt: null);
+
+        // Act: Get available events after registering for Event 1
+        var availableAfterOne = await eventoService.GetAvailableEventosForPersonAsync(person.ID);
+
+        // Assert: Only Events 2 and 3 should be available (Event 1 filtered out)
+        Assert.Equal(2, availableAfterOne.Count);
+        Assert.DoesNotContain(availableAfterOne, e => e.ID == evento1.ID); // Event 1 excluded
+        Assert.Contains(availableAfterOne, e => e.ID == evento2.ID);
+        Assert.Contains(availableAfterOne, e => e.ID == evento3.ID);
+
+        // Act: Register person for Event 2
+        await eventoService.AddPersonParticipantAsync(evento2.ID, person.ID, receipt: null);
+
+        // Act: Get available events after registering for Events 1 and 2
+        var availableAfterTwo = await eventoService.GetAvailableEventosForPersonAsync(person.ID);
+
+        // Assert: Only Event 3 should be available
+        Assert.Single(availableAfterTwo);
+        Assert.DoesNotContain(availableAfterTwo, e => e.ID == evento1.ID);
+        Assert.DoesNotContain(availableAfterTwo, e => e.ID == evento2.ID);
+        Assert.Contains(availableAfterTwo, e => e.ID == evento3.ID);
+
+        // Act: Register person for Event 3
+        await eventoService.AddPersonParticipantAsync(evento3.ID, person.ID, receipt: null);
+
+        // Act: Get available events after registering for all events
+        var availableAfterAll = await eventoService.GetAvailableEventosForPersonAsync(person.ID);
+
+        // Assert: No events should be available (person is in all of them)
+        Assert.Empty(availableAfterAll);
+    }
+
+    /// <summary>
+    /// Test: GetAvailableEventosForPersonAsync includes events with voided participants
+    /// Workflow: If a participant was voided, they can be re-added to the event
+    /// Critical: Voided participants should not block re-registration
+    /// </summary>
+    [Fact]
+    public async Task GetAvailableEventosForPersonAsync_IncludesEventsWithVoidedParticipants()
+    {
+        // Arrange: Create event and person
+        var eventoRepo = new GenericRepository<Evento>(_dbContext);
+        var receiptRepo = new GenericRepository<Receipt>(_dbContext);
+        var transactionService = new TransactionService(_dbContext);
+        var receiptService = new ReceiptService(_dbContext, receiptRepo, transactionService);
+
+        var eventoService = new EventoService(
+            eventoRepo,
+            _dbContext,
+            transactionService,
+            receiptService
+        );
+
+        var evento = await eventoRepo.CreateAsync(new Evento
+        {
+            NomeEvento = "Test Event",
+            TipoEvento = "Trail",
+            DataEvento = DateTime.Today,
+            PrecoSocio = 1000,
+            PrecoCliente = 1500
+        });
+
+        var person = new Person
+        {
+            NomeCompleto = "Test Person",
+            Status = PersonStatus.Socio,
+            Email = "test@example.com"
+        };
+        _dbContext.Set<Person>().Add(person);
+        await _dbContext.SaveChangesAsync();
+
+        // Act: Register person for event
+        var participant = await eventoService.AddPersonParticipantAsync(evento.ID, person.ID, receipt: null);
+
+        // Assert: Event should NOT be available (person is registered)
+        var availableBefore = await eventoService.GetAvailableEventosForPersonAsync(person.ID);
+        Assert.Empty(availableBefore);
+
+        // Act: Void the participant
+        await eventoService.VoidPersonParticipantAsync(participant.Id, "Test voiding");
+
+        // Act: Get available events after voiding
+        var availableAfterVoid = await eventoService.GetAvailableEventosForPersonAsync(person.ID);
+
+        // Assert: Event should be available again (voided participants don't count)
+        Assert.Single(availableAfterVoid);
+        Assert.Contains(availableAfterVoid, e => e.ID == evento.ID);
+    }
 }
