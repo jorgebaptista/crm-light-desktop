@@ -9,7 +9,7 @@ namespace CRMLight.Core.Models;
 public class EventoPerson
 {
     [Key]
-    public int ID { get; set; }
+    public int Id { get; set; }
 
     /// <summary>
     /// Foreign key to the Evento.
@@ -34,14 +34,42 @@ public class EventoPerson
     public Person? Person { get; set; }
 
     /// <summary>
-    /// Status of the person at the time they joined the event.
-    /// Preserved for historical accuracy even if their status changes later.
+    /// Foreign key to the associated Transaction (event income record).
     /// </summary>
-    [Required]
-    public PersonStatus StatusAtJoin { get; set; }
+    public int? TransactionId { get; set; }
+
+    /// <summary>
+    /// Navigation property to the Transaction.
+    /// </summary>
+    public Transaction? Transaction { get; set; }
+
+    /// <summary>
+    /// Foreign key to the associated Receipt if one was generated.
+    /// </summary>
+    public int? ReceiptId { get; set; }
+
+    /// <summary>
+    /// Navigation property to the Receipt.
+    /// </summary>
+    public Receipt? Receipt { get; set; }
 
     /// <summary>
     /// Date/time when person was added to the event.
     /// </summary>
-    public DateTime AddedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>
+    /// Whether this participant record has been voided (canceled).
+    /// </summary>
+    public bool IsVoided { get; set; }
+
+    /// <summary>
+    /// Reason why the participant was voided (if applicable).
+    /// </summary>
+    public string? VoidedReason { get; set; }
+
+    /// <summary>
+    /// Date/time when participant was voided (if applicable).
+    /// </summary>
+    public DateTime? VoidedAt { get; set; }
 }

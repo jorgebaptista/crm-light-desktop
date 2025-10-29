@@ -437,4 +437,217 @@ public class ReceiptManager(
             throw;
         }
     }
+
+    // ============================================================================
+    // PERSON-BASED METHODS (New unified approach)
+    // ============================================================================
+
+    /// <summary>
+    /// Creates a receipt for a Person (member or client). Uses Person data instead of Socio.
+    /// </summary>
+    public async Task<(Receipt receipt, string filePath)> CreateForPersonAsync(
+        Person person,
+        int amountCents,
+        string reference,
+        string place,
+        DateTime issueDate,
+        bool forceNew = false,
+        CancellationToken ct = default)
+    {
+        if (!forceNew)
+        {
+            // Idempotency: do not create duplicates for same person/date/amount/reference
+            var existing = await _receipts.FindSimilarForPersonAsync(person.ID, amountCents, reference, issueDate, ct);
+            if (existing is not null && File.Exists(existing.FilePath))
+            {
+                _logger?.LogInformation("Using existing receipt {Number} for person {PersonId}", existing.Number, person.ID);
+                return (existing, existing.FilePath);
+            }
+        }
+
+        var number = await _numberService.GetNextReceiptNumberAsync(issueDate.Year, ct);
+
+        // Create receipt record first to get an ID
+        var rec = new Receipt
+        {
+            PersonId = person.ID,
+            Number = number,
+            IssueDate = issueDate,
+            AmountCents = amountCents,
+            Reference = reference,
+            Place = place,
+            FilePath = string.Empty // temporary, will be updated after PDF generation
+        };
+
+        rec = await _receipts.AddAsync(rec);
+
+        // Now generate PDF with the receipt ID
+        var req = new ReceiptPdfService.ReceiptRequest(
+            Person: person,
+            AmountCents: amountCents,
+            Reference: reference,
+            Place: place,
+            IssueDate: issueDate,
+            ReceiptNumber: number,
+            ReceiptId: rec.ID
+        );
+
+        var path = await _pdf.GeneratePersonReceiptAsync(req, ct);
+
+        // Update receipt with file path and MD5
+        rec.FilePath = path;
+
+        try
+        {
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var md5 = MD5.Create();
+            var hash = await md5.ComputeHashAsync(stream, ct);
+            rec.Md5 = Convert.ToHexString(hash);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to compute MD5 for receipt {ReceiptId}", rec.ID);
+            // Continue without MD5 - not critical for receipt functionality
+        }
+
+        await _receipts.UpdateAsync(rec);
+
+        try
+        {
+            await _receipts.AddAuditAsync(rec.ID, "Generated", $"Number={number}; AmountCents={amountCents}; Reference={reference}", ct);
+        }
+        catch (Exception ex)
+        {
+            // Don't fail the main operation, but log the audit failure
+            _logger?.LogWarning(ex, "Failed to write audit entry for receipt {ReceiptId}", rec.ID);
+        }
+
+        try
+        {
+            var driveId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
+            if (!string.IsNullOrWhiteSpace(driveId))
+            {
+                rec.DriveFileId = driveId;
+                await _receipts.UpdateAsync(rec);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to upload receipt to Drive. Proceeding without Drive ID.");
+        }
+
+        // Create Transaction record (mandatory for all receipts)
+        try
+        {
+            var transaction = new CRMLight.Core.Models.Transaction
+            {
+                TransactionDate = issueDate,
+                Type = CRMLight.Core.Models.TransactionType.QuotaPayment,
+                Description = reference,
+                IncomeCents = amountCents,
+                ExpenseCents = 0,
+                ReceiptId = rec.ID,
+                PersonId = person.ID,
+                PaymentMethod = null,
+                ExternalReference = null,
+                Notes = null,
+                IsProjected = false,
+                CreatedUtc = DateTime.UtcNow,
+                ModifiedUtc = DateTime.UtcNow
+            };
+            await _transactions.CreateTransactionAsync(transaction);
+            _logger?.LogInformation("Created Transaction {TransactionId} for Receipt {ReceiptId}", transaction.ID, rec.ID);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Failed to create Transaction for Receipt {ReceiptId}. Receipt saved but Transaction missing!", rec.ID);
+            // Don't fail the receipt creation if Transaction fails
+        }
+
+        return (rec, path);
+    }
+
+    /// <summary>
+    /// Creates a receipt for an event participant (Person-based).
+    /// Uses the same receipt numbering sequence as membership receipts.
+    /// </summary>
+    public async Task<(Receipt receipt, string filePath)> CreateForEventParticipantPersonAsync(
+        Person person,
+        Evento evento,
+        int amountCents,
+        string place,
+        DateTime issueDate,
+        CancellationToken ct = default)
+    {
+        var number = await _numberService.GetNextReceiptNumberAsync(issueDate.Year, ct);
+
+        // Create receipt record first to get an ID
+        var rec = new Receipt
+        {
+            PersonId = person.ID,
+            Number = number,
+            IssueDate = issueDate,
+            AmountCents = amountCents,
+            Reference = $"Participação Evento - {evento.NomeEvento}",
+            Place = place,
+            FilePath = string.Empty // temporary, will be updated after PDF generation
+        };
+
+        rec = await _receipts.AddAsync(rec);
+
+        // Generate PDF with the receipt ID
+        var req = new ReceiptPdfService.ReceiptRequest(
+            Person: person,
+            AmountCents: amountCents,
+            Reference: $"Participação Evento - {evento.NomeEvento}",
+            Place: place,
+            IssueDate: issueDate,
+            ReceiptNumber: number,
+            ReceiptId: rec.ID
+        );
+
+        var path = await _pdf.GeneratePersonReceiptAsync(req, ct);
+
+        // Update receipt with file path and MD5
+        rec.FilePath = path;
+
+        try
+        {
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var md5 = MD5.Create();
+            var hash = await md5.ComputeHashAsync(stream, ct);
+            rec.Md5 = Convert.ToHexString(hash);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to compute MD5 for receipt {ReceiptId}", rec.ID);
+        }
+
+        await _receipts.UpdateAsync(rec);
+
+        try
+        {
+            await _receipts.AddAuditAsync(rec.ID, "Generated", $"Event={evento.NomeEvento}; Number={number}; AmountCents={amountCents}", ct);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to write audit entry for receipt {ReceiptId}", rec.ID);
+        }
+
+        try
+        {
+            var driveId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
+            if (!string.IsNullOrWhiteSpace(driveId))
+            {
+                rec.DriveFileId = driveId;
+                await _receipts.UpdateAsync(rec);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to upload receipt to Drive. Proceeding without Drive ID.");
+        }
+
+        return (rec, path);
+    }
 }

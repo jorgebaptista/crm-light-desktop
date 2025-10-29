@@ -299,8 +299,8 @@ public class PersonService : CrudService<Person>
             try
             {
                 var reason = $"Quota expired on {member.DataVencimentoQuotas:yyyy-MM-dd} (auto-demoted after {gracePeriodDays} day grace period)";
-                await DemoteToInactiveAsync(member.ID, reason);
-                demoted.Add(member);
+                var demotedPerson = await DemoteToInactiveAsync(member.ID, reason);
+                demoted.Add(demotedPerson);
             }
             catch (Exception ex)
             {

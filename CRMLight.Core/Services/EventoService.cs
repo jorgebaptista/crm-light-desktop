@@ -661,4 +661,152 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, IGeneric
         await context.SaveChangesAsync();
         _logger?.LogInformation("Voided EventoLancamento {LancamentoId} with reason: {Reason}", lancamentoId, reason);
     }
+
+    // ============================================================================
+    // PERSON-BASED METHODS (New unified approach)
+    // ============================================================================
+
+    /// <summary>
+    /// Gets all Person participants for an event with their details, receipts, and transactions.
+    /// </summary>
+    public async Task<List<EventoPerson>> GetPersonParticipantsWithDetailsAsync(int eventoId)
+    {
+        return await context.Set<EventoPerson>()
+            .Where(ep => ep.EventoId == eventoId)
+            .Include(ep => ep.Person)
+            .Include(ep => ep.Receipt)
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// Adds a Person as a participant to an event. Creates a transaction and optional receipt.
+    /// Price is determined by Person's status (Socio gets PrecoSocio, others get PrecoCliente).
+    /// </summary>
+    /// <param name="eventoId">Event ID</param>
+    /// <param name="personId">Person ID</param>
+    /// <param name="receipt">Optional receipt to link. If null, no receipt is generated.</param>
+    public async Task<EventoPerson> AddPersonParticipantAsync(int eventoId, int personId, Receipt? receipt = null)
+    {
+        // Check if participant already exists
+        var exists = await context.Set<EventoPerson>()
+            .AnyAsync(ep => ep.EventoId == eventoId && ep.PersonId == personId && !ep.IsVoided);
+
+        if (exists)
+        {
+            _logger?.LogWarning("Person {PersonId} is already a participant in event {EventoId}", personId, eventoId);
+            throw new InvalidOperationException("Participant already registered for this event");
+        }
+
+        // Get event and person details
+        var evento = await eventoRepository.GetByIdAsync(eventoId);
+        if (evento == null)
+        {
+            _logger?.LogError("Event {EventoId} not found", eventoId);
+            throw new InvalidOperationException("Event not found");
+        }
+
+        var person = await context.Set<Person>().FindAsync(personId);
+        if (person == null)
+        {
+            _logger?.LogError("Person {PersonId} not found", personId);
+            throw new InvalidOperationException("Person not found");
+        }
+
+        // Determine price based on Person status (Socio gets member price, others get client price)
+        int priceCents = person.IsSocio ? evento.PrecoSocio : evento.PrecoCliente;
+
+        // Create transaction for the income
+        var transaction = new Transaction
+        {
+            TransactionDate = DateTime.UtcNow,
+            IncomeCents = priceCents,
+            ExpenseCents = 0,
+            Type = TransactionType.EventIncome,
+            Description = $"{evento.NomeEvento} - {person.NomeCompleto}",
+            PersonId = personId,
+            EventoId = eventoId
+        };
+        context.Set<Transaction>().Add(transaction);
+        await context.SaveChangesAsync(); // Save to get transaction ID
+
+        // Create participant entry
+        var eventoPerson = new EventoPerson
+        {
+            EventoId = eventoId,
+            PersonId = personId,
+            TransactionId = transaction.ID,
+            ReceiptId = receipt?.ID,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        context.Set<EventoPerson>().Add(eventoPerson);
+        await context.SaveChangesAsync();
+
+        _logger?.LogInformation("Added person {PersonId} (Status: {Status}) as participant to event {EventoId} with transaction {TransactionId} for {PriceCents} cents",
+            personId, person.Status, eventoId, transaction.ID, priceCents);
+
+        return eventoPerson;
+    }
+
+    /// <summary>
+    /// Voids a Person participant. Also voids the associated transaction and receipt if they exist.
+    /// </summary>
+    /// <param name="participantId">EventoPerson ID</param>
+    /// <param name="reason">Reason for voiding</param>
+    public async Task VoidPersonParticipantAsync(int participantId, string reason)
+    {
+        var participant = await context.Set<EventoPerson>()
+            .Include(ep => ep.Receipt)
+            .FirstOrDefaultAsync(ep => ep.Id == participantId);
+
+        if (participant == null)
+        {
+            _logger?.LogError("Person participant {ParticipantId} not found", participantId);
+            throw new InvalidOperationException("Participant not found");
+        }
+
+        if (participant.IsVoided)
+        {
+            _logger?.LogWarning("Person participant {ParticipantId} is already voided", participantId);
+            return;
+        }
+
+        // Void the participant
+        participant.IsVoided = true;
+        participant.VoidedReason = reason;
+        participant.VoidedAt = DateTime.UtcNow;
+
+        // Void the transaction if it exists
+        if (participant.TransactionId.HasValue)
+        {
+            await _transactions.VoidTransactionAsync(participant.TransactionId.Value, reason);
+        }
+
+        // Void the receipt if it exists
+        if (participant.ReceiptId.HasValue)
+        {
+            await _receiptService.MarkVoidedAsync(participant.ReceiptId.Value, $"Participant voided: {reason}");
+        }
+
+        await context.SaveChangesAsync();
+
+        _logger?.LogInformation("Voided person participant {ParticipantId} with reason: {Reason}", participantId, reason);
+    }
+
+    /// <summary>
+    /// Updates a Person participant with a receipt ID (for generating receipts later).
+    /// </summary>
+    public async Task UpdatePersonParticipantReceiptAsync(int participantId, int receiptId)
+    {
+        var participant = await context.Set<EventoPerson>().FindAsync(participantId);
+        if (participant == null)
+        {
+            throw new InvalidOperationException("Participant not found");
+        }
+
+        participant.ReceiptId = receiptId;
+        await context.SaveChangesAsync();
+
+        _logger?.LogInformation("Updated person participant {ParticipantId} with receipt {ReceiptId}", participantId, receiptId);
+    }
 }

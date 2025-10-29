@@ -114,4 +114,18 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, T
         }
         return receipt;
     }
+
+    // Person-based methods
+    public async Task<Receipt?> FindSimilarForPersonAsync(int personId, int amountCents, string reference, DateTime issueDate, CancellationToken ct = default)
+    {
+        var refNorm = (reference ?? string.Empty).Trim();
+        var date = issueDate.Date;
+        return await _db.Receipts.AsNoTracking()
+            .Where(r => r.PersonId == personId
+                        && r.AmountCents == amountCents
+                        && (r.Reference ?? "").Trim() == refNorm
+                        && r.IssueDate.Date == date)
+            .OrderByDescending(r => r.ID)
+            .FirstOrDefaultAsync(ct);
+    }
 }

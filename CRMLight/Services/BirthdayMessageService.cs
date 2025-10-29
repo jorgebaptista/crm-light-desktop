@@ -20,8 +20,8 @@ public class BirthdayMessageService(IStringLocalizer<CRMLight.Resources.Strings>
         var subjectTemplate = Preferences.Default.Get(SubjectKey, L["BirthdayEmailSubjectDefault"].Value);
         var bodyTemplate = Preferences.Default.Get(BodyKey, L["BirthdayEmailBodyDefault"].Value);
 
-        var subject = Format(subjectTemplate, socio);
-        var body = Format(bodyTemplate, socio);
+        var subject = Format(subjectTemplate, socio.NomeCompleto);
+        var body = Format(bodyTemplate, socio.NomeCompleto);
 
         var subjectEnc = Uri.EscapeDataString(subject);
         var bodyEnc = Uri.EscapeDataString(body);
@@ -30,9 +30,30 @@ public class BirthdayMessageService(IStringLocalizer<CRMLight.Resources.Strings>
         return href;
     }
 
-    private string Format(string template, Socio socio)
+    public string BuildEmailHref(Person person)
     {
-        var fullName = socio.NomeCompleto ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(person.Email))
+        {
+            logger?.LogWarning("Attempted to build birthday email for person {Nome}, but email is empty", person.NomeCompleto);
+            return string.Empty;
+        }
+
+        var subjectTemplate = Preferences.Default.Get(SubjectKey, L["BirthdayEmailSubjectDefault"].Value);
+        var bodyTemplate = Preferences.Default.Get(BodyKey, L["BirthdayEmailBodyDefault"].Value);
+
+        var subject = Format(subjectTemplate, person.NomeCompleto);
+        var body = Format(bodyTemplate, person.NomeCompleto);
+
+        var subjectEnc = Uri.EscapeDataString(subject);
+        var bodyEnc = Uri.EscapeDataString(body);
+        var href = $"mailto:{person.Email}?subject={subjectEnc}&body={bodyEnc}";
+        logger?.LogDebug("Built birthday email href for person {Nome}", person.NomeCompleto);
+        return href;
+    }
+
+    private string Format(string template, string fullName)
+    {
+        fullName = fullName ?? string.Empty;
         var firstName = ExtractFirstName(fullName);
         var clubName = L["BrandName"];
 
