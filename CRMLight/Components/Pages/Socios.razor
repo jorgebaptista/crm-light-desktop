@@ -221,7 +221,7 @@
                                 @r.Number
                                 @if (r.IsVoided)
                                 {
-                                    <MudChip T="string" Size="MudBlazor.Size.Small" Color="Color.Error" Variant="Variant.Outlined" Class="ms-2">@L["Voided"]</MudChip>
+                                    <StatusChip IsVoided="true" />
                                 }
                             </MudTd>
                             <MudTd>@r.IssueDate.ToString("dd/MM/yyyy")</MudTd>
@@ -234,22 +234,17 @@
                             </MudTd>
                             <MudTd>
                                 <MudStack Row="true" Spacing="1">
-                                    <MudTooltip Text="@(CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r) ? L["Open"] : L["ReceiptPdfNotFound"])">
-                                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" 
-                                                       Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r))"
-                                                       OnClick="@(() => ShowOpenReceiptDialog(r))" />
-                                    </MudTooltip>
-                                    <MudTooltip Text="@(CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptInDrive(r) ? L["OpenInDrive"] : L["ReceiptNotInDrive"])">
-                                        <MudIconButton Icon="@Icons.Material.Filled.Cloud" 
-                                                       Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptInDrive(r))" 
-                                                       OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(r))" />
-                                    </MudTooltip>
+                                    <OpenReceiptButton 
+                                        Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r))"
+                                        OnClick="@(() => ShowOpenReceiptDialog(r))" />
+                                    <CloudDriveButton 
+                                        Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptInDrive(r))" 
+                                        OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(r))" />
                                     <EditButton Disabled="@r.IsVoided" 
                                                 OnClick="@(() => OpenEditReceiptDialog(r))" 
                                                 TooltipKey="EditRenewal" />
                                     <VoidButton Disabled="@r.IsVoided" 
                                                 OnClick="@(() => OpenVoidReceiptDialog(r))" />
-                                
                                 </MudStack>
                             </MudTd>
                         </RowTemplate>

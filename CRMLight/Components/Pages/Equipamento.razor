@@ -38,9 +38,15 @@
           @bind-CurrentEntity="currentItem"
           @ref="crudPageRef">
     <TableHeaders>
-        <MudTh><MudTableSortLabel T="CRMLight.Core.Models.EquipmentItem" SortBy="i => i.ID">ID</MudTableSortLabel></MudTh>
-        <MudTh><MudTableSortLabel T="CRMLight.Core.Models.EquipmentItem" SortBy="i => i.Name">@L["Name"]</MudTableSortLabel></MudTh>
-        <MudTh>@L["Stock"]</MudTh>
+        <MudTh>
+            <MudTableSortLabel T="CRMLight.Core.Models.EquipmentItem" SortBy="i => i.ID">@L["ID"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="CRMLight.Core.Models.EquipmentItem" SortBy="i => i.Name">@L["Name"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="CRMLight.Core.Models.EquipmentItem" SortBy="@(i => ViewModel.GetStockLeftForItem(i.ID))">@L["Stock"]</MudTableSortLabel>
+        </MudTh>
     </TableHeaders>
     <TableRow>
         <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => ExpandAndLoad(context.ID))" />
@@ -104,14 +110,7 @@
                                     IsVoided="@s.IsVoided" />
                             </MudTd>
                             <MudTd>
-                                @if (s.IsVoided)
-                                {
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
-                                }
-                                else
-                                {
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
-                                }
+                                <StatusChip IsVoided="@s.IsVoided" />
                             </MudTd>
                             <MudTd>
                                 <MudStack Row="true" Spacing="1">
@@ -170,24 +169,13 @@
                                 }
                             </MudTd>
                             <MudTd>
-                                @if (e.IsVoided)
-                                {
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
-                                }
-                                else
-                                {
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
-                                }
+                                <StatusChip IsVoided="@e.IsVoided" />
                             </MudTd>
                             <MudTd>
                                 <MudStack Row="true" Spacing="1">
                                     @if (!e.IsVoided && string.IsNullOrEmpty(e.AttachmentPath))
                                     {
-                                        <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
-                                                       Color="Color.Primary" 
-                                                       Size="Size.Small" 
-                                                       OnClick="@(() => ShowAttachFileToStockDialog(e))"
-                                                       title="@L["AttachFile"]" />
+                                        <AttachFileButton OnClick="@(() => ShowAttachFileToStockDialog(e))" />
                                     }
                                     <VoidButton Disabled="@e.IsVoided" 
                                                 OnClick="@(() => ShowVoidStockEntryDialog(e))" />

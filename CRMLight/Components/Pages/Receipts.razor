@@ -41,7 +41,7 @@
                     @context.Number
                     @if (context.IsVoided)
                     {
-                        <MudChip T="string" Size="MudBlazor.Size.Small" Color="Color.Error" Variant="Variant.Outlined" Class="ms-2">@L["Voided"]</MudChip>
+                        <StatusChip IsVoided="true" />
                     }
                 </MudTd>
                 <MudTd DataLabel="@L["Date"]">@context.IssueDate.ToString("dd/MM/yyyy")</MudTd>
@@ -50,8 +50,10 @@
                 <MudTd DataLabel="@L["Reference"]">@context.Reference</MudTd>
                 <MudTd>
                     <MudStack Row="true" Spacing="1">
-                        <MudTooltip Text="@L["Open"]"><MudIconButton Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => ReceiptManager.OpenReceiptFile(context))" /></MudTooltip>
-                        <MudTooltip Text="@L["OpenInDrive"]"><MudIconButton Icon="@Icons.Material.Filled.Cloud" Disabled="@string.IsNullOrWhiteSpace(context.DriveFileId)" OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(context))" /></MudTooltip>
+                        <OpenReceiptButton OnClick="@(() => ReceiptManager.OpenReceiptFile(context))" />
+                        <CloudDriveButton 
+                            Disabled="@string.IsNullOrWhiteSpace(context.DriveFileId)" 
+                            OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(context))" />
                         <EditButton Disabled="@context.IsVoided" 
                                     OnClick="@(() => OpenEditDialog(context))" 
                                     TooltipKey="EditRenewal" />

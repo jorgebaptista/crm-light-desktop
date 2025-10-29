@@ -40,7 +40,7 @@
           @ref="crudPageRef">
     <TableHeaders>
         <MudTh>
-            <MudTableSortLabel T="Evento" SortBy="e => e.ID">ID</MudTableSortLabel>
+            <MudTableSortLabel T="Evento" SortBy="e => e.ID">@L["ID"]</MudTableSortLabel>
         </MudTh>
         <MudTh>
             <MudTableSortLabel T="Evento" SortBy="e => e.NomeEvento">@L["EventName"]</MudTableSortLabel>
@@ -51,8 +51,12 @@
         <MudTh>
             <MudTableSortLabel T="Evento" SortBy="e => e.DataEvento">@L["EventDate"]</MudTableSortLabel>
         </MudTh>
-        <MudTh>@L["Participants"]</MudTh>
-        <MudTh>@L["Balance"]</MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="@(e => ViewModel.GetSociosFor(e.ID).Count(s => s.IsSelected) + ViewModel.GetClientesFor(e.ID).Count(c => c.IsSelected))">@L["Participants"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="@(e => ViewModel.GetParticipantsRevenueCents(e.ID, e.PrecoSocio, e.PrecoCliente) + ViewModel.GetLancamentosFor(e.ID).Sum(l => l.Receita) - ViewModel.GetLancamentosFor(e.ID).Sum(l => l.Despesa))">@L["Balance"]</MudTableSortLabel>
+        </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
@@ -66,13 +70,13 @@
         <MudTd DataLabel="@L["EventDate"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             @context.DataEvento.ToString("dd/MM/yyyy")
         </MudTd>
-        <MudTd>
+        <MudTd DataLabel="@L["Participants"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             @{ var sc = ViewModel.GetSociosFor(context.ID).Count(s => s.IsSelected); var cc = ViewModel.GetClientesFor(context.ID).Count(c => c.IsSelected); }
             <MudChip T="string" Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Filled.Group">
                 @(sc + cc) @L["Participants"]
             </MudChip>
         </MudTd>
-        <MudTd>
+        <MudTd DataLabel="@L["Balance"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             @{ 
                 var entries = ViewModel.GetLancamentosFor(context.ID);
                 var parCents = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente);
@@ -273,7 +277,7 @@
                                             <MudText Class="fw-semibold">@l.Nome</MudText>
                                             @if (l.IsVoided)
                                             {
-                                                <MudChip T="string" Size="Size.Small" Color="Color.Error" Class="mt-1">@L["Voided"]</MudChip>
+                                                <StatusChip IsVoided="true" />
                                             }
                                         </MudTd>
                                         <MudTd>
@@ -320,11 +324,7 @@
                                             <MudStack Row="true" Spacing="1" Justify="Justify.Center">
                                                 @if (l.Despesa > 0 && !l.TransactionId.HasValue && !l.IsVoided)
                                                 {
-                                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile" 
-                                                                   Color="Color.Primary" 
-                                                                   Size="Size.Small" 
-                                                                   OnClick="@(() => ShowAttachFileToLancamentoDialog(l))"
-                                                                   title="@L["AttachFile"]" />
+                                                    <AttachFileButton OnClick="@(() => ShowAttachFileToLancamentoDialog(l))" />
                                                 }
                                                 <VoidButton Disabled="@l.IsVoided" 
                                                             OnClick="@(() => ShowVoidLancamentoDialog(l))" />
@@ -454,44 +454,18 @@
                                         IsVoided="@context.IsVoided" />
                                 </MudTd>
                                 <MudTd>
-                                    @if (context.IsVoided)
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
-                                    }
-                                    else
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
-                                    }
+                                    <StatusChip IsVoided="@context.IsVoided" />
                                 </MudTd>
                                 <MudTd>
                                     <MudStack Row="true" Spacing="1">
-                                        @if (context.ReceiptId.HasValue)
-                                        {
-                                            <MudIconButton 
-                                                Icon="@Icons.Material.Filled.Receipt"
-                                                Size="Size.Small"
-                                                Color="Color.Primary"
-                                                title="@L["ViewReceipt"]"
-                                                OnClick="() => ViewReceipt(context.ReceiptId.Value)" />
-                                        }
-                                        @if (!context.ReceiptId.HasValue && !context.IsVoided)
-                                        {
-                                            <MudIconButton 
-                                                Icon="@Icons.Material.Filled.RequestPage"
-                                                Size="Size.Small"
-                                                Color="Color.Secondary"
-                                                title="@L["GenerateReceipt"]"
-                                                OnClick="() => GenerateSocioReceiptLater(context)" />
-                                        }
-                                        @if (!context.IsVoided)
-                                        {
-                                            <MudIconButton 
-                                                Icon="@Icons.Material.Filled.Cancel"
-                                                Size="Size.Small"
-                                                Color="Color.Error"
-                                                title="@L["VoidParticipant"]"
-                                                OnClick="() => OpenVoidSocioDialog(context)" />
-                                        }
+                                        <ReceiptActionButtons 
+                                            ReceiptId="@context.ReceiptId"
+                                            IsVoided="@context.IsVoided"
+                                            OnViewReceipt="@(() => ViewReceipt(context.ReceiptId!.Value))"
+                                            OnGenerateReceipt="@(() => GenerateSocioReceiptLater(context))" />
+                                        <VoidButton 
+                                            Disabled="@context.IsVoided"
+                                            OnClick="@(() => OpenVoidSocioDialog(context))" />
                                     </MudStack>
                                 </MudTd>
                             </RowTemplate>
@@ -539,44 +513,18 @@
                                         IsVoided="@context.IsVoided" />
                                 </MudTd>
                                 <MudTd>
-                                    @if (context.IsVoided)
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">@L["Voided"]</MudChip>
-                                    }
-                                    else
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Active"]</MudChip>
-                                    }
+                                    <StatusChip IsVoided="@context.IsVoided" />
                                 </MudTd>
                                 <MudTd>
                                     <MudStack Row="true" Spacing="1">
-                                        @if (context.ReceiptId.HasValue)
-                                        {
-                                            <MudIconButton 
-                                                Icon="@Icons.Material.Filled.Receipt"
-                                                Size="Size.Small"
-                                                Color="Color.Primary"
-                                                title="@L["ViewReceipt"]"
-                                                OnClick="() => ViewReceipt(context.ReceiptId.Value)" />
-                                        }
-                                        @if (!context.ReceiptId.HasValue && !context.IsVoided)
-                                        {
-                                            <MudIconButton 
-                                                Icon="@Icons.Material.Filled.RequestPage"
-                                                Size="Size.Small"
-                                                Color="Color.Secondary"
-                                                title="@L["GenerateReceipt"]"
-                                                OnClick="() => GenerateClienteReceiptLater(context)" />
-                                        }
-                                        @if (!context.IsVoided)
-                                        {
-                                            <MudIconButton 
-                                                Icon="@Icons.Material.Filled.Cancel"
-                                                Size="Size.Small"
-                                                Color="Color.Error"
-                                                title="@L["VoidParticipant"]"
-                                                OnClick="() => OpenVoidClienteDialog(context)" />
-                                        }
+                                        <ReceiptActionButtons 
+                                            ReceiptId="@context.ReceiptId"
+                                            IsVoided="@context.IsVoided"
+                                            OnViewReceipt="@(() => ViewReceipt(context.ReceiptId!.Value))"
+                                            OnGenerateReceipt="@(() => GenerateClienteReceiptLater(context))" />
+                                        <VoidButton 
+                                            Disabled="@context.IsVoided"
+                                            OnClick="@(() => OpenVoidClienteDialog(context))" />
                                     </MudStack>
                                 </MudTd>
                             </RowTemplate>

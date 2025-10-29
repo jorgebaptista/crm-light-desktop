@@ -1,0 +1,63 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<IconActionButton Icon="@Icons.Material.Filled.AttachFile"
+                  Color="@Color"
+                  Size="@Size"
+                  Disabled="@Disabled"
+                  OnClick="@OnClick"
+                  TooltipText="@TooltipText"
+                  TooltipPlacement="@TooltipPlacement"
+                  Class="@Class" />
+
+@code {
+    /// <summary>
+    /// Whether the button is disabled
+    /// </summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>
+    /// The click handler (shows attach file dialog)
+    /// </summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClick { get; set; }
+
+    /// <summary>
+    /// The color of the button
+    /// </summary>
+    [Parameter]
+    public Color Color { get; set; } = Color.Primary;
+
+    /// <summary>
+    /// The size of the button
+    /// </summary>
+    [Parameter]
+    public Size Size { get; set; } = Size.Small;
+
+    /// <summary>
+    /// Tooltip placement
+    /// </summary>
+    [Parameter]
+    public Placement TooltipPlacement { get; set; } = Placement.Bottom;
+
+    /// <summary>
+    /// Additional CSS classes
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// Custom tooltip text. If not provided, uses appropriate localization keys.
+    /// </summary>
+    [Parameter]
+    public string? TooltipText { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // Set default tooltip if not provided
+        if (string.IsNullOrEmpty(TooltipText))
+        {
+            TooltipText = L["AttachFile"];
+        }
+    }
+}
