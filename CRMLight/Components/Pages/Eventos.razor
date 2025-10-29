@@ -412,7 +412,17 @@
                                 <MudTh>@L["Actions"]</MudTh>
                             </HeaderContent>
                             <RowTemplate>
-                                <MudTd>@context.Person!.NomeCompleto</MudTd>
+                                <MudTd>
+                                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                                        <MudText>@context.Person!.NomeCompleto</MudText>
+                                        @if (context.Person!.Status == CRMLight.Core.Models.PersonStatus.Inactive || context.Person!.IsQuotaOverdue)
+                                        {
+                                            <MudTooltip Text="@L["QuotaOverdueTooltip"]">
+                                                <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Color="Color.Warning" Size="Size.Small" />
+                                            </MudTooltip>
+                                        }
+                                    </MudStack>
+                                </MudTd>
                                 <MudTd>
                                     @if (context.Person!.IsSocio)
                                     {
@@ -470,7 +480,17 @@
         <MudSelect T="Person" @bind-Value="selectedPersonToAdd" Label="@L["SelectParticipant"]" Variant="Variant.Outlined" AnchorOrigin="Origin.BottomCenter">
             @foreach (var person in availablePersons.Where(p => !currentEventPersonParticipants.Any(ep => ep.PersonId == p.ID && !ep.IsVoided)))
             {
-                <MudSelectItem Value="@person">@person.NomeCompleto (@(person.IsSocio ? L["Member"] : L["Client"]))</MudSelectItem>
+                <MudSelectItem Value="@person">
+                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                        <MudText>@person.NomeCompleto (@(person.IsSocio ? L["Member"] : L["Client"]))</MudText>
+                        @if (person.Status == CRMLight.Core.Models.PersonStatus.Inactive || person.IsQuotaOverdue)
+                        {
+                            <MudTooltip Text="@L["QuotaOverdueTooltip"]">
+                                <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Color="Color.Warning" Size="Size.Small" />
+                            </MudTooltip>
+                        }
+                    </MudStack>
+                </MudSelectItem>
             }
         </MudSelect>
         <MudCheckBox @bind-Value="generateReceiptForNewParticipant" Label="@L["GenerateReceipt"]" Color="Color.Primary" Class="mt-3" />

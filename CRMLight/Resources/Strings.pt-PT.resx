@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:element name="root" msdata:IsDataSet="true">
@@ -565,7 +565,7 @@
     <value>Logs do CRMLight</value>
   </data>
   <data name="EmailLogsMailBody" xml:space="preserve">
-    <value>Por favor, anexa o ZIP que abrimos (&quot;{0}&quot;) e envia.</value>
+    <value>Por favor, anexa o ZIP que abrimos ("{0}") e envia.</value>
   </data>
   <data name="CopyEmail" xml:space="preserve">
     <value>Copiar email</value>
@@ -1115,12 +1115,19 @@
   <data name="Movements" xml:space="preserve">
     <value>Movimentos</value>
   </data>
-  <data name="All" xml:space="preserve"><value>Todos</value></data>
+  <data name="All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
   <data name="BirthdayEmailSubjectDefault" xml:space="preserve">
     <value>Feliz aniversário, {PrimeiroNome}!</value>
   </data>
   <data name="BirthdayEmailBodyDefault" xml:space="preserve">
-    <value>Olá {PrimeiroNome},&#x0A;&#x0A;Muitos parabéns! Esperamos que tenhas um dia fantástico.&#x0A;&#x0A;Cumprimentos,&#x0A;{Clube}</value>
+    <value>Olá {PrimeiroNome},
+
+Muitos parabéns! Esperamos que tenhas um dia fantástico.
+
+Cumprimentos,
+{Clube}</value>
   </data>
   <!-- Renovação de quotas + recibos -->
   <data name="RenewMembership" xml:space="preserve">
@@ -1483,5 +1490,11 @@
   </data>
   <data name="ErrorAddingMovement" xml:space="preserve">
     <value>Erro ao adicionar movimento</value>
+  </data>
+  <data name="QuotaOverdueTooltip" xml:space="preserve">
+    <value>Quotas em atraso; preço de cliente</value>
+  </data>
+  <data name="QuotaOverdue" xml:space="preserve">
+    <value>Em atraso</value>
   </data>
 </root>

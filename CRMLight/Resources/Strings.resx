@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:element name="root" msdata:IsDataSet="true">
@@ -562,7 +562,7 @@
     <value>CRMLight Logs</value>
   </data>
   <data name="EmailLogsMailBody" xml:space="preserve">
-    <value>Please attach the ZIP we opened (&quot;{0}&quot;) and send.</value>
+    <value>Please attach the ZIP we opened ("{0}") and send.</value>
   </data>
   <data name="CopyEmail" xml:space="preserve">
     <value>Copy email</value>
@@ -1112,12 +1112,19 @@
   <data name="Movements" xml:space="preserve">
     <value>Movements</value>
   </data>
-  <data name="All" xml:space="preserve"><value>All</value></data>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+  </data>
   <data name="BirthdayEmailSubjectDefault" xml:space="preserve">
     <value>Happy Birthday, {FirstName}!</value>
   </data>
   <data name="BirthdayEmailBodyDefault" xml:space="preserve">
-    <value>Hi {FirstName},&#x0A;&#x0A;Wishing you a wonderful birthday!&#x0A;&#x0A;Best regards,&#x0A;{ClubName}</value>
+    <value>Hi {FirstName},
+
+Wishing you a wonderful birthday!
+
+Best regards,
+{ClubName}</value>
   </data>
   <!-- Membership renewal + receipts -->
   <data name="RenewMembership" xml:space="preserve">
@@ -1480,5 +1487,11 @@
   </data>
   <data name="ErrorAddingMovement" xml:space="preserve">
     <value>Error adding movement</value>
+  </data>
+  <data name="QuotaOverdueTooltip" xml:space="preserve">
+    <value>Membership overdue; treated as client price</value>
+  </data>
+  <data name="QuotaOverdue" xml:space="preserve">
+    <value>Overdue</value>
   </data>
 </root>

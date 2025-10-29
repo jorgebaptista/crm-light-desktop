@@ -18,7 +18,15 @@
                              Required="true"
                              RequiredError="@L["VoidReasonRequired"]">
                 <ItemTemplate Context="person">
-                    <MudText Typo="Typo.body2">@person.NomeCompleto</MudText>
+                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                        <MudText Typo="Typo.body2">@person.NomeCompleto</MudText>
+                        @if (person.Status == PersonStatus.Inactive || person.IsQuotaOverdue)
+                        {
+                            <MudTooltip Text="@L["QuotaOverdueTooltip"]">
+                                <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Color="Color.Warning" Size="Size.Small" />
+                            </MudTooltip>
+                        }
+                    </MudStack>
                     <MudText Typo="Typo.caption" Class="text-muted">ID: @person.ID</MudText>
                 </ItemTemplate>
             </MudAutocomplete>
@@ -79,9 +87,11 @@
 
     private Task<IEnumerable<Person>> SearchPersons(string value, CancellationToken token)
     {
-        // Filter to match status (Socio or Cliente) and exclude already registered
-        var available = AvailablePersons.Where(p => 
-            (IsSocio ? p.Status == CRMLight.Core.Models.PersonStatus.Socio : p.Status == CRMLight.Core.Models.PersonStatus.Cliente) &&
+        // Filter to match status and exclude already registered
+        // Socio tab: only active socios
+        // Cliente tab: include Cliente and Inactive (Inactive treated as Cliente for pricing)
+        var available = AvailablePersons.Where(p =>
+            (IsSocio ? p.Status == CRMLight.Core.Models.PersonStatus.Socio : p.Status == CRMLight.Core.Models.PersonStatus.Cliente || p.Status == CRMLight.Core.Models.PersonStatus.Inactive) &&
             !RegisteredPersonIds.Contains(p.ID));
         
         if (string.IsNullOrWhiteSpace(value))
