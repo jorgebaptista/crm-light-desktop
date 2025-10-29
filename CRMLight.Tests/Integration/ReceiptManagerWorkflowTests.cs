@@ -38,7 +38,7 @@ public class ReceiptManagerWorkflowTests : IDisposable
     private readonly ReceiptManager _receiptManager;
     private readonly ReceiptService _receiptService;
     private readonly TransactionService _transactionService;
-    private readonly SocioService _socioService;
+    private readonly PersonService _personService;
     private readonly Mock<IReceiptPdfService> _mockPdfService;
     private readonly ReceiptNumberService _numberService;
     private readonly ClubProfileSettingsStore _settingsStore;

@@ -9,27 +9,6 @@ public class BirthdayMessageService(IStringLocalizer<CRMLight.Resources.Strings>
     private const string SubjectKey = "BirthdayEmailSubject";
     private const string BodyKey = "BirthdayEmailBody";
 
-    public string BuildEmailHref(Socio socio)
-    {
-        if (string.IsNullOrWhiteSpace(socio.Email))
-        {
-            logger?.LogWarning("Attempted to build birthday email for socio {Nome}, but email is empty", socio.NomeCompleto);
-            return string.Empty;
-        }
-
-        var subjectTemplate = Preferences.Default.Get(SubjectKey, L["BirthdayEmailSubjectDefault"].Value);
-        var bodyTemplate = Preferences.Default.Get(BodyKey, L["BirthdayEmailBodyDefault"].Value);
-
-        var subject = Format(subjectTemplate, socio.NomeCompleto);
-        var body = Format(bodyTemplate, socio.NomeCompleto);
-
-        var subjectEnc = Uri.EscapeDataString(subject);
-        var bodyEnc = Uri.EscapeDataString(body);
-        var href = $"mailto:{socio.Email}?subject={subjectEnc}&body={bodyEnc}";
-        logger?.LogDebug("Built birthday email href for socio {Nome}", socio.NomeCompleto);
-        return href;
-    }
-
     public string BuildEmailHref(Person person)
     {
         if (string.IsNullOrWhiteSpace(person.Email))

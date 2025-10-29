@@ -101,7 +101,7 @@
                             <MudTd>@s.When.ToString("dd/MM/yyyy")</MudTd>
                             <MudTd>@s.Quantity</MudTd>
                             <MudTd>@(CRMLight.Core.Utils.MoneyUtils.FormatEuro(s.UnitPriceCents * s.Quantity))</MudTd>
-                            <MudTd>@(s.Socio?.NomeCompleto ?? s.Cliente?.NomeCompleto ?? "-")</MudTd>
+                            <MudTd>@(s.Person?.NomeCompleto ?? "-")</MudTd>
                             <MudTd>@(s.Evento?.TipoEvento ?? "-")</MudTd>
                             <MudTd>
                                 <ReceiptStatusChip 
@@ -209,8 +209,7 @@
 <RecordSaleDialog Visible="@showRecordSaleDialog"
                   VisibleChanged="@((bool v) => showRecordSaleDialog = v)"
                   Item="@ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId)"
-                  AvailableSocios="@ViewModel.Socios"
-                  AvailableClientes="@ViewModel.Clientes"
+                  AvailablePersons="@ViewModel.Persons"
                   AvailableEventos="@ViewModel.Eventos"
                   IsBusy="@isRecordingSale"
                   OnConfirm="@HandleRecordSale"
@@ -231,7 +230,7 @@
                 <strong>@L["Item"]:</strong> @saleToVoid.Item?.Name
             </MudText>
             <MudText Typo="Typo.body1">
-                <strong>@L["Buyer"]:</strong> @(saleToVoid.Socio?.NomeCompleto ?? saleToVoid.Cliente?.NomeCompleto ?? "-")
+                <strong>@L["Buyer"]:</strong> @(saleToVoid.Person?.NomeCompleto ?? "-")
             </MudText>
             <MudText Typo="Typo.body1">
                 <strong>@L["Quantity"]:</strong> @saleToVoid.Quantity
@@ -320,7 +319,7 @@
             </MudText>
 
             <MudText Typo="Typo.body1">
-                <strong>@L["Buyer"]:</strong> @(saleToGenerateReceipt.Socio?.NomeCompleto ?? saleToGenerateReceipt.Cliente?.NomeCompleto ?? "-")
+                <strong>@L["Buyer"]:</strong> @(saleToGenerateReceipt.Person?.NomeCompleto ?? "-")
             </MudText>
 
             <MudText Typo="Typo.body1">
@@ -440,8 +439,7 @@
                 Quantity = saleData.Quantity,
                 UnitPriceCents = saleData.UnitPriceCents,
                 Notes = saleData.Notes,
-                SocioId = saleData.Socio?.ID,
-                ClienteId = saleData.Cliente?.ID,
+                PersonId = saleData.Person?.ID,
                 EventoId = saleData.Evento?.ID
             };
 
@@ -669,9 +667,9 @@
 
     private void GenerateReceiptLater(EquipmentSale sale)
     {
-        if (sale.Socio == null && sale.Cliente == null)
+        if (sale.Person == null)
         {
-            Snackbar.Add("Receipt requires a buyer (Socio or Cliente)", MudBlazor.Severity.Warning);
+            Snackbar.Add("Receipt requires a buyer (Person)", MudBlazor.Severity.Warning);
             return;
         }
 
@@ -692,15 +690,18 @@
             var item = ViewModel.Items.FirstOrDefault(i => i.ID == saleToGenerateReceipt.ItemId);
             var reference = $"Venda Equipamento - {item?.Name ?? "Item"}";
 
-            // Create receipt using CreateForSocioAsync (or for Cliente if no Socio)
-            var result = saleToGenerateReceipt.SocioId.HasValue && saleToGenerateReceipt.Socio != null
-                ? await ReceiptManager.CreateForSocioAsync(
-                    saleToGenerateReceipt.Socio,
-                    totalCents,
-                    reference,
-                    ClubProfileStore.Get().DefaultPlace,
-                    DateTime.UtcNow)
-                : throw new NotImplementedException("Receipt generation for Clientes not yet implemented");
+            // Create receipt using CreateForSocioAsync
+            if (saleToGenerateReceipt.PersonId == null || saleToGenerateReceipt.Person == null)
+            {
+                throw new InvalidOperationException("Cannot generate receipt without Person");
+            }
+            
+            var result = await ReceiptManager.CreateForSocioAsync(
+                saleToGenerateReceipt.Person,
+                totalCents,
+                reference,
+                ClubProfileStore.Get().DefaultPlace,
+                DateTime.UtcNow);
 
             // Update sale with receipt ID
             await ViewModel.UpdateSaleReceiptAsync(saleToGenerateReceipt.ID, result.receipt.ID);

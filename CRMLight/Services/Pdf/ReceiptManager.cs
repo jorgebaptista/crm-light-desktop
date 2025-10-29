@@ -11,7 +11,7 @@ namespace CRMLight.Services.Pdf;
 public class ReceiptManager(
     IReceiptPdfService pdf,
     ReceiptService receipts,
-    SocioService socios,
+    PersonService persons,
     GoogleDriveBackupService drive,
     ReceiptNumberService numberService,
     CRMLight.Core.Services.TransactionService transactions,
@@ -19,14 +19,14 @@ public class ReceiptManager(
 {
     private readonly IReceiptPdfService _pdf = pdf;
     private readonly ReceiptService _receipts = receipts;
-    private readonly SocioService _socios = socios;
+    private readonly PersonService _persons = persons;
     private readonly GoogleDriveBackupService _drive = drive;
     private readonly ReceiptNumberService _numberService = numberService;
     private readonly CRMLight.Core.Services.TransactionService _transactions = transactions;
     private readonly ILogger<ReceiptManager>? _logger = logger;
 
     public async Task<(Receipt receipt, string filePath)> CreateForSocioAsync(
-        Socio socio,
+        Person person,
         int amountCents,
         string reference,
         string place,
@@ -36,11 +36,11 @@ public class ReceiptManager(
     {
         if (!forceNew)
         {
-            // Idempotency: do not create duplicates for same socio/date/amount/reference
-            var existing = await _receipts.FindSimilarAsync(socio.ID, amountCents, reference, issueDate, ct);
+            // Idempotency: do not create duplicates for same person/date/amount/reference
+            var existing = await _receipts.FindSimilarForPersonAsync(person.ID, amountCents, reference, issueDate, ct);
             if (existing is not null && File.Exists(existing.FilePath))
             {
-                _logger?.LogInformation("Using existing receipt {Number} for socio {SocioId}", existing.Number, socio.ID);
+                _logger?.LogInformation("Using existing receipt {Number} for person {PersonId}", existing.Number, person.ID);
                 return (existing, existing.FilePath);
             }
         }
@@ -50,7 +50,7 @@ public class ReceiptManager(
         // Create receipt record first to get an ID
         var rec = new Receipt
         {
-            SocioId = socio.ID,
+            PersonId = person.ID,
             Number = number,
             IssueDate = issueDate,
             AmountCents = amountCents,
@@ -63,7 +63,7 @@ public class ReceiptManager(
 
         // Now generate PDF with the receipt ID
         var req = new ReceiptPdfService.ReceiptRequest(
-            Socio: socio,
+            Person: person,
             AmountCents: amountCents,
             Reference: reference,
             Place: place,
@@ -127,7 +127,7 @@ public class ReceiptManager(
                 IncomeCents = amountCents,
                 ExpenseCents = 0,
                 ReceiptId = rec.ID,
-                SocioId = socio.ID,
+                PersonId = person.ID,
                 PaymentMethod = null, // TODO: Capture from UI if available
                 ExternalReference = null,
                 Notes = null,
@@ -147,10 +147,10 @@ public class ReceiptManager(
     }
 
     /// <summary>
-    /// Creates a receipt for an event participant (socio or cliente).
+    /// Creates a receipt for an event participant (member or client).
     /// Uses the same receipt numbering sequence as membership receipts.
     /// </summary>
-    /// <param name="socio">Socio receiving the receipt (null if cliente)</param>
+    /// <param name="person">Person receiving the receipt</param>
     /// <param name="evento">Event for which the receipt is being generated</param>
     /// <param name="amountCents">Amount in cents (PrecoSocio or PrecoCliente)</param>
     /// <param name="place">Place where receipt is issued</param>
@@ -158,7 +158,7 @@ public class ReceiptManager(
     /// <param name="ct">Cancellation token</param>
     /// <returns>Tuple containing the created receipt and file path</returns>
     public async Task<(Receipt receipt, string filePath)> CreateForEventParticipantAsync(
-        Socio socio,
+        Person person,
         Evento evento,
         int amountCents,
         string place,
@@ -170,7 +170,7 @@ public class ReceiptManager(
         // Create receipt record first to get an ID
         var rec = new Receipt
         {
-            SocioId = socio.ID,
+            PersonId = person.ID,
             Number = number,
             IssueDate = issueDate,
             AmountCents = amountCents,
@@ -183,7 +183,7 @@ public class ReceiptManager(
 
         // Generate PDF with the receipt ID
         var req = new ReceiptPdfService.ReceiptRequest(
-            Socio: socio,
+            Person: person,
             AmountCents: amountCents,
             Reference: $"Participação Evento - {evento.NomeEvento}",
             Place: place,
@@ -237,20 +237,20 @@ public class ReceiptManager(
             _logger?.LogWarning(ex, "Failed to upload event participant receipt to Drive. Proceeding without Drive ID.");
         }
 
-        _logger?.LogInformation("Created event participant receipt {Number} for socio {SocioId} at event {EventoId}",
-            number, socio.ID, evento.ID);
+        _logger?.LogInformation("Created event participant receipt {Number} for person {PersonId} at event {EventoId}",
+            number, person.ID, evento.ID);
 
         return (rec, path);
     }
 
     public async Task<Receipt?> StampAsVoidedAsync(int receiptId, string watermarkText = "ANULADO", string? motive = null, CancellationToken ct = default)
     {
-        var r = await _receipts.GetWithSocioAsync(receiptId, ct);
-        if (r is null || r.Socio is null) return null;
+        var r = await _receipts.GetWithPersonAsync(receiptId, ct);
+        if (r is null || r.Person is null) return null;
 
         // Generate a stamped copy with same details, number, and ID (preserves original receipt identity)
         var req = new ReceiptPdfService.ReceiptRequest(
-            Socio: r.Socio,
+            Person: r.Person,
             AmountCents: r.AmountCents,
             Reference: r.Reference ?? string.Empty,
             Place: r.Place ?? string.Empty,
@@ -309,7 +309,7 @@ public class ReceiptManager(
     /// <summary>
     /// Regenerates a receipt with updated values (amount, reference, quota type, start date).
     /// Stamps the old receipt as voided and creates a new one.
-    /// Updates the socio's membership information accordingly.
+    /// Updates the person's membership information accordingly.
     /// </summary>
     /// <param name="oldReceiptId">ID of the receipt to regenerate</param>
     /// <param name="newAmountCents">New amount in cents</param>
@@ -317,8 +317,8 @@ public class ReceiptManager(
     /// <param name="newQuotaType">New quota type</param>
     /// <param name="customStartDate">Optional custom start date (uses original issue date if null)</param>
     /// <param name="ct">Cancellation token</param>
-    /// <returns>Tuple containing the new receipt and the updated socio</returns>
-    public async Task<(Receipt newReceipt, Socio updatedSocio)> RegenerateReceiptAsync(
+    /// <returns>Tuple containing the new receipt and the updated person</returns>
+    public async Task<(Receipt newReceipt, Person updatedPerson)> RegenerateReceiptAsync(
         int oldReceiptId,
         int newAmountCents,
         string newReference,
@@ -326,14 +326,14 @@ public class ReceiptManager(
         DateTime? customStartDate = null,
         CancellationToken ct = default)
     {
-        // Fetch old receipt with socio
-        var oldReceipt = await _receipts.GetWithSocioAsync(oldReceiptId, ct);
-        if (oldReceipt is null || oldReceipt.Socio is null)
-            throw new InvalidOperationException($"Receipt {oldReceiptId} not found or has no associated socio");
+        // Fetch old receipt with person
+        var oldReceipt = await _receipts.GetWithPersonAsync(oldReceiptId, ct);
+        if (oldReceipt is null || oldReceipt.Person is null)
+            throw new InvalidOperationException($"Receipt {oldReceiptId} not found or has no associated person");
 
-        // Fetch fresh untracked socio to avoid EF tracking issues
-        var socio = await _socios.GetSocioByIdUntrackedAsync(oldReceipt.SocioId)
-            ?? throw new InvalidOperationException($"Socio {oldReceipt.SocioId} not found");
+        // Fetch fresh untracked person to avoid EF tracking issues
+        var person = await _persons.GetPersonByIdUntrackedAsync(oldReceipt.PersonId!.Value)
+            ?? throw new InvalidOperationException($"Person {oldReceipt.PersonId} not found");
 
         // 1. Stamp old receipt as voided
         await StampAsVoidedAsync(oldReceiptId, "ANULADO", null, ct);
@@ -341,7 +341,7 @@ public class ReceiptManager(
         // 2. Create new receipt with updated values (keeping original issue date unless custom start specified)
         var issueDate = customStartDate ?? oldReceipt.IssueDate;
         var (newReceipt, _) = await CreateForSocioAsync(
-            socio,
+            person,
             newAmountCents,
             newReference,
             oldReceipt.Place ?? string.Empty,
@@ -359,22 +359,22 @@ public class ReceiptManager(
         // 4. Mark old receipt as voided in DB
         await _receipts.MarkVoidedAsync(oldReceiptId, $"Replaced by {newReceipt.Number}", ct);
 
-        // 5. Update socio's membership: revert old quota period, then apply new one
-        var oldType = socio.TipoQuota;
-        socio.DataVencimentoQuotas = SocioService.RollbackQuotaPeriod(socio, oldType);
+        // 5. Update person's membership: revert old quota period, then apply new one
+        var oldType = person.TipoQuota;
+        person.DataVencimentoQuotas = PersonService.RollbackQuotaPeriod(person, oldType);
 
         // Apply new quota type
-        socio.TipoQuota = newQuotaType;
+        person.TipoQuota = newQuotaType;
         var startDate = customStartDate ?? issueDate.Date;
-        var baseAdd = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > startDate
-            ? socio.DataVencimentoQuotas.Value
+        var baseAdd = person.DataVencimentoQuotas.HasValue && person.DataVencimentoQuotas.Value.Date > startDate
+            ? person.DataVencimentoQuotas.Value
             : startDate;
-        socio.DataVencimentoQuotas = DateUtils.CalculateQuotaDueDate(baseAdd, newQuotaType);
+        person.DataVencimentoQuotas = DateUtils.CalculateQuotaDueDate(baseAdd, newQuotaType);
 
-        // Save socio changes
-        await _socios.UpdateSocioAsync(socio);
+        // Save person changes
+        await _persons.UpdateAsync(person);
 
-        return (newReceipt, socio);
+        return (newReceipt, person);
     }
 
     /// <summary>

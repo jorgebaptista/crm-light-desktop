@@ -220,16 +220,10 @@
                                 }
 
                                 @* People involved *@
-                                @if (!string.IsNullOrWhiteSpace(context.SocioNome))
+                                @if (!string.IsNullOrWhiteSpace(context.PersonNome))
                                 {
                                     <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Member"]" Value="@context.SocioNome" />
-                                    </MudItem>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(context.ClienteNome))
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Client"]" Value="@context.ClienteNome" />
+                                        <EntityDetailField Label="@L["Person"]" Value="@context.PersonNome" />
                                     </MudItem>
                                 }
 
@@ -378,7 +372,7 @@
         try
         {
             var builder = new StringBuilder();
-            builder.AppendLine("Date,Category,Description,Event,EntriesEuro,ExpensesEuro,BalanceEuro,Member,Client,BuyerType,BuyerName,Item,Quantity,UnitPriceEuro,Details");
+            builder.AppendLine("Date,Category,Description,Event,EntriesEuro,ExpensesEuro,BalanceEuro,Person,BuyerType,BuyerName,Item,Quantity,UnitPriceEuro,Details");
 
             foreach (var item in items)
             {
@@ -391,8 +385,7 @@
                     FormatCentsCsv(item.Receitas),
                     FormatCentsCsv(item.Despesas),
                     FormatCentsCsv(item.Saldo),
-                    EscapeForCsv(item.SocioNome),
-                    EscapeForCsv(item.ClienteNome),
+                    EscapeForCsv(item.PersonNome),
                     EscapeForCsv(item.ItemName),
                     item.Quantity?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                     FormatNullableCentsCsv(item.UnitPriceCents),

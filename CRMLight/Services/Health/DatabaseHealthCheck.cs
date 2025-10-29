@@ -40,8 +40,8 @@ public class DatabaseHealthCheck : IHealthCheck
             }
 
             // Test 2: Simple query to verify read access
-            var socioCount = await _dbContext.Socios.CountAsync(cancellationToken);
-            data["socio_count"] = socioCount;
+            var personCount = await _dbContext.Persons.CountAsync(cancellationToken);
+            data["person_count"] = personCount;
 
             // Test 3: Check pending migrations (should be zero)
             var pendingMigrations = await _dbContext.Database.GetPendingMigrationsAsync(cancellationToken);

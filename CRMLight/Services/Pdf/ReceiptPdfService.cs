@@ -29,7 +29,6 @@ public class ReceiptPdfService(
         string? FooterNote = null,
         string? WatermarkText = null,
         string? VoidMotive = null,
-        Socio? Socio = null,
         Person? Person = null);
 
     private readonly IDatabasePathProvider _dbPathProvider = dbPathProvider;
@@ -40,6 +39,9 @@ public class ReceiptPdfService(
 
     public async Task<string> GenerateSocioReceiptAsync(ReceiptRequest request, CancellationToken ct = default)
     {
+        if (request.Person == null)
+            throw new ArgumentException("Person is required", nameof(request));
+
         QuestPDF.Settings.License = LicenseType.Community;
         QuestPDF.Settings.EnableDebugging = false; // Disable debug borders
 
@@ -47,13 +49,13 @@ public class ReceiptPdfService(
         var baseDir = _dbPathProvider.GetDatabaseDirectory();
         var anexosDir = _paths.GetReceiptsDir(request.IssueDate.Year);
 
-        var safeName = SanitizeFileName(request.Socio.NomeCompleto);
+        var safeName = SanitizeFileName(request.Person.NomeCompleto);
         var receiptIdPart = request.ReceiptId.HasValue ? $"_R{request.ReceiptId.Value}" : "";
         var suffix = !string.IsNullOrWhiteSpace(request.WatermarkText) ? "_ANULADO" : "";
-        var fileName = $"Recibo_Socio{request.Socio.ID}_{safeName}{receiptIdPart}_{request.IssueDate:yyyyMMdd_HHmmss}{suffix}.pdf";
+        var fileName = $"Recibo_Person{request.Person.ID}_{safeName}{receiptIdPart}_{request.IssueDate:yyyyMMdd_HHmmss}{suffix}.pdf";
         var filePath = Path.Combine(anexosDir, fileName);
 
-        _logger?.LogInformation("Generating receipt PDF for socio {SocioId} at {FilePath}", request.Socio.ID, filePath);
+        _logger?.LogInformation("Generating receipt PDF for person {PersonId} at {FilePath}", request.Person.ID, filePath);
 
         // Build document
         var euroFormatted = MoneyUtils.FormatEuro(request.AmountCents);
@@ -236,9 +238,9 @@ public class ReceiptPdfService(
                         col.Item().PaddingBottom(fieldGap);
                     }
 
-                    Line(receivedFromLabel, request.Socio.NomeCompleto);
-                    Line(addressLabel, request.Socio.Morada ?? string.Empty);
-                    Line(taxShortLabel, request.Socio.NIF ?? string.Empty);
+                    Line(receivedFromLabel, request.Person.NomeCompleto);
+                    Line(addressLabel, request.Person.Morada ?? string.Empty);
+                    Line(taxShortLabel, request.Person.NIF ?? string.Empty);
                     // Capitalize the first letter of amount label (e.g., "A quantia de")
                     var amountLabelCap = !string.IsNullOrEmpty(amountTextLabel) ? char.ToUpper(amountTextLabel[0]) + amountTextLabel[1..] : amountTextLabel;
                     Line(amountLabelCap, amountText);
@@ -347,32 +349,7 @@ public class ReceiptPdfService(
 
     public async Task<string> GeneratePersonReceiptAsync(ReceiptRequest request, CancellationToken ct = default)
     {
-        if (request.Person == null)
-            throw new ArgumentException("Person is required for GeneratePersonReceiptAsync", nameof(request));
-
-        // Convert Person to Socio for PDF generation (temporary compatibility bridge)
-        // This allows reusing existing PDF layout code while transitioning to Person model
-        var tempSocio = new Socio
-        {
-            ID = request.Person.ID,
-            NomeCompleto = request.Person.NomeCompleto,
-            Email = request.Person.Email,
-            Telemovel = request.Person.Telemovel,
-            Morada = request.Person.Morada,
-            NIF = request.Person.NIF,
-            CartaoCidadao = request.Person.CartaoCidadao,
-            DataNascimento = request.Person.DataNascimento,
-            IBAN = request.Person.IBAN,
-            DataAdesao = request.Person.DataAdesao,
-            DataVencimentoQuotas = request.Person.DataVencimentoQuotas,
-            TipoQuota = request.Person.TipoQuota ?? CRMLight.Core.Models.TipoQuota.Semestral,
-            ValorQuotas = request.Person.ValorQuotas
-        };
-
-        // Create a new request with the temp Socio
-        var socioRequest = request with { Socio = tempSocio, Person = null };
-
-        // Delegate to existing Socio PDF generation logic
-        return await GenerateSocioReceiptAsync(socioRequest, ct);
+        // Both methods now use Person directly - just delegate
+        return await GenerateSocioReceiptAsync(request, ct);
     }
 }

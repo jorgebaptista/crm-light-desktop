@@ -378,7 +378,7 @@
         try
         {
             var ids = ViewModel.AllPersons.Select(p => p.ID).ToList();
-            var map = await ReceiptService.GetBySocioIdsAsync(ids);
+            var map = await ReceiptService.GetByPersonIdsAsync(ids);
             receiptsByPersonId.Clear();
             foreach (var kv in map) receiptsByPersonId[kv.Key] = kv.Value;
         }
@@ -409,7 +409,7 @@
     {
         if (personToAdd is null || !selectedEventId.HasValue) return;
         // Use the new method that supports transactions and receipts
-        await EventoService.AddSocioParticipantAsync(selectedEventId.Value, personToAdd.ID, receipt: null);
+        await EventoService.AddPersonParticipantAsync(selectedEventId.Value, personToAdd.ID, receipt: null);
         Snackbar.Add(L["AddedToEventSuccessfully"], Severity.Success);
         showAddToEventDialog = false;
     }
@@ -643,7 +643,8 @@
                 isReceiptDialogBusy = true;
                 
                 // Fetch a fresh person instance
-                var person = await PersonService.GetPersonByIdAsync(editingReceipt.SocioId);
+                if (!editingReceipt.PersonId.HasValue) { showReceiptDialog = false; return; }
+                var person = await PersonService.GetPersonByIdAsync(editingReceipt.PersonId.Value);
                 if (person is null) { showReceiptDialog = false; return; }
                 
                 var newAmountCents = (int)Math.Round((receiptAmountEuro ?? 0m) * 100m);
@@ -657,10 +658,10 @@
                     receiptStartDateEnabled ? receiptStartDate : null);
 
                 // Update currentPerson to reflect the changes in the UI
-                if (currentPerson.ID == result.updatedSocio.ID)
+                if (currentPerson.ID == result.updatedPerson.ID)
                 {
-                    currentPerson.TipoQuota = result.updatedSocio.TipoQuota;
-                    currentPerson.DataVencimentoQuotas = result.updatedSocio.DataVencimentoQuotas;
+                    currentPerson.TipoQuota = result.updatedPerson.TipoQuota;
+                    currentPerson.DataVencimentoQuotas = result.updatedPerson.DataVencimentoQuotas;
                 }
 
                 await RebuildReceiptsCacheForPersonAsync(person.ID);
@@ -777,7 +778,8 @@
             isVoidingReceiptBusy = true;
             
             // Fetch a fresh person instance
-            var person = await PersonService.GetPersonByIdAsync(receipt.SocioId);
+            if (!receipt.PersonId.HasValue) { showVoidReceiptDialog = false; return; }
+            var person = await PersonService.GetPersonByIdAsync(receipt.PersonId.Value);
             if (person is null) { showVoidReceiptDialog = false; return; }
             
             // Always stamp and void with motive
@@ -891,7 +893,7 @@
     {
         try
         {
-            var list = await ReceiptService.GetBySocioAsync(personId);
+            var list = await ReceiptService.GetByPersonAsync(personId);
             receiptsByPersonId[personId] = list;
         }
         catch (Exception ex)

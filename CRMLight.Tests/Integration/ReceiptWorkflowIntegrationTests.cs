@@ -31,7 +31,7 @@ public class ReceiptWorkflowIntegrationTests : IDisposable
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection;
     private readonly ReceiptService _receiptService;
     private readonly TransactionService _transactionService;
-    private readonly SocioService _socioService;
+    private readonly PersonService _personService;
 
     public ReceiptWorkflowIntegrationTests()
     {
@@ -41,8 +41,8 @@ public class ReceiptWorkflowIntegrationTests : IDisposable
         _receiptService = new ReceiptService(_dbContext, receiptRepo, new TransactionService(_dbContext));
         _transactionService = new TransactionService(_dbContext);
         
-        var socioRepo = new GenericRepository<Socio>(_dbContext);
-        _socioService = new SocioService(socioRepo);
+        var personRepo = new GenericRepository<Person>(_dbContext);
+        _personService = new PersonService(personRepo);
     }
 
     public void Dispose()

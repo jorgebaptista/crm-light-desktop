@@ -114,4 +114,32 @@ public class EventosViewModel(EventoService eventoService) : INotifyPropertyChan
     }
 
     public Task EnsureEventoTipoExistsAsync(string? nome) => eventoService.EnsureEventoTipoExistsAsync(nome);
+
+    // Participant management
+    private readonly Dictionary<int, List<EventoPerson>> _participantsByEvento = [];
+
+    public async Task LoadParticipantsAsync(int eventoId)
+    {
+        var participants = await eventoService.GetPersonParticipantsWithDetailsAsync(eventoId);
+        _participantsByEvento[eventoId] = participants;
+    }
+
+    public async Task EnsureParticipantsLoadedAsync(int eventoId)
+    {
+        if (!_participantsByEvento.ContainsKey(eventoId))
+        {
+            await LoadParticipantsAsync(eventoId);
+        }
+    }
+
+    public List<EventoPerson> GetParticipantsFor(int eventoId)
+        => _participantsByEvento.TryGetValue(eventoId, out var list) ? list : [];
+
+    [Obsolete("SaveParticipantsAsync is obsolete. Use EventoService methods directly.")]
+    public Task SaveParticipantsAsync()
+    {
+        // This method was used for batch saves but is no longer needed
+        // Individual participant operations are handled via EventoService
+        return Task.CompletedTask;
+    }
 }

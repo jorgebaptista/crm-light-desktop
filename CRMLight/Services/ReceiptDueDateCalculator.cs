@@ -10,9 +10,9 @@ namespace CRMLight.Services;
 public class ReceiptDueDateCalculator
 {
     /// <summary>
-    /// Calculates the new due date preview for a socio based on receipt parameters
+    /// Calculates the new due date preview for a person based on receipt parameters
     /// </summary>
-    /// <param name="currentDueDate">The socio's current due date (if any)</param>
+    /// <param name="currentDueDate">The person's current due date (if any)</param>
     /// <param name="quotaType">The quota type for the receipt</param>
     /// <param name="startDate">The start date (issue date) for the receipt</param>
     /// <param name="rollbackFirst">Whether to rollback the current due date first (for edit mode)</param>
@@ -30,12 +30,12 @@ public class ReceiptDueDateCalculator
             // Rollback if in edit mode
             if (rollbackFirst && workingDueDate.HasValue)
             {
-                var tempSocio = new Socio
+                var tempPerson = new Person
                 {
                     DataVencimentoQuotas = workingDueDate,
                     TipoQuota = quotaType
                 };
-                workingDueDate = SocioService.RollbackQuotaPeriod(tempSocio);
+                workingDueDate = PersonService.RollbackQuotaPeriod(tempPerson);
             }
 
             // Determine base date for calculation

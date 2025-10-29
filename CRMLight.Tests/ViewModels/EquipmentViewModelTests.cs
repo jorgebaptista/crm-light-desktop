@@ -423,16 +423,10 @@ public class EquipmentViewModelTests
         return new EquipmentService(db, transactionService);
     }
 
-    private static SocioService CreateSocioService(CRMLight.Core.Data.AppDbContext db)
+    private static PersonService CreatePersonService(CRMLight.Core.Data.AppDbContext db)
     {
-        var socioRepo = new GenericRepository<Socio>(db);
-        return new SocioService(socioRepo);
-    }
-
-    private static ClienteService CreateClienteService(CRMLight.Core.Data.AppDbContext db)
-    {
-        var clienteRepo = new GenericRepository<Cliente>(db);
-        return new ClienteService(clienteRepo);
+        var personRepo = new GenericRepository<Person>(db);
+        return new PersonService(personRepo);
     }
 
     private static EventoService CreateEventoService(CRMLight.Core.Data.AppDbContext db)

@@ -1,3 +1,4 @@
+@using CRMLight.Core.Models
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<CRMLight.Resources.Strings> L
 
@@ -6,42 +7,21 @@
         <SectionSubtitle Typo="Typo.h6">@Title</SectionSubtitle>
         
         <MudStack Spacing="3" Class="mt-4">
-            @if (IsSocio)
-            {
-                <MudAutocomplete T="Socio"
-                                 Label="@L["SelectParticipant"]"
-                                 @bind-Value="SelectedSocio"
-                                 SearchFunc="SearchSocios"
-                                 ToStringFunc="@(s => s?.NomeCompleto ?? "")"
-                                 dense
-                                 Variant="Variant.Outlined"
-                                 Clearable="true"
-                                 Required="true"
-                                 RequiredError="@L["VoidReasonRequired"]">
-                    <ItemTemplate Context="socio">
-                        <MudText Typo="Typo.body2">@socio.NomeCompleto</MudText>
-                        <MudText Typo="Typo.caption" Class="text-muted">ID: @socio.ID</MudText>
-                    </ItemTemplate>
-                </MudAutocomplete>
-            }
-            else
-            {
-                <MudAutocomplete T="Cliente"
-                                 Label="@L["SelectParticipant"]"
-                                 @bind-Value="SelectedCliente"
-                                 SearchFunc="SearchClientes"
-                                 ToStringFunc="@(c => c?.NomeCompleto ?? "")"
-                                 dense
-                                 Variant="Variant.Outlined"
-                                 Clearable="true"
-                                 Required="true"
-                                 RequiredError="@L["VoidReasonRequired"]">
-                    <ItemTemplate Context="cliente">
-                        <MudText Typo="Typo.body2">@cliente.NomeCompleto</MudText>
-                        <MudText Typo="Typo.caption" Class="text-muted">ID: @cliente.ID</MudText>
-                    </ItemTemplate>
-                </MudAutocomplete>
-            }
+            <MudAutocomplete T="Person"
+                             Label="@L["SelectParticipant"]"
+                             @bind-Value="SelectedPerson"
+                             SearchFunc="SearchPersons"
+                             ToStringFunc="@(p => p?.NomeCompleto ?? "")"
+                             dense
+                             Variant="Variant.Outlined"
+                             Clearable="true"
+                             Required="true"
+                             RequiredError="@L["VoidReasonRequired"]">
+                <ItemTemplate Context="person">
+                    <MudText Typo="Typo.body2">@person.NomeCompleto</MudText>
+                    <MudText Typo="Typo.caption" Class="text-muted">ID: @person.ID</MudText>
+                </ItemTemplate>
+            </MudAutocomplete>
 
             @if (ParticipantPrice > 0)
             {
@@ -84,51 +64,32 @@
     [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
     [Parameter] public bool IsSocio { get; set; }
     [Parameter] public int ParticipantPrice { get; set; }
-    [Parameter] public List<Socio> AvailableSocios { get; set; } = new();
-    [Parameter] public List<Cliente> AvailableClientes { get; set; } = new();
-    [Parameter] public List<int> RegisteredSocioIds { get; set; } = new();
-    [Parameter] public List<int> RegisteredClienteIds { get; set; } = new();
+    [Parameter] public List<Person> AvailablePersons { get; set; } = new();
+    [Parameter] public List<int> RegisteredPersonIds { get; set; } = new();
     [Parameter] public bool IsBusy { get; set; }
-    [Parameter] public EventCallback<(object participant, bool generateReceipt)> OnConfirm { get; set; }
+    [Parameter] public EventCallback<(Person participant, bool generateReceipt)> OnConfirm { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
 
-    private Socio? SelectedSocio { get; set; }
-    private Cliente? SelectedCliente { get; set; }
+    private Person? SelectedPerson { get; set; }
     private bool GenerateReceipt { get; set; } = false;
 
     private string Title => IsSocio ? L["AddSocioParticipant"] : L["AddClienteParticipant"];
     
-    private bool HasSelectedParticipant => IsSocio 
-        ? SelectedSocio != null 
-        : SelectedCliente != null;
+    private bool HasSelectedParticipant => SelectedPerson != null;
 
-    private Task<IEnumerable<Socio>> SearchSocios(string value, CancellationToken token)
+    private Task<IEnumerable<Person>> SearchPersons(string value, CancellationToken token)
     {
-        // Filter out already registered socios
-        var available = AvailableSocios.Where(s => !RegisteredSocioIds.Contains(s.ID));
+        // Filter to match status (Socio or Cliente) and exclude already registered
+        var available = AvailablePersons.Where(p => 
+            (IsSocio ? p.Status == CRMLight.Core.Models.PersonStatus.Socio : p.Status == CRMLight.Core.Models.PersonStatus.Cliente) &&
+            !RegisteredPersonIds.Contains(p.ID));
         
         if (string.IsNullOrWhiteSpace(value))
             return Task.FromResult(available.AsEnumerable());
 
         var filtered = available
-            .Where(s => s.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-                       s.ID.ToString().Contains(value))
-            .AsEnumerable();
-        
-        return Task.FromResult(filtered);
-    }
-
-    private Task<IEnumerable<Cliente>> SearchClientes(string value, CancellationToken token)
-    {
-        // Filter out already registered clientes
-        var available = AvailableClientes.Where(c => !RegisteredClienteIds.Contains(c.ID));
-        
-        if (string.IsNullOrWhiteSpace(value))
-            return Task.FromResult(available.AsEnumerable());
-
-        var filtered = available
-            .Where(c => c.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-                       c.ID.ToString().Contains(value))
+            .Where(p => p.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                       p.ID.ToString().Contains(value))
             .AsEnumerable();
         
         return Task.FromResult(filtered);
@@ -138,8 +99,7 @@
     {
         if (!HasSelectedParticipant) return;
 
-        var participant = IsSocio ? (object)SelectedSocio! : (object)SelectedCliente!;
-        await OnConfirm.InvokeAsync((participant, GenerateReceipt));
+        await OnConfirm.InvokeAsync((SelectedPerson!, GenerateReceipt));
     }
 
     protected override void OnParametersSet()
@@ -147,8 +107,7 @@
         // Reset form when dialog opens
         if (Visible)
         {
-            SelectedSocio = null;
-            SelectedCliente = null;
+            SelectedPerson = null;
             GenerateReceipt = false;
         }
     }

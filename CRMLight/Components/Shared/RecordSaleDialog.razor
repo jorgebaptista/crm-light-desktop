@@ -48,40 +48,20 @@
                 <MudSelectItem Value="@("cliente")">@L["Client"]</MudSelectItem>
             </MudSelect>
 
-            @if (BuyerType == "socio")
-            {
-                <MudAutocomplete T="Socio"
-                                 Label="@L["Member"]"
-                                 @bind-Value="SelectedSocio"
-                                 SearchFunc="SearchSocios"
-                                 ToStringFunc="@(s => s?.NomeCompleto ?? "")"
-                                 dense
-                                 Variant="Variant.Outlined"
-                                 Clearable="true"
-                                 Required="true">
-                    <ItemTemplate Context="socio">
-                        <MudText Typo="Typo.body2">@socio.NomeCompleto</MudText>
-                        <MudText Typo="Typo.caption" Class="text-muted">ID: @socio.ID</MudText>
-                    </ItemTemplate>
-                </MudAutocomplete>
-            }
-            else
-            {
-                <MudAutocomplete T="Cliente"
-                                 Label="@L["Client"]"
-                                 @bind-Value="SelectedCliente"
-                                 SearchFunc="SearchClientes"
-                                 ToStringFunc="@(c => c?.NomeCompleto ?? "")"
-                                 dense
-                                 Variant="Variant.Outlined"
-                                 Clearable="true"
-                                 Required="true">
-                    <ItemTemplate Context="cliente">
-                        <MudText Typo="Typo.body2">@cliente.NomeCompleto</MudText>
-                        <MudText Typo="Typo.caption" Class="text-muted">ID: @cliente.ID</MudText>
-                    </ItemTemplate>
-                </MudAutocomplete>
-            }
+            <MudAutocomplete T="Person"
+                             Label="@(BuyerType == "socio" ? L["Member"] : L["Client"])"
+                             @bind-Value="SelectedPerson"
+                             SearchFunc="SearchPersons"
+                             ToStringFunc="@(p => p?.NomeCompleto ?? "")"
+                             dense
+                             Variant="Variant.Outlined"
+                             Clearable="true"
+                             Required="true">
+                <ItemTemplate Context="person">
+                    <MudText Typo="Typo.body2">@person.NomeCompleto</MudText>
+                    <MudText Typo="Typo.caption" Class="text-muted">ID: @person.ID</MudText>
+                </ItemTemplate>
+            </MudAutocomplete>
 
             <MudAutocomplete T="Evento"
                              Label="@L["Event"]"
@@ -144,8 +124,7 @@
     [Parameter] public bool Visible { get; set; }
     [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
     [Parameter] public EquipmentItem? Item { get; set; }
-    [Parameter] public List<Socio> AvailableSocios { get; set; } = new();
-    [Parameter] public List<Cliente> AvailableClientes { get; set; } = new();
+    [Parameter] public List<Person> AvailablePersons { get; set; } = new();
     [Parameter] public List<Evento> AvailableEventos { get; set; } = new();
     [Parameter] public bool IsBusy { get; set; }
     [Parameter] public EventCallback<SaleData> OnConfirm { get; set; }
@@ -154,8 +133,7 @@
     private int Quantity { get; set; } = 1;
     private decimal? UnitPriceEuro { get; set; }
     private string BuyerType { get; set; } = "socio";
-    private Socio? SelectedSocio { get; set; }
-    private Cliente? SelectedCliente { get; set; }
+    private Person? SelectedPerson { get; set; }
     private Evento? SelectedEvento { get; set; }
     private string? Notes { get; set; }
     private bool GenerateReceipt { get; set; } = false;
@@ -166,32 +144,24 @@
 
     private bool IsValidSale => 
         Quantity > 0 &&
-        (BuyerType == "socio" ? SelectedSocio != null : SelectedCliente != null);
+        SelectedPerson != null;
 
-    private Task<IEnumerable<Socio>> SearchSocios(string value, CancellationToken token)
+    private Task<IEnumerable<Person>> SearchPersons(string value, CancellationToken token)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return Task.FromResult(AvailableSocios.AsEnumerable());
+        // Filter by status based on buyer type
+        var filtered = AvailablePersons.Where(p => 
+            BuyerType == "socio" 
+                ? p.Status == PersonStatus.Socio 
+                : p.Status == PersonStatus.Cliente);
 
-        var filtered = AvailableSocios
-            .Where(s => s.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-                       s.ID.ToString().Contains(value))
-            .AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            filtered = filtered.Where(p => 
+                p.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                p.ID.ToString().Contains(value));
+        }
         
-        return Task.FromResult(filtered);
-    }
-
-    private Task<IEnumerable<Cliente>> SearchClientes(string value, CancellationToken token)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return Task.FromResult(AvailableClientes.AsEnumerable());
-
-        var filtered = AvailableClientes
-            .Where(c => c.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase) ||
-                       c.ID.ToString().Contains(value))
-            .AsEnumerable();
-        
-        return Task.FromResult(filtered);
+        return Task.FromResult(filtered.AsEnumerable());
     }
 
     private Task<IEnumerable<Evento>> SearchEventos(string value, CancellationToken token)
@@ -216,8 +186,7 @@
             Quantity = Quantity,
             UnitPriceCents = UnitPriceEuro.HasValue ? (int)(UnitPriceEuro.Value * 100) : 0,
             BuyerType = BuyerType,
-            Socio = SelectedSocio,
-            Cliente = SelectedCliente,
+            Person = SelectedPerson,
             Evento = SelectedEvento,
             Notes = Notes,
             GenerateReceipt = GenerateReceipt
@@ -239,8 +208,7 @@
             Quantity = 1;
             UnitPriceEuro = null;
             BuyerType = "socio";
-            SelectedSocio = null;
-            SelectedCliente = null;
+            SelectedPerson = null;
             SelectedEvento = null;
             Notes = null;
             GenerateReceipt = false;
@@ -260,8 +228,7 @@
         public int Quantity { get; set; }
         public int UnitPriceCents { get; set; }
         public string BuyerType { get; set; } = "socio";
-        public Socio? Socio { get; set; }
-        public Cliente? Cliente { get; set; }
+        public Person? Person { get; set; }
         public Evento? Evento { get; set; }
         public string? Notes { get; set; }
         public bool GenerateReceipt { get; set; }

@@ -2,7 +2,7 @@
 @using CRMLight.Core.Models
 @using CRMLight.Core.Utils
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
-@inject CRMLight.Core.Services.SocioService SocioService
+@inject CRMLight.Core.Services.PersonService PersonService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
 @inject ISnackbar Snackbar
 @inject NavigationManager Nav
@@ -45,7 +45,7 @@
                     }
                 </MudTd>
                 <MudTd DataLabel="@L["Date"]">@context.IssueDate.ToString("dd/MM/yyyy")</MudTd>
-                <MudTd DataLabel="@L["FullName"]">@context.Socio?.NomeCompleto</MudTd>
+                <MudTd DataLabel="@L["FullName"]">@context.Person?.NomeCompleto</MudTd>
                 <MudTd DataLabel="@L["Amount"]">@CRMLight.Core.Utils.MoneyUtils.FormatEuro(context.AmountCents)</MudTd>
                 <MudTd DataLabel="@L["Reference"]">@context.Reference</MudTd>
                 <MudTd>
@@ -120,7 +120,7 @@
     private string? editReference;
     private CRMLight.Core.Models.TipoQuota editQuotaType = CRMLight.Core.Models.TipoQuota.Semestral;
     private bool isEditingBusy;
-    private string editingTitle => editing is null ? string.Empty : $"{editing.Number} — {editing.Socio?.NomeCompleto} — {editing.IssueDate:dd/MM/yyyy}";
+    private string editingTitle => editing is null ? string.Empty : $"{editing.Number} — {editing.Person?.NomeCompleto} — {editing.IssueDate:dd/MM/yyyy}";
     private bool editStartDateEnabled;
     private DateTime? editStartDate;
     private DateTime? editNewDuePreview;
@@ -132,10 +132,10 @@
 
     protected override async Task OnInitializedAsync()
     {
-        all = await ReceiptService.GetAllWithSocioAsync();
+        all = await ReceiptService.GetAllWithPersonAsync();
         if (SocioIdFilter.HasValue)
         {
-            all = all.Where(r => r.SocioId == SocioIdFilter.Value).ToList();
+            all = all.Where(r => r.PersonId == SocioIdFilter.Value).ToList();
         }
     }
 
@@ -147,7 +147,7 @@
     {
         var s = search!.Trim();
         return (r.Number?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
-            || (r.Socio?.NomeCompleto?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (r.Person?.NomeCompleto?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
             || (r.Reference?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
             || r.IssueDate.ToString("dd/MM/yyyy").Contains(s, StringComparison.OrdinalIgnoreCase);
     }
@@ -165,9 +165,9 @@
 
     private async Task ExportCsv()
     {
-        var lines = new List<string> { "Number,Date,Socio,Amount,Reference" };
+        var lines = new List<string> { "Number,Date,Person,Amount,Reference" };
         foreach (var r in Filtered)
-            lines.Add($"\"{r.Number}\",{r.IssueDate:yyyy-MM-dd},\"{r.Socio?.NomeCompleto}\",{r.AmountCents/100.0:0.00},\"{r.Reference}\"");
+            lines.Add($"\"{r.Number}\",{r.IssueDate:yyyy-MM-dd},\"{r.Person?.NomeCompleto}\",{r.AmountCents/100.0:0.00},\"{r.Reference}\"");
         var content = string.Join(Environment.NewLine, lines);
 
         var baseDir = new CRMLight.Services.Env.PathRules(new CRMLight.Services.DatabasePathProvider()).GetExportsDir();
@@ -213,7 +213,7 @@
                     {
                         t.Cell().Padding(4).Text(r.Number);
                         t.Cell().Padding(4).Text(r.IssueDate.ToString("dd/MM/yyyy"));
-                        t.Cell().Padding(4).Text(r.Socio?.NomeCompleto);
+                        t.Cell().Padding(4).Text(r.Person?.NomeCompleto);
                         t.Cell().Padding(4).Text(CRMLight.Core.Utils.MoneyUtils.FormatEuro(r.AmountCents));
                         t.Cell().Padding(4).Text(r.Reference);
                     }
@@ -231,7 +231,7 @@
         editAmountEuro = r.AmountCents / 100.0m;
         editReference = r.Reference;
         var quotaFromReference = QuotaTypeExtensions.DetectFromReference(r.Reference);
-        editQuotaType = quotaFromReference ?? r.Socio?.TipoQuota ?? CRMLight.Core.Models.TipoQuota.Semestral;
+        editQuotaType = quotaFromReference ?? r.Person?.TipoQuota ?? CRMLight.Core.Models.TipoQuota.Semestral;
         editStartDateEnabled = false;
         editStartDate = r.IssueDate.Date;
         UpdateEditPreview();
@@ -254,14 +254,14 @@
             await ReceiptManager.StampAsVoidedAsync(receipt.ID, "ANULADO", voidMotive);
 
             await ReceiptService.MarkVoidedAsync(receipt.ID, $"Manual void via UI: {voidMotive}");
-            if (receipt.Socio is not null && receipt.Socio.DataVencimentoQuotas.HasValue)
+            if (receipt.Person is not null && receipt.Person.DataVencimentoQuotas.HasValue)
             {
-                var socio = receipt.Socio;
-                socio.DataVencimentoQuotas = CRMLight.Core.Services.SocioService.RollbackQuotaPeriod(socio);
-                await SocioService.UpdateSocioAsync(socio);
+                var person = receipt.Person;
+                person.DataVencimentoQuotas = CRMLight.Core.Services.PersonService.RollbackQuotaPeriod(person);
+                await PersonService.UpdateAsync(person);
             }
 
-            all = await ReceiptService.GetAllWithSocioAsync();
+            all = await ReceiptService.GetAllWithPersonAsync();
             Snackbar.Add(L["ReceiptVoided"], Severity.Warning);
         }
         catch
@@ -292,7 +292,7 @@
                 editQuotaType, 
                 editStartDateEnabled ? editStartDate : null);
 
-            all = await ReceiptService.GetAllWithSocioAsync();
+            all = await ReceiptService.GetAllWithPersonAsync();
             Snackbar.Add(L["ReceiptRegenerated"], Severity.Success);
         }
         catch
@@ -330,26 +330,26 @@
     {
         try
         {
-            if (editing?.Socio is null)
+            if (editing?.Person is null)
             {
                 editNewDuePreview = null;
                 return;
             }
             
-            var tempSocio = new Socio 
+            var tempPerson = new Person 
             { 
-                DataVencimentoQuotas = editing.Socio.DataVencimentoQuotas,
-                TipoQuota = editing.Socio.TipoQuota
+                DataVencimentoQuotas = editing.Person.DataVencimentoQuotas,
+                TipoQuota = editing.Person.TipoQuota
             };
             
-            if (tempSocio.DataVencimentoQuotas.HasValue)
+            if (tempPerson.DataVencimentoQuotas.HasValue)
             {
-                tempSocio.DataVencimentoQuotas = CRMLight.Core.Services.SocioService.RollbackQuotaPeriod(tempSocio);
+                tempPerson.DataVencimentoQuotas = CRMLight.Core.Services.PersonService.RollbackQuotaPeriod(tempPerson);
             }
             
             var start = (editStartDateEnabled && editStartDate.HasValue) ? editStartDate.Value.Date : editing.IssueDate.Date;
-            var baseAdd = (tempSocio.DataVencimentoQuotas.HasValue && tempSocio.DataVencimentoQuotas.Value.Date > start) 
-                ? tempSocio.DataVencimentoQuotas.Value 
+            var baseAdd = (tempPerson.DataVencimentoQuotas.HasValue && tempPerson.DataVencimentoQuotas.Value.Date > start) 
+                ? tempPerson.DataVencimentoQuotas.Value 
                 : start;
             editNewDuePreview = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, editQuotaType);
         }
