@@ -71,4 +71,3 @@ public static class MoneyWordsPt
         return string.IsNullOrWhiteSpace(s) ? s : char.IsUpper(s[0]) ? s : char.ToUpper(s[0]) + s[1..];
     }
 }
-

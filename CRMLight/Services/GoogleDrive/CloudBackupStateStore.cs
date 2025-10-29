@@ -2,14 +2,24 @@
 
 namespace CRMLight.Services.GoogleDrive;
 
-public class CloudBackupStateStore(GoogleDriveOptions options)
+public interface IKeyValueStore
+{
+    string Get(string key, string defaultValue = "");
+
+    void Set(string key, string value);
+
+    void Remove(string key);
+}
+
+public class CloudBackupStateStore(GoogleDriveOptions options, IKeyValueStore? store = null)
 {
     private const string StatePreferenceKey = "CloudBackupState";
     private readonly GoogleDriveOptions options = options;
+    private readonly IKeyValueStore? store = store;
 
     public CloudBackupState Load()
     {
-        var json = Preferences.Default.Get(StatePreferenceKey, string.Empty);
+        var json = store?.Get(StatePreferenceKey, string.Empty) ?? Preferences.Default.Get(StatePreferenceKey, string.Empty);
         if (string.IsNullOrWhiteSpace(json))
         {
             return CreateDefault();
@@ -36,7 +46,10 @@ public class CloudBackupStateStore(GoogleDriveOptions options)
     {
         ApplyDefaults(state);
         var json = JsonSerializer.Serialize(state);
-        Preferences.Default.Set(StatePreferenceKey, json);
+        if (store is not null)
+            store.Set(StatePreferenceKey, json);
+        else
+            Preferences.Default.Set(StatePreferenceKey, json);
     }
 
     public static void Clear()

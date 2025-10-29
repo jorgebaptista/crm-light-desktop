@@ -28,6 +28,7 @@ namespace CRMLight.Core.Models
 
         // Voiding support
         public bool IsVoided { get; set; }
+
         public string? VoidedReason { get; set; }
         public DateTime? VoidedAt { get; set; }
 

@@ -10,15 +10,15 @@ namespace CRMLight.Tests.Integration;
 
 /// <summary>
 /// Integration tests validating that deleting a Person PRESERVES all related financial data.
-/// 
+///
 /// CRITICAL REQUIREMENT: Person deletion must be SOFT DELETE (only sets DeletedAt timestamp).
 /// All receipts, transactions, and event participants MUST be preserved for audit trail.
-/// 
+///
 /// Database FK Constraints:
 /// - Receipt → Person: SetNull (PersonId becomes null, receipt preserved)
 /// - Transaction → Person: SetNull (PersonId becomes null, transaction preserved)
 /// - EventoPerson → Person: NoAction (participant records preserved)
-/// 
+///
 /// This prevents data loss and maintains financial integrity when a person is removed.
 /// </summary>
 public partial class PersonDeletionDataPreservationTests : IDisposable

@@ -192,22 +192,37 @@ public partial class DatabaseResetServiceTests : IDisposable
         public DateTimeOffset? LastStartupRestoreUtc => null;
 
 #pragma warning disable CS0067 // Event is never used - mock implementation
+
         public event EventHandler? StatusChanged;
+
 #pragma warning restore CS0067
 
         public Task<bool> ConnectAsync(CancellationToken cancellationToken = default) => Task.FromResult(false);
+
         public Task DisconnectAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public Task UploadDatabaseAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public Task<DateTimeOffset?> GetRemoteLastModifiedAsync(CancellationToken cancellationToken = default) => Task.FromResult<DateTimeOffset?>(null);
+
         public Task<bool> CheckRemoteForNewerCopyAsync(CancellationToken cancellationToken = default) => Task.FromResult(false);
+
         public CloudBackupConflictInfo? GetPendingConflict() => null;
+
         public Task ResolveConflictOverwriteRemoteAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public Task ResolveConflictReplaceLocalAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public Task ResolveConflictKeepBothAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public Task<string> ExportLocalCopyAsync(CancellationToken cancellationToken = default) => Task.FromResult(string.Empty);
+
         public Task ForceRelinkAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public Task RestoreFromCloudAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public Task ResetSyncStateAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public CloudBackupConfiguration GetConfiguration() => new("test.db", CloudBackupFileLocation.MyDrive, 300, false, 0);
     }
 
@@ -216,6 +231,7 @@ public partial class DatabaseResetServiceTests : IDisposable
         private readonly string dbPath = dbPath;
 
         public string GetDatabaseDirectory() => Path.GetDirectoryName(dbPath) ?? string.Empty;
+
         public string GetDatabasePath() => dbPath;
     }
 }

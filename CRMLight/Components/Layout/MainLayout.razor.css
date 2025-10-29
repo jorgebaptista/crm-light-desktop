@@ -2,11 +2,9 @@
     /* Layout dimensions */
     --sidebar-width: 250px;
     --top-row-height: 3.5rem;
-    
     /* Breakpoints */
     --mobile-max-width: 640.98px;
     --desktop-min-width: 641px;
-    
     /* Spacing */
     --content-padding-left: 2rem;
     --content-padding-right: 1.5rem;

@@ -15,7 +15,7 @@ namespace CRMLight.Tests.Integration;
 /// <summary>
 /// Integration tests for ReceiptManager orchestration layer.
 /// Tests the complete workflow: PDF generation, MD5 hashing, Drive upload, transaction creation, and audit trails.
-/// 
+///
 /// CRITICAL: ReceiptManager handles ALL financial receipt workflows.
 /// Test failures indicate bugs that affect Balance calculations, income tracking, tax reporting, and audit compliance.
 /// </summary>
@@ -156,7 +156,7 @@ public partial class ReceiptManagerWorkflowTests : IDisposable
 
         // Assert
         Assert.Equal("2024-0001", r2024.Number);
-        // Note: NextReceiptNumber is global across years, so after creating "2024-0001", 
+        // Note: NextReceiptNumber is global across years, so after creating "2024-0001",
         // the next number is 2, which applies to 2025 receipts as well
         Assert.Equal("2025-0002", r2025_1.Number);
         Assert.Equal("2025-0003", r2025_2.Number);

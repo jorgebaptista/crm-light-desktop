@@ -7,8 +7,10 @@ public class GoogleDriveOptions
     public string RedirectUri { get; set; } = Environment.GetEnvironmentVariable("CRMLIGHT_GOOGLE_REDIRECT_URI") ?? "http://localhost";
     public string ApplicationName { get; set; } = "CRMLight";
     public string DatabaseFileName { get; set; } = "CRMLight.db";
+
     // Nested path under a common root folder
     public string DriveFolderName { get; set; } = "CRMLight/Backups";
+
     public string TokenStoreKey { get; set; } = "google_drive_token_store";
     public int DefaultMinUploadIntervalSeconds { get; set; } = 5;
     public int DefaultMaxStalenessSeconds { get; set; } = 60;

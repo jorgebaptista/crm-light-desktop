@@ -10,10 +10,10 @@ namespace CRMLight.Tests.Integration;
 /// <summary>
 /// Integration tests validating that transactions are ALWAYS created for financial operations,
 /// even when no receipt is generated.
-/// 
+///
 /// CRITICAL REQUIREMENT: Every financial operation must create a Transaction record for
 /// accurate balance tracking and financial reporting.
-/// 
+///
 /// These tests verify workflows documented in USER_WORKFLOWS.md:
 /// - Workflow 4.3: Event Participants (transaction created even without receipt)
 /// - Workflow 4.5: Event Lancamentos (1 or 2 transactions depending on income/expense)

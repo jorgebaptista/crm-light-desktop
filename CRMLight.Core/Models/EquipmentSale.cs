@@ -30,6 +30,7 @@ namespace CRMLight.Core.Models
         /// Person who purchased this equipment.
         /// </summary>
         public int? PersonId { get; set; }
+
         public Person? Person { get; set; }
 
         public int? EventoId { get; set; }
@@ -37,15 +38,18 @@ namespace CRMLight.Core.Models
 
         // Voiding support
         public bool IsVoided { get; set; }
+
         public string? VoidedReason { get; set; }
         public DateTime? VoidedAt { get; set; }
 
         // Link to the transaction record
         public int? TransactionId { get; set; }
+
         public Transaction? Transaction { get; set; }
 
         // Receipt support (optional - for tracking if a receipt was generated)
         public int? ReceiptId { get; set; }
+
         public Receipt? Receipt { get; set; }
     }
 }

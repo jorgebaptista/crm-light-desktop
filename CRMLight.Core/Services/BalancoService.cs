@@ -113,6 +113,7 @@ public class BalancoItem
 {
     // Core transaction data
     public int? TransactionId { get; set; }
+
     public DateTime DataEvento { get; set; }
     public string TipoEvento { get; set; } = string.Empty;
     public int Receitas { get; set; }
@@ -121,11 +122,13 @@ public class BalancoItem
 
     // Classification
     public string Categoria { get; set; } = string.Empty;
+
     public string SourceType { get; set; } = string.Empty;
     public bool IsProjection { get; set; }
 
     // Source entity links
     public int? EventoId { get; set; }
+
     public string? EventoNome { get; set; }
     public string? EventoTipo { get; set; }
     public int? EventoLancamentoId { get; set; }
@@ -136,20 +139,24 @@ public class BalancoItem
 
     // Actor information (Person)
     public int? PersonId { get; set; }
+
     public string? PersonNome { get; set; }
 
     // Equipment sale details
     public string? ItemName { get; set; }
+
     public int? Quantity { get; set; }
     public int? UnitPriceCents { get; set; }
 
     // Additional details
     public string? Detalhes { get; set; }
+
     public string? PaymentMethod { get; set; }
     public string? ExternalReference { get; set; }
 
     // Attachment information
     public int AttachmentCount { get; set; }
+
     public string? AttachmentUrl { get; set; }
     public string? DriveFileId { get; set; }
 }

@@ -60,4 +60,3 @@ public class SocioRenewalService(
         return (person, newDue);
     }
 }
-

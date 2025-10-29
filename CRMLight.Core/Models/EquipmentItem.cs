@@ -12,6 +12,7 @@ namespace CRMLight.Core.Models
 
         // Prices in cents
         public int? DefaultPriceCents { get; set; }
+
         public int? PriceSocioCents { get; set; }
         public int? PriceClienteCents { get; set; }
 

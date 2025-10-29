@@ -9,10 +9,12 @@ namespace CRMLight.Core.Data
     {
         // Unified Person model
         public DbSet<Person> Persons { get; set; }
+
         public DbSet<EventoPerson> EventoPersons { get; set; }
 
         // Other entities
         public DbSet<Evento> Eventos { get; set; }
+
         public DbSet<EventoTipo> EventoTipos { get; set; }
         public DbSet<EventoLancamento> EventoLancamentos { get; set; }
         public DbSet<EquipmentItem> EquipmentItems { get; set; }

@@ -201,7 +201,7 @@ public class TransactionService(AppDbContext context, ILogger<TransactionService
     /// </summary>
     public async Task<TransactionAttachment> AddAttachmentAsync(int transactionId, TransactionAttachment attachment)
     {
-        var transaction = await _context.Transactions.FindAsync(transactionId)
+        _ = await _context.Transactions.FindAsync(transactionId)
             ?? throw new InvalidOperationException($"Transaction with ID {transactionId} not found");
 
         attachment.TransactionId = transactionId;

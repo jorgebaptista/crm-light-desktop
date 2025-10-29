@@ -121,4 +121,3 @@ public class SocioRenewalServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.RenewPersonAsync(person, now));
     }
 }
-

@@ -17,7 +17,7 @@ namespace CRMLight.Tests.Integration;
 /// Integration tests that validate dependency injection configuration.
 /// These tests ensure that all services registered in MauiProgram.cs can be resolved
 /// and that interface-to-implementation bindings are correct.
-/// 
+///
 /// ⚠️ CRITICAL: These tests catch DI configuration errors BEFORE runtime!
 /// If a service is missing from DI registration, these tests will fail.
 /// This prevents "Unable to resolve service" errors in production.
@@ -83,7 +83,9 @@ public partial class DependencyInjectionTests : IDisposable
         services.AddSingleton(testOptions);
         services.AddSingleton(sp => new SqliteSnapshotService(testDbPath, testSnapshotDir));
         // Create a test-friendly CloudBackupStateStore (Preferences API requires MAUI runtime)
-        services.AddSingleton(sp => new CloudBackupStateStore(testOptions) { });
+        // Use an in-memory key-value store to avoid MAUI Preferences dependency
+        services.AddSingleton<CRMLight.Services.GoogleDrive.IKeyValueStore>(sp => new InMemoryKeyValueStore());
+        services.AddSingleton(sp => new CloudBackupStateStore(testOptions, sp.GetRequiredService<CRMLight.Services.GoogleDrive.IKeyValueStore>()));
         services.AddSingleton<GoogleDriveBackupService>();
 
         _serviceProvider = services.BuildServiceProvider();
@@ -182,11 +184,11 @@ public partial class DependencyInjectionTests : IDisposable
     /// - GoogleDriveBackupService
     /// - ReceiptNumberService
     /// - TransactionService
-    /// 
+    ///
     /// If ANY of these are missing or misconfigured, this test fails.
     /// This is exactly what happened: IReceiptPdfService was missing!
     /// </summary>
-    [Fact(Skip = "ReceiptManager depends on GoogleDriveBackupService which requires MAUI runtime")]
+    [Fact]
     public void DI_CanResolve_ReceiptManager_WithAllDependencies()
     {
         // ACT
@@ -236,7 +238,7 @@ public partial class DependencyInjectionTests : IDisposable
         Assert.NotNull(store);
     }
 
-    [Fact(Skip = "GoogleDriveBackupService depends on CloudBackupStateStore which uses Preferences API (requires MAUI runtime)")]
+    [Fact]
     public void DI_CanResolve_GoogleDriveBackupService()
     {
         // ACT
@@ -285,4 +287,16 @@ public partial class DependencyInjectionTests : IDisposable
         // ASSERT
         Assert.NotSame(service1, service2);
     }
+}
+
+internal sealed class InMemoryKeyValueStore : CRMLight.Services.GoogleDrive.IKeyValueStore
+{
+    private readonly Dictionary<string, string> _data = [];
+
+    public string Get(string key, string defaultValue = "") => _data.TryGetValue(key, out var v) ? v : defaultValue;
+
+    public void Set(string key, string value) => _data[key] = value ?? string.Empty;
+
+    public void Remove(string key)
+    { _data.Remove(key); }
 }

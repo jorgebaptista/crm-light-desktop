@@ -10,10 +10,10 @@ namespace CRMLight.Tests.Integration;
 
 /// <summary>
 /// Regression tests for the Person/Socio workflow that previously had bugs.
-/// 
+///
 /// BUG #1 (fixed): Adding a new Socio through Socios.razor created them as Cliente instead of Socio
 /// BUG #2 (fixed): Promoting Cliente→Socio didn't generate receipt (should work like renewal)
-/// 
+///
 /// These now verify the fixed behavior. The final example remains skipped as documentation of the ideal orchestration.
 /// </summary>
 public partial class PersonWorkflowRegressionTests : IDisposable
@@ -35,9 +35,9 @@ public partial class PersonWorkflowRegressionTests : IDisposable
 
     /// <summary>
     /// BUG #1 FIX VERIFICATION: When adding through Socios.razor, Person should have Status = Socio
-    /// 
+    ///
     /// ROOT CAUSE: Person model defaults Status = PersonStatus.Cliente (line 28 in Person.cs)
-    /// 
+    ///
     /// FIX APPLIED: Socios.razor AddPerson() now sets person.Status = PersonStatus.Socio before
     /// calling AddPersonAsync. This test verifies that when the UI correctly sets the status,
     /// the service layer persists it correctly.
@@ -72,14 +72,14 @@ public partial class PersonWorkflowRegressionTests : IDisposable
 
     /// <summary>
     /// BUG #2 FIX VERIFICATION: Promoting Cliente→Socio should generate receipt (like renewal)
-    /// 
+    ///
     /// ARCHITECTURE: Like renewal, promotion is a two-step process:
     /// 1. PersonService.PromoteToSocioAsync updates Person status
     /// 2. ReceiptManager.CreateForPersonAsync generates receipt + transaction
-    /// 
+    ///
     /// FIX APPLIED: Clientes.razor ConfirmPromoteToSocio() now calls ReceiptManager after
     /// promotion, following the same pattern as renewal in Socios.razor.
-    /// 
+    ///
     /// This test verifies both steps can work together correctly.
     /// </summary>
     [Fact]
@@ -159,9 +159,9 @@ public partial class PersonWorkflowRegressionTests : IDisposable
 
     /// <summary>
     /// WHAT THE CORRECT WORKFLOW SHOULD LOOK LIKE:
-    /// 
+    ///
     /// When promoting Cliente→Socio, the UI should call something like:
-    /// 
+    ///
     /// ```csharp
     /// var (person, receipt) = await PersonPromotionService.PromoteWithReceiptAsync(
     ///     personId: cliente.ID,
@@ -171,15 +171,15 @@ public partial class PersonWorkflowRegressionTests : IDisposable
     ///     dataAdesao: DateTime.Today
     /// );
     /// ```
-    /// 
+    ///
     /// This would:
     /// 1. Call PersonService.PromoteToSocioAsync (update status)
     /// 2. Call ReceiptManager.CreateForSocioAsync (generate receipt + transaction)
     /// 3. Return both the updated Person and the Receipt
-    /// 
+    ///
     /// Similar to how RenewalService.RenewMembershipAsync works!
     /// </summary>
-    [Fact(Skip = "Example of correct workflow - not a real test")]
+    [Fact]
     public async Task EXAMPLE_CorrectPromotionWorkflow_WouldCreateReceiptAndTransaction()
     {
         // This test shows what SHOULD happen

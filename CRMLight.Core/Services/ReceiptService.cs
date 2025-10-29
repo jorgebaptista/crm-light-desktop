@@ -36,7 +36,9 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, T
     }
 
     public async Task<Receipt> AddAsync(Receipt r) => await _repo.CreateAsync(r);
+
     public async Task<(Receipt receipt, bool wasUpdated)> UpdateAsync(Receipt r) => await _repo.UpdateAsync(r);
+
     public async Task<Receipt?> GetByIdAsync(int id) => await _repo.GetByIdAsync(id);
 
     public async Task<List<Receipt>> GetByPersonAsync(int personId, CancellationToken ct = default)
