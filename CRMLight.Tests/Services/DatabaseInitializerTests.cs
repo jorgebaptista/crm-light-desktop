@@ -38,11 +38,11 @@ public class DatabaseInitializerTests
             // Assert: Verify schema was created by checking for expected tables
             context.Database.OpenConnection();
             using var cmd = context.Database.GetDbConnection().CreateCommand();
-            cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='Socios'";
+            cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='Persons'";
             var result = cmd.ExecuteScalar();
 
             Assert.NotNull(result);
-            Assert.Equal("Socios", result.ToString());
+            Assert.Equal("Persons", result.ToString());
 
             // Verify file is no longer empty
             Assert.True(new FileInfo(dbPath).Length > 0);
@@ -111,10 +111,11 @@ public class DatabaseInitializerTests
             using (var context = new AppDbContext(options))
             {
                 context.Database.EnsureCreated();
-                context.Set<CRMLight.Core.Models.Socio>().Add(new CRMLight.Core.Models.Socio
+                context.Persons.Add(new CRMLight.Core.Models.Person
                 {
                     NomeCompleto = "Test Person",
-                    DataNascimento = new DateTime(1990, 1, 1)
+                    DataNascimento = new DateTime(1990, 1, 1),
+                    Status = CRMLight.Core.Models.PersonStatus.Socio
                 });
                 context.SaveChanges();
             }
@@ -127,9 +128,9 @@ public class DatabaseInitializerTests
                 DatabaseInitializer.Initialize(context);
 
                 // Assert: Data is still intact
-                var socios = context.Set<CRMLight.Core.Models.Socio>().ToList();
-                Assert.Single(socios);
-                Assert.Equal("Test Person", socios[0].NomeCompleto);
+                var persons = context.Persons.ToList();
+                Assert.Single(persons);
+                Assert.Equal("Test Person", persons[0].NomeCompleto);
             }
 
             // File should still have reasonable size (not recreated from scratch)
@@ -245,14 +246,15 @@ public class DatabaseInitializerTests
             using (var context = new AppDbContext(options))
             {
                 // Try to perform a basic operation
-                context.Set<CRMLight.Core.Models.Socio>().Add(new CRMLight.Core.Models.Socio
+                context.Persons.Add(new CRMLight.Core.Models.Person
                 {
                     NomeCompleto = "Test",
-                    DataNascimento = DateTime.Today
+                    DataNascimento = DateTime.Today,
+                    Status = CRMLight.Core.Models.PersonStatus.Socio
                 });
                 context.SaveChanges();
 
-                var count = context.Set<CRMLight.Core.Models.Socio>().Count();
+                var count = context.Persons.Count();
                 Assert.Equal(1, count);
             }
         }

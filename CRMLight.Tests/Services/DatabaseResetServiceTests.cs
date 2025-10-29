@@ -56,7 +56,7 @@ public class DatabaseResetServiceTests : IDisposable
         DatabaseInitializer.Initialize(db);
 
         // Add test data
-        db.Socios.Add(new Socio { NomeCompleto = "Test Member", DataNascimento = DateTime.Today });
+        db.Persons.Add(new Person { NomeCompleto = "Test Member", DataNascimento = DateTime.Today, Status = PersonStatus.Socio });
         db.SaveChanges();
     }
 
@@ -93,7 +93,7 @@ public class DatabaseResetServiceTests : IDisposable
         Assert.True(tableCount > 0, "Database should have schema tables");
 
         // Data should be empty
-        var memberCount = await db.Socios.CountAsync();
+        var memberCount = await db.Persons.CountAsync();
         Assert.Equal(0, memberCount);
     }
 
@@ -107,16 +107,17 @@ public class DatabaseResetServiceTests : IDisposable
         using var scope = serviceProvider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var newMember = new Socio
+        var newMember = new Person
         {
             NomeCompleto = "New Test Member",
-            DataNascimento = DateTime.Today
+            DataNascimento = DateTime.Today,
+            Status = PersonStatus.Socio
         };
 
-        db.Socios.Add(newMember);
+        db.Persons.Add(newMember);
         await db.SaveChangesAsync();
 
-        var savedMember = await db.Socios.FirstOrDefaultAsync();
+        var savedMember = await db.Persons.FirstOrDefaultAsync();
         Assert.NotNull(savedMember);
         Assert.Equal("New Test Member", savedMember.NomeCompleto);
     }

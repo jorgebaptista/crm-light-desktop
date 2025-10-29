@@ -81,13 +81,11 @@ public class EquipmentModelsTests
         Assert.NotEqual(default, sale.When); // Should have timestamp
         Assert.Equal(0, sale.Quantity);
         Assert.Equal(0, sale.UnitPriceCents);
-        Assert.Null(sale.SocioId);
-        Assert.Null(sale.ClienteId);
+        Assert.Null(sale.PersonId);
         Assert.Null(sale.EventoId);
         Assert.Null(sale.Notes);
         Assert.Null(sale.Item);
-        Assert.Null(sale.Socio);
-        Assert.Null(sale.Cliente);
+        Assert.Null(sale.Person);
         Assert.Null(sale.Evento);
         Assert.False(sale.IsVoided);
         Assert.Null(sale.VoidedReason);
@@ -108,8 +106,7 @@ public class EquipmentModelsTests
             When = now,
             Quantity = 5,
             UnitPriceCents = 2500,
-            SocioId = 20,
-            ClienteId = 30,
+            PersonId = 20,
             EventoId = 40,
             Notes = "Test sale"
         };
@@ -120,8 +117,7 @@ public class EquipmentModelsTests
         Assert.Equal(now, sale.When);
         Assert.Equal(5, sale.Quantity);
         Assert.Equal(2500, sale.UnitPriceCents);
-        Assert.Equal(20, sale.SocioId);
-        Assert.Equal(30, sale.ClienteId);
+        Assert.Equal(20, sale.PersonId);
         Assert.Equal(40, sale.EventoId);
         Assert.Equal("Test sale", sale.Notes);
     }
@@ -135,15 +131,13 @@ public class EquipmentModelsTests
             ItemId = 1,
             Quantity = 1,
             UnitPriceCents = 1000,
-            SocioId = null,
-            ClienteId = null,
+            PersonId = null,
             EventoId = null,
             Notes = null
         };
 
         // Assert
-        Assert.Null(sale.SocioId);
-        Assert.Null(sale.ClienteId);
+        Assert.Null(sale.PersonId);
         Assert.Null(sale.EventoId);
         Assert.Null(sale.Notes);
     }

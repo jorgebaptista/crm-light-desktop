@@ -17,13 +17,13 @@ public class ReceiptServiceTests
         var repo = new GenericRepository<Receipt>(db);
         var service = new ReceiptService(db, repo, new TransactionService(db));
 
-        var socio = new Socio { NomeCompleto = "Tester" };
-        db.Socios.Add(socio);
+        var person = new Person { NomeCompleto = "Tester", Status = PersonStatus.Socio };
+        db.Persons.Add(person);
         await db.SaveChangesAsync();
 
         db.Receipts.AddRange(
-            new Receipt { SocioId = socio.ID, Number = "2025-0001", IssueDate = new DateTime(2025, 1, 10), AmountCents = 1000, Place = "X", FilePath = "a.pdf" },
-            new Receipt { SocioId = socio.ID, Number = "2025-0002", IssueDate = new DateTime(2025, 2, 11), AmountCents = 1000, Place = "X", FilePath = "b.pdf" }
+            new Receipt { PersonId = person.ID, Number = "2025-0001", IssueDate = new DateTime(2025, 1, 10), AmountCents = 1000, Place = "X", FilePath = "a.pdf" },
+            new Receipt { PersonId = person.ID, Number = "2025-0002", IssueDate = new DateTime(2025, 2, 11), AmountCents = 1000, Place = "X", FilePath = "b.pdf" }
         );
         await db.SaveChangesAsync();
 
@@ -40,11 +40,11 @@ public class ReceiptServiceTests
         var repo = new GenericRepository<Receipt>(db);
         var service = new ReceiptService(db, repo, new TransactionService(db));
 
-        var socio = new Socio { NomeCompleto = "Tester" };
-        db.Socios.Add(socio);
+        var person = new Person { NomeCompleto = "Tester", Status = PersonStatus.Socio };
+        db.Persons.Add(person);
         await db.SaveChangesAsync();
 
-        db.Receipts.Add(new Receipt { SocioId = socio.ID, Number = "2024-0050", IssueDate = new DateTime(2024, 12, 31), AmountCents = 1000, Place = "X", FilePath = "a.pdf" });
+        db.Receipts.Add(new Receipt { PersonId = person.ID, Number = "2024-0050", IssueDate = new DateTime(2024, 12, 31), AmountCents = 1000, Place = "X", FilePath = "a.pdf" });
         await db.SaveChangesAsync();
 
         var num = await service.GetNextReceiptNumberAsync(2025);

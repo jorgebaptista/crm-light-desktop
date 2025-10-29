@@ -50,7 +50,7 @@ public class TransactionCreationWorkflowTests : IDisposable
         var receiptRepo = new GenericRepository<Receipt>(_dbContext);
         var transactionService = new TransactionService(_dbContext);
         var receiptService = new ReceiptService(_dbContext, receiptRepo, transactionService);
-        
+
         var eventoService = new EventoService(
             eventoRepo,
             _dbContext,
@@ -104,7 +104,7 @@ public class TransactionCreationWorkflowTests : IDisposable
         var receiptRepo = new GenericRepository<Receipt>(_dbContext);
         var transactionService = new TransactionService(_dbContext);
         var receiptService = new ReceiptService(_dbContext, receiptRepo, transactionService);
-        
+
         var eventoService = new EventoService(
             eventoRepo,
             _dbContext,
@@ -155,7 +155,7 @@ public class TransactionCreationWorkflowTests : IDisposable
         var receiptRepo = new GenericRepository<Receipt>(_dbContext);
         var transactionService = new TransactionService(_dbContext);
         var receiptService = new ReceiptService(_dbContext, receiptRepo, transactionService);
-        
+
         var eventoService = new EventoService(
             eventoRepo,
             _dbContext,
@@ -207,7 +207,7 @@ public class TransactionCreationWorkflowTests : IDisposable
         var receiptRepo = new GenericRepository<Receipt>(_dbContext);
         var transactionService = new TransactionService(_dbContext);
         var receiptService = new ReceiptService(_dbContext, receiptRepo, transactionService);
-        
+
         var eventoService = new EventoService(
             eventoRepo,
             _dbContext,
@@ -266,7 +266,7 @@ public class TransactionCreationWorkflowTests : IDisposable
     {
         // Arrange: Create equipment item
         var transactionService = new TransactionService(_dbContext);
-        
+
         var equipmentService = new EquipmentService(
             _dbContext,
             transactionService
@@ -323,7 +323,7 @@ public class TransactionCreationWorkflowTests : IDisposable
     {
         // Arrange
         var transactionService = new TransactionService(_dbContext);
-        
+
         var equipmentService = new EquipmentService(
             _dbContext,
             transactionService
@@ -372,7 +372,7 @@ public class TransactionCreationWorkflowTests : IDisposable
     {
         // Arrange: Create a transaction
         var transactionService = new TransactionService(_dbContext);
-        
+
         var person = new Person
         {
             NomeCompleto = "Test Person",
@@ -401,7 +401,7 @@ public class TransactionCreationWorkflowTests : IDisposable
         Assert.True(voided.IsVoided);
         Assert.NotNull(voided.VoidedAt);
         Assert.Equal("Test voiding", voided.VoidedReason);
-        
+
         // Assert: Transaction NOT included in balance calculations
         var activeTransactions = await _dbContext.Set<Transaction>()
             .Where(t => !t.IsVoided && t.PersonId == person.ID)

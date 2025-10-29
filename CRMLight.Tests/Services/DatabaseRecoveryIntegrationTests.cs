@@ -48,16 +48,17 @@ public class DatabaseRecoveryIntegrationTests
             using (var context = new AppDbContext(options))
             {
                 // Should be able to use the database normally
-                context.Set<CRMLight.Core.Models.Socio>().Add(new CRMLight.Core.Models.Socio
+                context.Persons.Add(new CRMLight.Core.Models.Person
                 {
                     NomeCompleto = "First User After Recovery",
-                    DataNascimento = DateTime.Today
+                    DataNascimento = DateTime.Today,
+                    Status = CRMLight.Core.Models.PersonStatus.Socio
                 });
                 context.SaveChanges();
 
-                var socios = context.Set<CRMLight.Core.Models.Socio>().ToList();
-                Assert.Single(socios);
-                Assert.Equal("First User After Recovery", socios[0].NomeCompleto);
+                var persons = context.Persons.ToList();
+                Assert.Single(persons);
+                Assert.Equal("First User After Recovery", persons[0].NomeCompleto);
             }
 
             // SCENARIO 2: Simulate corrupted file from Drive
@@ -133,10 +134,11 @@ public class DatabaseRecoveryIntegrationTests
                 DatabaseInitializer.Initialize(context);
 
                 // Should still work
-                context.Set<CRMLight.Core.Models.Socio>().Add(new CRMLight.Core.Models.Socio
+                context.Persons.Add(new CRMLight.Core.Models.Person
                 {
                     NomeCompleto = "Test",
-                    DataNascimento = DateTime.Today
+                    DataNascimento = DateTime.Today,
+                    Status = CRMLight.Core.Models.PersonStatus.Socio
                 });
                 context.SaveChanges();
             }
@@ -146,7 +148,7 @@ public class DatabaseRecoveryIntegrationTests
             {
                 DatabaseInitializer.Initialize(context);
 
-                var count = context.Set<CRMLight.Core.Models.Socio>().Count();
+                var count = context.Persons.Count();
                 Assert.Equal(1, count);
             }
         }

@@ -105,7 +105,7 @@ public class PersonWorkflowBugTests : IDisposable
         await personService.AddPersonAsync(cliente);
 
         // Act: AFTER FIX - UI now does both steps (simulated here)
-        
+
         // Step 1: Promote person (what PersonService does)
         var promoted = await personService.PromoteToSocioAsync(
             cliente.ID,
@@ -188,7 +188,7 @@ public class PersonWorkflowBugTests : IDisposable
     {
         // This test shows what SHOULD happen
         // Skip it for now since we don't have the correct implementation yet
-        
+
         // Arrange
         var personService = new PersonService(
             new GenericRepository<Person>(_dbContext),
@@ -198,7 +198,7 @@ public class PersonWorkflowBugTests : IDisposable
         var receiptRepo = new GenericRepository<Receipt>(_dbContext);
         var transactionService = new TransactionService(_dbContext);
         var receiptService = new ReceiptService(_dbContext, receiptRepo, transactionService);
-        
+
         // Note: This is just documentation code showing what we WISH existed
         // var mockPdfService = new Mock<IReceiptPdfService>();
         // (Skipping setup since this test is just for documentation)
@@ -206,7 +206,7 @@ public class PersonWorkflowBugTests : IDisposable
         // TODO: Need to create PersonPromotionService that combines:
         // - PersonService.PromoteToSocioAsync (update status)
         // - ReceiptManager.CreateForSocioAsync (generate receipt)
-        
+
         var cliente = new Person
         {
             NomeCompleto = "Test Person",
@@ -216,7 +216,7 @@ public class PersonWorkflowBugTests : IDisposable
 
         // This is what we WISH we could do:
         // var (person, receipt) = await promotionService.PromoteWithReceiptAsync(...);
-        
+
         // For now, this test is just documentation
         Assert.True(true);
     }

@@ -1,6 +1,7 @@
 using CRMLight.Core.Models;
 using CRMLight.Core.Repositories;
 using CRMLight.Tests.TestHelpers;
+using Microsoft.EntityFrameworkCore;
 
 namespace CRMLight.Tests.Repositories;
 
@@ -12,10 +13,10 @@ public class GenericRepositoryTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var repository = new GenericRepository<Socio>(db);
-        var socio = new Socio { NomeCompleto = "Test" };
+        var repository = new GenericRepository<Person>(db);
+        var person = new Person { NomeCompleto = "Test", Status = PersonStatus.Socio };
 
-        var result = await repository.CreateAsync(socio);
+        var result = await repository.CreateAsync(person);
 
         Assert.NotEqual(0, result.ID);
         Assert.Equal("Test", result.NomeCompleto);
@@ -27,12 +28,12 @@ public class GenericRepositoryTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var repository = new GenericRepository<Socio>(db);
-        var socio = new Socio { NomeCompleto = "Find Me" };
-        db.Socios.Add(socio);
+        var repository = new GenericRepository<Person>(db);
+        var person = new Person { NomeCompleto = "Find Me", Status = PersonStatus.Socio };
+        db.Persons.Add(person);
         await db.SaveChangesAsync();
 
-        var result = await repository.GetByIdAsync(socio.ID);
+        var result = await repository.GetByIdAsync(person.ID);
 
         Assert.NotNull(result);
         Assert.Equal("Find Me", result!.NomeCompleto);
@@ -44,11 +45,11 @@ public class GenericRepositoryTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var repository = new GenericRepository<Cliente>(db);
-        db.Clientes.AddRange([
-            new Cliente { NomeCompleto = "Cliente 1" },
-            new Cliente { NomeCompleto = "Cliente 2" },
-            new Cliente { NomeCompleto = "Cliente 3" }
+        var repository = new GenericRepository<Person>(db);
+        db.Persons.AddRange([
+            new Person { NomeCompleto = "Person 1", Status = PersonStatus.Cliente },
+            new Person { NomeCompleto = "Person 2", Status = PersonStatus.Cliente },
+            new Person { NomeCompleto = "Person 3", Status = PersonStatus.Cliente }
         ]);
         await db.SaveChangesAsync();
 
@@ -63,15 +64,19 @@ public class GenericRepositoryTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var repository = new GenericRepository<Socio>(db);
-        var socio = new Socio { NomeCompleto = "Delete Me" };
-        db.Socios.Add(socio);
+        var repository = new GenericRepository<Person>(db);
+        var person = new Person { NomeCompleto = "Delete Me", Status = PersonStatus.Socio };
+        db.Persons.Add(person);
         await db.SaveChangesAsync();
 
-        var deleted = await repository.DeleteAsync(socio.ID);
-        var check = await db.Socios.FindAsync(socio.ID);
+        var deleted = await repository.DeleteAsync(person.ID);
+
+        // Person uses soft delete (ISoftDeletable), so entity should still exist in DB
+        // but be marked as deleted
+        var check = await db.Persons.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.ID == person.ID);
 
         Assert.NotNull(deleted);
-        Assert.Null(check);
+        Assert.NotNull(check); // Entity should still exist (soft deleted)
+        Assert.NotNull(check.DeletedAt); // Should have deletion timestamp
     }
 }

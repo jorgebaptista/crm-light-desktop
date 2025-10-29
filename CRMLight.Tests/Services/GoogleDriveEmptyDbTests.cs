@@ -45,22 +45,23 @@ public class GoogleDriveEmptyDbTests
             using var cmd = context.Database.GetDbConnection().CreateCommand();
 
             // Check for core tables
-            cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('Socios', 'Clientes', 'Eventos')";
+            cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('Persons', 'Eventos')";
             var tableCount = Convert.ToInt32(cmd.ExecuteScalar());
 
-            Assert.True(tableCount >= 3, "Core tables should be created");
+            Assert.True(tableCount >= 2, "Core tables should be created");
             Assert.True(new FileInfo(dbPath).Length > 1000, "Database file should be properly initialized, not empty");
 
             // Verify we can actually use the database
-            context.Set<CRMLight.Core.Models.Socio>().Add(new CRMLight.Core.Models.Socio
+            context.Persons.Add(new CRMLight.Core.Models.Person
             {
                 NomeCompleto = "Test User",
-                DataNascimento = DateTime.Today
+                DataNascimento = DateTime.Today,
+                Status = CRMLight.Core.Models.PersonStatus.Socio
             });
             context.SaveChanges();
 
-            var socios = context.Set<CRMLight.Core.Models.Socio>().ToList();
-            Assert.Single(socios);
+            var persons = context.Persons.ToList();
+            Assert.Single(persons);
         }
         finally
         {
@@ -165,10 +166,11 @@ public class GoogleDriveEmptyDbTests
             using (var context = new AppDbContext(options))
             {
                 context.Database.EnsureCreated();
-                context.Set<CRMLight.Core.Models.Socio>().Add(new CRMLight.Core.Models.Socio
+                context.Persons.Add(new CRMLight.Core.Models.Person
                 {
                     NomeCompleto = "Original User",
-                    DataNascimento = DateTime.Today
+                    DataNascimento = DateTime.Today,
+                    Status = CRMLight.Core.Models.PersonStatus.Socio
                 });
                 context.SaveChanges();
             }
@@ -192,15 +194,16 @@ public class GoogleDriveEmptyDbTests
                 DatabaseInitializer.Initialize(context);
 
                 // Should now have schema again
-                var socios = context.Set<CRMLight.Core.Models.Socio>().ToList();
+                var persons = context.Persons.ToList();
                 // Data is lost (expected when file was replaced), but schema should be there
-                Assert.Empty(socios);
+                Assert.Empty(persons);
 
                 // But we should be able to add new data
-                context.Set<CRMLight.Core.Models.Socio>().Add(new CRMLight.Core.Models.Socio
+                context.Persons.Add(new CRMLight.Core.Models.Person
                 {
                     NomeCompleto = "New User After Recovery",
-                    DataNascimento = DateTime.Today
+                    DataNascimento = DateTime.Today,
+                    Status = CRMLight.Core.Models.PersonStatus.Socio
                 });
                 context.SaveChanges();
             }
@@ -208,9 +211,9 @@ public class GoogleDriveEmptyDbTests
             // Verify recovery was successful
             using (var context = new AppDbContext(options))
             {
-                var socios = context.Set<CRMLight.Core.Models.Socio>().ToList();
-                Assert.Single(socios);
-                Assert.Equal("New User After Recovery", socios[0].NomeCompleto);
+                var persons = context.Persons.ToList();
+                Assert.Single(persons);
+                Assert.Equal("New User After Recovery", persons[0].NomeCompleto);
             }
         }
         finally
