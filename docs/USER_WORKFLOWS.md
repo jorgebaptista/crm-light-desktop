@@ -737,20 +737,95 @@ All critical transaction creation scenarios are validated by integration tests i
 
 **As a user, I want to understand event profitability:**
 
-In the expanded event view, I see the balance breakdown:
+In the expanded event view, I see the Financial Summary section with 4 KPI cards showing complete event finances:
 
-**Revenue Sources:**
+**Financial Summary Cards:**
+1. **Participant Income**: €20.00 (green)
+   - Shows money collected from event registrations
+   - Calculated from EventoPerson transactions
+   - Includes both member and client registration fees
+
+2. **Additional Income (Entries)**: €0.00 (green)
+   - Shows other revenue sources (lancamento entries)
+   - Calculated from EventoLancamento transactions with Type = Entry
+   - Examples: sponsorships, donations, extra fees
+
+3. **Total Expenses**: €150.00 (orange)
+   - Shows all event costs
+   - Calculated from EventoLancamento transactions with Type = Expense
+   - Examples: venue rental, t-shirt printing, equipment purchases
+
+4. **Net Balance**: €-130.00 (red with down arrow)
+   - Shows overall event profitability
+   - Calculated as: (Participant Income + Additional Income) - Total Expenses
+   - Green if positive (profitable), red if negative (loss)
+
+**How It Works:**
+- All financial data comes from the Transaction table (single source of truth)
+- Participant income is tracked separately from additional income for clarity
+- Every financial operation (add participant, add lancamento, void, delete) automatically updates the event finances
+- The balance shown in the main events table matches the Net Balance in the expanded view
+- Voided transactions are excluded from all calculations
+
+**Example Breakdown:**
 - Participants: €20.00
   - 2 Members × €5.00 = €10.00
   - 1 Client × €10.00 = €10.00
-- Additional Entries: €0.00
+- Additional Entries: €0.00 (no lancamento income)
+- Expenses: €150.00 (t-shirt printing)
+- Net Balance: €-130.00 (€20.00 + €0.00 - €150.00)
 
-**Expenses:**
-- T-shirt printing: €150.00
+**What This Tells Me:**
+- The event is running at a €130 loss
+- I need 26 more participants at €5 each to break even
+- OR I need to reduce expenses
+- OR I need to find sponsors (additional income)
 
-**Balance: €-130.00** (red chip with down arrow)
+### Workflow 4.6a: Event Finance Updates
 
-This tells me the event is running at a loss and needs more participants or revenue.
+**As a user, I see event finances update automatically when I:**
+
+1. **Add a Participant:**
+   - Participant Income increases by registration fee
+   - Net Balance increases
+   - Transaction created (Type: EventIncome)
+
+2. **Remove a Participant:**
+   - Participant Income decreases
+   - Net Balance decreases
+   - Transaction voided
+
+3. **Add Financial Movement (Income):**
+   - Additional Income increases by entry amount
+   - Net Balance increases
+   - Transaction created (Type: EventIncome)
+
+4. **Add Financial Movement (Expense):**
+   - Total Expenses increases by expense amount
+   - Net Balance decreases
+   - Transaction created (Type: EventExpense)
+
+5. **Add Financial Movement (Both Income & Expense):**
+   - Both Additional Income and Total Expenses increase
+   - TWO transactions created (one EventIncome, one EventExpense)
+   - Net Balance shows net effect
+
+6. **Delete Financial Movement:**
+   - Associated transactions deleted
+   - All financial cards update immediately
+   - Net Balance recalculates
+
+7. **Void a Participant or Movement:**
+   - Transaction marked as voided (IsVoided = true)
+   - Voided transactions excluded from all financial calculations
+   - Financial cards update to reflect voiding
+
+**Key Features:**
+- **Real-time Updates**: All 4 financial cards refresh immediately after any operation
+- **Automatic Calculation**: No manual recalculation needed - system handles it
+- **Transaction-Based**: Single source of truth ensures balance page matches event finances
+- **Separation of Income Sources**: Clearly distinguishes participant fees from other revenue
+- **Audit Trail**: All transactions preserved (even voided) for historical tracking
 
 ### Workflow 4.7: Void Event Receipt (Quota Events)
 

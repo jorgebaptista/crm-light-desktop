@@ -295,8 +295,20 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
         var existing = await context.Set<EventoLancamento>().FindAsync(id);
         if (existing != null)
         {
+            // Delete ALL associated transactions before deleting the lancamento
+            var relatedTransactions = await context.Set<Transaction>()
+                .Where(t => t.EventoLancamentoId == id)
+                .ToListAsync();
+
+            foreach (var transaction in relatedTransactions)
+            {
+                await _transactions.DeleteTransactionAsync(transaction.ID);
+                _logger?.LogInformation("Deleted Transaction {TransactionId} associated with Lancamento {LancamentoId}", transaction.ID, id);
+            }
+
             context.Set<EventoLancamento>().Remove(existing);
             await context.SaveChangesAsync();
+            _logger?.LogInformation("Deleted EventoLancamento {LancamentoId}", id);
         }
     }
 
@@ -496,4 +508,79 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
 
         _logger?.LogInformation("Updated person participant {ParticipantId} with receipt {ReceiptId}", participantId, receiptId);
     }
+
+    // ============================================================================
+    // EVENT FINANCES
+    // ============================================================================
+
+    /// <summary>
+    /// Gets complete financial summary for an event including participant income and lancamento movements.
+    /// Returns income (participant registrations + additional revenue) and expenses.
+    /// </summary>
+    public async Task<EventFinanceSummary> GetEventFinancesAsync(int eventoId)
+    {
+        // Get all non-voided transactions for this event
+        var transactions = await context.Set<Transaction>()
+            .Where(t => t.EventoId == eventoId && !t.IsVoided)
+            .ToListAsync();
+
+        // Participant income: EventIncome transactions linked to EventoPerson
+        var participantIncome = transactions
+            .Where(t => t.Type == TransactionType.EventIncome && 
+                       context.Set<EventoPerson>().Any(ep => ep.TransactionId == t.ID))
+            .Sum(t => t.IncomeCents);
+
+        // Additional income: EventIncome transactions linked to EventoLancamento
+        var additionalIncome = transactions
+            .Where(t => t.Type == TransactionType.EventIncome && t.EventoLancamentoId.HasValue)
+            .Sum(t => t.IncomeCents);
+
+        // Total expenses: EventExpense transactions
+        var totalExpenses = transactions
+            .Where(t => t.Type == TransactionType.EventExpense)
+            .Sum(t => t.ExpenseCents);
+
+        var totalIncome = participantIncome + additionalIncome;
+        var netBalance = totalIncome - totalExpenses;
+
+        return new EventFinanceSummary
+        {
+            ParticipantIncomeCents = participantIncome,
+            AdditionalIncomeCents = additionalIncome,
+            TotalIncomeCents = totalIncome,
+            TotalExpensesCents = totalExpenses,
+            NetBalanceCents = netBalance
+        };
+    }
+}
+
+/// <summary>
+/// Financial summary for an event.
+/// </summary>
+public record EventFinanceSummary
+{
+    /// <summary>
+    /// Income from participant registrations (EventoPerson transactions).
+    /// </summary>
+    public int ParticipantIncomeCents { get; init; }
+
+    /// <summary>
+    /// Additional income from lancamentos (EventoLancamento transactions).
+    /// </summary>
+    public int AdditionalIncomeCents { get; init; }
+
+    /// <summary>
+    /// Total income (participant + additional).
+    /// </summary>
+    public int TotalIncomeCents { get; init; }
+
+    /// <summary>
+    /// Total expenses from lancamentos.
+    /// </summary>
+    public int TotalExpensesCents { get; init; }
+
+    /// <summary>
+    /// Net balance (total income - total expenses).
+    /// </summary>
+    public int NetBalanceCents { get; init; }
 }

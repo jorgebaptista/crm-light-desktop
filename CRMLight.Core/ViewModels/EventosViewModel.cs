@@ -134,4 +134,24 @@ public class EventosViewModel(EventoService eventoService) : INotifyPropertyChan
 
     public List<EventoPerson> GetParticipantsFor(int eventoId)
         => _participantsByEvento.TryGetValue(eventoId, out var list) ? list : [];
+
+    // Event finances
+    private readonly Dictionary<int, EventFinanceSummary> _financesByEvento = [];
+
+    public async Task LoadEventFinancesAsync(int eventoId)
+    {
+        var finances = await eventoService.GetEventFinancesAsync(eventoId);
+        _financesByEvento[eventoId] = finances;
+    }
+
+    public async Task EnsureFinancesLoadedAsync(int eventoId)
+    {
+        if (!_financesByEvento.ContainsKey(eventoId))
+        {
+            await LoadEventFinancesAsync(eventoId);
+        }
+    }
+
+    public EventFinanceSummary GetFinancesFor(int eventoId)
+        => _financesByEvento.TryGetValue(eventoId, out var summary) ? summary : new EventFinanceSummary();
 }

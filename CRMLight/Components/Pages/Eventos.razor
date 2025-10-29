@@ -55,8 +55,7 @@
             <MudTableSortLabel T="Evento" SortBy="@(e => 0)">@L["Participants"]</MudTableSortLabel>
         </MudTh> *@
         <MudTh>
-            @* TODO: Update balance calculation to use EventoPerson participant revenue *@
-            <MudTableSortLabel T="Evento" SortBy="@(e => ViewModel.GetLancamentosFor(e.ID).Sum(l => l.Receita) - ViewModel.GetLancamentosFor(e.ID).Sum(l => l.Despesa))">@L["Balance"]</MudTableSortLabel>
+            <MudTableSortLabel T="Evento" SortBy="@(e => ViewModel.GetFinancesFor(e.ID).NetBalanceCents)">@L["Balance"]</MudTableSortLabel>
         </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
@@ -74,11 +73,8 @@
         @* TODO: Re-implement participant count display using EventoPerson *@
         <MudTd DataLabel="@L["Balance"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             @{ 
-                var entries = ViewModel.GetLancamentosFor(context.ID);
-                @* TODO: Add participant revenue from EventoPerson *@
-                var incCents = entries.Sum(e => e.Receita);
-                var expCents = entries.Sum(e => e.Despesa);
-                var balanceCents = incCents - expCents;
+                var finances = ViewModel.GetFinancesFor(context.ID);
+                var balanceCents = finances.NetBalanceCents;
             }
             <MudChip T="string" Size="Size.Small" Color="@(balanceCents >= 0 ? Color.Success : Color.Error)" Icon="@(balanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
                 @MoneyUtils.FormatEuro(balanceCents)
@@ -140,42 +136,45 @@
 
                         @{ 
                             var movements = ViewModel.GetLancamentosFor(context.ID);
-                            @* TODO: Re-implement participant revenue using EventoPerson *@
-                            var participantRevenueCents = 0; // Placeholder until migration complete
-                            var additionalRevenueCents = movements.Sum(l => l.Receita);
-                            var totalExpensesCents = movements.Sum(l => l.Despesa);
-                            var totalRevenueCents = participantRevenueCents + additionalRevenueCents;
-                            var netBalanceCents = totalRevenueCents - totalExpensesCents;
+                            var finances = ViewModel.GetFinancesFor(context.ID);
                         }
 
                         <!-- Financial Summary Cards -->
                         <MudGrid Class="mb-4">
-                            @* TODO: Re-enable Participant Revenue card after implementing with EventoPerson *@
-                            <MudItem xs="12" md="4">
+                            <MudItem xs="12" md="3">
+                                <MoneyStatCard Icon="@Icons.Material.Filled.People"
+                                               IconColor="Color.Success"
+                                               ValueCents="finances.ParticipantIncomeCents"
+                                               Label="@L["ParticipantIncome"]"
+                                               IsLoading="false"
+                                               ProgressColor="Color.Success"
+                                               ProgressValue="40" />
+                            </MudItem>
+                            <MudItem xs="12" md="3">
                                 <MoneyStatCard Icon="@Icons.Material.Filled.AttachMoney"
                                                IconColor="Color.Primary"
-                                               ValueCents="additionalRevenueCents"
+                                               ValueCents="finances.AdditionalIncomeCents"
                                                Label="@L["Entries"]"
                                                IsLoading="false"
                                                ProgressColor="Color.Primary"
                                                ProgressValue="55" />
                             </MudItem>
-                            <MudItem xs="12" md="4">
+                            <MudItem xs="12" md="3">
                                 <MoneyStatCard Icon="@Icons.Material.Filled.ReceiptLong"
                                                IconColor="Color.Warning"
-                                               ValueCents="totalExpensesCents"
+                                               ValueCents="finances.TotalExpensesCents"
                                                Label="@L["Expenses"]"
                                                IsLoading="false"
                                                ProgressColor="Color.Warning"
                                                ProgressValue="45" />
                             </MudItem>
-                            <MudItem xs="12" md="4">
-                                <MoneyStatCard Icon="@(netBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
-                                               IconColor="@(netBalanceCents >= 0 ? Color.Success : Color.Error)"
-                                               ValueCents="netBalanceCents"
+                            <MudItem xs="12" md="3">
+                                <MoneyStatCard Icon="@(finances.NetBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
+                                               IconColor="@(finances.NetBalanceCents >= 0 ? Color.Success : Color.Error)"
+                                               ValueCents="finances.NetBalanceCents"
                                                Label="@L["Net"]"
                                                IsLoading="false"
-                                               ProgressColor="@(netBalanceCents >= 0 ? Color.Success : Color.Error)"
+                                               ProgressColor="@(finances.NetBalanceCents >= 0 ? Color.Success : Color.Error)"
                                                ProgressValue="75" />
                             </MudItem>
                         </MudGrid>
@@ -654,6 +653,7 @@
         {
             await ViewModel.EnsureParticipantsLoadedAsync(evento.ID);
             await ViewModel.LoadLancamentosAsync(evento.ID);
+            await ViewModel.EnsureFinancesLoadedAsync(evento.ID);
         }
         
         StateHasChanged();
@@ -801,6 +801,9 @@
             // Reload participants
             await LoadParticipantLists(currentParticipantsEventId.Value);
             
+            // Reload finances
+            await ViewModel.LoadEventFinancesAsync(currentParticipantsEventId.Value);
+            
             // Show success message
             Snackbar.Add(L["ParticipantAdded"].Value, Severity.Success);
             
@@ -861,6 +864,9 @@
             // Reload participants
             await LoadParticipantLists(currentParticipantsEventId.Value);
             
+            // Reload finances
+            await ViewModel.LoadEventFinancesAsync(currentParticipantsEventId.Value);
+            
             Snackbar.Add(L["ParticipantVoided"].Value, Severity.Success);
         }
         catch (Exception ex)
@@ -899,6 +905,9 @@
 
             // Reload lancamentos for this event
             await ViewModel.LoadLancamentosAsync(args.lancamento.EventoId);
+            
+            // Reload finances
+            await ViewModel.LoadEventFinancesAsync(args.lancamento.EventoId);
             
             Snackbar.Add(L["MovementVoided"].Value, Severity.Success);
         }
@@ -1008,6 +1017,7 @@
         crudPageRef?.ToggleExpand(evento.ID);
         await ViewModel.EnsureParticipantsLoadedAsync(evento.ID);
         await ViewModel.LoadLancamentosAsync(evento.ID);
+        await ViewModel.EnsureFinancesLoadedAsync(evento.ID);
         StateHasChanged();
     }
 
@@ -1083,6 +1093,9 @@
                 // Implement file handling logic here
             }
 
+            // Reload finances
+            await ViewModel.LoadEventFinancesAsync(currentEventForLancamento.ID);
+            
             showAddLancamentoDialog = false;
             Snackbar.Add(L["MovementAddedSuccessfully"], MudBlazor.Severity.Success);
             StateHasChanged();

@@ -210,6 +210,9 @@
   <data name="Participants" xml:space="preserve">
     <value>Participants</value>
   </data>
+  <data name="ParticipantIncome" xml:space="preserve">
+    <value>Participant Income</value>
+  </data>
   <data name="ManageParticipants" xml:space="preserve">
     <value>Manage Participants</value>
   </data>
