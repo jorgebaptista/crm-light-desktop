@@ -1,3 +1,4 @@
-1. UI Tests
-2. Documented user workflow for every single page
-3. Test whole workflow correctly. TDD approach
+# UI Tests
+
+1. Documented user workflow for every single page
+2. Test whole workflow correctly. TDD approach

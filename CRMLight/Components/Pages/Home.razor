@@ -219,33 +219,92 @@ else
     <MudAlert Severity="Severity.Warning" dense Class="mb-3">
         <strong>WARNING:</strong> These tools are for development only and will be removed before release.
     </MudAlert>
-    <MudButton Variant="Variant.Filled" 
-               Color="Color.Error" 
-               StartIcon="@Icons.Material.Filled.DeleteForever"
-               OnClick="ResetDatabaseCompletely"
-               Disabled="@isResetting">
-        @if (isResetting)
-        {
-            <MudProgressCircular Size="MudBlazor.Size.Small" Indeterminate="true" Class="me-2" />
-            <span>Resetting Database...</span>
-        }
-        else
-        {
-            <span>RESET LOCAL DATABASE</span>
-        }
-    </MudButton>
-    <MudText Typo="Typo.caption" Color="Color.Error" Class="mt-2">
-        Deletes ALL local data and creates a fresh empty database.<br/>
-        The new empty database will automatically sync to Google Drive, replacing any existing backup.
+    <div class="d-flex gap-3">
+        <MudButton Variant="Variant.Filled" 
+                   Color="Color.Info" 
+                   StartIcon="@Icons.Material.Filled.DataObject"
+                   OnClick="PopulateDatabase"
+                   Disabled="@isSeeding">
+            @if (isSeeding)
+            {
+                <MudProgressCircular Size="MudBlazor.Size.Small" Indeterminate="true" Class="me-2" />
+                <span>Populating Database...</span>
+            }
+            else
+            {
+                <span>POPULATE DATABASE</span>
+            }
+        </MudButton>
+        <MudButton Variant="Variant.Filled" 
+                   Color="Color.Error" 
+                   StartIcon="@Icons.Material.Filled.DeleteForever"
+                   OnClick="ResetDatabaseCompletely"
+                   Disabled="@isResetting">
+            @if (isResetting)
+            {
+                <MudProgressCircular Size="MudBlazor.Size.Small" Indeterminate="true" Class="me-2" />
+                <span>Resetting Database...</span>
+            }
+            else
+            {
+                <span>RESET LOCAL DATABASE</span>
+            }
+        </MudButton>
+    </div>
+    <MudText Typo="Typo.caption" Color="Color.Default" Class="mt-2">
+        <strong>Populate:</strong> Seeds database with realistic test data (30+ persons, events, equipment, transactions).<br/>
+        <strong>Reset:</strong> Deletes ALL local data and creates a fresh empty database.
     </MudText>
 </MudPaper>
 
 @code {
     private bool isResetting = false;
+    private bool isSeeding = false;
 
     protected override async Task OnInitializedAsync()
     {
         await ViewModel.LoadDashboardDataAsync();
+    }
+
+    private async Task PopulateDatabase()
+    {
+        var result = await DialogService.ShowMessageBox(
+            "📦 Populate Database",
+            "This will add realistic test data to your database:\n\n" +
+            "• 30+ Persons (Socios, Clientes, Inactive)\n" +
+            "• Events with participants and financial movements\n" +
+            "• Equipment items with stock and sales\n" +
+            "• Receipts and Transactions\n\n" +
+            "Note: Existing data will NOT be deleted. New data will be added.",
+            yesText: "Populate",
+            cancelText: "Cancel",
+            options: new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+
+        if (result == true)
+        {
+            isSeeding = true;
+            StateHasChanged();
+
+            try
+            {
+                var seederService = ServiceProvider.GetRequiredService<CRMLight.Services.DatabaseSeederService>();
+                await seederService.SeedDatabaseAsync();
+
+                Snackbar.Add("Database populated successfully! Test data has been added.", Severity.Success);
+                
+                // Reload dashboard data to reflect new data
+                await ViewModel.LoadDashboardDataAsync();
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Seeding failed: {ex.Message}", Severity.Error);
+            }
+            finally
+            {
+                isSeeding = false;
+                StateHasChanged();
+            }
+        }
     }
 
     private async Task ResetDatabaseCompletely()

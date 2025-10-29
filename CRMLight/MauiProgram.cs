@@ -2,6 +2,7 @@
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Core.ViewModels;
+using CRMLight.Services;
 using CRMLight.Services.Env;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.EntityFrameworkCore;
@@ -225,6 +226,7 @@ public static class MauiProgram
         // System services
         services.AddSingleton<CRMLight.Services.Env.DatabaseResetService>();
         services.AddSingleton<CRMLight.Services.Logging.LogExportService>();
+        services.AddScoped<DatabaseSeederService>();
     }
 
     /// <summary>
