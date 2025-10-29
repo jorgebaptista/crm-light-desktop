@@ -7,11 +7,18 @@ namespace CRMLight.Core.Data
 {
     public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
     {
+        // New unified model (replacing Socios + Clientes)
+        public DbSet<Person> Persons { get; set; }
+        public DbSet<EventoPerson> EventoPersons { get; set; }
+
+        // Legacy tables (will be dropped after successful migration)
         public DbSet<Socio> Socios { get; set; }
         public DbSet<Cliente> Clientes { get; set; }
-        public DbSet<Evento> Eventos { get; set; }
         public DbSet<EventoSocio> EventoSocios { get; set; }
         public DbSet<EventoCliente> EventoClientes { get; set; }
+
+        // Other entities
+        public DbSet<Evento> Eventos { get; set; }
         public DbSet<EventoTipo> EventoTipos { get; set; }
         public DbSet<EventoLancamento> EventoLancamentos { get; set; }
         public DbSet<EquipmentItem> EquipmentItems { get; set; }
@@ -41,6 +48,39 @@ namespace CRMLight.Core.Data
             }
 
             // ==================== Entity Configurations ====================
+            
+            // ==================== NEW: Person & EventoPerson Configuration ====================
+            
+            // Configure Person entity
+            modelBuilder.Entity<Person>()
+                .HasIndex(p => p.Status);
+
+            modelBuilder.Entity<Person>()
+                .HasIndex(p => p.Email);
+
+            modelBuilder.Entity<Person>()
+                .HasIndex(p => p.NIF);
+
+            // Configure EventoPerson many-to-many relationship
+            // Unique constraint: one person can only be added to an event once
+            modelBuilder.Entity<EventoPerson>()
+                .HasIndex(ep => new { ep.EventoId, ep.PersonId })
+                .IsUnique();
+
+            modelBuilder.Entity<EventoPerson>()
+                .HasOne(ep => ep.Evento)
+                .WithMany()
+                .HasForeignKey(ep => ep.EventoId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<EventoPerson>()
+                .HasOne(ep => ep.Person)
+                .WithMany()
+                .HasForeignKey(ep => ep.PersonId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // ==================== LEGACY: Socio/Cliente Configuration ====================
+            
             // Configure many-to-many relationship for Evento-Socio
             // Unique constraint only for non-voided records (allows re-adding after void)
             modelBuilder.Entity<EventoSocio>()
@@ -99,6 +139,15 @@ namespace CRMLight.Core.Data
                 .OnDelete(DeleteBehavior.SetNull);
 
             // Receipt relations
+            
+            // NEW: Receipt <-> Person relationship
+            modelBuilder.Entity<Receipt>()
+                .HasOne(r => r.Person)
+                .WithMany()
+                .HasForeignKey(r => r.PersonId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // LEGACY: Keep old relationship for migration period
             modelBuilder.Entity<Receipt>()
                 .HasOne(r => r.Socio)
                 .WithMany()
@@ -111,6 +160,14 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(a => a.ReceiptId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // NEW: EquipmentSale <-> Person relationship
+            modelBuilder.Entity<EquipmentSale>()
+                .HasOne(s => s.Person)
+                .WithMany()
+                .HasForeignKey(s => s.PersonId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // LEGACY: Keep old relationships for migration period
             modelBuilder.Entity<EquipmentSale>()
                 .HasOne(s => s.Socio)
                 .WithMany()
@@ -167,6 +224,14 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(t => t.EventoId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            // NEW: Transaction <-> Person relationship
+            modelBuilder.Entity<Transaction>()
+                .HasOne(t => t.Person)
+                .WithMany()
+                .HasForeignKey(t => t.PersonId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // LEGACY: Keep old relationships for migration period
             modelBuilder.Entity<Transaction>()
                 .HasOne(t => t.Socio)
                 .WithMany()
