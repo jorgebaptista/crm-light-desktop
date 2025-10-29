@@ -134,12 +134,4 @@ public class EventosViewModel(EventoService eventoService) : INotifyPropertyChan
 
     public List<EventoPerson> GetParticipantsFor(int eventoId)
         => _participantsByEvento.TryGetValue(eventoId, out var list) ? list : [];
-
-    [Obsolete("SaveParticipantsAsync is obsolete. Use EventoService methods directly.")]
-    public Task SaveParticipantsAsync()
-    {
-        // This method was used for batch saves but is no longer needed
-        // Individual participant operations are handled via EventoService
-        return Task.CompletedTask;
-    }
 }

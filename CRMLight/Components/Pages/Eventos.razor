@@ -1003,20 +1003,6 @@
         }
     }
 
-    [Obsolete("Use individual participant management with HandleAddSocio/HandleAddCliente")]
-    private async Task SaveParticipants()
-    {
-        StateHasChanged();
-
-        await ViewModel.SaveParticipantsAsync();
-        CloseParticipantsModal();
-        if (currentParticipantsEventId.HasValue)
-        {
-            await ViewModel.LoadParticipantsAsync(currentParticipantsEventId.Value);
-        }
-        StateHasChanged();
-    }
-
     private async Task ToggleExpandAndLoad(Evento evento)
     {
         crudPageRef?.ToggleExpand(evento.ID);

@@ -481,6 +481,13 @@
             isVoidingSale = true;
             StateHasChanged();
 
+            // CRITICAL: Stamp receipt with ANULADO watermark BEFORE voiding the sale
+            // This ensures the PDF is regenerated and uploaded to Drive with the watermark
+            if (saleToVoid?.ReceiptId.HasValue == true)
+            {
+                await ReceiptManager.StampAsVoidedAsync(saleToVoid.ReceiptId.Value, "ANULADO", data.reason);
+            }
+
             await ViewModel.VoidSaleAsync(data.saleId, data.reason);
             
             showVoidSaleDialog = false;

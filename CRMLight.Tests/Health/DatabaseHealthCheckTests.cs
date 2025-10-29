@@ -27,7 +27,7 @@ public class DatabaseHealthCheckTests
             Assert.Contains("healthy", result.Description, StringComparison.OrdinalIgnoreCase);
             Assert.Null(result.Exception);
             Assert.NotNull(result.Data);
-            Assert.True(result.Data!.ContainsKey("socio_count"));
+            Assert.True(result.Data!.ContainsKey("person_count"));
             Assert.True(result.Data.ContainsKey("response_time_ms"));
         }
     }

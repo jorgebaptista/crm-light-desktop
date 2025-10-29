@@ -22,7 +22,7 @@ public class GoogleDriveHealthCheck : IHealthCheck
         _logger = logger;
     }
 
-    public async Task<HealthCheckResult> CheckHealthAsync(CancellationToken cancellationToken = default)
+    public Task<HealthCheckResult> CheckHealthAsync(CancellationToken cancellationToken = default)
     {
         var stopwatch = Stopwatch.StartNew();
         var data = new Dictionary<string, object>();
@@ -36,10 +36,10 @@ public class GoogleDriveHealthCheck : IHealthCheck
             if (!isConnected)
             {
                 stopwatch.Stop();
-                return HealthCheckResult.Degraded(
+                return Task.FromResult(HealthCheckResult.Degraded(
                     "Google Drive is not connected (backup features unavailable)",
                     data: data,
-                    duration: stopwatch.Elapsed);
+                    duration: stopwatch.Elapsed));
             }
 
             // Get current status
@@ -57,10 +57,10 @@ public class GoogleDriveHealthCheck : IHealthCheck
 
                 if (status.ConsecutiveFailures >= 3)
                 {
-                    return HealthCheckResult.Degraded(
+                    return Task.FromResult(HealthCheckResult.Degraded(
                         $"Google Drive backup has {status.ConsecutiveFailures} consecutive failures",
                         data: data,
-                        duration: stopwatch.Elapsed);
+                        duration: stopwatch.Elapsed));
                 }
             }
 
@@ -74,30 +74,30 @@ public class GoogleDriveHealthCheck : IHealthCheck
                 if (timeSinceLastBackup > TimeSpan.FromHours(24))
                 {
                     stopwatch.Stop();
-                    return HealthCheckResult.Degraded(
+                    return Task.FromResult(HealthCheckResult.Degraded(
                         $"Last successful backup was {timeSinceLastBackup.TotalHours:F1} hours ago",
                         data: data,
-                        duration: stopwatch.Elapsed);
+                        duration: stopwatch.Elapsed));
                 }
             }
 
             stopwatch.Stop();
             data["response_time_ms"] = stopwatch.ElapsedMilliseconds;
 
-            return HealthCheckResult.Healthy(
+            return Task.FromResult(HealthCheckResult.Healthy(
                 "Google Drive backup is connected and functioning",
                 data: data,
-                duration: stopwatch.Elapsed);
+                duration: stopwatch.Elapsed));
         }
         catch (Exception ex)
         {
             stopwatch.Stop();
             _logger.LogError(ex, "Google Drive health check failed");
-            return HealthCheckResult.Unhealthy(
+            return Task.FromResult(HealthCheckResult.Unhealthy(
                 "Google Drive health check failed",
                 ex,
                 data: data,
-                duration: stopwatch.Elapsed);
+                duration: stopwatch.Elapsed));
         }
     }
 }
