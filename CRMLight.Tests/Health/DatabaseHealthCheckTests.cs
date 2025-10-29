@@ -1,9 +1,7 @@
-using CRMLight.Core.Data;
 using CRMLight.Core.Health;
 using CRMLight.Services.Health;
 using CRMLight.Tests.TestHelpers;
 using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
 
 namespace CRMLight.Tests.Health;
 

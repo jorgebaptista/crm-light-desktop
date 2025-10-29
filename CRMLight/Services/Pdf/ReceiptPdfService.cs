@@ -1,12 +1,13 @@
-﻿using System.Text;
-using CRMLight.Core.Models;
+﻿using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Core.Utils;
+using CRMLight.Services.Env;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using QuestPDF.Fluent;
-using QColors = QuestPDF.Helpers.Colors;
 using QuestPDF.Infrastructure;
+using System.Text;
+using QColors = QuestPDF.Helpers.Colors;
 
 namespace CRMLight.Services.Pdf;
 
@@ -186,7 +187,7 @@ public class ReceiptPdfService(
                     // Logo left
                     row.ConstantItem(headerLogoWidth).AlignLeft().AlignMiddle().Element(e =>
                     {
-                        var logoPath = _clubStore.GetPackagedLogoPath();
+                        var logoPath = ClubProfileSettingsStore.GetPackagedLogoPath();
                         if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
                         {
                             e.Image(logoPath).FitWidth();

@@ -3,7 +3,6 @@ using CRMLight.Core.Models;
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Services;
-using CRMLight.Services.Env;
 using CRMLight.Services.GoogleDrive;
 using CRMLight.Services.Pdf;
 using CRMLight.Tests.TestHelpers;
@@ -20,7 +19,7 @@ namespace CRMLight.Tests.Integration;
 /// CRITICAL: ReceiptManager handles ALL financial receipt workflows.
 /// Test failures indicate bugs that affect Balance calculations, income tracking, tax reporting, and audit compliance.
 /// </summary>
-public class ReceiptManagerWorkflowTests : IDisposable
+public partial class ReceiptManagerWorkflowTests : IDisposable
 {
     private readonly AppDbContext _dbContext;
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection;
@@ -87,7 +86,7 @@ public class ReceiptManagerWorkflowTests : IDisposable
             _mockPdfService.Object,
             _receiptService,
             _personService,
-            _mockDriveService,
+            _mockDriveService!,
             _numberService,
             _transactionService,
             NullLogger<ReceiptManager>.Instance
@@ -117,7 +116,7 @@ public class ReceiptManagerWorkflowTests : IDisposable
         Assert.Equal(person.ID, receipt.PersonId);
         Assert.Equal("2025-0001", receipt.Number);
         Assert.Equal(5000, receipt.AmountCents);
-        Assert.NotEmpty(receipt.Md5);
+        Assert.NotEmpty(receipt.Md5!);
         // DriveFileId is null because _mockDriveService is null (test setup)
 
         var transaction = await _dbContext.Set<Transaction>().FirstOrDefaultAsync(t => t.ReceiptId == receipt.ID);

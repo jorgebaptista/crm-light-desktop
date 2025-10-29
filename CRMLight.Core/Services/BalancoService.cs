@@ -1,8 +1,5 @@
-using CRMLight.Core.Data;
 using CRMLight.Core.Models;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using System.Linq;
 
 namespace CRMLight.Core.Services;
 
@@ -23,16 +20,10 @@ public static class BalancoItemSources
 /// Service for generating balance/financial reports from the Transaction table.
 /// This is now a read-only reporting service - all data comes from Transactions.
 /// </summary>
-public class BalancoService
+public class BalancoService(TransactionService transactionService, ILogger<BalancoService>? logger = null)
 {
-    private readonly TransactionService _transactionService;
-    private readonly ILogger<BalancoService>? _logger;
-
-    public BalancoService(TransactionService transactionService, ILogger<BalancoService>? logger = null)
-    {
-        _transactionService = transactionService;
-        _logger = logger;
-    }
+    private readonly TransactionService _transactionService = transactionService;
+    private readonly ILogger<BalancoService>? _logger = logger;
 
     /// <summary>
     /// Gets balance items for a specific year by reading from the Transaction table.
@@ -98,7 +89,7 @@ public class BalancoService
     /// <summary>
     /// Maps a TransactionType to a balance category for filtering.
     /// </summary>
-    private string MapTransactionTypeToCategory(TransactionType type)
+    private static string MapTransactionTypeToCategory(TransactionType type)
     {
         return type switch
         {

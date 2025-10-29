@@ -21,7 +21,7 @@ namespace CRMLight.Tests.Integration;
 /// 
 /// This prevents data loss and maintains financial integrity when a person is removed.
 /// </summary>
-public class PersonDeletionDataPreservationTests : IDisposable
+public partial class PersonDeletionDataPreservationTests : IDisposable
 {
     private readonly AppDbContext _dbContext;
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection;

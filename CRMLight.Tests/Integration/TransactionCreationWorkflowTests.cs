@@ -4,7 +4,6 @@ using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CRMLight.Tests.Integration;
 
@@ -20,7 +19,7 @@ namespace CRMLight.Tests.Integration;
 /// - Workflow 4.5: Event Lancamentos (1 or 2 transactions depending on income/expense)
 /// - Workflow 5.5: Equipment Sales (transaction created even without receipt)
 /// </summary>
-public class TransactionCreationWorkflowTests : IDisposable
+public partial class TransactionCreationWorkflowTests : IDisposable
 {
     private readonly AppDbContext _dbContext;
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection;

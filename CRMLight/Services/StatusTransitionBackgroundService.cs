@@ -7,7 +7,7 @@ namespace CRMLight.Services;
 /// Background service that runs automatic status transition maintenance.
 /// Executes on app startup and then once daily at midnight.
 /// </summary>
-public class StatusTransitionBackgroundService(
+public partial class StatusTransitionBackgroundService(
     AutomaticStatusTransitionService transitionService,
     ILogger<StatusTransitionBackgroundService>? logger = null) : IDisposable
 {
@@ -97,5 +97,6 @@ public class StatusTransitionBackgroundService(
         _cts?.Cancel();
         _timer?.Dispose();
         _cts?.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

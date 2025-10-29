@@ -1,4 +1,3 @@
-using CRMLight.Core.Models;
 using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;

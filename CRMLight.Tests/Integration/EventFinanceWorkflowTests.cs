@@ -12,7 +12,7 @@ namespace CRMLight.Tests.Integration;
 /// Integration tests validating event financial calculations including participant income and lancamento movements.
 /// Tests ensure that event finances reflect all income sources (participants + additional) and expenses correctly.
 /// </summary>
-public class EventFinanceWorkflowTests : IDisposable
+public partial class EventFinanceWorkflowTests : IDisposable
 {
     private readonly AppDbContext _dbContext;
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection;
@@ -226,7 +226,7 @@ public class EventFinanceWorkflowTests : IDisposable
         });
 
         var participant1 = await eventoService.AddPersonParticipantAsync(evento.ID, socio1.ID);
-        var participant2 = await eventoService.AddPersonParticipantAsync(evento.ID, socio2.ID);
+        _ = await eventoService.AddPersonParticipantAsync(evento.ID, socio2.ID);
 
         // Act: Void one participant
         await eventoService.VoidPersonParticipantAsync(participant1.Id, "Cancelled registration");
@@ -269,7 +269,7 @@ public class EventFinanceWorkflowTests : IDisposable
             DataLancamento = DateTime.Today
         });
 
-        var lancamento2 = await eventoService.AddLancamentoAsync(new EventoLancamento
+        _ = await eventoService.AddLancamentoAsync(new EventoLancamento
         {
             EventoId = evento.ID,
             Nome = "Equipment",

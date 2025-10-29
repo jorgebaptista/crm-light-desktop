@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using CRMLight.Core.Interfaces;
+using System.ComponentModel.DataAnnotations;
 
 namespace CRMLight.Core.Models;
 

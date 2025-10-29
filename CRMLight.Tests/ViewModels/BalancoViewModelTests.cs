@@ -1,8 +1,3 @@
-using CRMLight.Core.Models;
-using CRMLight.Core.Services;
-using CRMLight.Core.ViewModels;
-using CRMLight.Tests.TestHelpers;
-
 namespace CRMLight.Tests.ViewModels;
 
 public class BalancoViewModelTests

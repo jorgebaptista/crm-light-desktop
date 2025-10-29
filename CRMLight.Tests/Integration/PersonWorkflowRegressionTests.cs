@@ -2,12 +2,9 @@ using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
-using CRMLight.Core.Utils;
-using CRMLight.Services.Pdf;
 using CRMLight.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 
 namespace CRMLight.Tests.Integration;
 
@@ -19,7 +16,7 @@ namespace CRMLight.Tests.Integration;
 /// 
 /// These now verify the fixed behavior. The final example remains skipped as documentation of the ideal orchestration.
 /// </summary>
-public class PersonWorkflowRegressionTests : IDisposable
+public partial class PersonWorkflowRegressionTests : IDisposable
 {
     private readonly AppDbContext _dbContext;
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection;
@@ -194,10 +191,6 @@ public class PersonWorkflowRegressionTests : IDisposable
             _dbContext,
             NullLogger<PersonService>.Instance
         );
-        var receiptRepo = new GenericRepository<Receipt>(_dbContext);
-        var transactionService = new TransactionService(_dbContext);
-        var receiptService = new ReceiptService(_dbContext, receiptRepo, transactionService);
-
         // Note: This is just documentation code showing what we WISH existed
         // var mockPdfService = new Mock<IReceiptPdfService>();
         // (Skipping setup since this test is just for documentation)

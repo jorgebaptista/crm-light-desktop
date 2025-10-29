@@ -22,7 +22,7 @@ public class DatabaseInitializerTests
         try
         {
             // Create an empty 0KB file
-            File.WriteAllBytes(dbPath, Array.Empty<byte>());
+            File.WriteAllBytes(dbPath, []);
             Assert.Equal(0, new FileInfo(dbPath).Length);
 
             // Create context pointing to the empty file
@@ -187,7 +187,7 @@ public class DatabaseInitializerTests
 
         try
         {
-            File.WriteAllBytes(dbPath, Array.Empty<byte>());
+            File.WriteAllBytes(dbPath, []);
 
             var options = new DbContextOptionsBuilder<AppDbContext>()
                 .UseSqlite($"Data Source={dbPath}")

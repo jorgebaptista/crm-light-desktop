@@ -1,5 +1,4 @@
 using CRMLight.Core.Common;
-using Xunit;
 
 namespace CRMLight.Tests.Common;
 

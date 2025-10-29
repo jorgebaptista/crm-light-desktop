@@ -9,16 +9,10 @@ namespace CRMLight.Core.Services;
 /// Service for managing financial transactions.
 /// This is the core service for recording all income and expenses in the system.
 /// </summary>
-public class TransactionService
+public class TransactionService(AppDbContext context, ILogger<TransactionService>? logger = null)
 {
-    private readonly AppDbContext _context;
-    private readonly ILogger<TransactionService>? _logger;
-
-    public TransactionService(AppDbContext context, ILogger<TransactionService>? logger = null)
-    {
-        _context = context;
-        _logger = logger;
-    }
+    private readonly AppDbContext _context = context;
+    private readonly ILogger<TransactionService>? _logger = logger;
 
     /// <summary>
     /// Gets all transactions for a specific year, ordered by date.
@@ -124,11 +118,8 @@ public class TransactionService
     {
         ValidateTransaction(transaction);
 
-        var existing = await _context.Transactions.FindAsync(transaction.ID);
-        if (existing == null)
-        {
-            throw new InvalidOperationException($"Transaction with ID {transaction.ID} not found");
-        }
+        var existing = await _context.Transactions.FindAsync(transaction.ID)
+            ?? throw new InvalidOperationException($"Transaction with ID {transaction.ID} not found");
 
         transaction.ModifiedUtc = DateTime.UtcNow;
 
@@ -153,12 +144,8 @@ public class TransactionService
     {
         var transaction = await _context.Transactions
             .Include(t => t.Attachments)
-            .FirstOrDefaultAsync(t => t.ID == id);
-
-        if (transaction == null)
-        {
-            throw new InvalidOperationException($"Transaction with ID {id} not found");
-        }
+            .FirstOrDefaultAsync(t => t.ID == id)
+            ?? throw new InvalidOperationException($"Transaction with ID {id} not found");
 
         _context.Transactions.Remove(transaction);
         await _context.SaveChangesAsync();
@@ -181,7 +168,7 @@ public class TransactionService
         }
 
         var transaction = await _context.Transactions.FindAsync(transactionId);
-        if (transaction == null)
+        if (transaction is null)
         {
             _logger?.LogWarning("Transaction ID={Id} not found for voiding", transactionId);
             return false;
@@ -214,11 +201,8 @@ public class TransactionService
     /// </summary>
     public async Task<TransactionAttachment> AddAttachmentAsync(int transactionId, TransactionAttachment attachment)
     {
-        var transaction = await _context.Transactions.FindAsync(transactionId);
-        if (transaction == null)
-        {
-            throw new InvalidOperationException($"Transaction with ID {transactionId} not found");
-        }
+        var transaction = await _context.Transactions.FindAsync(transactionId)
+            ?? throw new InvalidOperationException($"Transaction with ID {transactionId} not found");
 
         attachment.TransactionId = transactionId;
         attachment.CreatedUtc = DateTime.UtcNow;
@@ -237,11 +221,8 @@ public class TransactionService
     /// </summary>
     public async Task DeleteAttachmentAsync(int attachmentId)
     {
-        var attachment = await _context.TransactionAttachments.FindAsync(attachmentId);
-        if (attachment == null)
-        {
-            throw new InvalidOperationException($"Attachment with ID {attachmentId} not found");
-        }
+        var attachment = await _context.TransactionAttachments.FindAsync(attachmentId)
+            ?? throw new InvalidOperationException($"Attachment with ID {attachmentId} not found");
 
         _context.TransactionAttachments.Remove(attachment);
         await _context.SaveChangesAsync();

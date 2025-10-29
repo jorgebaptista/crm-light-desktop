@@ -1,6 +1,5 @@
 using CRMLight.Core.Data;
 using CRMLight.Services.Env;
-using CRMLight.Services.GoogleDrive;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,7 +27,7 @@ public class DatabaseRecoveryIntegrationTests
         {
             // SCENARIO 1: Simulate empty file from Drive (0KB)
             // This is what might happen if both files were deleted and recreated as placeholders
-            File.WriteAllBytes(dbPath, Array.Empty<byte>());
+            File.WriteAllBytes(dbPath, []);
             Assert.Equal(0, new FileInfo(dbPath).Length);
 
             // STEP 1: App detects empty file and needs to initialize
@@ -114,7 +113,7 @@ public class DatabaseRecoveryIntegrationTests
         try
         {
             // Create empty file
-            File.WriteAllBytes(dbPath, Array.Empty<byte>());
+            File.WriteAllBytes(dbPath, []);
 
             var options = new DbContextOptionsBuilder<AppDbContext>()
                 .UseSqlite($"Data Source={dbPath}")
@@ -201,9 +200,7 @@ public class DatabaseRecoveryIntegrationTests
             var header = new byte[16];
             using (var fs = new FileStream(dbPath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-#pragma warning disable CA2022 // Avoid inexact read - OK for fixed-size SQLite header
-                fs.Read(header, 0, 16);
-#pragma warning restore CA2022
+                fs.ReadExactly(header, 0, 16);
             }
 
             // SQLite magic header: "SQLite format 3\0"
@@ -231,7 +228,7 @@ public class DatabaseRecoveryIntegrationTests
 
         try
         {
-            File.WriteAllBytes(dbPath, Array.Empty<byte>());
+            File.WriteAllBytes(dbPath, []);
             var fileInfo = new FileInfo(dbPath);
 
             Assert.True(fileInfo.Exists);
@@ -264,9 +261,7 @@ public class DatabaseRecoveryIntegrationTests
             var header = new byte[16];
             using (var fs = new FileStream(dbPath, FileMode.Open, FileAccess.Read))
             {
-#pragma warning disable CA2022 // Avoid inexact read - OK for fixed-size SQLite header
-                fs.Read(header, 0, 16);
-#pragma warning restore CA2022
+                fs.ReadExactly(header, 0, 16);
             }
 
             var expectedMagic = new byte[] { 0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0x66, 0x6f, 0x72, 0x6d, 0x61, 0x74, 0x20, 0x33, 0x00 };

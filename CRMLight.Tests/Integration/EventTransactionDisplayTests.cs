@@ -3,7 +3,6 @@ using CRMLight.Core.Models;
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CRMLight.Tests.Integration;
@@ -12,7 +11,7 @@ namespace CRMLight.Tests.Integration;
 /// Integration tests for GetEventTransactionsAsync() - verifies that all event transactions
 /// (participants + lancamentos) are retrieved correctly for UI display.
 /// </summary>
-public class EventTransactionDisplayTests : IDisposable
+public partial class EventTransactionDisplayTests : IDisposable
 {
     private readonly AppDbContext _dbContext;
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection;

@@ -93,12 +93,7 @@ public sealed class Result<T>
     /// </summary>
     public T ValueOrThrow()
     {
-        if (IsFailure)
-        {
-            throw new InvalidOperationException(Error, Exception);
-        }
-
-        return Value!;
+        return IsFailure ? throw new InvalidOperationException(Error, Exception) : Value!;
     }
 
     /// <summary>

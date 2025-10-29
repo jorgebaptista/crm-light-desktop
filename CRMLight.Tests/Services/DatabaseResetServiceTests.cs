@@ -5,16 +5,14 @@ using CRMLight.Services.Env;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Xunit;
 
 namespace CRMLight.Tests.Services;
 
 /// <summary>
 /// Tests for DatabaseResetService ensuring it properly deletes and recreates the database.
 /// </summary>
-public class DatabaseResetServiceTests : IDisposable
+public partial class DatabaseResetServiceTests : IDisposable
 {
     private readonly string testDbPath;
     private readonly ServiceProvider serviceProvider;
@@ -125,10 +123,6 @@ public class DatabaseResetServiceTests : IDisposable
     [Fact]
     public async Task ResetDatabaseCompletely_DeletesWalAndShmFiles()
     {
-        // Arrange - Create WAL and SHM files
-        var walPath = $"{testDbPath}-wal";
-        var shmPath = $"{testDbPath}-shm";
-
         // Force WAL mode to create these files
         using (var connection = new SqliteConnection($"Data Source={testDbPath}"))
         {
@@ -184,6 +178,8 @@ public class DatabaseResetServiceTests : IDisposable
         {
             // Best effort cleanup
         }
+
+        GC.SuppressFinalize(this);
     }
 
     // Mock implementations for testing
@@ -195,7 +191,9 @@ public class DatabaseResetServiceTests : IDisposable
         public CloudBackupStatus CurrentStatus => CloudBackupStatus.Disconnected();
         public DateTimeOffset? LastStartupRestoreUtc => null;
 
+#pragma warning disable CS0067 // Event is never used - mock implementation
         public event EventHandler? StatusChanged;
+#pragma warning restore CS0067
 
         public Task<bool> ConnectAsync(CancellationToken cancellationToken = default) => Task.FromResult(false);
         public Task DisconnectAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -213,14 +211,9 @@ public class DatabaseResetServiceTests : IDisposable
         public CloudBackupConfiguration GetConfiguration() => new("test.db", CloudBackupFileLocation.MyDrive, 300, false, 0);
     }
 
-    private class TestDatabasePathProvider : IDatabasePathProvider
+    private class TestDatabasePathProvider(string dbPath) : IDatabasePathProvider
     {
-        private readonly string dbPath;
-
-        public TestDatabasePathProvider(string dbPath)
-        {
-            this.dbPath = dbPath;
-        }
+        private readonly string dbPath = dbPath;
 
         public string GetDatabaseDirectory() => Path.GetDirectoryName(dbPath) ?? string.Empty;
         public string GetDatabasePath() => dbPath;

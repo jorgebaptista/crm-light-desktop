@@ -4,14 +4,11 @@ using CRMLight.Core.Services;
 using CRMLight.Services;
 using CRMLight.Services.Env;
 using CRMLight.Services.GoogleDrive;
-using CRMLight.Services.Logging;
 using CRMLight.Services.Pdf;
 using CRMLight.Tests.TestHelpers;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Localization;
 using Moq;
 
 namespace CRMLight.Tests.Integration;
@@ -25,7 +22,7 @@ namespace CRMLight.Tests.Integration;
 /// If a service is missing from DI registration, these tests will fail.
 /// This prevents "Unable to resolve service" errors in production.
 /// </summary>
-public class DependencyInjectionTests : IDisposable
+public partial class DependencyInjectionTests : IDisposable
 {
     private readonly ServiceProvider _serviceProvider;
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection;
@@ -173,7 +170,7 @@ public class DependencyInjectionTests : IDisposable
 
         // ASSERT
         Assert.NotNull(service);
-        Assert.IsAssignableFrom<ReceiptPdfService>(service);
+        Assert.IsType<ReceiptPdfService>(service);
     }
 
     /// <summary>

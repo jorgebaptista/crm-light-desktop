@@ -1,10 +1,10 @@
-using System.Text.Json;
 using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace CRMLight.Core.Services;
 
@@ -13,19 +13,13 @@ namespace CRMLight.Core.Services;
 /// Provides CRUD operations, status management (promotion/demotion), and filtering.
 /// Replaces SocioService and ClienteService with unified status-based approach.
 /// </summary>
-public class PersonService : CrudService<Person>
+public class PersonService(
+    IGenericRepository<Person> repository,
+    AppDbContext context,
+    ILogger<PersonService> logger) : CrudService<Person>(repository)
 {
-    private readonly AppDbContext _context;
-    private readonly ILogger<PersonService> _logger;
-
-    public PersonService(
-        IGenericRepository<Person> repository,
-        AppDbContext context,
-        ILogger<PersonService> logger) : base(repository)
-    {
-        _context = context;
-        _logger = logger;
-    }
+    private readonly AppDbContext _context = context;
+    private readonly ILogger<PersonService> _logger = logger;
 
     // ==================== CRUD Operations ====================
 
@@ -426,19 +420,19 @@ public class PersonService : CrudService<Person>
         List<StatusChangeEntry> history;
         if (string.IsNullOrEmpty(person.StatusHistory))
         {
-            history = new List<StatusChangeEntry> { change };
+            history = [change];
         }
         else
         {
             try
             {
-                history = JsonSerializer.Deserialize<List<StatusChangeEntry>>(person.StatusHistory) ?? new List<StatusChangeEntry>();
+                history = JsonSerializer.Deserialize<List<StatusChangeEntry>>(person.StatusHistory) ?? [];
                 history.Add(change);
             }
             catch (JsonException ex)
             {
                 _logger.LogWarning(ex, "Failed to parse StatusHistory JSON for person {PersonId}. Creating new history.", person.ID);
-                history = new List<StatusChangeEntry> { change };
+                history = [change];
             }
         }
 

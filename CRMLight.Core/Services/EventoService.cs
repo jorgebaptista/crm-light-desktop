@@ -33,7 +33,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
             .ToListAsync();
 
         // Filter out events where person is already registered
-        return allEvents.Where(e => !existingEventIds.Contains(e.ID)).ToList();
+        return [.. allEvents.Where(e => !existingEventIds.Contains(e.ID))];
     }
 
     public async Task<Evento?> GetEventoByIdAsync(int id) => await eventoRepository.GetByIdAsync(id);
@@ -62,7 +62,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
         if (string.IsNullOrWhiteSpace(nome)) return;
         var normalized = nome.Trim();
         var exists = await context.Set<EventoTipo>()
-            .AnyAsync(t => t.Nome.ToLower() == normalized.ToLower());
+            .AnyAsync(t => EF.Functions.Collate(t.Nome, "NOCASE") == normalized);
         if (!exists)
         {
             context.Set<EventoTipo>().Add(new EventoTipo { Nome = normalized });
@@ -138,8 +138,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
                     };
                     await _transactions.CreateTransactionAsync(expenseTransaction);
                     // If no income transaction, store expense transaction ID
-                    if (primaryTransactionId == null)
-                        primaryTransactionId = expenseTransaction.ID;
+                    primaryTransactionId ??= expenseTransaction.ID;
                     _logger?.LogInformation("Created expense Transaction {TransactionId} for EventoLancamento {LancamentoId}", expenseTransaction.ID, lancamento.ID);
                 }
 
@@ -322,7 +321,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
         var lancamento = await context.Set<EventoLancamento>()
             .FirstOrDefaultAsync(l => l.ID == lancamentoId);
 
-        if (lancamento == null)
+        if (lancamento is null)
         {
             _logger?.LogError("Lancamento {LancamentoId} not found", lancamentoId);
             throw new InvalidOperationException($"Lancamento {lancamentoId} not found");
@@ -390,7 +389,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
         var existingParticipant = await context.Set<EventoPerson>()
             .FirstOrDefaultAsync(ep => ep.EventoId == eventoId && ep.PersonId == personId && !ep.IsVoided);
 
-        if (existingParticipant != null)
+        if (existingParticipant is not null)
         {
             _logger?.LogWarning("Person {PersonId} is already a participant in event {EventoId}, returning existing participant", personId, eventoId);
             return existingParticipant; // Return existing participant instead of throwing
@@ -398,14 +397,14 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
 
         // Get event and person details
         var evento = await eventoRepository.GetByIdAsync(eventoId);
-        if (evento == null)
+        if (evento is null)
         {
             _logger?.LogError("Event {EventoId} not found", eventoId);
             throw new InvalidOperationException("Event not found");
         }
 
         var person = await context.Set<Person>().FindAsync(personId);
-        if (person == null)
+        if (person is null)
         {
             _logger?.LogError("Person {PersonId} not found", personId);
             throw new InvalidOperationException("Person not found");
@@ -458,7 +457,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
             .Include(ep => ep.Receipt)
             .FirstOrDefaultAsync(ep => ep.Id == participantId);
 
-        if (participant == null)
+        if (participant is null)
         {
             _logger?.LogError("Person participant {ParticipantId} not found", participantId);
             throw new InvalidOperationException("Participant not found");
@@ -497,11 +496,8 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
     /// </summary>
     public async Task UpdatePersonParticipantReceiptAsync(int participantId, int receiptId)
     {
-        var participant = await context.Set<EventoPerson>().FindAsync(participantId);
-        if (participant == null)
-        {
-            throw new InvalidOperationException("Participant not found");
-        }
+        var participant = await context.Set<EventoPerson>().FindAsync(participantId)
+            ?? throw new InvalidOperationException("Participant not found");
 
         participant.ReceiptId = receiptId;
         await context.SaveChangesAsync();
@@ -559,7 +555,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
     /// </summary>
     public async Task<List<EventTransactionDisplay>> GetEventTransactionsAsync(int eventoId)
     {
-        var result = new List<EventTransactionDisplay>();
+        List<EventTransactionDisplay> result = [];
 
         // Get participant transactions
         var participants = await context.Set<EventoPerson>()
@@ -570,7 +566,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
 
         foreach (var participant in participants)
         {
-            if (participant.Transaction == null || participant.Person == null) continue;
+            if (participant.Transaction is null || participant.Person is null) continue;
 
             result.Add(new EventTransactionDisplay
             {
@@ -639,7 +635,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
         }
 
         // Sort by date (most recent first)
-        return result.OrderByDescending(t => t.Date).ToList();
+        return [.. result.OrderByDescending(t => t.Date)];
     }
 }
 

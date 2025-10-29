@@ -207,11 +207,8 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
     /// <param name="receiptId">Receipt ID to link</param>
     public async Task UpdateSaleReceiptAsync(int saleId, int receiptId)
     {
-        var sale = await context.Set<EquipmentSale>().FindAsync(saleId);
-        if (sale == null)
-        {
-            throw new InvalidOperationException("Sale not found");
-        }
+        var sale = await context.Set<EquipmentSale>().FindAsync(saleId)
+            ?? throw new InvalidOperationException("Sale not found");
 
         sale.ReceiptId = receiptId;
         await context.SaveChangesAsync();
@@ -232,9 +229,8 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
     {
         logger?.LogInformation("Adding stock entry {Qty} for item {ItemId}", quantityChange, itemId);
 
-        var item = await context.Set<EquipmentItem>().FindAsync(itemId);
-        if (item == null)
-            throw new InvalidOperationException($"Equipment item {itemId} not found");
+        _ = await context.Set<EquipmentItem>().FindAsync(itemId)
+            ?? throw new InvalidOperationException($"Equipment item {itemId} not found");
 
         var entry = new EquipmentStockEntry
         {
@@ -258,10 +254,8 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
     {
         var entry = await context.Set<EquipmentStockEntry>()
             .Include(e => e.Item)
-            .FirstOrDefaultAsync(e => e.ID == entryId);
-
-        if (entry == null)
-            throw new InvalidOperationException($"Stock entry {entryId} not found");
+            .FirstOrDefaultAsync(e => e.ID == entryId)
+            ?? throw new InvalidOperationException($"Stock entry {entryId} not found");
         if (entry.IsVoided)
             throw new InvalidOperationException($"Stock entry {entryId} is already voided");
 

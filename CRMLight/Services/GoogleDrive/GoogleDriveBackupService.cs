@@ -1,5 +1,4 @@
 ﻿using CRMLight.Core.Configuration;
-using CRMLight.Core.Constants;
 using CRMLight.Core.Services;
 using Google;
 using Google.Apis.Auth.OAuth2;

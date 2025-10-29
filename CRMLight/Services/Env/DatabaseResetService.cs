@@ -3,7 +3,6 @@ using CRMLight.Core.Data;
 using CRMLight.Core.Services;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Services.Env;

@@ -1,10 +1,8 @@
 using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using CRMLight.Core.Services;
-using CRMLight.Services.Pdf;
 using CRMLight.Tests.TestHelpers;
 using Microsoft.Extensions.Logging;
-using Xunit;
 
 namespace CRMLight.Tests.Integration;
 
@@ -12,7 +10,7 @@ namespace CRMLight.Tests.Integration;
 /// Tests for creating a new Socio with initial quota setup and receipt generation.
 /// Verifies that quota fields (TipoQuota, DataAdesao, DataVencimentoQuotas, ValorQuotas) are properly populated.
 /// </summary>
-public class NewSocioQuotaFieldsTests : IDisposable
+public partial class NewSocioQuotaFieldsTests : IDisposable
 {
     private readonly AppDbContext _dbContext;
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection;

@@ -51,12 +51,9 @@ public static class DataMasking
         var localPart = parts[0];
         var domain = parts[1];
 
-        if (localPart.Length <= 2)
-        {
-            return new string('*', localPart.Length) + '@' + domain;
-        }
-
-        return localPart[0] + new string('*', localPart.Length - 2) + localPart[^1] + '@' + domain;
+        return localPart.Length <= 2
+            ? new string('*', localPart.Length) + '@' + domain
+            : localPart[0] + new string('*', localPart.Length - 2) + localPart[^1] + '@' + domain;
     }
 
     /// <summary>

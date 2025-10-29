@@ -1,6 +1,5 @@
 ﻿using CRMLight.Core.Data;
 using CRMLight.Core.Models;
-using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Services.Env;
 using Microsoft.Extensions.Logging;
@@ -11,34 +10,23 @@ namespace CRMLight.Services;
 /// Seeds the database with realistic test data for development and testing.
 /// Creates persons (socios/clientes), events, equipment, receipts, and transactions.
 /// </summary>
-public class DatabaseSeederService
+public class DatabaseSeederService(
+    AppDbContext dbContext,
+    PersonService personService,
+    EventoService eventoService,
+    EquipmentService equipmentService,
+    TransactionService transactionService,
+    ClubProfileSettingsStore settingsStore,
+    ILogger<DatabaseSeederService> logger)
 {
-    private readonly AppDbContext _dbContext;
-    private readonly PersonService _personService;
-    private readonly EventoService _eventoService;
-    private readonly EquipmentService _equipmentService;
-    private readonly TransactionService _transactionService;
-    private readonly ClubProfileSettingsStore _settingsStore;
-    private readonly ILogger<DatabaseSeederService> _logger;
+    private readonly AppDbContext _dbContext = dbContext;
+    private readonly PersonService _personService = personService;
+    private readonly EventoService _eventoService = eventoService;
+    private readonly EquipmentService _equipmentService = equipmentService;
+    private readonly TransactionService _transactionService = transactionService;
+    private readonly ClubProfileSettingsStore _settingsStore = settingsStore;
+    private readonly ILogger<DatabaseSeederService> _logger = logger;
     private readonly Random _random = new();
-
-    public DatabaseSeederService(
-        AppDbContext dbContext,
-        PersonService personService,
-        EventoService eventoService,
-        EquipmentService equipmentService,
-        TransactionService transactionService,
-        ClubProfileSettingsStore settingsStore,
-        ILogger<DatabaseSeederService> logger)
-    {
-        _dbContext = dbContext;
-        _personService = personService;
-        _eventoService = eventoService;
-        _equipmentService = equipmentService;
-        _transactionService = transactionService;
-        _settingsStore = settingsStore;
-        _logger = logger;
-    }
 
     /// <summary>
     /// Seeds the database with comprehensive test data.
@@ -101,7 +89,6 @@ public class DatabaseSeederService
             var firstName = firstNames[_random.Next(firstNames.Length)];
             var lastName = lastNames[_random.Next(lastNames.Length)];
             var tipoQuota = i % 3 == 0 ? TipoQuota.Semestral : TipoQuota.Anual;
-            var monthsToAdd = tipoQuota == TipoQuota.Semestral ? 6 : 12;
 
             // Mix of due dates: some current, some expiring soon, some overdue
             DateTime? dueDate;
@@ -335,7 +322,7 @@ public class DatabaseSeederService
     /// <summary>
     /// Seeds equipment items with stock and sales.
     /// </summary>
-    private async Task<List<EquipmentItem>> SeedEquipmentAsync(List<Person> persons, List<Evento> events)
+    private async Task<List<EquipmentItem>> SeedEquipmentAsync(List<Person> persons, List<Evento> _)
     {
         var equipment = new List<EquipmentItem>();
         var socios = persons.Where(p => p.Status == PersonStatus.Socio).ToList();

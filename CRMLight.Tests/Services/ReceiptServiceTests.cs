@@ -1,4 +1,3 @@
-using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;

@@ -32,7 +32,7 @@ public class BirthdayMessageService(IStringLocalizer<CRMLight.Resources.Strings>
 
     private string Format(string template, string fullName)
     {
-        fullName = fullName ?? string.Empty;
+        fullName ??= string.Empty;
         var firstName = ExtractFirstName(fullName);
         var clubName = L["BrandName"];
 

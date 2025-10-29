@@ -27,7 +27,7 @@ public class GoogleDriveEmptyDbTests
         try
         {
             // Simulate what Google Drive might do: create an empty file
-            File.WriteAllBytes(dbPath, Array.Empty<byte>());
+            File.WriteAllBytes(dbPath, []);
             Assert.Equal(0, new FileInfo(dbPath).Length);
 
             // Act: Simulate the startup sequence
@@ -82,7 +82,7 @@ public class GoogleDriveEmptyDbTests
         {
             // Simulate downloading an empty file from Drive
             var downloadedPath = Path.Combine(tempRoot, "downloaded.db");
-            File.WriteAllBytes(downloadedPath, Array.Empty<byte>());
+            File.WriteAllBytes(downloadedPath, []);
 
             // Verify it's empty
             var fileInfo = new FileInfo(downloadedPath);
@@ -185,7 +185,7 @@ public class GoogleDriveEmptyDbTests
             GC.WaitForPendingFinalizers();
 
             File.Delete(dbPath);
-            File.WriteAllBytes(dbPath, Array.Empty<byte>());
+            File.WriteAllBytes(dbPath, []);
             Assert.Equal(0, new FileInfo(dbPath).Length);
 
             // Step 3: Reinitialize (simulate app restart)

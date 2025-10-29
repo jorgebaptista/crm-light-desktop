@@ -103,14 +103,9 @@ public interface IHealthCheck
 /// <summary>
 /// Service to aggregate and execute health checks
 /// </summary>
-public class HealthCheckService
+public class HealthCheckService(IEnumerable<IHealthCheck> healthChecks)
 {
-    private readonly IEnumerable<IHealthCheck> _healthChecks;
-
-    public HealthCheckService(IEnumerable<IHealthCheck> healthChecks)
-    {
-        _healthChecks = healthChecks;
-    }
+    private readonly IEnumerable<IHealthCheck> _healthChecks = healthChecks;
 
     /// <summary>
     /// Executes all registered health checks and returns the results
@@ -150,29 +145,23 @@ public class HealthCheckService
 /// <summary>
 /// Report containing all health check results
 /// </summary>
-public sealed class HealthCheckReport
+public sealed class HealthCheckReport(HealthStatus status, Dictionary<string, HealthCheckResult> results)
 {
     /// <summary>
     /// Gets the overall health status
     /// </summary>
-    public HealthStatus Status { get; }
+    public HealthStatus Status { get; } = status;
 
     /// <summary>
     /// Gets the individual health check results
     /// </summary>
-    public IReadOnlyDictionary<string, HealthCheckResult> Results { get; }
+    public IReadOnlyDictionary<string, HealthCheckResult> Results { get; } = results;
 
     /// <summary>
     /// Gets the total duration of all health checks
     /// </summary>
     public TimeSpan TotalDuration => TimeSpan.FromMilliseconds(
         Results.Values.Sum(r => r.Duration.TotalMilliseconds));
-
-    public HealthCheckReport(HealthStatus status, Dictionary<string, HealthCheckResult> results)
-    {
-        Status = status;
-        Results = results;
-    }
 
     /// <summary>
     /// Gets whether all health checks passed

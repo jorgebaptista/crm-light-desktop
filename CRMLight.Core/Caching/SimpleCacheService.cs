@@ -139,18 +139,11 @@ public class SimpleCacheService : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private class CacheEntry
+    private sealed class CacheEntry(object value, TimeSpan? slidingExpiration)
     {
-        public object Value { get; }
-        public TimeSpan? SlidingExpiration { get; }
-        public DateTime LastAccessed { get; private set; }
-
-        public CacheEntry(object value, TimeSpan? slidingExpiration)
-        {
-            Value = value;
-            SlidingExpiration = slidingExpiration;
-            LastAccessed = DateTime.UtcNow;
-        }
+        public object Value { get; } = value;
+        public TimeSpan? SlidingExpiration { get; } = slidingExpiration;
+        public DateTime LastAccessed { get; private set; } = DateTime.UtcNow;
 
         public bool IsExpired =>
             SlidingExpiration.HasValue &&

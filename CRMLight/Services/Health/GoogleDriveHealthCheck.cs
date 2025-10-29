@@ -1,5 +1,4 @@
 ﻿using CRMLight.Core.Health;
-using CRMLight.Core.Services;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
@@ -9,18 +8,12 @@ namespace CRMLight.Services.Health;
 /// <summary>
 /// Health check for Google Drive connectivity and backup status
 /// </summary>
-public class GoogleDriveHealthCheck : IHealthCheck
+public class GoogleDriveHealthCheck(ICloudBackupService backupService, ILogger<GoogleDriveHealthCheck> logger) : IHealthCheck
 {
-    private readonly ICloudBackupService _backupService;
-    private readonly ILogger<GoogleDriveHealthCheck> _logger;
+    private readonly ICloudBackupService _backupService = backupService;
+    private readonly ILogger<GoogleDriveHealthCheck> _logger = logger;
 
     public string Name => "GoogleDrive";
-
-    public GoogleDriveHealthCheck(ICloudBackupService backupService, ILogger<GoogleDriveHealthCheck> logger)
-    {
-        _backupService = backupService;
-        _logger = logger;
-    }
 
     public Task<HealthCheckResult> CheckHealthAsync(CancellationToken cancellationToken = default)
     {

@@ -1,6 +1,4 @@
-﻿using Microsoft.Maui.Storage;
-
-namespace CRMLight.Services.Env;
+﻿namespace CRMLight.Services.Env;
 
 public class ClubProfileSettings
 {
@@ -87,7 +85,7 @@ public class ClubProfileSettingsStore
         Preferences.Default.Set(Prefix + nameof(ClubProfileSettings.DefaultQuotaBianual), s.DefaultQuotaBianual);
     }
 
-    public string GetPackagedLogoPath()
+    public static string GetPackagedLogoPath()
     {
         try
         {

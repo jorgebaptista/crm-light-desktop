@@ -9,18 +9,12 @@ namespace CRMLight.Core.Services;
 /// Service for renewing member (Person with Status=Socio) quotas.
 /// Works with unified Person model.
 /// </summary>
-public class SocioRenewalService
+public class SocioRenewalService(
+    IGenericRepository<Person> personRepo,
+    ILogger<SocioRenewalService>? logger = null)
 {
-    private readonly IGenericRepository<Person> _personRepo;
-    private readonly ILogger<SocioRenewalService>? _logger;
-
-    public SocioRenewalService(
-        IGenericRepository<Person> personRepo,
-        ILogger<SocioRenewalService>? logger = null)
-    {
-        _personRepo = personRepo;
-        _logger = logger;
-    }
+    private readonly IGenericRepository<Person> _personRepo = personRepo;
+    private readonly ILogger<SocioRenewalService>? _logger = logger;
 
     /// <summary>
     /// Renews a Person's membership (must have Status = Socio).

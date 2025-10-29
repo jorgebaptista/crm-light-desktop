@@ -18,10 +18,7 @@ public static class MoneyWordsPt
             return $"{Capitalize(euroWords)} {euroUnit}";
 
         var centWords = centsPart == 0 ? null : NumberToWords(centsPart) + (centsPart == 1 ? " cêntimo" : " cêntimos");
-        if (centWords is null)
-            return $"{Capitalize(euroWords)} {euroUnit}";
-
-        return $"{Capitalize(euroWords)} {euroUnit} e {centWords}";
+        return centWords is null ? $"{Capitalize(euroWords)} {euroUnit}" : $"{Capitalize(euroWords)} {euroUnit} e {centWords}";
     }
 
     private static string NumberToWords(int n)
@@ -71,9 +68,7 @@ public static class MoneyWordsPt
 
     private static string Capitalize(string s)
     {
-        if (string.IsNullOrWhiteSpace(s)) return s;
-        if (char.IsUpper(s[0])) return s;
-        return char.ToUpper(s[0]) + s[1..];
+        return string.IsNullOrWhiteSpace(s) ? s : char.IsUpper(s[0]) ? s : char.ToUpper(s[0]) + s[1..];
     }
 }
 

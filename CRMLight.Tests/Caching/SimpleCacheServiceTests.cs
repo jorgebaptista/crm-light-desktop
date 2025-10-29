@@ -1,9 +1,8 @@
 using CRMLight.Core.Caching;
-using Xunit;
 
 namespace CRMLight.Tests.Caching;
 
-public class SimpleCacheServiceTests : IDisposable
+public partial class SimpleCacheServiceTests : IDisposable
 {
     private readonly SimpleCacheService _cache;
 
@@ -15,6 +14,7 @@ public class SimpleCacheServiceTests : IDisposable
     public void Dispose()
     {
         _cache.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     [Fact]

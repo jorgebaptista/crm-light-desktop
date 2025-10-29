@@ -9,18 +9,12 @@ namespace CRMLight.Services.Health;
 /// <summary>
 /// Health check for database connectivity and basic functionality
 /// </summary>
-public class DatabaseHealthCheck : IHealthCheck
+public class DatabaseHealthCheck(AppDbContext dbContext, ILogger<DatabaseHealthCheck> logger) : IHealthCheck
 {
-    private readonly AppDbContext _dbContext;
-    private readonly ILogger<DatabaseHealthCheck> _logger;
+    private readonly AppDbContext _dbContext = dbContext;
+    private readonly ILogger<DatabaseHealthCheck> _logger = logger;
 
     public string Name => "Database";
-
-    public DatabaseHealthCheck(AppDbContext dbContext, ILogger<DatabaseHealthCheck> logger)
-    {
-        _dbContext = dbContext;
-        _logger = logger;
-    }
 
     public async Task<HealthCheckResult> CheckHealthAsync(CancellationToken cancellationToken = default)
     {
@@ -51,15 +45,12 @@ public class DatabaseHealthCheck : IHealthCheck
             stopwatch.Stop();
             data["response_time_ms"] = stopwatch.ElapsedMilliseconds;
 
-            if (pendingCount > 0)
-            {
-                return HealthCheckResult.Degraded(
+            return pendingCount > 0
+                ? HealthCheckResult.Degraded(
                     $"Database has {pendingCount} pending migrations",
                     data: data,
-                    duration: stopwatch.Elapsed);
-            }
-
-            return HealthCheckResult.Healthy(
+                    duration: stopwatch.Elapsed)
+                : HealthCheckResult.Healthy(
                 $"Database is healthy (query time: {stopwatch.ElapsedMilliseconds}ms)",
                 data: data,
                 duration: stopwatch.Elapsed);

@@ -3,7 +3,6 @@ using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
 using Microsoft.Extensions.Logging;
-using Xunit;
 
 namespace CRMLight.Tests.Integration;
 
@@ -11,7 +10,7 @@ namespace CRMLight.Tests.Integration;
 /// Tests for Person status transitions (Socio → Inactive → Cliente).
 /// Verifies business rules for automatic status changes based on time and quota expiration.
 /// </summary>
-public class PersonStatusTransitionsTests : IDisposable
+public partial class PersonStatusTransitionsTests : IDisposable
 {
     private readonly AppDbContext _dbContext;
     private readonly Microsoft.Data.Sqlite.SqliteConnection _connection;

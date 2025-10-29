@@ -8,21 +8,18 @@ namespace CRMLight.Core.ViewModels;
 /// Unified ViewModel for Person entities (replaces SociosViewModel and ClientesViewModel).
 /// Provides filtering by PersonStatus (Socio, Cliente, Inactive) and common operations.
 /// </summary>
-public class PersonsViewModel : INotifyPropertyChanged
+public class PersonsViewModel(PersonService personService) : INotifyPropertyChanged
 {
-    private readonly PersonService _personService;
+    private readonly PersonService _personService = personService;
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public static Func<DateTime> TodayProvider { get; set; } = () => DateTime.Today;
 
-    public PersonsViewModel(PersonService personService)
-    {
-        _personService = personService;
-    }
-
     // ==================== Data Properties ====================
 
     private List<Person> _allPersons = [];
+
     /// <summary>
     /// All persons (all statuses). Used as source for filtering.
     /// </summary>
@@ -37,6 +34,7 @@ public class PersonsViewModel : INotifyPropertyChanged
     }
 
     private List<Person> _personsFiltered = [];
+
     /// <summary>
     /// Filtered list based on current StatusFilter and search criteria.
     /// This is what the UI should bind to.
@@ -54,6 +52,7 @@ public class PersonsViewModel : INotifyPropertyChanged
     // ==================== Filter Properties ====================
 
     private PersonStatus? _statusFilter = null;
+
     /// <summary>
     /// Current status filter. Null = show all statuses.
     /// </summary>
@@ -70,6 +69,7 @@ public class PersonsViewModel : INotifyPropertyChanged
     }
 
     private bool _showBirthdaysThisWeek = false;
+
     /// <summary>
     /// Filter to show only persons with birthdays in the current week.
     /// </summary>
@@ -86,6 +86,7 @@ public class PersonsViewModel : INotifyPropertyChanged
     }
 
     private bool _showOverdueQuotas = false;
+
     /// <summary>
     /// Filter to show only active Socios with overdue quotas.
     /// </summary>
@@ -102,6 +103,7 @@ public class PersonsViewModel : INotifyPropertyChanged
     }
 
     private bool _showRecentlyInactive = false;
+
     /// <summary>
     /// Filter to show only recently inactive persons (within last 90 days).
     /// </summary>
@@ -280,7 +282,7 @@ public class PersonsViewModel : INotifyPropertyChanged
                 p.DataSuspensao.Value >= cutoff);
         }
 
-        PersonsFiltered = filtered.OrderBy(p => p.NomeCompleto).ToList();
+        PersonsFiltered = [.. filtered.OrderBy(p => p.NomeCompleto)];
     }
 
     // ==================== Helper Methods ====================

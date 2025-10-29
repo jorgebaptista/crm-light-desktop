@@ -6,13 +6,11 @@
 **Last Updated**: 2025-10-31  
 **Status**: Draft for Review
 
----
 
-## 💰 Transaction Creation Policy (Critical for Balance)
 
 **IMPORTANT**: All financial operations in CRMLight create **Transaction** records, which are the source of truth for the Balance page. Transactions are created **independently of receipts**—even when no receipt is generated, a transaction MUST exist.
 
-### Operations That ALWAYS Create Transactions:
+## Operations That ALWAYS Create Transactions
 
 | Operation | Transaction Type | Receipt? | Notes |
 |-----------|-----------------|----------|-------|
@@ -23,14 +21,14 @@
 | **Equipment Sale** | EquipmentSale | ⚠️ Optional | Transaction ALWAYS created, receipt optional |
 | **Equipment Stock** | ❌ None yet | ❌ Never | TODO: Cost tracking not implemented |
 
-### Key Principles:
+### Key Principles
 
 1. **Transactions ≠ Receipts**: A transaction can exist without a receipt (e.g., event expenses, participant income)
 2. **Balance Source**: Balance page calculates from `Transactions` table, NOT from receipts
 3. **Receipt Voiding**: Voiding a receipt MUST also void its linked transaction
 4. **Missing Transactions = Invisible Money**: If a transaction isn't created, that income/expense won't appear in Balance
 
-### ✅ Test Coverage:
+### ✅ Test Coverage
 
 All critical transaction creation scenarios are validated by integration tests in `CRMLight.Tests/Integration/TransactionCreationWorkflowTests.cs`:
 
@@ -44,18 +42,14 @@ All critical transaction creation scenarios are validated by integration tests i
 
 **All 7 tests passing** ✅ (Last verified: 2025-01-XX)
 
----
 
 ## Table of Contents
 
-1. [Home (Dashboard)](#1-home-dashboard)
-2. [Socios (Members)](#2-socios-members)
-3. [Clientes (Clients)](#3-clientes-clients)
-4. [Eventos (Events)](#4-eventos-events)
-5. [Equipamento (Equipment)](#5-equipamento-equipment)
-6. [Recibos (Receipts)](#6-recibos-receipts)
-7. [Balanço (Balance)](#7-balanço-balance)
-8. [Definições (Settings)](#8-definições-settings)
+1. [Socios (Members)](#2-socios-members)
+2. [Clientes (Clients)](#3-clientes-clients)
+3. [Recibos (Receipts)](#6-recibos-receipts)
+4. [Balanço (Balance)](#7-balanço-balance)
+5. [Definições (Settings)](#8-definições-settings)
 
 ---
 
@@ -88,14 +82,17 @@ All critical transaction creation scenarios are validated by integration tests i
    - "Upcoming Birthdays" with chips showing "João - In 3 Days (15/11)"
 
 **When I click on a birthday chip:**
+
 - The app navigates to /socios
 - The birthdays filter is active
 - The person's row is highlighted/focused
 
 **When I click "View Details" in Financial Summary:**
+
 - The app navigates to /balanco (Balance page)
 
 **When I click "View Members":**
+
 - The app navigates to /socios (Members page)
 
 ### Workflow 1.2: Reset Database (Development Only)
@@ -122,6 +119,7 @@ All critical transaction creation scenarios are validated by integration tests i
    - The button becomes clickable again
 
 **If I click "Cancel":**
+
 - The dialog closes
 - Nothing is deleted
 - The dashboard remains unchanged
@@ -160,21 +158,25 @@ All critical transaction creation scenarios are validated by integration tests i
 **Note**: The Socios page now shows BOTH active members (Status = Socio) AND inactive members (Status = Inactive) who were automatically suspended due to overdue quotas. This allows staff to see all current and recently suspended members in one place and take action to reactivate them if needed.
 
 **When I type in the search box:**
+
 - As I type "João", the table instantly filters to show only matching members
 - The count updates: "Showing 3 members"
 - All other members disappear
 
 **When I click a column header (e.g., "Full Name"):**
+
 - The table re-sorts alphabetically by that column
 - An arrow icon appears next to the header showing sort direction
 
 **When I toggle the birthday filter switch:**
+
 - The table filters to show only members with birthdays this week
 - An info alert appears: "Birthday filter active - showing only members with birthdays this week"
 - The count updates accordingly
 - The switch icon changes to a cake
 
 **When I toggle it off again:**
+
 - The filter clears
 - The full list returns
 - The alert disappears
@@ -196,7 +198,7 @@ All critical transaction creation scenarios are validated by integration tests i
    - IBAN
 4. I type "João Silva" in Full Name
 5. I click the Birth Date field and select 15/03/1985
-6. I type "joao@example.com" in Email
+6. I type `joao@example.com` in Email
    - As I type, I see validation
    - If invalid (e.g., "joao@"), a red error appears: "Invalid email format"
    - When valid, a green checkmark appears
@@ -235,11 +237,13 @@ All critical transaction creation scenarios are validated by integration tests i
 22. The count updates: "Showing 16 of 26 members"
 
 **If I click "Cancel" instead:**
+
 - The dialog closes immediately
 - No member is created
 - The list remains unchanged
 
 **If I try to save without Full Name:**
+
 - The Save button is disabled (greyed out)
 - OR an error appears: "Full Name is required"
 
@@ -252,12 +256,14 @@ All critical transaction creation scenarios are validated by integration tests i
 3. I see several sections:
 
 **Personal Information Section:**
+
 - Citizen Card: 12345678 9 ZZ1 (or "N/A")
 - NIF: 123456789
-- Email: joao@example.com
+- Email: `joao@example.com`
 - Address: Rua Example, 123 (or "N/A")
 
 **Financial Information Section:**
+
 - IBAN: PT50 0000 0000 0000 0000 0000 0 (monospace font)
 - Next to IBAN, a small copy icon button
 - When I hover over the copy button, tooltip shows "Copy to clipboard"
@@ -266,21 +272,24 @@ All critical transaction creation scenarios are validated by integration tests i
   - A snackbar appears: "IBAN copied to clipboard"
 
 **Membership Section:**
+
 - Fee Due Date: 31/12/2025 (in colored chip)
 - Fee Type: Annual
 - Active Status: Yes (green) or No (red)
 - "Renew Membership" button (blue, filled)
 
 **Receipts Section:**
+
 - A table showing all receipts for this member:
   - Number | Date | Amount | Reference | Status | Actions
   - CoolRunners/2025/001 | 01/01/2025 | €50.00 | Quota Anual | ✓ Generated | [Open] [Void]
 - If no receipts: "No receipts yet"
 
 **Actions Section:**
+
 - "Send Birthday Message" button (with cake icon)
 
-4. If I click the row again (or the "-" icon), the expanded view collapses smoothly
+1. If I click the row again (or the "-" icon), the expanded view collapses smoothly
 
 ### Workflow 2.4: Renew Membership (Generate Receipt)
 
@@ -311,6 +320,7 @@ All critical transaction creation scenarios are validated by integration tests i
     - The receipt is automatically uploaded to Google Drive
 
 **Scenario B: Custom start date (due date expired, restarting from today):**
+
 1. João's due date is 01/10/2025 (past, red chip)
 2. I click "Renew Membership"
 3. The dialog shows Start Date Toggle is ON by default (because expired)
@@ -322,6 +332,7 @@ All critical transaction creation scenarios are validated by integration tests i
 9. Receipt is generated, membership renewed from the custom start date
 
 **Scenario C: Change fee type:**
+
 1. I change Fee Type to "Semestral"
 2. Amount automatically updates to €30.00 (from settings)
 3. Preview updates: "New due date will be: 15/05/2026" (+ 6 months)
@@ -329,6 +340,7 @@ All critical transaction creation scenarios are validated by integration tests i
 5. I click "Confirm" and renewal proceeds
 
 **If I click "Cancel":**
+
 - Dialog closes
 - No receipt is generated
 - Membership due date remains unchanged
@@ -377,6 +389,7 @@ All critical transaction creation scenarios are validated by integration tests i
     - I see a large "ANULADO" watermark across the entire document
 
 **If I click "Cancel":**
+
 - Dialog closes
 - Receipt remains valid (not voided)
 - Membership unchanged
@@ -400,6 +413,7 @@ All critical transaction creation scenarios are validated by integration tests i
    - I see a large semi-transparent "ANULADO" watermark diagonally across every page
 
 **If I click [Open in Drive]:**
+
 - My browser opens a new tab
 - Google Drive loads directly to that receipt file
 - I can view, download, or share from Drive
@@ -414,9 +428,9 @@ All critical transaction creation scenarios are validated by integration tests i
 3. The form is identical to "Add Member" but all fields are pre-filled:
    - Full Name: João Silva
    - Birth Date: 15/03/1985
-   - Email: joao@example.com
+   - Email: `joao@example.com`
    - etc.
-4. I change Email to "joao.silva@example.invalid"
+4. I change Email to `joao.silva@example.invalid`
 5. I change Phone to "919876543"
 6. I click "Save"
 7. The button shows a spinner briefly
@@ -426,6 +440,7 @@ All critical transaction creation scenarios are validated by integration tests i
 11. João's row now shows the new email and phone
 
 **If I change something to invalid (e.g., invalid email):**
+
 - The field shows a red error
 - The Save button is disabled
 - I must fix it to proceed
@@ -435,11 +450,12 @@ All critical transaction creation scenarios are validated by integration tests i
 **As a club administrator, the system automatically manages member statuses based on quota payment status:**
 
 > **When It Runs**: The automatic status transition system runs:
+>
 > - **Immediately on app startup** (checks all members as soon as the app opens)
 > - **Daily at midnight** (scheduled background task checks members every day)
 > - **No manual intervention required** (fully automatic, runs in the background)
 
-**Automatic Demotion: Socio → Inactive**
+#### Automatic Demotion: Socio → Inactive
 
 1. João Silva is a Socio with Fee Due Date: 15/10/2025
 2. Today is 15/11/2025 (31 days after due date)
@@ -462,7 +478,7 @@ All critical transaction creation scenarios are validated by integration tests i
    - Updates DataVencimentoQuotas to new due date
    - Generates new receipt and transaction
 
-**Grace Period Protection: Recently Overdue Members Stay Active**
+#### Grace Period Protection: Recently Overdue Members Stay Active
 
 1. Maria Santos is a Socio with Fee Due Date: 01/11/2025
 2. Today is 16/11/2025 (15 days after due date)
@@ -473,7 +489,7 @@ All critical transaction creation scenarios are validated by integration tests i
 7. She can still participate in events at member prices
 8. The system will wait until 31 days overdue before demoting to Inactive
 
-**Automatic Archiving: Inactive → Cliente**
+#### Automatic Archiving: Inactive → Cliente
 
 1. António Costa was demoted to Inactive on 01/09/2025
 2. Today is 01/12/2025 (90 days later)
@@ -527,10 +543,6 @@ All critical transaction creation scenarios are validated by integration tests i
 6. The table works exactly like Members (expand, sort, search)
 
 **The workflow is nearly identical to Members, but simpler:**
-- No fee management (clients don't have quotas)
-- No receipts (or simpler receipt handling)
-- No birthday messages feature
-- Cannot delete/edit the default client (ID=0)
 
 ### Workflow 3.2: Add New Client
 
@@ -587,9 +599,7 @@ All critical transaction creation scenarios are validated by integration tests i
 15. If I navigate to /socios, I see João now appears in the Members list with Status = Socio
 
 **Key Points:**
-- **Same Dialog as Renewal**: The promotion dialog is identical to the membership renewal dialog (Workflow 2.5) for consistency
-- **Automatic Receipt Generation**: A receipt is always generated when promoting to member
-- **Balance Tracking**: A transaction is created to track the membership fee income
+
 - **Historical Preservation**: If João was previously a member and was archived, his old transaction history is preserved
 - **Status Change**: João's Status field in the database changes from Cliente → Socio
 - **No Data Loss**: All of João's personal information, past transactions, and equipment purchases are preserved
@@ -683,9 +693,7 @@ All critical transaction creation scenarios are validated by integration tests i
     - **Important**: All 3 transactions now appear in Balance page (even without receipts)
 
 **If I click "Cancel":**
-- Dialog closes
-- No participants added
-- Event remains with 0 participants
+
 
 ### Workflow 4.4: Remove Participant from Event
 
@@ -740,6 +748,7 @@ All critical transaction creation scenarios are validated by integration tests i
 In the expanded event view, I see the Financial Summary section with 4 KPI cards showing complete event finances:
 
 **Financial Summary Cards:**
+
 1. **Participant Income**: €20.00 (green)
    - Shows money collected from event registrations
    - Calculated from EventoPerson transactions
@@ -761,21 +770,21 @@ In the expanded event view, I see the Financial Summary section with 4 KPI cards
    - Green if positive (profitable), red if negative (loss)
 
 **How It Works:**
-- All financial data comes from the Transaction table (single source of truth)
-- Participant income is tracked separately from additional income for clarity
-- Every financial operation (add participant, add lancamento, void, delete) automatically updates the event finances
+
 - The balance shown in the main events table matches the Net Balance in the expanded view
 - Voided transactions are excluded from all calculations
 
 **Example Breakdown:**
+
 - Participants: €20.00
-  - 2 Members × €5.00 = €10.00
-  - 1 Client × €10.00 = €10.00
+      - 2 Members × €5.00 = €10.00
+      - 1 Client × €10.00 = €10.00
 - Additional Entries: €0.00 (no lancamento income)
 - Expenses: €150.00 (t-shirt printing)
 - Net Balance: €-130.00 (€20.00 + €0.00 - €150.00)
 
 **What This Tells Me:**
+
 - The event is running at a €130 loss
 - I need 26 more participants at €5 each to break even
 - OR I need to reduce expenses
@@ -786,19 +795,18 @@ In the expanded event view, I see the Financial Summary section with 4 KPI cards
 **As a user, when I expand an event, I see participant statistics at the top:**
 
 In the Event Information section, I see a "Participants" field showing:
-- **Total chip** (blue): "5 Total" - total number of registered participants
-- **Members chip** (green): "3 Sócios" - number of members (if any)
-- **Clients chip** (gray): "2 Clientes" - number of clients (if any)
 
 This gives me an instant overview without opening "Gerir Participantes".
 
 **Example:**
-- Event has 5 participants total
+
 - 3 are members (paying €5 each)
 - 2 are clients (paying €10 each)
 - I see: [5 Total] [3 Sócios] [2 Clientes]
 
+
 **Notes:**
+
 - Voided participants are excluded from counts
 - Chips only show if count > 0 (no "0 Clients" chip shown)
 - Click "Gerir Participantes" button to see full list with names
@@ -808,11 +816,13 @@ This gives me an instant overview without opening "Gerir Participantes".
 **As a user, I want to see ALL financial movements for an event in one place:**
 
 In the expanded event view, the "Movements" section shows a unified table with:
+
 - **Participant registrations** - income from people joining the event
 - **Lancamento income** - additional revenue (sponsorships, donations)
 - **Lancamento expenses** - event costs (venue, equipment, supplies)
 
 **Table Columns:**
+
 1. **Date**: When the transaction occurred (dd/MM/yyyy)
 2. **Type**: Chip showing transaction category
    - Blue "Participant" chip with person icon - participant registration
@@ -836,15 +846,18 @@ In the expanded event view, the "Movements" section shows a unified table with:
 | 31/10/2025 | Expense | T-shirt printing - Despesa | 50 shirts @ €3 | - | €150.00 |
 
 **Voided Transactions:**
+
 - Voided transactions still appear in the list (for audit trail)
 - They show a red "VOIDED" badge next to the description
 - They are excluded from financial summary calculations
 
 **Sorting:**
+
 - Transactions are sorted by date (most recent first)
 - This shows the chronological order of financial activity
 
 **What This Tells Me:**
+
 - I can see exactly who paid and how much
 - I can track all income sources (participants + other revenue)
 - I can see all event costs in one place
@@ -897,6 +910,7 @@ In the expanded event view, the "Movements" section shows a unified table with:
    - Transaction remains in Movements table with VOIDED badge
 
 **Key Features:**
+
 - **Real-time Updates**: All 4 financial cards + Movements table refresh immediately after any operation
 - **Automatic Calculation**: No manual recalculation needed - system handles it
 - **Transaction-Based**: Single source of truth ensures balance page matches event finances
@@ -968,17 +982,20 @@ In the expanded event view, the "Movements" section shows a unified table with:
 2. I see a detailed card with sections:
 
 **Summary Section (4 tiles in a row):**
+
 - Total Stock: 0 (sum of all stock entries)
 - Total Sold: 0 (sum of all sales)
 - Stock Left: 0 (stock - sold)
 - Revenue: €0.00 (sales × prices)
 
 **Stock Entries Section:**
+
 - "Add Stock" button (blue)
 - Table: Date | Quantity | Unit Cost | Actions
 - Currently empty: "No stock entries"
 
 **Sales Section:**
+
 - "Record Sale" button (blue)
 - Table: Date | Qty | Amount | Buyer | Event | Receipt | Status | Actions
 - Currently empty: "No sales recorded"
@@ -1054,6 +1071,7 @@ In the expanded event view, the "Movements" section shows a unified table with:
     - Revenue: €25.00
 
 **If I try to sell 100 but only have 50:**
+
 - Error appears: "Insufficient stock. Available: 50"
 - Save button disabled
 - I must reduce quantity
@@ -1080,7 +1098,7 @@ In the expanded event view, the "Movements" section shows a unified table with:
 
 **WHAT SHOULD HAPPEN (but currently doesn't fully):**
 
-8. Behind the scenes (CORRECT SEQUENCE):
+1. Behind the scenes (CORRECT SEQUENCE):
    - **STEP 1**: Call `ReceiptManager.StampAsVoidedAsync(receiptId, "ANULADO", reason)`
      - Regenerate receipt PDF with "ANULADO" watermark
      - Update receipt.FilePath to stamped version
@@ -1094,25 +1112,26 @@ In the expanded event view, the "Movements" section shows a unified table with:
    - **STEP 4**: Void related transaction (call TransactionService.VoidTransactionAsync)
    - **STEP 5**: Restore stock (add 2 back to stock left)
 
-9. After 3-4 seconds:
+2. After 3-4 seconds:
    - Snackbar: "Sale voided successfully. Receipt stamped as ANULADO and stock restored."
    - Dialog closes
 
-10. The sale row updates:
+3. The sale row updates:
     - Shows red "VOIDED" badge
     - Receipt chip shows "VOIDED" in red
     - [Void] button is now disabled (greyed)
     - Amount shows with strikethrough: €25.00
 
-11. Summary tiles update:
+4. Summary tiles update:
     - Total Sold: 0 (voided sales excluded)
     - Stock Left: 50 (2 returned)
     - Revenue: €0.00 (voided sales excluded)
 
-12. If I click the Receipt chip to open the PDF:
+5. If I click the Receipt chip to open the PDF:
     - PDF opens with large "ANULADO" watermark across it
 
 **WHAT CURRENTLY HAPPENS (BUG 🐛):**
+
 - Step 1 is MISSING - Receipt is NOT regenerated with watermark
 - Only steps 2-5 happen
 - Receipt PDF remains unchanged (no watermark)
@@ -1236,6 +1255,7 @@ In the expanded event view, the "Movements" section shows a unified table with:
 **As a user, when I want to export data:**
 
 **CSV Export:**
+ 
 1. I click "CSV" button
 2. A file downloads: "receipts_2025-10-29.csv"
 3. I open it in Excel
@@ -1243,6 +1263,7 @@ In the expanded event view, the "Movements" section shows a unified table with:
 5. Voided receipts show "VOIDED" in Status column
 
 **PDF Export:**
+ 
 1. I click "PDF" button
 2. A file downloads: "receipts_report_2025-10-29.pdf"
 3. I open it
@@ -1314,6 +1335,7 @@ In the expanded event view, the "Movements" section shows a unified table with:
 6. Count shows: "Showing 23 movements (filtered)"
 
 **When I click [All] again:**
+
 - Filter clears
 - Full data returns
 - KPIs show totals again
@@ -1346,19 +1368,23 @@ In the expanded event view, the "Movements" section shows a unified table with:
 **As a user, I interpret the balance page:**
 
 **Positive Balance (Green):**
+
 - Total Balance: €1,560.00 (green)
 - Interpretation: Club is profitable, has reserves
 
 **Negative Balance (Red):**
+
 - Total Balance: €-340.00 (red)
 - Interpretation: Club is spending more than earning, needs more revenue
 
 **Category Analysis:**
+
 - Quotas: High entries (good - stable income)
 - Events: Varies (check if profitable per event)
 - Equipment: Shows stock investment vs sales
 
 This helps me make decisions like:
+
 - Raise quota prices?
 - Increase event fees?
 - Reduce equipment stock?
@@ -1423,6 +1449,7 @@ This helps me make decisions like:
 8. Next receipt generated will be CoolRunners/2025/200
 
 **Reset Receipt Numbering:**
+
 1. I click "Reset Receipt Numbering" button (orange, outlined)
 2. Dialog appears: "⚠️ Reset Receipt Numbering"
 3. Warning: "This will reset the counter to 1 for the new year. Only do this on January 1st!"
@@ -1463,7 +1490,7 @@ This helps me make decisions like:
 8. I click "Allow"
 9. Browser redirects back to app
 10. Status updates to: "Connected" (green chip)
-11. I see account email: "myemail@example.invalid"
+11. I see account email: "`myemail@example.invalid`"
 12. I see "Last sync: Just now"
 13. I see new buttons:
     - "Sync Now" (blue)
@@ -1552,4 +1579,4 @@ These workflows serve as acceptance criteria. Tests should verify each step happ
 
 ---
 
-**END OF USER WORKFLOWS**
+## End of User Workflows
