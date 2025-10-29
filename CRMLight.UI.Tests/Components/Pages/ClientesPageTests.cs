@@ -6,7 +6,7 @@ namespace CRMLight.UI.Tests.Components.Pages;
 /// TODO: Full UI integration tests require extensive service mocking (PersonService, ReceiptManager, etc.).
 /// For now, these are placeholder tests documenting the testing strategy.
 /// 
-/// ACTUAL VERIFICATION: Bug #2 fix is verified in PersonWorkflowBugTests.cs (integration tests)
+/// ACTUAL VERIFICATION: Bug #2 fix is verified in PersonWorkflowRegressionTests.cs (integration tests)
 /// 
 /// Future UI tests should verify:
 /// - Promote button opens dialog
@@ -42,7 +42,7 @@ public class ClientesPageTests
         // 3. Call ViewModel.PromoteToSocioAsync() - UPDATES STATUS
         // 4. Show receipt dialog
         // 
-        // VERIFICATION: See PersonWorkflowBugTests.BUG_PromotingClienteToSocio_ShouldGenerateReceipt()
+        // VERIFICATION: See PersonWorkflowRegressionTests.BUG_PromotingClienteToSocio_DoesNotGenerateReceipt()
         // That test now passes after the fix
 
         Assert.True(true, "Bug #2 fix verified in integration tests");
