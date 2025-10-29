@@ -141,6 +141,9 @@
   <data name="FullName" xml:space="preserve">
     <value>Nome Completo</value>
   </data>
+  <data name="Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
   <data name="CitizenCard" xml:space="preserve">
     <value>Cartão de Cidadão</value>
   </data>
@@ -823,6 +826,9 @@
   <data name="Client" xml:space="preserve">
     <value>Cliente</value>
   </data>
+  <data name="Inactive" xml:space="preserve">
+    <value>Inativo</value>
+  </data>
   <data name="Notes" xml:space="preserve">
     <value>Notas</value>
   </data>
@@ -996,6 +1002,18 @@
   </data>
   <data name="ConvertedSuccessfully" xml:space="preserve">
     <value>Cliente convertido para sócio</value>
+  </data>
+  <data name="PromoteToMember" xml:space="preserve">
+    <value>Promover a Sócio</value>
+  </data>
+  <data name="Promote" xml:space="preserve">
+    <value>Promover</value>
+  </data>
+  <data name="Promoting" xml:space="preserve">
+    <value>A promover...</value>
+  </data>
+  <data name="PromotedSuccessfully" xml:space="preserve">
+    <value>Pessoa promovida a sócio com sucesso</value>
   </data>
   <data name="BirthdaysToday" xml:space="preserve">
     <value>Aniversários Hoje</value>
