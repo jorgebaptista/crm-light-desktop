@@ -370,7 +370,7 @@
 
     private async Task LoadPersons(List<Person> items)
     {
-        await ViewModel.LoadActiveMembersAsync();
+        await ViewModel.LoadAllMembersAsync(); // Load both Socios and Inactive members
         // apply filter from query (if present) or existing toggle state
         ViewModel.ShowBirthdaysThisWeek = BirthdaysWeekQuery ?? ViewModel.ShowBirthdaysThisWeek;
         ViewModel.ApplyFilter();

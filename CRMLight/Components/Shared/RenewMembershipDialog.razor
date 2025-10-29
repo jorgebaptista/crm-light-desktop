@@ -1,0 +1,124 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@using CRMLight.Core.Models
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@Title</SectionSubtitle>
+
+        <MudStack Spacing="3">
+            @if (ShowActiveWarning)
+            {
+                <MudAlert Severity="Severity.Warning" dense Variant="Variant.Outlined">
+                    <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="me-1" />
+                    @L["MembershipStillActiveWarning"]
+                </MudAlert>
+                <MudCheckBox T="bool" @bind-Value="AcknowledgeProceed" Label="@L["ProceedAnyway"]" />
+            }
+            <MudTextField Label="@L["Reference"]" @bind-Value="Reference" Variant="Variant.Outlined" />
+
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudNumericField T="decimal?" @bind-Value="AmountEuro" Label="@L["FeeAmountEuro"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudSelect Value="SelectedQuotaType" ValueChanged="@((TipoQuota v) => OnQuotaTypeChanged(v))" Label="@L["FeeType"]" Variant="Variant.Outlined">
+                        <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
+                        <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+
+            <MudSwitch Value="StartDateEnabled" 
+                       ValueChanged="@((bool v) => OnStartDateToggled(v))" 
+                       Color="Color.Primary" 
+                       Label="@L["EditStartDate"]" 
+                       Disabled="@(ShowActiveWarning && !AllowStartDateWhenActive)" />
+            @if (ShowActiveWarning && !AllowStartDateWhenActive)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Warning" Class="mt-1">@L["CannotEditStartDateWhenActive"]</MudText>
+            }
+            
+            <MudDatePicker Date="@StartDate" DateChanged="@((DateTime? d) => OnStartDateChanged(d))" Label="@L["StartDate"]" Disabled="@(!StartDateEnabled)" HelperText="@(!StartDateEnabled ? L["AutomaticallyCalculated"].Value : null)" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
+            
+            <MudTextField Value="@(NewDuePreview?.ToString("dd/MM/yyyy"))" Label="@L["NewFeeDueDate"]" Variant="Variant.Outlined" Disabled="true" HelperText="@L["AutomaticallyCalculated"].Value" />
+
+            @if (IsBusy)
+            {
+                <MudText Typo="Typo.caption" Class="text-muted">@L["Generating"]...</MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@OnCancel" Disabled="@IsBusy">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(IsBusy || (ShowActiveWarning && !AcknowledgeProceed))" OnClick="@OnConfirm">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+            }
+            @ConfirmButtonText
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    
+    [Parameter] public string Title { get; set; } = "Renew Membership";
+    [Parameter] public string ConfirmButtonText { get; set; } = "Renew";
+    
+    [Parameter] public bool ShowActiveWarning { get; set; }
+    [Parameter] public bool AcknowledgeProceed { get; set; }
+    [Parameter] public EventCallback<bool> AcknowledgeProceedChanged { get; set; }
+    
+    [Parameter] public string? Reference { get; set; }
+    [Parameter] public EventCallback<string?> ReferenceChanged { get; set; }
+    
+    [Parameter] public decimal? AmountEuro { get; set; }
+    [Parameter] public EventCallback<decimal?> AmountEuroChanged { get; set; }
+    
+    [Parameter] public TipoQuota SelectedQuotaType { get; set; } = TipoQuota.Anual;
+    [Parameter] public EventCallback<TipoQuota> SelectedQuotaTypeChanged { get; set; }
+    
+    [Parameter] public bool StartDateEnabled { get; set; }
+    [Parameter] public EventCallback<bool> StartDateEnabledChanged { get; set; }
+    
+    [Parameter] public DateTime? StartDate { get; set; }
+    [Parameter] public EventCallback<DateTime?> StartDateChanged { get; set; }
+    
+    [Parameter] public DateTime? NewDuePreview { get; set; }
+    [Parameter] public EventCallback<DateTime?> NewDuePreviewChanged { get; set; }
+    
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public bool AllowStartDateWhenActive { get; set; } = false;
+    
+    [Parameter] public EventCallback OnConfirmClicked { get; set; }
+    [Parameter] public EventCallback OnCancelClicked { get; set; }
+
+    private async Task OnQuotaTypeChanged(TipoQuota value)
+    {
+        await SelectedQuotaTypeChanged.InvokeAsync(value);
+    }
+
+    private async Task OnStartDateToggled(bool value)
+    {
+        await StartDateEnabledChanged.InvokeAsync(value);
+    }
+
+    private async Task OnStartDateChanged(DateTime? value)
+    {
+        await StartDateChanged.InvokeAsync(value);
+    }
+
+    private async Task OnConfirm()
+    {
+        await OnConfirmClicked.InvokeAsync();
+    }
+
+    private async Task OnCancel()
+    {
+        await VisibleChanged.InvokeAsync(false);
+        await OnCancelClicked.InvokeAsync();
+    }
+}

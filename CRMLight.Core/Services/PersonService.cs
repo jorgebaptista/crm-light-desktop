@@ -75,6 +75,18 @@ public class PersonService : CrudService<Person>
     }
 
     /// <summary>
+    /// Gets all members (Socios + Inactive) - used for Socios page to show both active and suspended members.
+    /// </summary>
+    public async Task<List<Person>> GetAllMembersAsync()
+    {
+        _logger.LogInformation("Retrieving all members (Status = Socio or Inactive)");
+        return await _context.Persons
+            .Where(p => p.Status == PersonStatus.Socio || p.Status == PersonStatus.Inactive)
+            .OrderBy(p => p.NomeCompleto)
+            .ToListAsync();
+    }
+
+    /// <summary>
     /// Gets all Clientes (Status = Cliente, not soft-deleted).
     /// </summary>
     public async Task<List<Person>> GetClientesAsync()

@@ -356,14 +356,14 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
     /// <param name="receipt">Optional receipt to link. If null, no receipt is generated.</param>
     public async Task<EventoPerson> AddPersonParticipantAsync(int eventoId, int personId, Receipt? receipt = null)
     {
-        // Check if participant already exists
-        var exists = await context.Set<EventoPerson>()
-            .AnyAsync(ep => ep.EventoId == eventoId && ep.PersonId == personId && !ep.IsVoided);
+        // Check if participant already exists (non-voided)
+        var existingParticipant = await context.Set<EventoPerson>()
+            .FirstOrDefaultAsync(ep => ep.EventoId == eventoId && ep.PersonId == personId && !ep.IsVoided);
 
-        if (exists)
+        if (existingParticipant != null)
         {
-            _logger?.LogWarning("Person {PersonId} is already a participant in event {EventoId}", personId, eventoId);
-            throw new InvalidOperationException("Participant already registered for this event");
+            _logger?.LogWarning("Person {PersonId} is already a participant in event {EventoId}, returning existing participant", personId, eventoId);
+            return existingParticipant; // Return existing participant instead of throwing
         }
 
         // Get event and person details

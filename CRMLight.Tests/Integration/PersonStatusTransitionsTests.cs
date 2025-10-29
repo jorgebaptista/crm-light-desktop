@@ -373,4 +373,71 @@ public class PersonStatusTransitionsTests : IDisposable
         Assert.NotNull(updated.DataAdesao);
         Assert.Equal(DateTime.Today.AddYears(-3).Date, updated.DataAdesao!.Value.Date);
     }
+
+    [Fact]
+    public async Task GetAllMembersAsync_ReturnsOnlySociosAndInactive()
+    {
+        // Arrange: Create persons with different statuses
+        var socio1 = new Person
+        {
+            NomeCompleto = "Alice Santos",
+            Status = PersonStatus.Socio,
+            TipoQuota = TipoQuota.Anual,
+            DataAdesao = DateTime.Today.AddMonths(-6),
+            DataVencimentoQuotas = DateTime.Today.AddMonths(6),
+            Email = "alice@example.com"
+        };
+        var socio2 = new Person
+        {
+            NomeCompleto = "Bruno Costa",
+            Status = PersonStatus.Socio,
+            TipoQuota = TipoQuota.Semestral,
+            DataAdesao = DateTime.Today.AddYears(-1),
+            DataVencimentoQuotas = DateTime.Today.AddMonths(3),
+            Email = "bruno@example.com"
+        };
+        var inactive = new Person
+        {
+            NomeCompleto = "Carlos Silva",
+            Status = PersonStatus.Inactive,
+            DataSuspensao = DateTime.Today.AddDays(-45),
+            TipoQuota = TipoQuota.Semestral,
+            DataVencimentoQuotas = DateTime.Today.AddDays(-45),
+            Email = "carlos@example.com"
+        };
+        var cliente1 = new Person
+        {
+            NomeCompleto = "Diana Ribeiro",
+            Status = PersonStatus.Cliente,
+            Email = "diana@example.com"
+        };
+        var cliente2 = new Person
+        {
+            NomeCompleto = "Eduardo Lima",
+            Status = PersonStatus.Cliente,
+            Email = "eduardo@example.com"
+        };
+
+        await _personService.AddPersonAsync(socio1);
+        await _personService.AddPersonAsync(socio2);
+        await _personService.AddPersonAsync(inactive);
+        await _personService.AddPersonAsync(cliente1);
+        await _personService.AddPersonAsync(cliente2);
+
+        // Act: Get all members (Socios + Inactive)
+        var members = await _personService.GetAllMembersAsync();
+
+        // Assert: Only Socios and Inactive returned, no Clientes
+        Assert.Equal(3, members.Count);
+        Assert.Contains(members, p => p.ID == socio1.ID);
+        Assert.Contains(members, p => p.ID == socio2.ID);
+        Assert.Contains(members, p => p.ID == inactive.ID);
+        Assert.DoesNotContain(members, p => p.ID == cliente1.ID);
+        Assert.DoesNotContain(members, p => p.ID == cliente2.ID);
+
+        // Verify ordering by NomeCompleto
+        Assert.Equal("Alice Santos", members[0].NomeCompleto);
+        Assert.Equal("Bruno Costa", members[1].NomeCompleto);
+        Assert.Equal("Carlos Silva", members[2].NomeCompleto);
+    }
 }

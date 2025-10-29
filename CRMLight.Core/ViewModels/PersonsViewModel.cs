@@ -139,6 +139,16 @@ public class PersonsViewModel : INotifyPropertyChanged
     }
 
     /// <summary>
+    /// Loads all members (Socios + Inactive) - for Socios page to show both active and suspended.
+    /// </summary>
+    public async Task LoadAllMembersAsync()
+    {
+        AllPersons = await _personService.GetAllMembersAsync();
+        StatusFilter = null; // Show both Socios and Inactive
+        ApplyFilter();
+    }
+
+    /// <summary>
     /// Loads only clientes (Status = Cliente).
     /// </summary>
     public async Task LoadClientesAsync()

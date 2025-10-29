@@ -408,4 +408,76 @@ public class TransactionCreationWorkflowTests : IDisposable
             .ToListAsync();
         Assert.Empty(activeTransactions);  // Voided transactions excluded
     }
+
+    /// <summary>
+    /// Test: Adding duplicate participant returns existing record without throwing exception
+    /// Workflow: Idempotent behavior for AddPersonParticipantAsync
+    /// Critical: Multiple calls should not fail or create duplicate records
+    /// </summary>
+    [Fact]
+    public async Task AddPersonParticipantAsync_DuplicateParticipant_ReturnsExisting_DoesNotThrow()
+    {
+        // Arrange: Create event and person
+        var eventoRepo = new GenericRepository<Evento>(_dbContext);
+        var receiptRepo = new GenericRepository<Receipt>(_dbContext);
+        var transactionService = new TransactionService(_dbContext);
+        var receiptService = new ReceiptService(_dbContext, receiptRepo, transactionService);
+
+        var eventoService = new EventoService(
+            eventoRepo,
+            _dbContext,
+            transactionService,
+            receiptService
+        );
+
+        var evento = await eventoRepo.CreateAsync(new Evento
+        {
+            NomeEvento = "Test Event",
+            TipoEvento = "Trail",
+            DataEvento = DateTime.Today,
+            PrecoSocio = 1000,
+            PrecoCliente = 1500
+        });
+
+        var person = new Person
+        {
+            NomeCompleto = "John Doe",
+            Status = PersonStatus.Socio,
+            Email = "john@example.com"
+        };
+        _dbContext.Set<Person>().Add(person);
+        await _dbContext.SaveChangesAsync();
+
+        // Act: Add participant first time
+        var firstParticipant = await eventoService.AddPersonParticipantAsync(evento.ID, person.ID, receipt: null);
+        Assert.NotNull(firstParticipant);
+        Assert.Equal(evento.ID, firstParticipant.EventoId);
+        Assert.Equal(person.ID, firstParticipant.PersonId);
+        Assert.False(firstParticipant.IsVoided);
+
+        // Get initial participant count and transaction count
+        var initialParticipantCount = await _dbContext.Set<EventoPerson>()
+            .CountAsync(ep => ep.EventoId == evento.ID && ep.PersonId == person.ID && !ep.IsVoided);
+        var initialTransactionCount = await _dbContext.Set<Transaction>()
+            .CountAsync(t => t.EventoId == evento.ID && t.PersonId == person.ID && !t.IsVoided);
+
+        // Act: Add same participant again (should not throw, should return existing)
+        var secondParticipant = await eventoService.AddPersonParticipantAsync(evento.ID, person.ID, receipt: null);
+
+        // Assert: No exception thrown
+        Assert.NotNull(secondParticipant);
+
+        // Assert: Same participant returned (by ID)
+        Assert.Equal(firstParticipant.Id, secondParticipant.Id);
+
+        // Assert: No duplicate participant record created
+        var finalParticipantCount = await _dbContext.Set<EventoPerson>()
+            .CountAsync(ep => ep.EventoId == evento.ID && ep.PersonId == person.ID && !ep.IsVoided);
+        Assert.Equal(initialParticipantCount, finalParticipantCount); // Count unchanged
+
+        // Assert: No duplicate transaction created
+        var finalTransactionCount = await _dbContext.Set<Transaction>()
+            .CountAsync(t => t.EventoId == evento.ID && t.PersonId == person.ID && !t.IsVoided);
+        Assert.Equal(initialTransactionCount, finalTransactionCount); // Count unchanged
+    }
 }

@@ -138,19 +138,26 @@ All critical transaction creation scenarios are validated by integration tests i
 
 1. I see the page title "Members Management" with subtitle "Manage member information"
 2. I see a search bar with placeholder "Search by name, email, phone, NIF..."
-3. I see a count like "Showing 15 of 25 members"
+3. I see a count like "Showing 18 of 28 members (including 3 inactive)"
 4. I see a birthday filter toggle switch at the top right (cake icon)
-5. Below, I see a table with columns: ID, Full Name, Birth Date, Phone, Fee Due Date, Actions
+5. Below, I see a table with columns: ID, Full Name, Birth Date, Phone, Fee Due Date, Status, Actions
 6. Each row shows:
    - ID with a "+" expand icon
    - Member name (bold)
    - Birth date in format dd/MM/yyyy
    - Phone number
-   - Fee due date as a colored chip (green/orange/red)
+   - Fee due date as a colored chip (green for active, orange/red for overdue)
+   - Status chip (green "Socio" for active, orange/red "Inactive" for suspended members)
    - Action buttons: Edit (pencil), Delete (trash)
-7. Members with birthdays today show a cake icon 🎂 next to their name
-8. The table is sorted with birthday members at the top
-9. Pagination controls appear at the bottom (15 members per page)
+7. **Inactive members** (those with expired quotas beyond the 30-day grace period) appear with:
+   - Orange or red "Inactive" status chip showing days overdue
+   - Their quota due date highlighted in red
+   - Full transaction history preserved
+8. Members with birthdays today show a cake icon 🎂 next to their name
+9. The table is sorted with birthday members at the top, then by name
+10. Pagination controls appear at the bottom (15 members per page)
+
+**Note**: The Socios page now shows BOTH active members (Status = Socio) AND inactive members (Status = Inactive) who were automatically suspended due to overdue quotas. This allows staff to see all current and recently suspended members in one place and take action to reactivate them if needed.
 
 **When I type in the search box:**
 - As I type "João", the table instantly filters to show only matching members
@@ -444,10 +451,12 @@ All critical transaction creation scenarios are validated by integration tests i
      - DataAdesao, TipoQuota, DataVencimentoQuotas, ValorQuotas remain unchanged
    - Sets DataSuspensao (suspension date) to today
    - Records status change in StatusHistory JSON field for audit trail
-6. When I view the members list:
-   - João no longer appears on /socios (Members page)
-   - João now appears on a new "Inactive Members" view (if implemented)
+6. When I view the members list on /socios:
+   - João still appears on the Members page (Status = Inactive members are visible)
+   - His Status chip shows "Inactive" in orange/red color
    - His Fee Due Date chip shows red with text "Overdue by 31 days"
+   - I can expand his record to see full details and transaction history
+   - I can take action to reactivate him by renewing his membership
 7. João can be reactivated by renewing his membership, which:
    - Changes Status back to Socio
    - Updates DataVencimentoQuotas to new due date
@@ -540,6 +549,50 @@ All critical transaction creation scenarios are validated by integration tests i
 3. See Financial Information (IBAN with copy button)
 4. No Membership or Receipts sections
 5. Click again to collapse
+
+### Workflow 3.4: Promote Client to Socio (Member)
+
+**As a user, when I want to convert a client into a paying member:**
+
+1. I navigate to /clientes (Clients page)
+2. I see João Santos in the clients table
+3. I click the "Promote" button (switch account icon) next to João's name
+4. A membership setup dialog opens: "Promote to Member: João Santos"
+5. I see the EXACT SAME dialog as when renewing a Socio membership (Workflow 2.5):
+   - Quota Type: Dropdown [Semestral, Annual, Bianual] - defaults to Semestral
+   - Amount: €25.00 (pre-filled from settings based on quota type, editable)
+   - Reference: "Quota Semestral 2025" (auto-generated, editable)
+   - Start Date: Today's date (date picker)
+   - Edit Start Date Toggle: OFF by default (uses today)
+   - Preview: "Membership due date: 29/04/2026" (auto-calculated: today + 6 months)
+6. I change Quota Type to "Annual"
+7. The form instantly updates:
+   - Amount: €50.00 (updated from settings)
+   - Reference: "Quota Annual 2025" (updated)
+   - Preview: "Membership due date: 29/10/2026" (updated: today + 12 months)
+8. I confirm the defaults by clicking "Promote"
+9. Behind the scenes:
+   - João's Status changes from Cliente → Socio
+   - TipoQuota set to Anual
+   - DataAdesao (join date) set to today
+   - DataVencimentoQuotas calculated as today + 12 months
+   - ValorQuotas set to €50.00 (stored as 5000 cents)
+   - A receipt PDF is generated automatically
+   - A transaction record is created for balance tracking
+10. A snackbar appears: "Receipt saved to [path]"
+11. The "Open Receipt" dialog opens (Workflow 6.6)
+12. I click "Open in Browser" to view the receipt PDF
+13. The promotion dialog closes
+14. João DISAPPEARS from the Clientes table (he's no longer a Client)
+15. If I navigate to /socios, I see João now appears in the Members list with Status = Socio
+
+**Key Points:**
+- **Same Dialog as Renewal**: The promotion dialog is identical to the membership renewal dialog (Workflow 2.5) for consistency
+- **Automatic Receipt Generation**: A receipt is always generated when promoting to member
+- **Balance Tracking**: A transaction is created to track the membership fee income
+- **Historical Preservation**: If João was previously a member and was archived, his old transaction history is preserved
+- **Status Change**: João's Status field in the database changes from Cliente → Socio
+- **No Data Loss**: All of João's personal information, past transactions, and equipment purchases are preserved
 
 ---
 

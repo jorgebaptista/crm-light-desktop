@@ -195,6 +195,7 @@
     private bool showPromoteDialog = false;
     private bool isPromoting = false;
     private Person? personToPromote;
+    private string promotionReference = string.Empty;
     private DateTime? promotionDataAdesao = DateTime.Today;
     private TipoQuota promotionTipoQuota = TipoQuota.Semestral;
     private bool promote_isCustomDueDateEnabled = false;
@@ -260,7 +261,13 @@
         personToPromote = person;
         promotionDataAdesao = DateTime.Today;
         promotionTipoQuota = TipoQuota.Semestral;
-        promote_valorQuotasEuro = null;
+        
+        // Auto-populate reference and amount from settings
+        var year = DateTime.Today.Year;
+        promotionReference = $"Quota {L[promotionTipoQuota.GetResourceKey()]} {year}";
+        var settings = ClubSettings.Get();
+        promote_valorQuotasEuro = settings.GetDefaultQuotaAmount(promotionTipoQuota) / 100.0m;
+        
         promote_isCustomDueDateEnabled = false;
         customDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(promotionDataAdesao.Value, promotionTipoQuota);
         showPromoteDialog = true;
@@ -269,19 +276,44 @@
     private void OnPromoteQuotaTypeChanged(TipoQuota newType)
     {
         promotionTipoQuota = newType;
-        if (!promote_isCustomDueDateEnabled && promotionDataAdesao.HasValue)
-        {
-            customDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(promotionDataAdesao.Value, newType);
-        }
+        
+        // Auto-update reference and amount from settings when quota type changes
+        var year = DateTime.Today.Year;
+        promotionReference = $"Quota {L[newType.GetResourceKey()]} {year}";
+        var settings = ClubSettings.Get();
+        promote_valorQuotasEuro = settings.GetDefaultQuotaAmount(newType) / 100.0m;
+        
+        UpdatePromoteDuePreview();
     }
 
-    private void OnPromoteCustomDueDateToggled(bool isCustom)
+    private void OnPromoteStartDateEnabledChanged(bool enabled)
     {
-        promote_isCustomDueDateEnabled = isCustom;
-        if (!isCustom && promotionDataAdesao.HasValue)
+        promote_isCustomDueDateEnabled = enabled;
+        UpdatePromoteDuePreview();
+    }
+
+    private void OnPromoteStartDateChanged(DateTime? date)
+    {
+        promotionDataAdesao = date;
+        UpdatePromoteDuePreview();
+    }
+
+    private void UpdatePromoteDuePreview()
+    {
+        if (!promotionDataAdesao.HasValue)
         {
-            customDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(promotionDataAdesao.Value, promotionTipoQuota);
+            customDueDate = null;
+            return;
         }
+
+        if (promote_isCustomDueDateEnabled)
+        {
+            // Keep custom due date as is
+            return;
+        }
+
+        // Auto-calculate due date
+        customDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(promotionDataAdesao.Value, promotionTipoQuota);
     }
 
     // due-date logic centralized in Core.Utils.DateUtils.CalculateQuotaDueDate
@@ -314,11 +346,10 @@
             {
                 var settings = ClubSettings.Get();
                 var amountCents = valorQuotasCents ?? settings.GetDefaultQuotaAmount(promotionTipoQuota);
-                var reference = $"Quota {L[promotionTipoQuota.GetResourceKey()]} {DateTime.Today.Year}";
                 var result = await ReceiptManager.CreateForPersonAsync(
                     promotedPerson,
                     amountCents,
-                    reference,
+                    promotionReference ?? string.Empty,
                     string.Empty,
                     DateTime.Now,
                     forceNew: true
@@ -357,70 +388,23 @@
     }
 }
 
-<!-- Promote to Socio Dialog -->
-<MudDialog @bind-Visible="showPromoteDialog" Options="new DialogOptions { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium }">
-    <DialogContent>
-        <SectionSubtitle Typo="Typo.h6">@L["PromoteToMember"]</SectionSubtitle>
-        <MudForm>
-            <MudText Typo="Typo.subtitle2" Class="mb-2">@personToPromote?.NomeCompleto</MudText>
-
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudDatePicker @bind-Date="promotionDataAdesao"
-                                   Label="@L["JoinDate"]"
-                                   Variant="Variant.Outlined"
-                                   DateFormat="dd/MM/yyyy"
-                                   Editable="true" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudSelect Value="promotionTipoQuota"
-                               ValueChanged="@(EventCallback.Factory.Create<TipoQuota>(this, OnPromoteQuotaTypeChanged))"
-                               Label="@L["FeeType"]"
-                               Variant="Variant.Outlined">
-                        <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
-                        <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
-                        <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
-                    </MudSelect>
-                </MudItem>
-            </MudGrid>
-
-            <MudStack Spacing="2" Class="mt-3">
-                <MudSwitch Value="promote_isCustomDueDateEnabled"
-                           ValueChanged="@(EventCallback.Factory.Create<bool>(this, OnPromoteCustomDueDateToggled))"
-                           Label="@L["CustomizeDueDate"]"
-                           Color="Color.Primary" />
-
-                <MudDatePicker @bind-Date="customDueDate"
-                               Label="@L["FeeDueDate"]"
-                               Variant="Variant.Outlined"
-                               DateFormat="dd/MM/yyyy"
-                               ReadOnly="@(!promote_isCustomDueDateEnabled)"
-                               Editable="true" />
-            </MudStack>
-
-            <MudNumericField T="decimal?"
-                             @bind-Value="promote_valorQuotasEuro"
-                             Label="@L["FeeAmountEuro"]"
-                             Adornment="Adornment.End"
-                             AdornmentText="?"
-                             Variant="Variant.Outlined" />
-        </MudForm>
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="@(EventCallback.Factory.Create(this, ClosePromoteDialog))" Class="px-6">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(EventCallback.Factory.Create(this, ConfirmPromoteToSocio))" Disabled="@isPromoting" Class="px-6">
-            @if (isPromoting)
-            {
-                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                <MudText Class="ms-2">@L["Promoting"]</MudText>
-            }
-            else
-            {
-                <MudText>@L["Promote"]</MudText>
-            }
-        </MudButton>
-    </DialogActions>
-</MudDialog>
+<!-- Promote to Socio Dialog - Shared Component -->
+<RenewMembershipDialog @bind-Visible="showPromoteDialog"
+                       Title="@($"{L["PromoteToMember"]}: {personToPromote?.NomeCompleto}")"
+                       ConfirmButtonText="@L["Promote"]"
+                       ShowActiveWarning="false"
+                       AcknowledgeProceed="false"
+                       @bind-Reference="promotionReference"
+                       @bind-AmountEuro="promote_valorQuotasEuro"
+                       SelectedQuotaType="@promotionTipoQuota"
+                       SelectedQuotaTypeChanged="@OnPromoteQuotaTypeChanged"
+                       @bind-StartDateEnabled="promote_isCustomDueDateEnabled"
+                       StartDate="@promotionDataAdesao"
+                       StartDateChanged="@OnPromoteStartDateChanged"
+                       NewDuePreview="@customDueDate"
+                       IsBusy="@isPromoting"
+                       OnConfirmClicked="@ConfirmPromoteToSocio"
+                       OnCancelClicked="@(() => showPromoteDialog = false)" />
 
 <!-- Add to Event Dialog (Person) -->
 <AddToEventDialog Visible="@addToEventDialogVisible"
