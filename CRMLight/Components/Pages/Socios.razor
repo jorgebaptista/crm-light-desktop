@@ -416,8 +416,9 @@
 
     private async Task AddPerson(Person person)
     {
-        // Ensure person is created as Socio when added through Socios page
-        person.Status = PersonStatus.Socio;
+        // Create person as Cliente first (default status)
+        // They will be promoted to Socio when receipt is generated
+        person.Status = PersonStatus.Cliente;
         
         await ViewModel.AddPersonAsync(person);
         
@@ -693,14 +694,25 @@
                 var amountCents = (int)Math.Round((receiptAmountEuro ?? 0m) * 100m);
                 var now = receiptStartDate ?? DateTime.Now;
                 
-                var result = await ReceiptManager.CreateForPersonAsync(receiptDialogPerson, amountCents, receiptReference ?? string.Empty, string.Empty, now, true);
+                var promotedPerson = await PersonService.PromoteToSocioAsync(
+                    receiptDialogPerson.ID,
+                    dataAdesao: now,
+                    tipoQuota: receiptQuotaType,
+                    valorQuotasCustom: amountCents
+                );
+                
+                receiptDialogPerson = promotedPerson;
+                
+                var result = await ReceiptManager.CreateForPersonAsync(promotedPerson, amountCents, receiptReference ?? string.Empty, string.Empty, now, true);
                 lastReceiptPath = result.filePath;
                 lastDriveId = result.receipt.DriveFileId;
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
                 showOpenReceiptDialog = true;
                 
                 // Refresh receipts cache
-                await RebuildReceiptsCacheForPersonAsync(receiptDialogPerson.ID);
+                await RebuildReceiptsCacheForPersonAsync(promotedPerson.ID);
+                
+                await ViewModel.LoadActiveMembersAsync();
             }
             catch (Exception ex)
             {
