@@ -58,7 +58,10 @@
                              Clearable="true"
                              Required="true">
                 <ItemTemplate Context="person">
-                    <MudText Typo="Typo.body2">@person.NomeCompleto</MudText>
+                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                        <MudText Typo="Typo.body2">@person.NomeCompleto</MudText>
+                        <QuotaOverdueBadge Person="person" />
+                    </MudStack>
                     <MudText Typo="Typo.caption" Class="text-muted">ID: @person.ID</MudText>
                 </ItemTemplate>
             </MudAutocomplete>
@@ -152,7 +155,7 @@
         var filtered = AvailablePersons.Where(p => 
             BuyerType == "socio" 
                 ? p.Status == PersonStatus.Socio 
-                : p.Status == PersonStatus.Cliente);
+                : (p.Status == PersonStatus.Cliente || p.Status == PersonStatus.Inactive));
 
         if (!string.IsNullOrWhiteSpace(value))
         {

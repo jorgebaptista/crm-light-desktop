@@ -20,12 +20,7 @@
                 <ItemTemplate Context="person">
                     <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
                         <MudText Typo="Typo.body2">@person.NomeCompleto</MudText>
-                        @if (person.Status == PersonStatus.Inactive || person.IsQuotaOverdue)
-                        {
-                            <MudTooltip Text="@L["QuotaOverdueTooltip"]">
-                                <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Color="Color.Warning" Size="Size.Small" />
-                            </MudTooltip>
-                        }
+                        <QuotaOverdueBadge Person="person" />
                     </MudStack>
                     <MudText Typo="Typo.caption" Class="text-muted">ID: @person.ID</MudText>
                 </ItemTemplate>

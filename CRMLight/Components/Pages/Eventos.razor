@@ -415,12 +415,7 @@
                                 <MudTd>
                                     <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
                                         <MudText>@context.Person!.NomeCompleto</MudText>
-                                        @if (context.Person!.Status == CRMLight.Core.Models.PersonStatus.Inactive || context.Person!.IsQuotaOverdue)
-                                        {
-                                            <MudTooltip Text="@L["QuotaOverdueTooltip"]">
-                                                <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Color="Color.Warning" Size="Size.Small" />
-                                            </MudTooltip>
-                                        }
+                                        <QuotaOverdueBadge Person="context.Person" />
                                     </MudStack>
                                 </MudTd>
                                 <MudTd>
@@ -483,12 +478,7 @@
                 <MudSelectItem Value="@person">
                     <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
                         <MudText>@person.NomeCompleto (@(person.IsSocio ? L["Member"] : L["Client"]))</MudText>
-                        @if (person.Status == CRMLight.Core.Models.PersonStatus.Inactive || person.IsQuotaOverdue)
-                        {
-                            <MudTooltip Text="@L["QuotaOverdueTooltip"]">
-                                <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Color="Color.Warning" Size="Size.Small" />
-                            </MudTooltip>
-                        }
+                        <QuotaOverdueBadge Person="person" />
                     </MudStack>
                 </MudSelectItem>
             }
