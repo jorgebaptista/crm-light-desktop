@@ -1,4 +1,6 @@
+using CRMLight.Core.Data;
 using CRMLight.Core.Models;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
@@ -20,60 +22,97 @@ public static class BalancoItemSources
 /// Service for generating balance/financial reports from the Transaction table.
 /// This is now a read-only reporting service - all data comes from Transactions.
 /// </summary>
-public class BalancoService(TransactionService transactionService, ILogger<BalancoService>? logger = null)
+public class BalancoService(TransactionService transactionService, AppDbContext context, ILogger<BalancoService>? logger = null)
 {
     private readonly TransactionService _transactionService = transactionService;
+    private readonly AppDbContext _context = context;
     private readonly ILogger<BalancoService>? _logger = logger;
 
     /// <summary>
+    /// Gets the opening balance for a specific year (if configured).
+    /// Returns 0 if no opening balance is set.
+    /// </summary>
+    public async Task<int> GetOpeningBalanceAsync(int year)
+    {
+        var opening = await _context.Set<OpeningBalance>()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(ob => ob.Year == year);
+
+        return opening?.BalanceCents ?? 0;
+    }
+
+    /// <summary>
     /// Gets balance items for a specific year by reading from the Transaction table.
+    /// Returns items with running balance calculated chronologically.
     /// </summary>
     public async Task<List<BalancoItem>> GetBalancoAnualAsync(int year)
     {
         _logger?.LogInformation("Building annual balance for year {Year}", year);
 
+        // Get opening balance for the year
+        int runningBalanceCents = await GetOpeningBalanceAsync(year);
+        _logger?.LogInformation("Opening balance for {Year}: {Balance} cents", year, runningBalanceCents);
+
         var transactions = await _transactionService.GetTransactionsForYearAsync(year);
 
-        var balancoItems = transactions.Select(t => new BalancoItem
+        // Sort chronologically FIRST (oldest to newest) for running balance calculation
+        var sortedTransactions = transactions
+            .OrderBy(t => t.TransactionDate)
+            .ThenBy(t => t.CreatedUtc)
+            .ThenBy(t => t.ID)
+            .ToList();
+
+        var balancoItems = new List<BalancoItem>();
+
+        foreach (var t in sortedTransactions)
         {
-            TransactionId = t.ID,
-            SourceType = BalancoItemSources.Transaction,
-            Categoria = MapTransactionTypeToCategory(t.Type),
-            DataEvento = t.TransactionDate,
-            TipoEvento = t.Description,
-            Receitas = t.IncomeCents,
-            Despesas = t.ExpenseCents,
-            IsProjection = t.IsProjected,
+            var item = new BalancoItem
+            {
+                TransactionId = t.ID,
+                SourceType = BalancoItemSources.Transaction,
+                Categoria = MapTransactionTypeToCategory(t.Type),
+                DataEvento = t.TransactionDate,
+                TipoEvento = t.Description,
+                Receitas = t.IncomeCents,
+                Despesas = t.ExpenseCents,
+                IsProjection = t.IsProjected,
 
-            // Source entity links
-            EventoId = t.EventoId,
-            EventoNome = t.Evento?.NomeEvento,
-            EventoTipo = t.Evento?.TipoEvento,
-            EventoLancamentoId = t.EventoLancamentoId,
-            EquipmentSaleId = t.EquipmentSaleId,
-            ReceiptId = t.ReceiptId,
-            ReceiptNumber = t.Receipt?.Number,
-            ReceiptReference = t.Receipt?.Reference,
+                // Source entity links
+                EventoId = t.EventoId,
+                EventoNome = t.Evento?.NomeEvento,
+                EventoTipo = t.Evento?.TipoEvento,
+                EventoLancamentoId = t.EventoLancamentoId,
+                EquipmentSaleId = t.EquipmentSaleId,
+                ReceiptId = t.ReceiptId,
+                ReceiptNumber = t.Receipt?.Number,
+                ReceiptReference = t.Receipt?.Reference,
 
-            // Actor information (Person)
-            PersonId = t.PersonId,
-            PersonNome = t.Person?.NomeCompleto,
+                // Actor information (Person)
+                PersonId = t.PersonId,
+                PersonNome = t.Person?.NomeCompleto,
 
-            // Details
-            Detalhes = t.Notes,
-            PaymentMethod = t.PaymentMethod,
-            ExternalReference = t.ExternalReference,
+                // Details
+                Detalhes = t.Notes,
+                PaymentMethod = t.PaymentMethod,
+                ExternalReference = t.ExternalReference,
 
-            // Attachments
-            AttachmentCount = t.Attachments.Count,
-            AttachmentUrl = t.Attachments.FirstOrDefault()?.FilePath,
-            DriveFileId = t.Attachments.FirstOrDefault()?.DriveFileId,
+                // Attachments
+                AttachmentCount = t.Attachments.Count,
+                AttachmentUrl = t.Attachments.FirstOrDefault()?.FilePath,
+                DriveFileId = t.Attachments.FirstOrDefault()?.DriveFileId,
 
-            // Equipment sale details (if applicable)
-            ItemName = t.EquipmentSale?.Item?.Name,
-            Quantity = t.EquipmentSale?.Quantity,
-            UnitPriceCents = t.EquipmentSale?.UnitPriceCents
-        }).ToList();
+                // Equipment sale details (if applicable)
+                ItemName = t.EquipmentSale?.Item?.Name,
+                Quantity = t.EquipmentSale?.Quantity,
+                UnitPriceCents = t.EquipmentSale?.UnitPriceCents
+            };
+
+            // Calculate running balance (like a bank statement)
+            runningBalanceCents += item.Saldo;
+            item.RunningBalanceCents = runningBalanceCents;
+
+            balancoItems.Add(item);
+        }
 
         _logger?.LogInformation(
             "Built {Count} balance items for {Year} (Income={Income}, Expense={Expense}, Net={Net})",
@@ -119,6 +158,12 @@ public class BalancoItem
     public int Receitas { get; set; }
     public int Despesas { get; set; }
     public int Saldo => Receitas - Despesas;
+
+    /// <summary>
+    /// Running balance at this transaction (like a bank statement).
+    /// Shows total balance after this transaction was applied.
+    /// </summary>
+    public int RunningBalanceCents { get; set; }
 
     // Classification
     public string Categoria { get; set; } = string.Empty;

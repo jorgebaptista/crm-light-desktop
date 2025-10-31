@@ -13,7 +13,7 @@ public class BalancoViewModelTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         try
         {
-            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db)));
+            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db), db));
             await vm.LoadBalancoAsync(DateTime.Today.Year);
             Assert.Empty(vm.BalancoItems);
             Assert.Equal(0, vm.TotalReceitas);
@@ -37,7 +37,7 @@ public class BalancoViewModelTests
             );
             await db.SaveChangesAsync();
 
-            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db)));
+            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db), db));
             await vm.LoadBalancoAsync(year);
 
             Assert.Equal(1200, vm.TotalReceitas);
@@ -58,7 +58,7 @@ public class BalancoViewModelTests
             db.Transactions.Add(new Transaction { TransactionDate = new DateTime(year, 1, 1), Type = TransactionType.EventIncome, IncomeCents = 100 });
             await db.SaveChangesAsync();
 
-            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db)));
+            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db), db));
             var events = new List<string>();
             vm.PropertyChanged += (_, e) => events.Add(e.PropertyName!);
 
@@ -85,7 +85,7 @@ public class BalancoViewModelTests
             );
             await db.SaveChangesAsync();
 
-            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db)));
+            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db), db));
             await vm.LoadBalancoAsync(year);
             Assert.Equal(150, vm.TotalReceitas);
         }
@@ -105,7 +105,7 @@ public class BalancoViewModelTests
             );
             await db.SaveChangesAsync();
 
-            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db)));
+            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db), db));
             await vm.LoadBalancoAsync(year);
             Assert.Equal(40, vm.SaldoTotal);
         }

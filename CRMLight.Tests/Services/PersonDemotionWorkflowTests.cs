@@ -10,7 +10,7 @@ namespace CRMLight.Tests.Services;
 
 /// <summary>
 /// Tests for person status demotion workflows.
-/// 
+///
 /// Validates the correct status transition flow:
 /// - Any status → Cliente (manual demotion/archiving with cleared quota data)
 /// - Automatic transitions: Overdue Socio → Inactive, Long-term Inactive → Cliente

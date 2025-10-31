@@ -92,10 +92,15 @@
                     <MudText Typo="Typo.h6" Class="fw-bold">
                         @string.Format(L["DetailedMovementsForYear"], selectedYear)
                     </MudText>
+                    <MudSpacer />
+                    <MudText Typo="Typo.body2" Class="text-muted">
+                        <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="mr-1" />
+                        @L["SortedNewestFirst"] — @L["BalanceShownAtEachTransactionTime"]
+                    </MudText>
                 </MudStack>
                 
                 <!-- Filter Chips -->
-                <MudStack Row="true" Spacing="2" Class="mb-3">
+                <MudStack Row="true" Spacing="2" Class="mb-3" AlignItems="AlignItems.Center">
                     <MudChip T="string" Text="@L["All"]" 
                              Color="@(activeFilterIndex == 0 ? Color.Primary : Color.Default)" 
                              OnClick="@(() => activeFilterIndex = 0)" 
@@ -112,6 +117,15 @@
                              Color="@(activeFilterIndex == 3 ? Color.Primary : Color.Default)" 
                              OnClick="@(() => activeFilterIndex = 3)" 
                              Variant="Variant.Filled" />
+                    
+                    <MudSpacer />
+                    
+                    <MudTooltip Text="@L["ToggleBankStatementView"]">
+                        <MudSwitch @bind-Value="showChronological"
+                                   Color="Color.Secondary"
+                                   Label="@L["ChronologicalOrder"]"
+                                   ThumbIcon="@(showChronological ? Icons.Material.Filled.CalendarToday : Icons.Material.Filled.Update)" />
+                    </MudTooltip>
                 </MudStack>
             </div>
             
@@ -204,6 +218,19 @@
                                         <EntityDetailField Label="@L["Expense"]" Value="@MoneyUtils.FormatEuro(context.Despesas)" />
                                     </MudItem>
                                 }
+                                
+                                @* Balance at this time (running balance like bank statement) *@
+                                <MudItem xs="12" md="4">
+                                    <EntityDetailField Label="@L["BalanceAtThisTime"]">
+                                        <ValueContent>
+                                            <MudChip T="string" Size="Size.Small" 
+                                                     Color="@(context.RunningBalanceCents >= 0 ? Color.Success : Color.Error)" 
+                                                     Icon="@(context.RunningBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
+                                                @MoneyUtils.FormatEuro(context.RunningBalanceCents)
+                                            </MudChip>
+                                        </ValueContent>
+                                    </EntityDetailField>
+                                </MudItem>
 
                                 @* Event details *@
                                 @if (!string.IsNullOrWhiteSpace(context.EventoNome))
@@ -318,14 +345,26 @@
     private bool isLoading = false;
     private int activeFilterIndex = 0;
     private HashSet<int> expandedRows = new();
+    private bool showChronological = false; // Bank statement view toggle
 
-    private IEnumerable<BalancoItem> FilteredItems => activeFilterIndex switch
+    private IEnumerable<BalancoItem> FilteredItems
     {
-        1 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Quotas, StringComparison.OrdinalIgnoreCase)),
-        2 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Events, StringComparison.OrdinalIgnoreCase)),
-        3 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Equipment, StringComparison.OrdinalIgnoreCase)),
-        _ => ViewModel.BalancoItems
-    };
+        get
+        {
+            var filtered = activeFilterIndex switch
+            {
+                1 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Quotas, StringComparison.OrdinalIgnoreCase)),
+                2 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Events, StringComparison.OrdinalIgnoreCase)),
+                3 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Equipment, StringComparison.OrdinalIgnoreCase)),
+                _ => ViewModel.BalancoItems
+            };
+
+            // Sort: chronological (bank statement) or reverse-chronological (recent activity)
+            return showChronological 
+                ? filtered.OrderBy(b => b.DataEvento).ThenBy(b => b.TransactionId)
+                : filtered.OrderByDescending(b => b.DataEvento).ThenByDescending(b => b.TransactionId);
+        }
+    }
 
     private bool IsExpanded(int? transactionId)
         => transactionId.HasValue && expandedRows.Contains(transactionId.Value);
@@ -372,7 +411,7 @@
         try
         {
             var builder = new StringBuilder();
-            builder.AppendLine("Date,Category,Description,Event,EntriesEuro,ExpensesEuro,BalanceEuro,Person,BuyerType,BuyerName,Item,Quantity,UnitPriceEuro,Details");
+            builder.AppendLine("Date,Category,Description,Event,EntriesEuro,ExpensesEuro,BalanceEuro,RunningBalanceEuro,Person,Item,Quantity,UnitPriceEuro,Details");
 
             foreach (var item in items)
             {
@@ -385,6 +424,7 @@
                     FormatCentsCsv(item.Receitas),
                     FormatCentsCsv(item.Despesas),
                     FormatCentsCsv(item.Saldo),
+                    FormatCentsCsv(item.RunningBalanceCents), // Add running balance to export
                     EscapeForCsv(item.PersonNome),
                     EscapeForCsv(item.ItemName),
                     item.Quantity?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
