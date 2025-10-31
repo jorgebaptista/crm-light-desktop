@@ -1494,4 +1494,55 @@ Best regards,
   <data name="QuotaOverdue" xml:space="preserve">
     <value>Overdue</value>
   </data>
+  <data name="DemoteToClient" xml:space="preserve">
+    <value>Demote to client</value>
+  </data>
+  <data name="ConfirmDemotion" xml:space="preserve">
+    <value>Confirm demotion</value>
+  </data>
+  <data name="ActiveQuotaRequireReason" xml:space="preserve">
+    <value>Active membership — please provide a reason</value>
+  </data>
+  <data name="ConfirmDemotionText" xml:space="preserve">
+    <value>Proceed to demote this person to client?</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="MemberDemotedSuccessfully" xml:space="preserve">
+    <value>Member demoted successfully</value>
+  </data>
+  <data name="MemberDemotedToInactive" xml:space="preserve">
+    <value>Member suspended (moved to Inactive status)</value>
+  </data>
+  <data name="MemberArchivedToCliente" xml:space="preserve">
+    <value>Member archived (moved to Cliente status)</value>
+  </data>
+  <data name="DefaultDemotionReason" xml:space="preserve">
+    <value>Overdue demotion</value>
+  </data>
+  <data name="ConfirmDemoteToInactiveText" xml:space="preserve">
+    <value>This will suspend the member and move them to Inactive status. Their membership history will be preserved.</value>
+  </data>
+  <data name="ConfirmDemoteActiveToClienteText" xml:space="preserve">
+    <value>This will demote the active member to Cliente status. All membership data (quota type, due dates) will be cleared. Please provide a reason.</value>
+  </data>
+  <data name="ConfirmDemoteOverdueToClienteText" xml:space="preserve">
+    <value>This member has overdue quotas. Demoting will move them to Cliente status and clear all membership data.</value>
+  </data>
+  <data name="ConfirmArchiveToClienteText" xml:space="preserve">
+    <value>This will archive this inactive member and move them to Cliente status. All membership data will be cleared.</value>
+  </data>
+  <data name="ConfirmArchiving" xml:space="preserve">
+    <value>Confirm Archiving</value>
+  </data>
+  <data name="ExplainWhyDemoting" xml:space="preserve">
+    <value>Explain why you are demoting this active member</value>
+  </data>
+  <data name="RequiredFieldReason" xml:space="preserve">
+    <value>Reason is required</value>
+  </data>
+  <data name="Processing" xml:space="preserve">
+    <value>Processing...</value>
+  </data>
 </root>

@@ -132,6 +132,14 @@
                            OnClick="@(() => OpenRenewDialog(context))" />
         </MudTooltip>
 
+        <MudTooltip Text="@L["DemoteToClient"]" Placement="Placement.Bottom">
+            <span>
+                <DemoteSocioButton Person="context"
+                                   Disabled="@(context.Status == PersonStatus.Cliente)"
+                                   OnDemote="@(reason => DemoteSocioAsync(context, reason))" />
+            </span>
+        </MudTooltip>
+
         <MudTooltip Text="@L["ViewReceipt"]" Placement="Placement.Bottom">
             <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf"
                            Color="Color.Primary"
@@ -370,6 +378,17 @@
 
     private async Task LoadPersons(List<Person> items)
     {
+        // Reconcile membership statuses before loading for display
+        try
+        {
+            await PersonService.AutoDemoteOverdueMembersAsync(gracePeriodDays: 0);
+            await PersonService.ArchiveLongTermInactiveMembersAsync(daysThreshold: 30);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Membership reconciliation failed; continuing to load list");
+        }
+
         await ViewModel.LoadAllMembersAsync(); // Load both Socios and Inactive members
         // apply filter from query (if present) or existing toggle state
         ViewModel.ShowBirthdaysThisWeek = BirthdaysWeekQuery ?? ViewModel.ShowBirthdaysThisWeek;
@@ -921,6 +940,25 @@
     private bool HasAnyReceipt(int personId)
     {
         return receiptsByPersonId.TryGetValue(personId, out var list) && list.Count > 0;
+    }
+
+    private async Task DemoteSocioAsync(Person person, string? reason)
+    {
+        try
+        {
+            var finalReason = string.IsNullOrWhiteSpace(reason) ? L["DefaultDemotionReason"].Value : reason!;
+            
+            await PersonService.DemoteToClienteAsync(person.ID, finalReason);
+            Snackbar.Add(L["MemberDemotedSuccessfully"].Value, Severity.Success);
+            
+            await ViewModel.LoadAllMembersAsync(); // Reload to refresh the list
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to demote person {PersonId}", person.ID);
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
     }
 
     private void OpenLatestReceiptForPerson(Person person)

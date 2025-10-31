@@ -128,7 +128,7 @@ All critical transaction creation scenarios are validated by integration tests i
 
 ## 2. Socios (Members)
 
-> **Note**: Socios are stored in the unified `Person` table with `Status = Socio`. The /socios page filters to show only people with `Status = Socio`. This allows the same person to be promoted from Cliente → Socio without losing their transaction history.
+> **Note**: Socios are stored in the unified `Person` table with `Status = Socio`. The /socios page shows people with `Status = Socio` and also those with `Status = Inactive` (recently suspended). This allows the same person to be promoted from Cliente → Socio without losing their transaction history, and ensures all current and recently suspended members are visible for reactivation.
 
 ### Workflow 2.1: View Members List
 
@@ -452,78 +452,40 @@ All critical transaction creation scenarios are validated by integration tests i
 > **When It Runs**: The automatic status transition system runs:
 >
 > - **Immediately on app startup** (checks all members as soon as the app opens)
-> - **Daily at midnight** (scheduled background task checks members every day)
+> - **Every time the Socios page loads** (ensures list is always current)
 > - **No manual intervention required** (fully automatic, runs in the background)
 
-#### Automatic Demotion: Socio → Inactive
+#### Automatic Demotion: Socio → Inactive (Immediate, No Grace Period)
 
-1. João Silva is a Socio with Fee Due Date: 15/10/2025
-2. Today is 15/11/2025 (31 days after due date)
-3. The system runs an automatic daily check
-4. João's quota is overdue by more than 30 days (grace period)
-5. The system automatically:
-   - Changes João's Status from Socio → Inactive
-   - Preserves all membership fields for historical records:
-     - DataAdesao, TipoQuota, DataVencimentoQuotas, ValorQuotas remain unchanged
-   - Sets DataSuspensao (suspension date) to today
-   - Records status change in StatusHistory JSON field for audit trail
-6. When I view the members list on /socios:
-   - João still appears on the Members page (Status = Inactive members are visible)
-   - His Status chip shows "Inactive" in orange/red color
-   - His Fee Due Date chip shows red with text "Overdue by 31 days"
-   - I can expand his record to see full details and transaction history
-   - I can take action to reactivate him by renewing his membership
-7. João can be reactivated by renewing his membership, which:
-   - Changes Status back to Socio
-   - Updates DataVencimentoQuotas to new due date
-   - Generates new receipt and transaction
+1. When a Socio's Fee Due Date passes (even by 1 day), the system automatically demotes them to Inactive status.
+2. This check runs immediately on app startup and every time the Socios page loads.
+3. The member's Status changes from Socio → Inactive, and the suspension date is recorded.
+4. All membership fields (DataAdesao, TipoQuota, DataVencimentoQuotas, ValorQuotas) are preserved for audit/history.
+5. Inactive members remain visible on the Socios page for 30 days, allowing reactivation by renewal.
+6. Reactivation (renewal) restores Status to Socio and generates a new receipt/transaction.
 
-#### Grace Period Protection: Recently Overdue Members Stay Active
+#### Automatic Archiving: Inactive → Cliente (After 30 Days)
 
-1. Maria Santos is a Socio with Fee Due Date: 01/11/2025
-2. Today is 16/11/2025 (15 days after due date)
-3. The automatic daily check runs
-4. Maria's quota is overdue but within the 30-day grace period
-5. Maria remains with Status = Socio
-6. Her Fee Due Date chip shows orange with "Overdue by 15 days"
-7. She can still participate in events at member prices
-8. The system will wait until 31 days overdue before demoting to Inactive
-
-#### Automatic Archiving: Inactive → Cliente
-
-1. António Costa was demoted to Inactive on 01/09/2025
-2. Today is 01/12/2025 (90 days later)
-3. António has not renewed his membership
-4. The automatic daily check runs
-5. António has been Inactive for > 90 days
-6. The system automatically:
-   - Changes Status from Inactive → Cliente
-   - Clears membership quota fields (except DataAdesao for historical record):
-     - TipoQuota → null
-     - DataVencimentoQuotas → null
-     - ValorQuotas → null
-   - Records status change in StatusHistory
-7. When I view the system:
-   - António no longer appears on Members or Inactive views
-   - António appears on /clientes (Clients page)
-   - If he wants to become a member again, he must join as a new Socio
-   - His past transactions and receipts remain in the system
+1. If an Inactive member does not renew within 30 days of suspension, the system automatically archives them as Cliente.
+2. This check runs on app startup and Socios page load.
+3. Status changes from Inactive → Cliente, and quota fields (TipoQuota, DataVencimentoQuotas, ValorQuotas) are cleared.
+4. DataAdesao and DataSuspensao are preserved for audit/history.
+5. Archived members (Clientes) are no longer visible on the Socios page but remain in the system for transaction history.
 
 **Status Transition Summary:**
 
-| Status | Condition | Automatic Action | Grace Period |
-|--------|-----------|------------------|--------------|
-| **Socio → Inactive** | Quota overdue > 30 days | Demote to Inactive, preserve fields | 30 days after due date |
-| **Socio (Stay)** | Quota overdue ≤ 30 days | No action (grace period) | Protected within 30 days |
-| **Inactive → Cliente** | Inactive for > 90 days | Archive as Cliente, clear quota fields | 90 days of inactivity |
-| **Inactive (Stay)** | Inactive for ≤ 90 days | No action | Can reactivate within 90 days |
+| Status                | Condition                      | Automatic Action                                 | Grace Period         |
+|-----------------------|-------------------------------|--------------------------------------------------|---------------------|
+| Socio → Inactive      | Quota overdue by ANY amount   | Demote to Inactive immediately, preserve fields  | 0 days (immediate)  |
+| Socio (Stay)          | Quota NOT overdue             | No action                                        | Must pay before due |
+| Inactive → Cliente    | Inactive for > 30 days        | Archive as Cliente, clear quota fields           | 30 days inactivity  |
+| Inactive (Stay)       | Inactive for ≤ 30 days        | No action                                        | Can reactivate      |
 
 **Manual Status Changes (Administrator Actions):**
 
-- An administrator can manually demote a Socio to Inactive at any time (e.g., disciplinary action)
-- Manual demotion preserves quota fields like automatic demotion
-- An administrator can manually change any status transition
-- Manual changes are recorded in StatusHistory with administrator details
+- Administrators can manually demote a Socio to Cliente at any time.
+- Manual demotion to Cliente clears quota fields.
+- All manual changes are recorded in StatusHistory with administrator details.
 
 ---
 

@@ -489,14 +489,14 @@ public class PersonServiceTests
                 NomeCompleto = "Overdue 1",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Anual,
-                DataVencimentoQuotas = today.AddDays(-40) // 40 days overdue
+                DataVencimentoQuotas = today.AddDays(-15) // 15 days overdue (1-29 range)
             },
             new Person
             {
                 NomeCompleto = "Overdue 2",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Semestral,
-                DataVencimentoQuotas = today.AddDays(-35) // 35 days overdue
+                DataVencimentoQuotas = today.AddDays(-25) // 25 days overdue (1-29 range)
             },
             new Person
             {
@@ -508,7 +508,7 @@ public class PersonServiceTests
         );
         await db.SaveChangesAsync();
 
-        var demoted = await service.AutoDemoteOverdueMembersAsync(30);
+        var demoted = await service.AutoDemoteOverdueMembersAsync();
 
         Assert.Equal(2, demoted.Count);
         Assert.All(demoted, p => Assert.Equal(PersonStatus.Inactive, p.Status));
@@ -528,22 +528,24 @@ public class PersonServiceTests
                 NomeCompleto = "Within Grace",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Anual,
-                DataVencimentoQuotas = today.AddDays(-20) // 20 days overdue
+                DataVencimentoQuotas = today.AddDays(-20) // 20 days overdue (will be demoted to Inactive)
             },
             new Person
             {
                 NomeCompleto = "Beyond Grace",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Anual,
-                DataVencimentoQuotas = today.AddDays(-40) // 40 days overdue
+                DataVencimentoQuotas = today.AddDays(-40) // 40 days overdue (will be archived to Cliente, not demoted)
             }
         );
         await db.SaveChangesAsync();
 
-        var demoted = await service.AutoDemoteOverdueMembersAsync(30);
+        // Only the 20-day overdue member should be demoted to Inactive
+        // The 40-day overdue member is past the archive threshold
+        var demoted = await service.AutoDemoteOverdueMembersAsync();
 
         Assert.Single(demoted);
-        Assert.Equal("Beyond Grace", demoted[0].NomeCompleto);
+        Assert.Equal("Within Grace", demoted[0].NomeCompleto);
     }
 
     // ==================== Quota Management Tests ====================

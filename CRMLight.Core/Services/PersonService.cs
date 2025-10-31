@@ -283,29 +283,32 @@ public class PersonService(
 
     /// <summary>
     /// Automatically demotes overdue members to Inactive status.
-    /// Should be called periodically (e.g., daily background job).
+    /// Demotes Socios with quotas overdue by 1-29 days to Inactive status.
     /// </summary>
-    /// <param name="gracePeriodDays">Number of days after due date before marking inactive</param>
+    /// <param name="gracePeriodDays">Not used - kept for API compatibility</param>
     /// <returns>List of persons who were demoted</returns>
     public async Task<List<Person>> AutoDemoteOverdueMembersAsync(int gracePeriodDays = 30)
     {
-        var cutoffDate = DateTime.Today.AddDays(-gracePeriodDays);
+        var archiveThreshold = 30;
+        var cutoffDate = DateTime.UtcNow.Date.AddDays(-archiveThreshold);
         var overdueMembers = await _context.Persons
             .Where(p => p.Status == PersonStatus.Socio &&
                         p.DataVencimentoQuotas.HasValue &&
-                        p.DataVencimentoQuotas.Value < cutoffDate)
+                        p.DataVencimentoQuotas.Value.Date < DateTime.UtcNow.Date &&
+                        p.DataVencimentoQuotas.Value.Date >= cutoffDate)
             .ToListAsync();
 
         _logger.LogInformation(
-            "Auto-demoting {Count} members overdue by {Days}+ days",
-            overdueMembers.Count, gracePeriodDays);
+            "Auto-demoting {Count} Socio members with quotas overdue by 1-{Days} days",
+            overdueMembers.Count, archiveThreshold - 1);
 
         var demoted = new List<Person>();
         foreach (var member in overdueMembers)
         {
             try
             {
-                var reason = $"Quota expired on {member.DataVencimentoQuotas:yyyy-MM-dd} (auto-demoted after {gracePeriodDays} day grace period)";
+                var daysOverdue = (DateTime.UtcNow.Date - (member.DataVencimentoQuotas ?? DateTime.UtcNow.Date)).Days;
+                var reason = $"Quota expired on {member.DataVencimentoQuotas:yyyy-MM-dd} ({daysOverdue} days overdue)";
                 var demotedPerson = await DemoteToInactiveAsync(member.ID, reason);
                 demoted.Add(demotedPerson);
             }
@@ -317,43 +320,43 @@ public class PersonService(
             }
         }
 
-        _logger.LogInformation("Successfully auto-demoted {Count} members", demoted.Count);
+        _logger.LogInformation("Successfully auto-demoted {Count} Socio members to Inactive", demoted.Count);
         return demoted;
     }
 
     /// <summary>
-    /// Archives long-term Inactive members to Cliente status.
-    /// Inactive members who have not renewed within the threshold period are considered "lapsed"
-    /// and are automatically converted to Cliente status, clearing their membership quota fields.
+    /// Archives members with quotas overdue by 30+ days to Cliente status.
+    /// Applies to both Socio and Inactive members.
     /// </summary>
-    /// <param name="daysThreshold">Number of days of inactivity before archiving (default: 90 days)</param>
+    /// <param name="daysThreshold">Number of days quota overdue before archiving (default: 30 days)</param>
     /// <returns>Number of members archived</returns>
-    public async Task<int> ArchiveLongTermInactiveMembersAsync(int daysThreshold = 90)
+    public async Task<int> ArchiveLongTermInactiveMembersAsync(int daysThreshold = 30)
     {
-        var cutoffDate = DateTime.Today.AddDays(-daysThreshold);
-        var longTermInactive = await _context.Persons
-            .Where(p => p.Status == PersonStatus.Inactive &&
-                        p.DataSuspensao.HasValue &&
-                        p.DataSuspensao.Value < cutoffDate)
+        var cutoffDate = DateTime.UtcNow.Date.AddDays(-daysThreshold);
+        var longTermOverdue = await _context.Persons
+            .Where(p => (p.Status == PersonStatus.Socio || p.Status == PersonStatus.Inactive) &&
+                        p.DataVencimentoQuotas.HasValue &&
+                        p.DataVencimentoQuotas.Value.Date < cutoffDate)
             .ToListAsync();
 
         _logger.LogInformation(
-            "Auto-archiving {Count} members inactive for {Days}+ days",
-            longTermInactive.Count, daysThreshold);
+            "Auto-archiving {Count} members with quotas overdue by {Days}+ days",
+            longTermOverdue.Count, daysThreshold);
 
         var archived = 0;
-        foreach (var member in longTermInactive)
+        foreach (var member in longTermOverdue)
         {
             try
             {
-                var reason = $"Suspended on {member.DataSuspensao:yyyy-MM-dd} (auto-archived after {daysThreshold} days of inactivity)";
+                var daysOverdue = (DateTime.UtcNow.Date - (member.DataVencimentoQuotas ?? DateTime.UtcNow.Date)).Days;
+                var reason = $"Quota expired on {member.DataVencimentoQuotas:yyyy-MM-dd} ({daysOverdue} days overdue)";
                 await DemoteToClienteAsync(member.ID, reason);
                 archived++;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex,
-                    "Failed to auto-archive person {PersonId} ({Name})",
+                    "Failed to auto-archive person {PersonId} ({Name}) to Cliente",
                     member.ID, member.NomeCompleto);
             }
         }

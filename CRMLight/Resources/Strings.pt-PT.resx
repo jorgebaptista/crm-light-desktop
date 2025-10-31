@@ -1497,4 +1497,55 @@ Cumprimentos,
   <data name="QuotaOverdue" xml:space="preserve">
     <value>Em atraso</value>
   </data>
+  <data name="DemoteToClient" xml:space="preserve">
+    <value>Rebaixar para cliente</value>
+  </data>
+  <data name="ConfirmDemotion" xml:space="preserve">
+    <value>Confirmar rebaixamento</value>
+  </data>
+  <data name="ActiveQuotaRequireReason" xml:space="preserve">
+    <value>Quota ativa — por favor indique o motivo</value>
+  </data>
+  <data name="ConfirmDemotionText" xml:space="preserve">
+    <value>Prosseguir para rebaixar esta pessoa para cliente?</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="MemberDemotedSuccessfully" xml:space="preserve">
+    <value>Membro rebaixado com sucesso</value>
+  </data>
+  <data name="MemberDemotedToInactive" xml:space="preserve">
+    <value>Membro suspenso (movido para estado Inativo)</value>
+  </data>
+  <data name="MemberArchivedToCliente" xml:space="preserve">
+    <value>Membro arquivado (movido para estado Cliente)</value>
+  </data>
+  <data name="DefaultDemotionReason" xml:space="preserve">
+    <value>Rebaixamento por quotas em atraso</value>
+  </data>
+  <data name="ConfirmDemoteToInactiveText" xml:space="preserve">
+    <value>Isto irá suspender o membro e movê-lo para o estado Inativo. O histórico de associação será preservado.</value>
+  </data>
+  <data name="ConfirmDemoteActiveToClienteText" xml:space="preserve">
+    <value>Isto irá rebaixar o membro ativo para o estado Cliente. Todos os dados de associação (tipo de quota, datas de vencimento) serão apagados. Por favor forneça um motivo.</value>
+  </data>
+  <data name="ConfirmDemoteOverdueToClienteText" xml:space="preserve">
+    <value>Este membro tem quotas em atraso. O rebaixamento irá movê-lo para o estado Cliente e apagar todos os dados de associação.</value>
+  </data>
+  <data name="ConfirmArchiveToClienteText" xml:space="preserve">
+    <value>Isto irá arquivar este membro inativo e movê-lo para o estado Cliente. Todos os dados de associação serão apagados.</value>
+  </data>
+  <data name="ConfirmArchiving" xml:space="preserve">
+    <value>Confirmar Arquivamento</value>
+  </data>
+  <data name="ExplainWhyDemoting" xml:space="preserve">
+    <value>Explique porque está a rebaixar este membro ativo</value>
+  </data>
+  <data name="RequiredFieldReason" xml:space="preserve">
+    <value>O motivo é obrigatório</value>
+  </data>
+  <data name="Processing" xml:space="preserve">
+    <value>A processar...</value>
+  </data>
 </root>

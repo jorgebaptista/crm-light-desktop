@@ -35,20 +35,20 @@ public partial class PersonStatusTransitionsTests : IDisposable
     [Fact]
     public async Task Socio_WithExpiredQuota_ShouldBeMarkedInactive_AfterGracePeriod()
     {
-        // Arrange: Create a Socio with expired quota (past due date)
+        // Arrange: Create a Socio with quota overdue 1-29 days (should be demoted to Inactive)
         var expiredSocio = new Person
         {
             NomeCompleto = "João Silva",
             Status = PersonStatus.Socio,
             TipoQuota = TipoQuota.Semestral,
             DataAdesao = DateTime.Today.AddMonths(-12),
-            DataVencimentoQuotas = DateTime.Today.AddDays(-31), // Expired 31 days ago (beyond 30-day grace)
+            DataVencimentoQuotas = DateTime.Today.AddDays(-20), // Overdue by 20 days (within 1-29 day range)
             Email = "joao@example.com"
         };
         await _personService.AddPersonAsync(expiredSocio);
 
-        // Act: Run auto-demotion with 30-day grace period
-        var demoted = await _personService.AutoDemoteOverdueMembersAsync(gracePeriodDays: 30);
+        // Act: Run auto-demotion (demotes Socios with 1-29 days overdue)
+        var demoted = await _personService.AutoDemoteOverdueMembersAsync();
 
         // Assert: Person should be demoted to Inactive
         Assert.Single(demoted);
@@ -57,28 +57,28 @@ public partial class PersonStatusTransitionsTests : IDisposable
         Assert.Equal(PersonStatus.Inactive, updated.Status);
         Assert.NotNull(updated.DataSuspensao); // Suspension date set
         Assert.NotNull(updated.StatusHistory); // Status change logged
-        Assert.Contains("auto-demoted", updated.StatusHistory, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("days overdue", updated.StatusHistory, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public async Task Socio_WithRecentlyExpiredQuota_ShouldNotBeMarkedInactive_WithinGracePeriod()
     {
-        // Arrange: Create a Socio with recently expired quota (within grace period)
+        // Arrange: Create a Socio with current/future quota (not overdue)
         var recentlyExpired = new Person
         {
             NomeCompleto = "Maria Costa",
             Status = PersonStatus.Socio,
             TipoQuota = TipoQuota.Anual,
             DataAdesao = DateTime.Today.AddMonths(-12),
-            DataVencimentoQuotas = DateTime.Today.AddDays(-15), // Expired only 15 days ago (within 30-day grace)
+            DataVencimentoQuotas = DateTime.Today.AddDays(15), // Due in 15 days (not overdue)
             Email = "maria@example.com"
         };
         await _personService.AddPersonAsync(recentlyExpired);
 
-        // Act: Run auto-demotion with 30-day grace period
-        var demoted = await _personService.AutoDemoteOverdueMembersAsync(gracePeriodDays: 30);
+        // Act: Run auto-demotion
+        var demoted = await _personService.AutoDemoteOverdueMembersAsync();
 
-        // Assert: Person should NOT be demoted (still within grace period)
+        // Assert: Person should NOT be demoted (not overdue)
         Assert.Empty(demoted);
         var updated = await _personService.GetPersonByIdAsync(recentlyExpired.ID);
         Assert.NotNull(updated);
