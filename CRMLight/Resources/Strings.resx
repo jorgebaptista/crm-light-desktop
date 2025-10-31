@@ -1545,4 +1545,167 @@ Best regards,
   <data name="Processing" xml:space="preserve">
     <value>Processing...</value>
   </data>
+  <!-- Balance Page Enhancements -->
+  <data name="FilterOptions" xml:space="preserve">
+    <value>Filter Options</value>
+  </data>
+  <data name="YearView" xml:space="preserve">
+    <value>Year View</value>
+  </data>
+  <data name="DateRange" xml:space="preserve">
+    <value>Date Range</value>
+  </data>
+  <data name="QuickFilters" xml:space="preserve">
+    <value>Quick Filters</value>
+  </data>
+  <data name="StartDate" xml:space="preserve">
+    <value>Start Date</value>
+  </data>
+  <data name="EndDate" xml:space="preserve">
+    <value>End Date</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="ShowingDaysOfData" xml:space="preserve">
+    <value>Showing {0} days of data</value>
+  </data>
+  <data name="CurrentMonth" xml:space="preserve">
+    <value>Current Month</value>
+  </data>
+  <data name="LastMonth" xml:space="preserve">
+    <value>Last Month</value>
+  </data>
+  <data name="CurrentQuarter" xml:space="preserve">
+    <value>Current Quarter</value>
+  </data>
+  <data name="Last90Days" xml:space="preserve">
+    <value>Last 90 Days</value>
+  </data>
+  <data name="YearToDate" xml:space="preserve">
+    <value>Year to Date</value>
+  </data>
+  <data name="TransactionsFromTo" xml:space="preserve">
+    <value>Transactions from {0} to {1}</value>
+  </data>
+  <data name="TransactionsForYear" xml:space="preserve">
+    <value>Transactions for {0}</value>
+  </data>
+  <data name="ViewAllTransactionsForSelectedYear" xml:space="preserve">
+    <value>View all transactions for the selected year</value>
+  </data>
+  <data name="TotalIncome" xml:space="preserve">
+    <value>Total Income</value>
+  </data>
+  <data name="Surplus" xml:space="preserve">
+    <value>Surplus</value>
+  </data>
+  <data name="Deficit" xml:space="preserve">
+    <value>Deficit</value>
+  </data>
+  <data name="AvgTransaction" xml:space="preserve">
+    <value>Avg. Transaction</value>
+  </data>
+  <data name="TotalTransactions" xml:space="preserve">
+    <value>{0} transactions</value>
+  </data>
+  <data name="TransactionsCount" xml:space="preserve">
+    <value>{0} transactions</value>
+  </data>
+  <data name="AverageTransactionValue" xml:space="preserve">
+    <value>Average Transaction Value</value>
+  </data>
+  <data name="SearchTransactions" xml:space="preserve">
+    <value>Search transactions...</value>
+  </data>
+  <data name="ShowingFilteredResults" xml:space="preserve">
+    <value>Showing {0} of {1} transactions</value>
+  </data>
+  <data name="ClearFilters" xml:space="preserve">
+    <value>Clear Filters</value>
+  </data>
+  <data name="OldestFirst" xml:space="preserve">
+    <value>Oldest First</value>
+  </data>
+  <data name="NewestFirst" xml:space="preserve">
+    <value>Newest First</value>
+  </data>
+  <data name="NoTransactionsFound" xml:space="preserve">
+    <value>No Transactions Found</value>
+  </data>
+  <data name="NoTransactionsBetweenDates" xml:space="preserve">
+    <value>No transactions found between {0} and {1}</value>
+  </data>
+  <data name="NoTransactionsMatchingSearch" xml:space="preserve">
+    <value>No transactions matching "{0}"</value>
+  </data>
+  <data name="NoTransactionsInCategory" xml:space="preserve">
+    <value>No transactions in category: {0}</value>
+  </data>
+  <data name="NoTransactionsInYear" xml:space="preserve">
+    <value>No transactions found for {0}</value>
+  </data>
+  <data name="ResetFilters" xml:space="preserve">
+    <value>Reset Filters</value>
+  </data>
+  <data name="LoadingTransactions" xml:space="preserve">
+    <value>Loading Transactions</value>
+  </data>
+  <data name="TransactionDetails" xml:space="preserve">
+    <value>Transaction Details</value>
+  </data>
+  <data name="FinancialDetails" xml:space="preserve">
+    <value>Financial Details</value>
+  </data>
+  <data name="PersonDetails" xml:space="preserve">
+    <value>Person Details</value>
+  </data>
+  <data name="PersonName" xml:space="preserve">
+    <value>Person Name</value>
+  </data>
+  <data name="ReceiptInformation" xml:space="preserve">
+    <value>Receipt Information</value>
+  </data>
+  <data name="ReceiptNumber" xml:space="preserve">
+    <value>Receipt Number</value>
+  </data>
+  <data name="EquipmentDetails" xml:space="preserve">
+    <value>Equipment Details</value>
+  </data>
+  <data name="Item" xml:space="preserve">
+    <value>Item</value>
+  </data>
+  <data name="Income" xml:space="preserve">
+    <value>Income</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ChronologicalOrder" xml:space="preserve">
+    <value>Chronological Order</value>
+  </data>
+  <data name="ToggleBankStatementView" xml:space="preserve">
+    <value>Toggle bank statement view</value>
+  </data>
+  <data name="SortedNewestFirst" xml:space="preserve">
+    <value>Sorted newest first</value>
+  </data>
+  <data name="BalanceShownAtEachTransactionTime" xml:space="preserve">
+    <value>Balance shown at each transaction time</value>
+  </data>
+  <data name="BalanceAtThisTime" xml:space="preserve">
+    <value>Balance at this time</value>
+  </data>
+  <data name="PaymentMethod" xml:space="preserve">
+    <value>Payment Method</value>
+  </data>
+  <data name="Attachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="SortBy" xml:space="preserve">
+    <value>Sort By</value>
+  </data>
+  <data name="PagerInfoFormat" xml:space="preserve">
+    <value>{0}-{1} of {2}</value>
+  </data>
 </root>

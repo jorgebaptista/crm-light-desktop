@@ -24,6 +24,7 @@ namespace CRMLight.Core.Data
         public DbSet<ReceiptAudit> ReceiptAudits { get; set; }
         public DbSet<Transaction> Transactions { get; set; }
         public DbSet<TransactionAttachment> TransactionAttachments { get; set; }
+        public DbSet<OpeningBalance> OpeningBalances { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -184,6 +185,11 @@ namespace CRMLight.Core.Data
 
             modelBuilder.Entity<Transaction>()
                 .HasIndex(t => new { t.TransactionDate, t.Type });
+
+            // OpeningBalance: unique index on Year
+            modelBuilder.Entity<OpeningBalance>()
+                .HasIndex(ob => ob.Year)
+                .IsUnique();
         }
     }
 }

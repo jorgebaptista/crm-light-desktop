@@ -78,7 +78,7 @@ public class BalancoServiceTests
             await tx.CreateTransactionAsync(new Transaction { TransactionDate = new DateTime(year, 2, 1), Type = TransactionType.EventExpense, Description = "C", ExpenseCents = 50 });
 
             var items = await svc.GetBalancoAnualAsync(year);
-            
+
             // Should be chronologically ordered for running balance
             Assert.Equal(3, items.Count);
             Assert.Equal(100, items[0].RunningBalanceCents); // First: +100

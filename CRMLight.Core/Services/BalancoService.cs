@@ -126,6 +126,103 @@ public class BalancoService(TransactionService transactionService, AppDbContext 
     }
 
     /// <summary>
+    /// Gets balance items for a specific date range by reading from the Transaction table.
+    /// Returns items with running balance calculated chronologically.
+    /// </summary>
+    public async Task<List<BalancoItem>> GetBalancoByDateRangeAsync(DateTime startDate, DateTime endDate)
+    {
+        _logger?.LogInformation("Building balance for date range {StartDate} to {EndDate}", startDate, endDate);
+
+        // Get opening balance (from the day before start date)
+        int runningBalanceCents = await GetOpeningBalanceForDateAsync(startDate);
+        _logger?.LogInformation("Opening balance for {StartDate}: {Balance} cents", startDate, runningBalanceCents);
+
+        var transactions = await _transactionService.GetTransactionsByDateRangeAsync(startDate, endDate);
+
+        // Sort chronologically FIRST (oldest to newest) for running balance calculation
+        var sortedTransactions = transactions
+            .OrderBy(t => t.TransactionDate)
+            .ThenBy(t => t.CreatedUtc)
+            .ThenBy(t => t.ID)
+            .ToList();
+
+        var balancoItems = new List<BalancoItem>();
+
+        foreach (var t in sortedTransactions)
+        {
+            var item = new BalancoItem
+            {
+                TransactionId = t.ID,
+                SourceType = BalancoItemSources.Transaction,
+                Categoria = MapTransactionTypeToCategory(t.Type),
+                DataEvento = t.TransactionDate,
+                TipoEvento = t.Description,
+                Receitas = t.IncomeCents,
+                Despesas = t.ExpenseCents,
+                IsProjection = t.IsProjected,
+
+                // Source entity links
+                EventoId = t.EventoId,
+                EventoNome = t.Evento?.NomeEvento,
+                EventoTipo = t.Evento?.TipoEvento,
+                EventoLancamentoId = t.EventoLancamentoId,
+                EquipmentSaleId = t.EquipmentSaleId,
+                ReceiptId = t.ReceiptId,
+                ReceiptNumber = t.Receipt?.Number,
+                ReceiptReference = t.Receipt?.Reference,
+
+                // Actor information (Person)
+                PersonId = t.PersonId,
+                PersonNome = t.Person?.NomeCompleto,
+
+                // Details
+                Detalhes = t.Notes,
+                PaymentMethod = t.PaymentMethod,
+                ExternalReference = t.ExternalReference,
+
+                // Attachments
+                AttachmentCount = t.Attachments.Count,
+                AttachmentUrl = t.Attachments.FirstOrDefault()?.FilePath,
+                DriveFileId = t.Attachments.FirstOrDefault()?.DriveFileId,
+
+                // Equipment sale details (if applicable)
+                ItemName = t.EquipmentSale?.Item?.Name,
+                Quantity = t.EquipmentSale?.Quantity,
+                UnitPriceCents = t.EquipmentSale?.UnitPriceCents
+            };
+
+            // Calculate running balance (like a bank statement)
+            runningBalanceCents += item.Saldo;
+            item.RunningBalanceCents = runningBalanceCents;
+
+            balancoItems.Add(item);
+        }
+
+        _logger?.LogInformation(
+            "Built {Count} balance items for date range (Income={Income}, Expense={Expense}, Net={Net})",
+            balancoItems.Count,
+            balancoItems.Sum(b => b.Receitas),
+            balancoItems.Sum(b => b.Despesas),
+            balancoItems.Sum(b => b.Saldo));
+
+        return balancoItems;
+    }
+
+    /// <summary>
+    /// Gets the opening balance for a specific date by calculating all transactions before that date.
+    /// This allows for accurate running balance when viewing date ranges.
+    /// </summary>
+    private async Task<int> GetOpeningBalanceForDateAsync(DateTime date)
+    {
+        // Get all transactions before the start date
+        var transactionsBefore = await _transactionService.GetTransactionsByDateRangeAsync(
+            new DateTime(2000, 1, 1), // Far past date
+            date.AddDays(-1));
+
+        return transactionsBefore.Sum(t => t.IncomeCents - t.ExpenseCents);
+    }
+
+    /// <summary>
     /// Maps a TransactionType to a balance category for filtering.
     /// </summary>
     private static string MapTransactionTypeToCategory(TransactionType type)

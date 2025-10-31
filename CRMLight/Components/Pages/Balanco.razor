@@ -15,117 +15,321 @@
 <PageTitle>@L["FinancialBalance"] - @L["BrandName"]</PageTitle>
 
 <MudStack Class="pa-6" Spacing="4">
-    <!-- Standard Header matching CrudPage pattern -->
+    <!-- Enhanced Header with Quick Actions -->
     <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-2">
         <MudStack>
             <MudText Typo="Typo.h4" Class="fw-bold text-dark">@L["FinancialBalance"]</MudText>
             <MudText Typo="Typo.body2" Class="text-muted">@L["FinancialTagline"]</MudText>
         </MudStack>
-        <MudButton Color="Color.Primary" 
-                   Variant="Variant.Filled" 
-                   StartIcon="@Icons.Material.Filled.FileDownload"
-                   OnClick="ExportCsv"
-                   Disabled="@(!FilteredItems.Any())"
-                   Class="px-6 py-3">
-            @L["ExportCsv"]
-        </MudButton>
-    </MudStack>
-
-    <!-- Year Filter - Standard MudPaper like search bar -->
-    <MudPaper Class="pa-4" Elevation="1">
-        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
-            <MudNumericField T="int"
-                             @bind-Value="selectedYear"
-                             Label="@L["Year"]"
-                             Variant="Variant.Outlined"
-                             Class="max-w-200" />
+        <MudStack Row="true" Spacing="2">
+            <MudButton Color="Color.Secondary" 
+                       Variant="Variant.Outlined" 
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="LoadBalancoAnual"
+                       Disabled="@isLoading">
+                @L["Refresh"]
+            </MudButton>
             <MudButton Color="Color.Primary" 
                        Variant="Variant.Filled" 
-                       OnClick="LoadBalancoAnual" 
-                       StartIcon="@Icons.Material.Filled.Search">
-                @L["Load"]
+                       StartIcon="@Icons.Material.Filled.FileDownload"
+                       OnClick="ExportCsv"
+                       Disabled="@(!FilteredItems.Any() || isLoading)"
+                       Class="px-6 py-3">
+                @L["ExportCsv"]
             </MudButton>
-            <MudSpacer />
-            <MudText Typo="Typo.body2" Class="text-muted">
-                @L["ChooseYearForFinancialAnalysis"]
-            </MudText>
+        </MudStack>
+    </MudStack>
+
+    <!-- Enhanced Filter Panel with Date Range -->
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudStack Spacing="3">
+            <!-- Filter Mode Selector -->
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudIcon Icon="@Icons.Material.Filled.FilterAlt" Color="Color.Primary" />
+                <MudText Typo="Typo.subtitle1" Class="fw-semibold">@L["FilterOptions"]</MudText>
+                <MudButtonGroup Variant="Variant.Outlined" Color="Color.Primary">
+                    <MudButton Variant="@(currentFilterMode == FilterMode.Year ? Variant.Filled : Variant.Outlined)"
+                               OnClick="@(() => currentFilterMode = FilterMode.Year)"
+                               StartIcon="@Icons.Material.Filled.CalendarToday">
+                        @L["YearView"]
+                    </MudButton>
+                    <MudButton Variant="@(currentFilterMode == FilterMode.DateRange ? Variant.Filled : Variant.Outlined)"
+                               OnClick="@(() => currentFilterMode = FilterMode.DateRange)"
+                               StartIcon="@Icons.Material.Filled.DateRange">
+                        @L["DateRange"]
+                    </MudButton>
+                    <MudButton Variant="@(currentFilterMode == FilterMode.Quick ? Variant.Filled : Variant.Outlined)"
+                               OnClick="@(() => currentFilterMode = FilterMode.Quick)"
+                               StartIcon="@Icons.Material.Filled.FlashOn">
+                        @L["QuickFilters"]
+                    </MudButton>
+                </MudButtonGroup>
+            </MudStack>
+
+            <!-- Year Filter -->
+            @if (currentFilterMode == FilterMode.Year)
+            {
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Class="flex-wrap">
+                    <MudNumericField T="int"
+                                     @bind-Value="selectedYear"
+                                     Label="@L["Year"]"
+                                     Variant="Variant.Outlined"
+                                     Min="2000"
+                                     Max="2100"
+                                     Class="flex-grow-0"
+                                     Style="max-width: 150px;" />
+                    <MudButton Color="Color.Primary" 
+                               Variant="Variant.Filled" 
+                               OnClick="@(() => LoadBalancoAnual())" 
+                               StartIcon="@Icons.Material.Filled.Search"
+                               Disabled="@isLoading">
+                        @L["Load"]
+                    </MudButton>
+                    <MudSpacer />
+                    <MudText Typo="Typo.body2" Class="text-muted">
+                        <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="mr-1" />
+                        @L["ViewAllTransactionsForSelectedYear"]
+                    </MudText>
+                </MudStack>
+            }
+
+            <!-- Date Range Filter -->
+            @if (currentFilterMode == FilterMode.DateRange)
+            {
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Class="flex-wrap">
+                    <MudDatePicker @bind-Date="startDate"
+                                   Label="@L["StartDate"]"
+                                   Variant="Variant.Outlined"
+                                   DateFormat="dd/MM/yyyy"
+                                   Editable="true"
+                                   Class="flex-grow-0"
+                                   Style="max-width: 200px;" />
+                    <MudDatePicker @bind-Date="endDate"
+                                   Label="@L["EndDate"]"
+                                   Variant="Variant.Outlined"
+                                   DateFormat="dd/MM/yyyy"
+                                   Editable="true"
+                                   MinDate="@startDate"
+                                   Class="flex-grow-0"
+                                   Style="max-width: 200px;" />
+                    <MudButton Color="Color.Primary" 
+                               Variant="Variant.Filled" 
+                               OnClick="LoadBalancoByDateRange" 
+                               StartIcon="@Icons.Material.Filled.Search"
+                               Disabled="@(isLoading || !startDate.HasValue || !endDate.HasValue)">
+                        @L["Load"]
+                    </MudButton>
+                    <MudButton Color="Color.Default" 
+                               Variant="Variant.Text" 
+                               OnClick="ClearDateRange"
+                               Disabled="@isLoading">
+                        @L["Clear"]
+                    </MudButton>
+                    <MudSpacer />
+                    @if (startDate.HasValue && endDate.HasValue)
+                    {
+                        var days = (endDate.Value - startDate.Value).Days + 1;
+                        <MudText Typo="Typo.body2" Class="text-muted">
+                            <MudIcon Icon="@Icons.Material.Filled.DateRange" Size="Size.Small" Class="mr-1" />
+                            @string.Format(L["ShowingDaysOfData"], days)
+                        </MudText>
+                    }
+                </MudStack>
+            }
+
+            <!-- Quick Filters -->
+            @if (currentFilterMode == FilterMode.Quick)
+            {
+                <MudStack Row="true" Spacing="2" Class="flex-wrap">
+                    <MudButton Variant="Variant.Outlined" 
+                               OnClick="@(() => LoadQuickFilter(QuickFilter.CurrentMonth))"
+                               StartIcon="@Icons.Material.Filled.Today"
+                               Disabled="@isLoading">
+                        @L["CurrentMonth"]
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" 
+                               OnClick="@(() => LoadQuickFilter(QuickFilter.LastMonth))"
+                               StartIcon="@Icons.Material.Filled.CalendarMonth"
+                               Disabled="@isLoading">
+                        @L["LastMonth"]
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" 
+                               OnClick="@(() => LoadQuickFilter(QuickFilter.CurrentQuarter))"
+                               StartIcon="@Icons.Material.Filled.CalendarViewMonth"
+                               Disabled="@isLoading">
+                        @L["CurrentQuarter"]
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" 
+                               OnClick="@(() => LoadQuickFilter(QuickFilter.Last90Days))"
+                               StartIcon="@Icons.Material.Filled.EventNote"
+                               Disabled="@isLoading">
+                        @L["Last90Days"]
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" 
+                               OnClick="@(() => LoadQuickFilter(QuickFilter.YearToDate))"
+                               StartIcon="@Icons.Material.Filled.CalendarToday"
+                               Disabled="@isLoading">
+                        @L["YearToDate"]
+                    </MudButton>
+                </MudStack>
+            }
         </MudStack>
     </MudPaper>
 
     @if (ViewModel.BalancoItems.Any())
     {
+        <!-- Summary Cards with Enhanced Information -->
         <MudGrid>
-            <MudItem xs="12" md="4">
+            <MudItem xs="12" md="3">
                 <MoneyStatCard Icon="@Icons.Material.Filled.TrendingUp"
                                IconColor="Color.Success"
                                ValueCents="ViewModel.TotalReceitas"
-                               Label="@L["Entries"]"
+                               Label="@L["TotalIncome"]"
                                IsLoading="false"
                                ProgressColor="Color.Success"
-                               ProgressValue="85" />
+                               ProgressValue="@GetProgressPercentage(ViewModel.TotalReceitas, ViewModel.TotalReceitas + ViewModel.TotalDespesas)">
+                    <ExtraContent>
+                        <MudText Typo="Typo.caption" Class="text-muted">
+                            @string.Format(L["TransactionsCount"], FilteredItems.Count(i => i.Receitas > 0))
+                        </MudText>
+                    </ExtraContent>
+                </MoneyStatCard>
             </MudItem>
-            <MudItem xs="12" md="4">
+            <MudItem xs="12" md="3">
                 <MoneyStatCard Icon="@Icons.Material.Filled.TrendingDown"
                                IconColor="Color.Warning"
                                ValueCents="ViewModel.TotalDespesas"
-                               Label="@L["Expenses"]"
+                               Label="@L["TotalExpenses"]"
                                IsLoading="false"
                                ProgressColor="Color.Warning"
-                               ProgressValue="60" />
+                               ProgressValue="@GetProgressPercentage(ViewModel.TotalDespesas, ViewModel.TotalReceitas + ViewModel.TotalDespesas)">
+                    <ExtraContent>
+                        <MudText Typo="Typo.caption" Class="text-muted">
+                            @string.Format(L["TransactionsCount"], FilteredItems.Count(i => i.Despesas > 0))
+                        </MudText>
+                    </ExtraContent>
+                </MoneyStatCard>
             </MudItem>
-            <MudItem xs="12" md="4">
+            <MudItem xs="12" md="3">
                 <MoneyStatCard Icon="@(ViewModel.SaldoTotal >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
                                IconColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
                                ValueCents="ViewModel.SaldoTotal"
-                               Label="@L["TotalBalance"]"
+                               Label="@L["NetBalance"]"
                                IsLoading="false"
                                ProgressColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
-                               ProgressValue="75" />
+                               ProgressValue="100">
+                    <ExtraContent>
+                        <MudText Typo="Typo.caption" Class="@(ViewModel.SaldoTotal >= 0 ? "mud-success-text" : "mud-error-text")">
+                            @(ViewModel.SaldoTotal >= 0 ? L["Surplus"] : L["Deficit"])
+                        </MudText>
+                    </ExtraContent>
+                </MoneyStatCard>
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <MudCard Elevation="2" Class="pa-4" Style="height: 100%;">
+                    <MudStack Spacing="2" Style="height: 100%;" Justify="Justify.SpaceBetween">
+                        <MudStack Row="true" AlignItems="AlignItems.Start" Justify="Justify.SpaceBetween">
+                            <MudIcon Icon="@Icons.Material.Filled.Receipt" Color="Color.Info" Size="Size.Large" />
+                            <MudTooltip Text="@L["AverageTransactionValue"]">
+                                <MudIconButton Icon="@Icons.Material.Filled.Info" Size="Size.Small" Color="Color.Default" />
+                            </MudTooltip>
+                        </MudStack>
+                        <MudStack Spacing="1">
+                            <MudText Typo="Typo.h5" Class="fw-bold">
+                                @MoneyUtils.FormatEuro(GetAverageTransactionValue())
+                            </MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Default">@L["AvgTransaction"]</MudText>
+                            <MudText Typo="Typo.caption" Class="text-muted">
+                                @string.Format(L["TotalTransactions"], FilteredItems.Count())
+                            </MudText>
+                        </MudStack>
+                    </MudStack>
+                </MudCard>
             </MudItem>
         </MudGrid>
 
-        <!-- Standard Table Section -->
+        <!-- Table Section with Enhanced Controls -->
         <MudPaper Class="pa-0" Elevation="2">
             <div class="pa-4">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-3">
                     <MudIcon Icon="@Icons.Material.Filled.ReceiptLong" Color="Color.Primary" />
                     <MudText Typo="Typo.h6" Class="fw-bold">
-                        @string.Format(L["DetailedMovementsForYear"], selectedYear)
+                        @GetPeriodTitle()
                     </MudText>
                     <MudSpacer />
-                    <MudText Typo="Typo.body2" Class="text-muted">
-                        <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="mr-1" />
-                        @L["SortedNewestFirst"] — @L["BalanceShownAtEachTransactionTime"]
-                    </MudText>
+                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+                        <MudText Typo="Typo.body2" Class="text-muted">
+                            <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="mr-1" />
+                            @(showChronological ? L["OldestFirst"] : L["NewestFirst"])
+                        </MudText>
+                        <MudBadge Content="@FilteredItems.Count()" Color="Color.Primary" Overlap="true">
+                            <MudIcon Icon="@Icons.Material.Filled.List" Color="Color.Default" />
+                        </MudBadge>
+                    </MudStack>
                 </MudStack>
                 
-                <!-- Filter Chips -->
-                <MudStack Row="true" Spacing="2" Class="mb-3" AlignItems="AlignItems.Center">
-                    <MudChip T="string" Text="@L["All"]" 
-                             Color="@(activeFilterIndex == 0 ? Color.Primary : Color.Default)" 
-                             OnClick="@(() => activeFilterIndex = 0)" 
-                             Variant="Variant.Filled" />
-                    <MudChip T="string" Text="@L["Quotas"]" 
-                             Color="@(activeFilterIndex == 1 ? Color.Primary : Color.Default)" 
-                             OnClick="@(() => activeFilterIndex = 1)" 
-                             Variant="Variant.Filled" />
-                    <MudChip T="string" Text="@L["Events"]" 
-                             Color="@(activeFilterIndex == 2 ? Color.Primary : Color.Default)" 
-                             OnClick="@(() => activeFilterIndex = 2)" 
-                             Variant="Variant.Filled" />
-                    <MudChip T="string" Text="@L["Equipment"]" 
-                             Color="@(activeFilterIndex == 3 ? Color.Primary : Color.Default)" 
-                             OnClick="@(() => activeFilterIndex = 3)" 
-                             Variant="Variant.Filled" />
-                    
-                    <MudSpacer />
-                    
-                    <MudTooltip Text="@L["ToggleBankStatementView"]">
-                        <MudSwitch @bind-Value="showChronological"
-                                   Color="Color.Secondary"
-                                   Label="@L["ChronologicalOrder"]"
-                                   ThumbIcon="@(showChronological ? Icons.Material.Filled.CalendarToday : Icons.Material.Filled.Update)" />
-                    </MudTooltip>
+                <!-- Enhanced Filter Chips with Search -->
+                <MudStack Spacing="3">
+                    <MudStack Row="true" Spacing="2" Class="flex-wrap" AlignItems="AlignItems.Center">
+                        <MudChip T="string" Text="@L["All"]" 
+                                 Color="@(activeFilterIndex == 0 ? Color.Primary : Color.Default)" 
+                                 OnClick="@(() => { activeFilterIndex = 0; searchText = string.Empty; })" 
+                                 Variant="Variant.Filled"
+                                 Icon="@Icons.Material.Filled.SelectAll" />
+                        <MudChip T="string" Text="@L["Quotas"]" 
+                                 Color="@(activeFilterIndex == 1 ? Color.Primary : Color.Default)" 
+                                 OnClick="@(() => activeFilterIndex = 1)" 
+                                 Variant="Variant.Filled"
+                                 Icon="@Icons.Material.Filled.CardMembership" />
+                        <MudChip T="string" Text="@L["Events"]" 
+                                 Color="@(activeFilterIndex == 2 ? Color.Primary : Color.Default)" 
+                                 OnClick="@(() => activeFilterIndex = 2)" 
+                                 Variant="Variant.Filled"
+                                 Icon="@Icons.Material.Filled.Event" />
+                        <MudChip T="string" Text="@L["Equipment"]" 
+                                 Color="@(activeFilterIndex == 3 ? Color.Primary : Color.Default)" 
+                                 OnClick="@(() => activeFilterIndex = 3)" 
+                                 Variant="Variant.Filled"
+                                 Icon="@Icons.Material.Filled.Inventory" />
+                        
+                        <MudSpacer />
+                        
+                        <MudTextField @bind-Value="searchText"
+                                      Placeholder="@L["SearchTransactions"]"
+                                      Variant="Variant.Outlined"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.Search"
+                                      Margin="Margin.Dense"
+                                      Clearable="true"
+                                      Style="max-width: 300px;" />
+                        
+                        <MudTooltip Text="@L["ToggleBankStatementView"]">
+                            <MudSwitch @bind-Value="showChronological"
+                                       Color="Color.Secondary"
+                                       Label="@L["ChronologicalOrder"]"
+                                       ThumbIcon="@(showChronological ? Icons.Material.Filled.CalendarToday : Icons.Material.Filled.Update)" />
+                        </MudTooltip>
+                    </MudStack>
+
+                    <!-- Active Filter Summary -->
+                    @if (activeFilterIndex != 0 || !string.IsNullOrWhiteSpace(searchText))
+                    {
+                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="py-2">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                <MudIcon Icon="@Icons.Material.Filled.FilterList" Size="Size.Small" />
+                                <MudText Typo="Typo.body2">
+                                    @string.Format(L["ShowingFilteredResults"], FilteredItems.Count(), ViewModel.BalancoItems.Count)
+                                </MudText>
+                                <MudSpacer />
+                                <MudButton Size="Size.Small" 
+                                           Variant="Variant.Text" 
+                                           OnClick="@(() => { activeFilterIndex = 0; searchText = string.Empty; })"
+                                           StartIcon="@Icons.Material.Filled.Clear">
+                                    @L["ClearFilters"]
+                                </MudButton>
+                            </MudStack>
+                        </MudAlert>
+                    }
                 </MudStack>
             </div>
             
@@ -134,46 +338,67 @@
                       dense="false" 
                       Breakpoint="Breakpoint.Sm" 
                       Loading="@isLoading"
+                      LoadingProgressColor="Color.Primary"
                       Elevation="0"
-                      SortLabel="@L["SortBy"]">
+                      SortLabel="@L["SortBy"]"
+                      FixedHeader="true"
+                      Height="600px">
                     <HeaderContent>
                         <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.DataEvento)">@L["Date"]</MudTableSortLabel></MudTh>
                         <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.TipoEvento)">@L["Description"]</MudTableSortLabel></MudTh>
                         <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.Categoria)">@L["Category"]</MudTableSortLabel></MudTh>
-                        <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.Receitas)">@L["Entries"]</MudTableSortLabel></MudTh>
-                        <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.Despesas)">@L["Expenses"]</MudTableSortLabel></MudTh>
-                        <MudTh><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.Saldo)">@L["TotalBalance"]</MudTableSortLabel></MudTh>
+                        <MudTh Class="text-end"><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.Receitas)">@L["Income"]</MudTableSortLabel></MudTh>
+                        <MudTh Class="text-end"><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.Despesas)">@L["Expense"]</MudTableSortLabel></MudTh>
+                        <MudTh Class="text-end"><MudTableSortLabel SortBy="new Func<BalancoItem, object>(x => x.RunningBalanceCents)">@L["Balance"]</MudTableSortLabel></MudTh>
                         <MudTh Class="text-center">@L["Actions"]</MudTh>
                     </HeaderContent>
                     <RowTemplate>
-                        <MudTd DataLabel="@L["Date"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">@context.DataEvento.ToString("dd/MM/yyyy")</MudTd>
+                        <MudTd DataLabel="@L["Date"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">
+                            <MudStack Spacing="0">
+                                <MudText Typo="Typo.body2" Class="fw-semibold">@context.DataEvento.ToString("dd/MM/yyyy")</MudText>
+                                <MudText Typo="Typo.caption" Class="text-muted">@context.DataEvento.ToString("dddd", new System.Globalization.CultureInfo("pt-PT"))</MudText>
+                            </MudStack>
+                        </MudTd>
                         <MudTd DataLabel="@L["Description"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             <MudStack Spacing="1">
-                                <MudText>@context.TipoEvento</MudText>
+                                <MudText Typo="Typo.body2">@context.TipoEvento</MudText>
+                                @if (!string.IsNullOrWhiteSpace(context.PersonNome))
+                                {
+                                    <MudText Typo="Typo.caption" Class="text-muted">
+                                        <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" Class="mr-1" />
+                                        @context.PersonNome
+                                    </MudText>
+                                }
                                 @if (context.IsProjection)
                                 {
-                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info">@L["Projected"]</MudChip>
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info" Icon="@Icons.Material.Filled.Schedule">@L["Projected"]</MudChip>
                                 }
                             </MudStack>
                         </MudTd>
-                        <MudTd DataLabel="@L["Category"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">@L[context.Categoria]</MudTd>
-                        <MudTd DataLabel="@L["Entries"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">
+                        <MudTd DataLabel="@L["Category"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@GetCategoryIcon(context.Categoria)">
+                                @L[context.Categoria]
+                            </MudChip>
+                        </MudTd>
+                        <MudTd DataLabel="@L["Income"]" Class="cursor-pointer text-end" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             @if (context.Receitas > 0)
                             {
-                                <MudText Color="Color.Success" Class="fw-bold">@MoneyUtils.FormatEuro(context.Receitas)</MudText>
+                                <MudText Typo="Typo.body2" Color="Color.Success" Class="fw-bold">+@MoneyUtils.FormatEuro(context.Receitas)</MudText>
                             }
-                            else { <MudText Class="text-muted">-</MudText> }
+                            else { <MudText Typo="Typo.body2" Class="text-muted">-</MudText> }
                         </MudTd>
-                        <MudTd DataLabel="@L["Expenses"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">
+                        <MudTd DataLabel="@L["Expense"]" Class="cursor-pointer text-end" @onclick="@(() => ToggleExpand(context.TransactionId))">
                             @if (context.Despesas > 0)
                             {
-                                <MudText Color="Color.Warning" Class="fw-bold">@MoneyUtils.FormatEuro(context.Despesas)</MudText>
+                                <MudText Typo="Typo.body2" Color="Color.Error" Class="fw-bold">-@MoneyUtils.FormatEuro(context.Despesas)</MudText>
                             }
-                            else { <MudText Class="text-muted">-</MudText> }
+                            else { <MudText Typo="Typo.body2" Class="text-muted">-</MudText> }
                         </MudTd>
-                        <MudTd DataLabel="@L["TotalBalance"]" Class="cursor-pointer" @onclick="@(() => ToggleExpand(context.TransactionId))">
-                            <MudChip T="string" Size="Size.Small" Color="@(context.Saldo >= 0 ? Color.Success : Color.Error)" Icon="@(context.Saldo >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
-                                @MoneyUtils.FormatEuro(context.Saldo)
+                        <MudTd DataLabel="@L["Balance"]" Class="cursor-pointer text-end" @onclick="@(() => ToggleExpand(context.TransactionId))">
+                            <MudChip T="string" Size="Size.Small" 
+                                     Color="@(context.RunningBalanceCents >= 0 ? Color.Success : Color.Error)" 
+                                     Icon="@(context.RunningBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
+                                @MoneyUtils.FormatEuro(context.RunningBalanceCents)
                             </MudChip>
                         </MudTd>
                         <MudTd Class="text-center">
@@ -194,36 +419,60 @@
                                         <div class="pa-4">
                         <EntityDetailCard>
                             <MudGrid Spacing="2">
-                                <EntityDetailSectionHeader Label="@L["MovementDetails"]" Icon="@Icons.Material.Filled.Info" />
+                                <EntityDetailSectionHeader Label="@L["TransactionDetails"]" Icon="@Icons.Material.Filled.Info" />
                                 
-                                @* Date and status *@
+                                @* Date and time *@
                                 <MudItem xs="12" md="4">
                                     <EntityDetailField Label="@L["Date"]" Value="@context.DataEvento.ToString("dd/MM/yyyy")" />
-                                    @if (context.IsProjection)
-                                    {
-                                        <EntityDetailField Label="@L["MovementStatus"]" Value="@L["Projected"]" />
-                                    }
                                 </MudItem>
+
+                                @* Status indicators *@
+                                @if (context.IsProjection)
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["Status"]">
+                                            <ValueContent>
+                                                <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Schedule">
+                                                    @L["Projected"]
+                                                </MudChip>
+                                            </ValueContent>
+                                        </EntityDetailField>
+                                    </MudItem>
+                                }
+
+                                <EntityDetailSectionHeader Label="@L["FinancialDetails"]" Icon="@Icons.Material.Filled.Euro" />
 
                                 @* Financial amounts *@
                                 @if (context.Receitas > 0)
                                 {
                                     <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Revenue"]" Value="@MoneyUtils.FormatEuro(context.Receitas)" />
+                                        <EntityDetailField Label="@L["Income"]">
+                                            <ValueContent>
+                                                <MudText Typo="Typo.body1" Color="Color.Success" Class="fw-bold">
+                                                    +@MoneyUtils.FormatEuro(context.Receitas)
+                                                </MudText>
+                                            </ValueContent>
+                                        </EntityDetailField>
                                     </MudItem>
                                 }
                                 @if (context.Despesas > 0)
                                 {
                                     <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Expense"]" Value="@MoneyUtils.FormatEuro(context.Despesas)" />
+                                        <EntityDetailField Label="@L["Expense"]">
+                                            <ValueContent>
+                                                <MudText Typo="Typo.body1" Color="Color.Error" Class="fw-bold">
+                                                    -@MoneyUtils.FormatEuro(context.Despesas)
+                                                </MudText>
+                                            </ValueContent>
+                                        </EntityDetailField>
                                     </MudItem>
                                 }
                                 
-                                @* Balance at this time (running balance like bank statement) *@
+                                @* Running balance - prominently displayed *@
                                 <MudItem xs="12" md="4">
                                     <EntityDetailField Label="@L["BalanceAtThisTime"]">
                                         <ValueContent>
-                                            <MudChip T="string" Size="Size.Small" 
+                                            <MudChip T="string" Size="Size.Medium" 
                                                      Color="@(context.RunningBalanceCents >= 0 ? Color.Success : Color.Error)" 
                                                      Icon="@(context.RunningBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
                                                 @MoneyUtils.FormatEuro(context.RunningBalanceCents)
@@ -232,57 +481,7 @@
                                     </EntityDetailField>
                                 </MudItem>
 
-                                @* Event details *@
-                                @if (!string.IsNullOrWhiteSpace(context.EventoNome))
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["EventName"]" Value="@context.EventoNome" />
-                                    </MudItem>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(context.EventoTipo))
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["EventType"]" Value="@context.EventoTipo" />
-                                    </MudItem>
-                                }
-
-                                @* People involved *@
-                                @if (!string.IsNullOrWhiteSpace(context.PersonNome))
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Person"]" Value="@context.PersonNome" />
-                                    </MudItem>
-                                }
-
-                                @* Receipt details (only show receipt number for quotas) *@
-                                @if (!string.IsNullOrWhiteSpace(context.ReceiptNumber))
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["ReceiptNumber"]" Value="@context.ReceiptNumber" />
-                                    </MudItem>
-                                }
-
-                                @* Equipment details *@
-                                @if (!string.IsNullOrWhiteSpace(context.ItemName))
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Item"]" Value="@context.ItemName" />
-                                    </MudItem>
-                                }
-                                @if (context.Quantity.HasValue && context.Quantity.Value > 0)
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["Quantity"]" Value="@context.Quantity.Value.ToString()" />
-                                    </MudItem>
-                                }
-                                @if (context.UnitPriceCents.HasValue && context.UnitPriceCents.Value > 0)
-                                {
-                                    <MudItem xs="12" md="4">
-                                        <EntityDetailField Label="@L["UnitPrice"]" Value="@MoneyUtils.FormatEuro(context.UnitPriceCents.Value)" />
-                                    </MudItem>
-                                }
-
-                                @* Payment details *@
+                                @* Payment method if available *@
                                 @if (!string.IsNullOrWhiteSpace(context.PaymentMethod))
                                 {
                                     <MudItem xs="12" md="4">
@@ -290,11 +489,80 @@
                                     </MudItem>
                                 }
 
+                                @* Event details section *@
+                                @if (!string.IsNullOrWhiteSpace(context.EventoNome) || !string.IsNullOrWhiteSpace(context.EventoTipo))
+                                {
+                                    <EntityDetailSectionHeader Label="@L["EventInformation"]" Icon="@Icons.Material.Filled.Event" />
+                                    
+                                    @if (!string.IsNullOrWhiteSpace(context.EventoNome))
+                                    {
+                                        <MudItem xs="12" md="6">
+                                            <EntityDetailField Label="@L["EventName"]" Value="@context.EventoNome" />
+                                        </MudItem>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(context.EventoTipo))
+                                    {
+                                        <MudItem xs="12" md="6">
+                                            <EntityDetailField Label="@L["EventType"]" Value="@context.EventoTipo" />
+                                        </MudItem>
+                                    }
+                                }
+
+                                @* Person details *@
+                                @if (!string.IsNullOrWhiteSpace(context.PersonNome))
+                                {
+                                    <EntityDetailSectionHeader Label="@L["PersonDetails"]" Icon="@Icons.Material.Filled.Person" />
+                                    <MudItem xs="12" md="6">
+                                        <EntityDetailField Label="@L["PersonName"]" Value="@context.PersonNome" />
+                                    </MudItem>
+                                }
+
+                                @* Receipt information *@
+                                @if (!string.IsNullOrWhiteSpace(context.ReceiptNumber))
+                                {
+                                    <EntityDetailSectionHeader Label="@L["ReceiptInformation"]" Icon="@Icons.Material.Filled.Receipt" />
+                                    <MudItem xs="12" md="6">
+                                        <EntityDetailField Label="@L["ReceiptNumber"]">
+                                            <ValueContent>
+                                                <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Filled.Receipt">
+                                                    @context.ReceiptNumber
+                                                </MudChip>
+                                            </ValueContent>
+                                        </EntityDetailField>
+                                    </MudItem>
+                                }
+
+                                @* Equipment details *@
+                                @if (!string.IsNullOrWhiteSpace(context.ItemName))
+                                {
+                                    <EntityDetailSectionHeader Label="@L["EquipmentDetails"]" Icon="@Icons.Material.Filled.Inventory" />
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["Item"]" Value="@context.ItemName" />
+                                    </MudItem>
+                                    @if (context.Quantity.HasValue && context.Quantity.Value > 0)
+                                    {
+                                        <MudItem xs="12" md="4">
+                                            <EntityDetailField Label="@L["Quantity"]" Value="@context.Quantity.Value.ToString()" />
+                                        </MudItem>
+                                    }
+                                    @if (context.UnitPriceCents.HasValue && context.UnitPriceCents.Value > 0)
+                                    {
+                                        <MudItem xs="12" md="4">
+                                            <EntityDetailField Label="@L["UnitPrice"]" Value="@MoneyUtils.FormatEuro(context.UnitPriceCents.Value)" />
+                                        </MudItem>
+                                    }
+                                }
+
                                 @* Notes and details *@
                                 @if (!string.IsNullOrWhiteSpace(context.Detalhes))
                                 {
                                     <MudItem xs="12">
-                                        <EntityDetailField Label="@L["Notes"]" Value="@context.Detalhes" />
+                                        <MudDivider Class="my-2" />
+                                        <EntityDetailField Label="@L["Notes"]">
+                                            <ValueContent>
+                                                <MudText Typo="Typo.body2" Class="text-wrap">@context.Detalhes</MudText>
+                                            </ValueContent>
+                                        </EntityDetailField>
                                     </MudItem>
                                 }
 
@@ -302,21 +570,25 @@
                                 @if (context.AttachmentCount > 0)
                                 {
                                     <MudItem xs="12">
+                                        <MudDivider Class="my-2" />
                                         <MudText Typo="Typo.subtitle2" Class="fw-semibold mb-2">
+                                            <MudIcon Icon="@Icons.Material.Filled.AttachFile" Size="Size.Small" Class="mr-1" />
                                             @L["Attachments"] (@context.AttachmentCount)
                                         </MudText>
-                                        @if (!string.IsNullOrWhiteSpace(context.AttachmentUrl))
-                                        {
-                                            <MudChip T="string" Icon="@Icons.Material.Filled.AttachFile" Size="Size.Small">
-                                                @Path.GetFileName(context.AttachmentUrl)
-                                            </MudChip>
-                                        }
-                                        @if (context.AttachmentCount > 1)
-                                        {
-                                            <MudText Typo="Typo.caption" Class="text-muted">
-                                                + @(context.AttachmentCount - 1) more
-                                            </MudText>
-                                        }
+                                        <MudStack Row="true" Spacing="2">
+                                            @if (!string.IsNullOrWhiteSpace(context.AttachmentUrl))
+                                            {
+                                                <MudChip T="string" Icon="@Icons.Material.Filled.Description" Size="Size.Small" Color="Color.Info">
+                                                    @Path.GetFileName(context.AttachmentUrl)
+                                                </MudChip>
+                                            }
+                                            @if (context.AttachmentCount > 1)
+                                            {
+                                                <MudChip T="string" Icon="@Icons.Material.Filled.MoreHoriz" Size="Size.Small" Color="Color.Default">
+                                                    +@(context.AttachmentCount - 1)
+                                                </MudChip>
+                                            }
+                                        </MudStack>
                                     </MudItem>
                                 }
                             </MudGrid>
@@ -327,43 +599,177 @@
                             </MudTr>
                         }
                     </ChildRowContent>
+                    <PagerContent>
+                        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" 
+                                       HorizontalAlignment="HorizontalAlignment.Right"
+                                       InfoFormat="@string.Format(L["PagerInfoFormat"], "{first}", "{last}", "{all}")" />
+                    </PagerContent>
                 </MudTable>
         </MudPaper>
     }
     else if (!isLoading)
     {
-        <MudPaper Class="pa-6 text-center" Elevation="1">
-            <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Color="Color.Primary" Class="mb-2" />
-            <MudText Typo="Typo.h6" Class="mb-1">@L["NoMovementsFound"]</MudText>
-            <MudText Typo="Typo.body2" Class="text-muted">@string.Format(L["NoFinancialDataForYear"], selectedYear)</MudText>
+        <MudPaper Class="pa-8 text-center" Elevation="1">
+            <MudStack AlignItems="AlignItems.Center" Spacing="3">
+                <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Color="Color.Primary" Style="font-size: 4rem;" />
+                <MudStack AlignItems="AlignItems.Center" Spacing="1">
+                    <MudText Typo="Typo.h5" Class="fw-bold">@L["NoTransactionsFound"]</MudText>
+                    <MudText Typo="Typo.body1" Class="text-muted">
+                        @GetNoDataMessage()
+                    </MudText>
+                </MudStack>
+                <MudButton Variant="Variant.Outlined" 
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Refresh"
+                           OnClick="@(() => { ClearDateRange(); activeFilterIndex = 0; searchText = string.Empty; })">
+                    @L["ResetFilters"]
+                </MudButton>
+            </MudStack>
         </MudPaper>
+    }
+    
+    @if (isLoading)
+    {
+        <MudOverlay Visible="true" DarkBackground="true" Absolute="false">
+            <MudStack AlignItems="AlignItems.Center" Spacing="3">
+                <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" />
+                <MudText Typo="Typo.h6" Color="Color.Primary">@L["LoadingTransactions"]...</MudText>
+            </MudStack>
+        </MudOverlay>
     }
 </MudStack>
 
 @code {
+    private enum FilterMode { Year, DateRange, Quick }
+    private enum QuickFilter { CurrentMonth, LastMonth, CurrentQuarter, Last90Days, YearToDate }
+    
     private int selectedYear = DateTime.Today.Year;
+    private DateTime? startDate;
+    private DateTime? endDate;
     private bool isLoading = false;
     private int activeFilterIndex = 0;
     private HashSet<int> expandedRows = new();
-    private bool showChronological = false; // Bank statement view toggle
+    private bool showChronological = false;
+    private string searchText = string.Empty;
+    private FilterMode currentFilterMode = FilterMode.Year;
 
     private IEnumerable<BalancoItem> FilteredItems
     {
         get
         {
-            var filtered = activeFilterIndex switch
+            var items = ViewModel.BalancoItems.AsEnumerable();
+
+            // Apply category filter
+            items = activeFilterIndex switch
             {
-                1 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Quotas, StringComparison.OrdinalIgnoreCase)),
-                2 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Events, StringComparison.OrdinalIgnoreCase)),
-                3 => ViewModel.BalancoItems.Where(b => string.Equals(b.Categoria, BalancoCategories.Equipment, StringComparison.OrdinalIgnoreCase)),
-                _ => ViewModel.BalancoItems
+                1 => items.Where(b => string.Equals(b.Categoria, BalancoCategories.Quotas, StringComparison.OrdinalIgnoreCase)),
+                2 => items.Where(b => string.Equals(b.Categoria, BalancoCategories.Events, StringComparison.OrdinalIgnoreCase)),
+                3 => items.Where(b => string.Equals(b.Categoria, BalancoCategories.Equipment, StringComparison.OrdinalIgnoreCase)),
+                _ => items
             };
 
-            // Sort: chronological (bank statement) or reverse-chronological (recent activity)
+            // Apply text search
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var search = searchText.Trim().ToLowerInvariant();
+                items = items.Where(b =>
+                    (b.TipoEvento?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (b.EventoNome?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (b.PersonNome?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (b.Detalhes?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (b.ReceiptNumber?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (b.ItemName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                );
+            }
+
+            // Apply sort order
             return showChronological 
-                ? filtered.OrderBy(b => b.DataEvento).ThenBy(b => b.TransactionId)
-                : filtered.OrderByDescending(b => b.DataEvento).ThenByDescending(b => b.TransactionId);
+                ? items.OrderBy(b => b.DataEvento).ThenBy(b => b.TransactionId)
+                : items.OrderByDescending(b => b.DataEvento).ThenByDescending(b => b.TransactionId);
         }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadBalancoAnual();
+    }
+
+    private async Task LoadBalancoAnual()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            await ViewModel.LoadBalancoAsync(selectedYear);
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadBalancoByDateRange()
+    {
+        if (!startDate.HasValue || !endDate.HasValue) return;
+
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            await ViewModel.LoadBalancoByDateRangeAsync(startDate.Value, endDate.Value);
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadQuickFilter(QuickFilter filter)
+    {
+        var today = DateTime.Today;
+        
+        (DateTime? start, DateTime? end) dates = filter switch
+        {
+            QuickFilter.CurrentMonth => (
+                new DateTime(today.Year, today.Month, 1), 
+                new DateTime(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month))
+            ),
+            QuickFilter.LastMonth => (
+                new DateTime(today.AddMonths(-1).Year, today.AddMonths(-1).Month, 1), 
+                new DateTime(today.AddMonths(-1).Year, today.AddMonths(-1).Month, DateTime.DaysInMonth(today.AddMonths(-1).Year, today.AddMonths(-1).Month))
+            ),
+            QuickFilter.CurrentQuarter => GetCurrentQuarterRange(),
+            QuickFilter.Last90Days => (today.AddDays(-90), today),
+            QuickFilter.YearToDate => (new DateTime(today.Year, 1, 1), today),
+            _ => (null, null)
+        };
+
+        startDate = dates.start;
+        endDate = dates.end;
+
+        await LoadBalancoByDateRange();
+    }
+
+    private (DateTime? start, DateTime? end) GetCurrentQuarterRange()
+    {
+        var today = DateTime.Today;
+        var quarter = (today.Month - 1) / 3 + 1;
+        var startMonth = (quarter - 1) * 3 + 1;
+        var start = new DateTime(today.Year, startMonth, 1);
+        var end = start.AddMonths(3).AddDays(-1);
+        return (start, end);
+    }
+
+    private void ClearDateRange()
+    {
+        startDate = null;
+        endDate = null;
+        selectedYear = DateTime.Today.Year;
+        StateHasChanged();
     }
 
     private bool IsExpanded(int? transactionId)
@@ -384,48 +790,91 @@
         StateHasChanged();
     }
 
-    protected override async Task OnInitializedAsync()
+    private string GetPeriodTitle()
     {
-        await LoadBalancoAnual();
+        if (startDate.HasValue && endDate.HasValue)
+        {
+            return string.Format(L["TransactionsFromTo"], startDate.Value.ToString("dd/MM/yyyy"), endDate.Value.ToString("dd/MM/yyyy"));
+        }
+        return string.Format(L["TransactionsForYear"], selectedYear);
     }
 
-    private async Task LoadBalancoAnual()
+    private string GetNoDataMessage()
     {
-        isLoading = true;
-        StateHasChanged();
+        if (startDate.HasValue && endDate.HasValue)
+        {
+            return string.Format(L["NoTransactionsBetweenDates"], startDate.Value.ToString("dd/MM/yyyy"), endDate.Value.ToString("dd/MM/yyyy"));
+        }
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            return string.Format(L["NoTransactionsMatchingSearch"], searchText);
+        }
+        if (activeFilterIndex != 0)
+        {
+            var category = activeFilterIndex switch
+            {
+                1 => L["Quotas"],
+                2 => L["Events"],
+                3 => L["Equipment"],
+                _ => L["All"]
+            };
+            return string.Format(L["NoTransactionsInCategory"], category);
+        }
+        return string.Format(L["NoTransactionsInYear"], selectedYear);
+    }
 
-        await ViewModel.LoadBalancoAsync(selectedYear);
+    private string GetCategoryIcon(string category)
+    {
+        return category switch
+        {
+            BalancoCategories.Quotas => Icons.Material.Filled.CardMembership,
+            BalancoCategories.Events => Icons.Material.Filled.Event,
+            BalancoCategories.Equipment => Icons.Material.Filled.Inventory,
+            _ => Icons.Material.Filled.Category
+        };
+    }
 
-        isLoading = false;
-        StateHasChanged();
+    private int GetAverageTransactionValue()
+    {
+        var items = FilteredItems.ToList();
+        if (items.Count == 0) return 0;
+        
+        var total = items.Sum(i => Math.Abs(i.Saldo));
+        return total / items.Count;
+    }
+
+    private int GetProgressPercentage(int value, int total)
+    {
+        if (total == 0) return 0;
+        return (int)((value / (double)total) * 100);
     }
 
     private async Task ExportCsv()
     {
         var items = FilteredItems.ToList();
-        if (items.Count == 0)
-        {
-            return;
-        }
+        if (items.Count == 0) return;
 
         try
         {
             var builder = new StringBuilder();
-            builder.AppendLine("Date,Category,Description,Event,EntriesEuro,ExpensesEuro,BalanceEuro,RunningBalanceEuro,Person,Item,Quantity,UnitPriceEuro,Details");
+            builder.AppendLine("Date,DayOfWeek,Category,Description,Person,Event,Income€,Expense€,Balance€,RunningBalance€,PaymentMethod,ReceiptNumber,Item,Quantity,UnitPrice€,Notes");
 
             foreach (var item in items)
             {
                 builder.AppendLine(string.Join(',', new[]
                 {
                     item.DataEvento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    item.DataEvento.ToString("dddd", new CultureInfo("pt-PT")),
                     EscapeForCsv(item.Categoria),
                     EscapeForCsv(item.TipoEvento),
+                    EscapeForCsv(item.PersonNome),
                     EscapeForCsv(item.EventoNome),
                     FormatCentsCsv(item.Receitas),
                     FormatCentsCsv(item.Despesas),
                     FormatCentsCsv(item.Saldo),
-                    FormatCentsCsv(item.RunningBalanceCents), // Add running balance to export
-                    EscapeForCsv(item.PersonNome),
+                    FormatCentsCsv(item.RunningBalanceCents),
+                    EscapeForCsv(item.PaymentMethod),
+                    EscapeForCsv(item.ReceiptNumber),
                     EscapeForCsv(item.ItemName),
                     item.Quantity?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                     FormatNullableCentsCsv(item.UnitPriceCents),
@@ -435,7 +884,12 @@
 
             var exportDir = new PathRules(new DatabasePathProvider()).GetExportsDir();
             Directory.CreateDirectory(exportDir);
-            var filePath = Path.Combine(exportDir, $"balanco_{selectedYear}_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+            
+            var fileName = startDate.HasValue && endDate.HasValue
+                ? $"balanco_{startDate.Value:yyyyMMdd}_to_{endDate.Value:yyyyMMdd}_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+                : $"balanco_{selectedYear}_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
+                
+            var filePath = Path.Combine(exportDir, fileName);
             await File.WriteAllTextAsync(filePath, builder.ToString(), Encoding.UTF8);
 
             Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
@@ -471,20 +925,4 @@
 
     private static string FormatNullableCentsCsv(int? cents)
         => cents.HasValue ? (cents.Value / 100.0m).ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
-
-    private string GetMovementTypeLabel(BalancoItem item)
-    {
-        // All items now come from Transactions, so return the category
-        var key = item.Categoria switch
-        {
-            BalancoCategories.Events => "Events",
-            BalancoCategories.Equipment => "Equipment",
-            BalancoCategories.Quotas => "Quotas",
-            _ => "Other"
-        };
-        return L[key];
-    }
-
-    private string GetMovementStatusLabel(BalancoItem item)
-        => item.IsProjection ? L["Projected"] : L["Recorded"];
 }
