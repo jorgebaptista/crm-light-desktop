@@ -1,0 +1,124 @@
+@using CRMLight.Core.Models
+@using MudBlazor
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="VisibleInternal">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@GetDialogTitle()</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            @if (RequireReason)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true">
+                    @L["ActiveQuotaRequireReason"]
+                </MudAlert>
+                <MudTextField @bind-Value="_reason" 
+                              Label="@L["Reason"]" 
+                              Variant="Variant.Outlined" 
+                              Lines="2" 
+                              Required="true" 
+                              Immediate="true"
+                              RequiredError="@L["RequiredFieldReason"]"
+                              HelperText="@L["ExplainWhyDemoting"]" />
+            }
+            else
+            {
+                <MudAlert Severity="@GetAlertSeverity()" Dense="true">
+                    @GetConfirmationMessage()
+                </MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="HandleCancelClick" Color="Color.Default" Disabled="@IsBusy">
+            @L["Cancel"]
+        </MudButton>
+        <MudButton 
+            OnClick="HandleConfirmClick" 
+            Color="Color.Error" 
+            Variant="Variant.Filled"
+            Disabled="@((RequireReason && string.IsNullOrWhiteSpace(_reason)) || IsBusy)">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Processing"]</MudText>
+            }
+            else
+            {
+                @L["Confirm"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public Person Person { get; set; } = default!;
+    [Parameter] public bool RequireReason { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback<string?> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string? _reason;
+    private bool _visibleInternal;
+
+    private bool VisibleInternal
+    {
+        get => _visibleInternal;
+        set
+        {
+            if (_visibleInternal == value)
+                return;
+            
+            _visibleInternal = value;
+            _ = VisibleChanged.InvokeAsync(value);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        _visibleInternal = Visible;
+        
+        if (Visible)
+        {
+            // Reset reason when dialog opens
+            _reason = null;
+        }
+    }
+
+    private string GetDialogTitle()
+    {
+        return L["ConfirmDemotion"];
+    }
+
+    private string GetConfirmationMessage()
+    {
+        return Person.Status switch
+        {
+            PersonStatus.Socio when !Person.IsQuotaOverdue => L["ConfirmDemoteActiveToClienteText"],
+            PersonStatus.Socio => L["ConfirmDemoteOverdueToClienteText"],
+            PersonStatus.Inactive => L["ConfirmArchiveToClienteText"],
+            _ => L["ConfirmDemotionText"]
+        };
+    }
+
+    private Severity GetAlertSeverity()
+    {
+        return Person.Status == PersonStatus.Inactive ? Severity.Warning : Severity.Info;
+    }
+
+    private async Task HandleConfirmClick()
+    {
+        if (RequireReason && string.IsNullOrWhiteSpace(_reason))
+            return;
+
+        var finalReason = RequireReason ? _reason : L["DefaultDemotionReason"].Value;
+        await OnConfirm.InvokeAsync(finalReason);
+    }
+
+    private Task HandleCancelClick()
+    {
+        return OnCancel.HasDelegate ? OnCancel.InvokeAsync() : Task.CompletedTask;
+    }
+}

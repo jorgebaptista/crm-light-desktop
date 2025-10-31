@@ -133,11 +133,11 @@
         </MudTooltip>
 
         <MudTooltip Text="@L["DemoteToClient"]" Placement="Placement.Bottom">
-            <span>
-                <DemoteSocioButton Person="context"
-                                   Disabled="@(context.Status == PersonStatus.Cliente)"
-                                   OnDemote="@(reason => DemoteSocioAsync(context, reason))" />
-            </span>
+            <MudIconButton Icon="@Icons.Material.Filled.PersonRemove"
+                           Color="Color.Error"
+                           Size="Size.Small"
+                           Disabled="@(context.Status == PersonStatus.Cliente)"
+                           OnClick="@(() => OpenDemoteDialog(context))" />
         </MudTooltip>
 
         <MudTooltip Text="@L["ViewReceipt"]" Placement="Placement.Bottom">
@@ -375,6 +375,11 @@
     private bool showVoidReceiptDialog;
     private Receipt? voidReceipt;
     private bool isVoidingReceiptBusy;
+
+    // Demote socio dialog
+    private bool showDemoteDialog;
+    private Person? demoteTarget;
+    private bool isDemotingBusy;
 
     private async Task LoadPersons(List<Person> items)
     {
@@ -942,13 +947,22 @@
         return receiptsByPersonId.TryGetValue(personId, out var list) && list.Count > 0;
     }
 
-    private async Task DemoteSocioAsync(Person person, string? reason)
+    private void OpenDemoteDialog(Person person)
     {
+        demoteTarget = person;
+        showDemoteDialog = true;
+    }
+
+    private async Task ConfirmDemoteAsync(string? reason)
+    {
+        if (demoteTarget is null) { showDemoteDialog = false; return; }
+        
         try
         {
+            isDemotingBusy = true;
             var finalReason = string.IsNullOrWhiteSpace(reason) ? L["DefaultDemotionReason"].Value : reason!;
             
-            await PersonService.DemoteToClienteAsync(person.ID, finalReason);
+            await PersonService.DemoteToClienteAsync(demoteTarget.ID, finalReason);
             Snackbar.Add(L["MemberDemotedSuccessfully"].Value, Severity.Success);
             
             await ViewModel.LoadAllMembersAsync(); // Reload to refresh the list
@@ -956,8 +970,13 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to demote person {PersonId}", person.ID);
+            Logger.LogError(ex, "Failed to demote person {PersonId}", demoteTarget.ID);
             Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            isDemotingBusy = false;
+            showDemoteDialog = false;
         }
     }
 
@@ -1148,4 +1167,12 @@
     </EntityDetailsSection>
 </VoidDialog>
 
+<!-- Demote Socio Dialog -->
+<DemoteSocioConfirmDialog 
+    @bind-Visible="showDemoteDialog"
+    Person="@(demoteTarget ?? new Person())"
+    RequireReason="@(demoteTarget?.Status == PersonStatus.Socio && !(demoteTarget?.IsQuotaOverdue ?? false))"
+    IsBusy="@isDemotingBusy"
+    OnConfirm="@ConfirmDemoteAsync"
+    OnCancel="@(() => showDemoteDialog = false)" />
 
