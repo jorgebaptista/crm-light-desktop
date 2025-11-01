@@ -25,13 +25,6 @@
             <MudText Typo="Typo.body2" Class="text-muted">@L["FinancialTagline"]</MudText>
         </MudStack>
         <MudStack Row="true" Spacing="2">
-            <MudButton Color="Color.Secondary" 
-                       Variant="Variant.Outlined" 
-                       StartIcon="@Icons.Material.Filled.Refresh"
-                       OnClick="LoadBalancoAnual"
-                       Disabled="@isLoading">
-                @L["Refresh"]
-            </MudButton>
             <MudButton Color="Color.Info" 
                        Variant="Variant.Filled" 
                        StartIcon="@Icons.Material.Filled.AddCircle"
@@ -95,6 +88,14 @@
                                Disabled="@isLoading">
                         @L["Load"]
                     </MudButton>
+                    <MudTooltip Text="@L["Refresh"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                                       Color="Color.Secondary" 
+                                       Variant="Variant.Outlined" 
+                                       OnClick="LoadBalancoAnual"
+                                       Disabled="@isLoading"
+                                       Size="Size.Medium" />
+                    </MudTooltip>
                     <MudSpacer />
                     <MudText Typo="Typo.body2" Class="text-muted">
                         <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="mr-1" />
@@ -129,6 +130,14 @@
                                Disabled="@(isLoading || !startDate.HasValue || !endDate.HasValue)">
                         @L["Load"]
                     </MudButton>
+                    <MudTooltip Text="@L["Refresh"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                                       Color="Color.Secondary" 
+                                       Variant="Variant.Outlined" 
+                                       OnClick="LoadBalancoByDateRange"
+                                       Disabled="@(isLoading || !startDate.HasValue || !endDate.HasValue)"
+                                       Size="Size.Medium" />
+                    </MudTooltip>
                     <MudButton Color="Color.Default" 
                                Variant="Variant.Text" 
                                OnClick="ClearDateRange"
@@ -193,14 +202,14 @@
             <MudItem xs="12" md="3">
                 <MoneyStatCard Icon="@Icons.Material.Filled.TrendingUp"
                                IconColor="Color.Success"
-                               ValueCents="ViewModel.TotalReceitas"
+                               ValueCents="FilteredTotalReceitas"
                                Label="@L["TotalIncome"]"
                                IsLoading="false"
                                ProgressColor="Color.Success"
-                               ProgressValue="@GetProgressPercentage(ViewModel.TotalReceitas, ViewModel.TotalReceitas + ViewModel.TotalDespesas)">
+                               ProgressValue="@GetProgressPercentage(FilteredTotalReceitas, FilteredTotalReceitas + FilteredTotalDespesas)">
                     <ExtraContent>
                         <MudText Typo="Typo.caption" Class="text-muted">
-                            @string.Format(L["TransactionsCount"], FilteredItems.Count(i => i.Receitas > 0))
+                            @string.Format(L["TransactionsCount"], GetFilteredIncomeTransactionCount())
                         </MudText>
                     </ExtraContent>
                 </MoneyStatCard>
@@ -208,29 +217,14 @@
             <MudItem xs="12" md="3">
                 <MoneyStatCard Icon="@Icons.Material.Filled.TrendingDown"
                                IconColor="Color.Warning"
-                               ValueCents="ViewModel.TotalDespesas"
+                               ValueCents="FilteredTotalDespesas"
                                Label="@L["TotalExpenses"]"
                                IsLoading="false"
                                ProgressColor="Color.Warning"
-                               ProgressValue="@GetProgressPercentage(ViewModel.TotalDespesas, ViewModel.TotalReceitas + ViewModel.TotalDespesas)">
+                               ProgressValue="@GetProgressPercentage(FilteredTotalDespesas, FilteredTotalReceitas + FilteredTotalDespesas)">
                     <ExtraContent>
                         <MudText Typo="Typo.caption" Class="text-muted">
-                            @string.Format(L["TransactionsCount"], FilteredItems.Count(i => i.Despesas > 0))
-                        </MudText>
-                    </ExtraContent>
-                </MoneyStatCard>
-            </MudItem>
-            <MudItem xs="12" md="3">
-                <MoneyStatCard Icon="@(ViewModel.SaldoTotal >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
-                               IconColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
-                               ValueCents="ViewModel.SaldoTotal"
-                               Label="@L["NetBalance"]"
-                               IsLoading="false"
-                               ProgressColor="@(ViewModel.SaldoTotal >= 0 ? Color.Success : Color.Error)"
-                               ProgressValue="100">
-                    <ExtraContent>
-                        <MudText Typo="Typo.caption" Class="@(ViewModel.SaldoTotal >= 0 ? "mud-success-text" : "mud-error-text")">
-                            @(ViewModel.SaldoTotal >= 0 ? L["Surplus"] : L["Deficit"])
+                            @string.Format(L["TransactionsCount"], GetFilteredExpenseTransactionCount())
                         </MudText>
                     </ExtraContent>
                 </MoneyStatCard>
@@ -250,11 +244,29 @@
                             </MudText>
                             <MudText Typo="Typo.body2" Color="Color.Default">@L["AvgTransaction"]</MudText>
                             <MudText Typo="Typo.caption" Class="text-muted">
-                                @string.Format(L["TotalTransactions"], FilteredItems.Count())
+                                @string.Format(L["TotalTransactions"], GetFilteredRegularTransactionCount())
                             </MudText>
                         </MudStack>
                     </MudStack>
                 </MudCard>
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <MoneyStatCard Icon="@Icons.Material.Filled.AccountBalance"
+                               IconColor="Color.Dark"
+                               ValueCents="TotalSaldoLiquido"
+                               Label="@L["NetBalance"]"
+                               IsLoading="false"
+                               ProgressColor="@(TotalSaldoLiquido >= 0 ? Color.Success : Color.Error)"
+                               ProgressValue="100">
+                    <ExtraContent>
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                            <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Color="Color.Default" />
+                            <MudText Typo="Typo.caption" Class="text-muted">
+                                @L["UnaffectedByFilters"]
+                            </MudText>
+                        </MudStack>
+                    </ExtraContent>
+                </MoneyStatCard>
             </MudItem>
         </MudGrid>
 
@@ -266,41 +278,41 @@
                     <MudText Typo="Typo.h6" Class="fw-bold">
                         @GetPeriodTitle()
                     </MudText>
-                    <MudSpacer />
-                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
-                        <MudText Typo="Typo.body2" Class="text-muted">
-                            <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="mr-1" />
-                            @(showChronological ? L["OldestFirst"] : L["NewestFirst"])
-                        </MudText>
-                        <MudBadge Content="@FilteredItems.Count()" Color="Color.Primary" Overlap="true">
-                            <MudIcon Icon="@Icons.Material.Filled.List" Color="Color.Default" />
-                        </MudBadge>
-                    </MudStack>
                 </MudStack>
                 
                 <!-- Enhanced Filter Chips with Search -->
                 <MudStack Spacing="3">
                     <MudStack Row="true" Spacing="2" Class="flex-wrap" AlignItems="AlignItems.Center">
                         <MudChip T="string" Text="@L["All"]" 
-                                 Color="@(activeFilterIndex == 0 ? Color.Primary : Color.Default)" 
-                                 OnClick="@(() => { activeFilterIndex = 0; searchText = string.Empty; })" 
+                                 Color="Color.Secondary"
+                                 OnClick="@SelectAllFilters" 
                                  Variant="Variant.Filled"
                                  Icon="@Icons.Material.Filled.SelectAll" />
                         <MudChip T="string" Text="@L["Quotas"]" 
-                                 Color="@(activeFilterIndex == 1 ? Color.Primary : Color.Default)" 
-                                 OnClick="@(() => activeFilterIndex = 1)" 
+                                 Color="@(activeFilters.Contains(BalancoCategories.Quotas) ? Color.Primary : Color.Default)" 
+                                 OnClick="@(() => ToggleFilter(BalancoCategories.Quotas))" 
                                  Variant="Variant.Filled"
                                  Icon="@Icons.Material.Filled.CardMembership" />
                         <MudChip T="string" Text="@L["Events"]" 
-                                 Color="@(activeFilterIndex == 2 ? Color.Primary : Color.Default)" 
-                                 OnClick="@(() => activeFilterIndex = 2)" 
+                                 Color="@(activeFilters.Contains(BalancoCategories.Events) ? Color.Primary : Color.Default)" 
+                                 OnClick="@(() => ToggleFilter(BalancoCategories.Events))" 
                                  Variant="Variant.Filled"
                                  Icon="@Icons.Material.Filled.Event" />
                         <MudChip T="string" Text="@L["Equipment"]" 
-                                 Color="@(activeFilterIndex == 3 ? Color.Primary : Color.Default)" 
-                                 OnClick="@(() => activeFilterIndex = 3)" 
+                                 Color="@(activeFilters.Contains(BalancoCategories.Equipment) ? Color.Primary : Color.Default)" 
+                                 OnClick="@(() => ToggleFilter(BalancoCategories.Equipment))" 
                                  Variant="Variant.Filled"
                                  Icon="@Icons.Material.Filled.Inventory" />
+                        <MudChip T="string" Text="@L["ManualTransactions"]" 
+                                 Color="@(activeFilters.Contains(BalancoCategories.ManualTransactions) ? Color.Primary : Color.Default)" 
+                                 OnClick="@(() => ToggleFilter(BalancoCategories.ManualTransactions))" 
+                                 Variant="Variant.Filled"
+                                 Icon="@Icons.Material.Filled.Edit" />
+                        <MudChip T="string" Text="@L["Other"]" 
+                                 Color="@(activeFilters.Contains(BalancoCategories.Other) ? Color.Primary : Color.Default)" 
+                                 OnClick="@(() => ToggleFilter(BalancoCategories.Other))" 
+                                 Variant="Variant.Filled"
+                                 Icon="@Icons.Material.Filled.MoreHoriz" />
                         
                         <MudSpacer />
                         
@@ -312,17 +324,15 @@
                                       Margin="Margin.Dense"
                                       Clearable="true"
                                       Style="max-width: 300px;" />
-                        
-                        <MudTooltip Text="@L["ToggleBankStatementView"]">
-                            <MudSwitch @bind-Value="showChronological"
-                                       Color="Color.Secondary"
-                                       Label="@L["ChronologicalOrder"]"
-                                       ThumbIcon="@(showChronological ? Icons.Material.Filled.CalendarToday : Icons.Material.Filled.Update)" />
-                        </MudTooltip>
                     </MudStack>
 
+                    <!-- Transaction Count -->
+                    <MudText Typo="Typo.body2" Class="text-muted">
+                        @string.Format(L["ShowingTransactionsCount"], FilteredItems.Count(), ViewModel.BalancoItems.Count)
+                    </MudText>
+
                     <!-- Active Filter Summary -->
-                    @if (activeFilterIndex != 0 || !string.IsNullOrWhiteSpace(searchText))
+                    @if (!AllFiltersActive() || !string.IsNullOrWhiteSpace(searchText))
                     {
                         <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="py-2">
                             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
@@ -333,7 +343,7 @@
                                 <MudSpacer />
                                 <MudButton Size="Size.Small" 
                                            Variant="Variant.Text" 
-                                           OnClick="@(() => { activeFilterIndex = 0; searchText = string.Empty; })"
+                                           OnClick="@(() => { SelectAllFilters(); searchText = string.Empty; })"
                                            StartIcon="@Icons.Material.Filled.Clear">
                                     @L["ClearFilters"]
                                 </MudButton>
@@ -430,6 +440,28 @@
                         <EntityDetailCard>
                             <MudGrid Spacing="2">
                                 <EntityDetailSectionHeader Label="@L["TransactionDetails"]" Icon="@Icons.Material.Filled.Info" />
+                                
+                                @* Transaction Type (for manual transactions) *@
+                                @if (IsManualTransaction(context.TransactionType))
+                                {
+                                    <MudItem xs="12" md="4">
+                                        <EntityDetailField Label="@L["TransactionType"]">
+                                            <ValueContent>
+                                                <MudChip T="string" Size="Size.Small" 
+                                                         Color="@(context.TransactionType == TransactionType.InitialBalance ? Color.Info : Color.Primary)" 
+                                                         Icon="@GetTransactionTypeIcon(context.TransactionType)">
+                                                    @L[context.TransactionType.ToString()]
+                                                </MudChip>
+                                                @if (context.TransactionType == TransactionType.InitialBalance)
+                                                {
+                                                    <MudTooltip Text="@L["InitialBalanceExcludedFromStats"]">
+                                                        <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Color="Color.Info" Class="ms-1" />
+                                                    </MudTooltip>
+                                                }
+                                            </ValueContent>
+                                        </EntityDetailField>
+                                    </MudItem>
+                                }
                                 
                                 @* Date and time *@
                                 <MudItem xs="12" md="4">
@@ -612,7 +644,7 @@
                     <PagerContent>
                         <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" 
                                        HorizontalAlignment="HorizontalAlignment.Right"
-                                       InfoFormat="@string.Format(L["PagerInfoFormat"], "{first}", "{last}", "{all}")" />
+                                       InfoFormat="@L["PagerInfoFormat"]" />
                     </PagerContent>
                 </MudTable>
         </MudPaper>
@@ -631,7 +663,7 @@
                 <MudButton Variant="Variant.Outlined" 
                            Color="Color.Primary"
                            StartIcon="@Icons.Material.Filled.Refresh"
-                           OnClick="@(() => { ClearDateRange(); activeFilterIndex = 0; searchText = string.Empty; })">
+                           OnClick="@(() => { ClearDateRange(); SelectAllFilters(); searchText = string.Empty; })">
                     @L["ResetFilters"]
                 </MudButton>
             </MudStack>
@@ -707,7 +739,7 @@
                                          RequiredError="@L["RequiredFieldAmount"]"
                                          HelperText="@L["PositiveForIncome"]"
                                          Adornment="Adornment.Start"
-                                         AdornmentText="€"
+                                         AdornmentText="ï¿½"
                                          Margin="Margin.Dense" />
                     </MudItem>
                     <MudItem xs="12" md="6">
@@ -840,9 +872,15 @@
     private DateTime? startDate;
     private DateTime? endDate;
     private bool isLoading = false;
-    private int activeFilterIndex = 0;
+    private HashSet<string> activeFilters = new() 
+    { 
+        BalancoCategories.Quotas, 
+        BalancoCategories.Events, 
+        BalancoCategories.Equipment,
+        BalancoCategories.ManualTransactions,
+        BalancoCategories.Other
+    };
     private HashSet<int> expandedRows = new();
-    private bool showChronological = false;
     private string searchText = string.Empty;
     private FilterMode currentFilterMode = FilterMode.Year;
 
@@ -875,14 +913,11 @@
         {
             var items = ViewModel.BalancoItems.AsEnumerable();
 
-            // Apply category filter
-            items = activeFilterIndex switch
+            // Apply category filters (only if not all filters are active)
+            if (!AllFiltersActive())
             {
-                1 => items.Where(b => string.Equals(b.Categoria, BalancoCategories.Quotas, StringComparison.OrdinalIgnoreCase)),
-                2 => items.Where(b => string.Equals(b.Categoria, BalancoCategories.Events, StringComparison.OrdinalIgnoreCase)),
-                3 => items.Where(b => string.Equals(b.Categoria, BalancoCategories.Equipment, StringComparison.OrdinalIgnoreCase)),
-                _ => items
-            };
+                items = items.Where(b => activeFilters.Contains(b.Categoria));
+            }
 
             // Apply text search
             if (!string.IsNullOrWhiteSpace(searchText))
@@ -898,11 +933,50 @@
                 );
             }
 
-            // Apply sort order
-            return showChronological 
-                ? items.OrderBy(b => b.DataEvento).ThenBy(b => b.TransactionId)
-                : items.OrderByDescending(b => b.DataEvento).ThenByDescending(b => b.TransactionId);
+            // Apply sort order (default: newest first)
+            return items.OrderByDescending(b => b.DataEvento).ThenByDescending(b => b.TransactionId);
         }
+    }
+
+    private int FilteredTotalReceitas => FilteredItems.Where(b => !IsInitialBalance(b)).Sum(b => b.Receitas);
+    private int FilteredTotalDespesas => FilteredItems.Where(b => !IsInitialBalance(b)).Sum(b => b.Despesas);
+    private int FilteredSaldoTotal => FilteredTotalReceitas - FilteredTotalDespesas;
+    
+    // Total balance (unaffected by filters) - always shows the real balance
+    private int TotalSaldoLiquido => ViewModel.SaldoTotal;
+
+    private void ToggleFilter(string category)
+    {
+        if (activeFilters.Contains(category))
+        {
+            activeFilters.Remove(category);
+        }
+        else
+        {
+            activeFilters.Add(category);
+        }
+        StateHasChanged();
+    }
+
+    private void SelectAllFilters()
+    {
+        activeFilters.Clear();
+        activeFilters.Add(BalancoCategories.Quotas);
+        activeFilters.Add(BalancoCategories.Events);
+        activeFilters.Add(BalancoCategories.Equipment);
+        activeFilters.Add(BalancoCategories.ManualTransactions);
+        activeFilters.Add(BalancoCategories.Other);
+        StateHasChanged();
+    }
+
+    private bool AllFiltersActive()
+    {
+        return activeFilters.Count == 5 && 
+               activeFilters.Contains(BalancoCategories.Quotas) &&
+               activeFilters.Contains(BalancoCategories.Events) &&
+               activeFilters.Contains(BalancoCategories.Equipment) &&
+               activeFilters.Contains(BalancoCategories.ManualTransactions) &&
+               activeFilters.Contains(BalancoCategories.Other);
     }
 
     protected override async Task OnInitializedAsync()
@@ -1025,16 +1099,9 @@
         {
             return string.Format(L["NoTransactionsMatchingSearch"], searchText);
         }
-        if (activeFilterIndex != 0)
+        if (!AllFiltersActive())
         {
-            var category = activeFilterIndex switch
-            {
-                1 => L["Quotas"],
-                2 => L["Events"],
-                3 => L["Equipment"],
-                _ => L["All"]
-            };
-            return string.Format(L["NoTransactionsInCategory"], category);
+            return L["NoTransactionsInSelectedCategories"];
         }
         return string.Format(L["NoTransactionsInYear"], selectedYear);
     }
@@ -1046,18 +1113,42 @@
             BalancoCategories.Quotas => Icons.Material.Filled.CardMembership,
             BalancoCategories.Events => Icons.Material.Filled.Event,
             BalancoCategories.Equipment => Icons.Material.Filled.Inventory,
+            BalancoCategories.ManualTransactions => Icons.Material.Filled.Edit,
+            _ => Icons.Material.Filled.Category
+        };
+    }
+    
+    private string GetTransactionTypeIcon(TransactionType type)
+    {
+        return type switch
+        {
+            TransactionType.InitialBalance => Icons.Material.Filled.AccountBalance,
+            TransactionType.CashDeposit => Icons.Material.Filled.AttachMoney,
+            TransactionType.CashWithdrawal => Icons.Material.Filled.Money,
+            TransactionType.BankTransfer => Icons.Material.Filled.AccountBalance,
+            TransactionType.Correction => Icons.Material.Filled.Edit,
             _ => Icons.Material.Filled.Category
         };
     }
 
     private int GetAverageTransactionValue()
     {
-        var items = FilteredItems.ToList();
-        if (items.Count == 0) return 0;
+        // Exclude initial balance from average calculation
+        var regularItems = FilteredItems.Where(b => !IsInitialBalance(b)).ToList();
+        if (regularItems.Count == 0) return 0;
         
-        var total = items.Sum(i => Math.Abs(i.Saldo));
-        return total / items.Count;
+        var total = regularItems.Sum(i => Math.Abs(i.Saldo));
+        return total / regularItems.Count;
     }
+    
+    private int GetFilteredIncomeTransactionCount()
+        => FilteredItems.Count(i => i.Receitas > 0 && !IsInitialBalance(i));
+    
+    private int GetFilteredExpenseTransactionCount()
+        => FilteredItems.Count(i => i.Despesas > 0 && !IsInitialBalance(i));
+    
+    private int GetFilteredRegularTransactionCount()
+        => FilteredItems.Count(i => !IsInitialBalance(i));
 
     private int GetProgressPercentage(int value, int total)
     {
@@ -1236,7 +1327,7 @@
         try
         {
             var builder = new StringBuilder();
-            builder.AppendLine("Date,DayOfWeek,Category,Description,Person,Event,Income€,Expense€,Balance€,RunningBalance€,PaymentMethod,ReceiptNumber,Item,Quantity,UnitPrice€,Notes");
+            builder.AppendLine("Date,DayOfWeek,Category,Description,Person,Event,Incomeï¿½,Expenseï¿½,Balanceï¿½,RunningBalanceï¿½,PaymentMethod,ReceiptNumber,Item,Quantity,UnitPriceï¿½,Notes");
 
             foreach (var item in items)
             {
@@ -1304,4 +1395,14 @@
 
     private static string FormatNullableCentsCsv(int? cents)
         => cents.HasValue ? (cents.Value / 100.0m).ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
+
+    private static bool IsManualTransaction(TransactionType type)
+        => type is TransactionType.InitialBalance
+            or TransactionType.CashDeposit
+            or TransactionType.CashWithdrawal
+            or TransactionType.BankTransfer
+            or TransactionType.Correction;
+    
+    private static bool IsInitialBalance(BalancoItem item)
+        => item.TransactionType == TransactionType.InitialBalance;
 }

@@ -1073,6 +1073,12 @@
   <data name="NetBalance" xml:space="preserve">
     <value>Net Balance</value>
   </data>
+  <data name="UnaffectedByFilters" xml:space="preserve">
+    <value>Unaffected by filters</value>
+  </data>
+  <data name="InitialBalanceExcludedFromStats" xml:space="preserve">
+    <value>Initial balance excluded from statistics (average, counts)</value>
+  </data>
   <data name="EventFinances" xml:space="preserve">
     <value>Event Finances</value>
   </data>
@@ -1621,6 +1627,9 @@ Best regards,
   <data name="ShowingFilteredResults" xml:space="preserve">
     <value>Showing {0} of {1} transactions</value>
   </data>
+  <data name="ShowingTransactionsCount" xml:space="preserve">
+    <value>Showing {0} of {1} transactions</value>
+  </data>
   <data name="ClearFilters" xml:space="preserve">
     <value>Clear Filters</value>
   </data>
@@ -1706,7 +1715,7 @@ Best regards,
     <value>Sort By</value>
   </data>
   <data name="PagerInfoFormat" xml:space="preserve">
-    <value>{0}-{1} of {2}</value>
+    <value>{first_item}-{last_item} of {all_items}</value>
   </data>
   <!-- Manual Transactions -->
   <data name="ManualTransaction" xml:space="preserve">

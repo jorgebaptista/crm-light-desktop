@@ -1076,6 +1076,12 @@
   <data name="NetBalance" xml:space="preserve">
     <value>Saldo Líquido</value>
   </data>
+  <data name="UnaffectedByFilters" xml:space="preserve">
+    <value>Não afetado por filtros</value>
+  </data>
+  <data name="InitialBalanceExcludedFromStats" xml:space="preserve">
+    <value>Saldo inicial excluído de estatísticas (média, contagens)</value>
+  </data>
   <data name="EventFinances" xml:space="preserve">
     <value>Finanças do Evento</value>
   </data>
@@ -1621,6 +1627,9 @@ Cumprimentos,
   <data name="ShowingFilteredResults" xml:space="preserve">
     <value>A mostrar {0} de {1} transações</value>
   </data>
+  <data name="ShowingTransactionsCount" xml:space="preserve">
+    <value>A mostrar {0} de {1} transações</value>
+  </data>
   <data name="ClearFilters" xml:space="preserve">
     <value>Limpar Filtros</value>
   </data>
@@ -1706,7 +1715,7 @@ Cumprimentos,
     <value>Ordenar Por</value>
   </data>
   <data name="PagerInfoFormat" xml:space="preserve">
-    <value>{0}-{1} de {2}</value>
+    <value>{first_item}-{last_item} de {all_items}</value>
   </data>
   <!-- Manual Transactions -->
   <data name="ManualTransaction" xml:space="preserve">
@@ -1801,5 +1810,14 @@ Cumprimentos,
   </data>
   <data name="CorrectionDescription" xml:space="preserve">
     <value>Ajuste o saldo para corrigir erros ou reconciliar discrepâncias (use notas para explicar)</value>
+  </data>
+  <data name="ManualTransactions" xml:space="preserve">
+    <value>Transações Manuais</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>Outros</value>
+  </data>
+  <data name="NoTransactionsInSelectedCategories" xml:space="preserve">
+    <value>Nenhuma transação encontrada nas categorias selecionadas</value>
   </data>
 </root>

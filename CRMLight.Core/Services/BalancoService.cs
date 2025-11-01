@@ -10,6 +10,7 @@ public static class BalancoCategories
     public const string Events = "Events";
     public const string Equipment = "Equipment";
     public const string Quotas = "Quotas";
+    public const string ManualTransactions = "ManualTransactions";
     public const string Other = "Other";
 }
 
@@ -71,6 +72,7 @@ public class BalancoService(TransactionService transactionService, AppDbContext 
                 TransactionId = t.ID,
                 SourceType = BalancoItemSources.Transaction,
                 Categoria = MapTransactionTypeToCategory(t.Type),
+                TransactionType = t.Type,
                 DataEvento = t.TransactionDate,
                 TipoEvento = t.Description,
                 Receitas = t.IncomeCents,
@@ -155,6 +157,7 @@ public class BalancoService(TransactionService transactionService, AppDbContext 
                 TransactionId = t.ID,
                 SourceType = BalancoItemSources.Transaction,
                 Categoria = MapTransactionTypeToCategory(t.Type),
+                TransactionType = t.Type,
                 DataEvento = t.TransactionDate,
                 TipoEvento = t.Description,
                 Receitas = t.IncomeCents,
@@ -236,6 +239,11 @@ public class BalancoService(TransactionService transactionService, AppDbContext 
             TransactionType.EventIncome => BalancoCategories.Events,
             TransactionType.EquipmentSale => BalancoCategories.Equipment,
             TransactionType.EquipmentPurchase => BalancoCategories.Equipment,
+            TransactionType.InitialBalance => BalancoCategories.ManualTransactions,
+            TransactionType.CashDeposit => BalancoCategories.ManualTransactions,
+            TransactionType.CashWithdrawal => BalancoCategories.ManualTransactions,
+            TransactionType.BankTransfer => BalancoCategories.ManualTransactions,
+            TransactionType.Correction => BalancoCategories.ManualTransactions,
             _ => BalancoCategories.Other
         };
     }
@@ -264,6 +272,7 @@ public class BalancoItem
 
     // Classification
     public string Categoria { get; set; } = string.Empty;
+    public TransactionType TransactionType { get; set; }
 
     public string SourceType { get; set; } = string.Empty;
     public bool IsProjection { get; set; }
