@@ -281,6 +281,76 @@ public class TransactionService(AppDbContext context, ILogger<TransactionService
             .ToListAsync();
     }
 
+    // ============================================================================
+    // MANUAL TRANSACTION HELPERS
+    // ============================================================================
+
+    /// <summary>
+    /// Creates a manual transaction (initial balance, cash deposit/withdrawal, bank transfer, or correction).
+    /// Requires explicit description and optional attachment for audit purposes.
+    /// </summary>
+    /// <param name="type">Type of manual transaction</param>
+    /// <param name="transactionDate">Date of the transaction</param>
+    /// <param name="description">Clear description of the transaction (required for audit)</param>
+    /// <param name="amountCents">Amount in cents (positive for income, negative for expense)</param>
+    /// <param name="paymentMethod">Payment method (e.g., "Cash", "Bank Transfer", "MBWay")</param>
+    /// <param name="externalReference">External reference (e.g., bank transaction ID, deposit slip number)</param>
+    /// <param name="notes">Additional notes explaining the transaction (recommended for corrections)</param>
+    /// <param name="personId">Optional person ID if the transaction is related to a specific person</param>
+    /// <returns>The created transaction</returns>
+    /// <exception cref="ArgumentException">If the transaction type is not a manual type or required fields are missing</exception>
+    public async Task<Transaction> CreateManualTransactionAsync(
+        TransactionType type,
+        DateTime transactionDate,
+        string description,
+        int amountCents,
+        string? paymentMethod = null,
+        string? externalReference = null,
+        string? notes = null,
+        int? personId = null)
+    {
+        // Validate that this is a manual transaction type
+        if (type is not (TransactionType.InitialBalance or TransactionType.CashDeposit or 
+                        TransactionType.CashWithdrawal or TransactionType.BankTransfer or 
+                        TransactionType.Correction))
+        {
+            throw new ArgumentException($"Transaction type {type} is not a manual transaction type", nameof(type));
+        }
+
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            throw new ArgumentException("Description is required for manual transactions", nameof(description));
+        }
+
+        if (amountCents == 0)
+        {
+            throw new ArgumentException("Amount cannot be zero", nameof(amountCents));
+        }
+
+        // Corrections should have a note explaining why
+        if (type == TransactionType.Correction && string.IsNullOrWhiteSpace(notes))
+        {
+            _logger?.LogWarning("Creating correction transaction without notes - this should have an explanation");
+        }
+
+        var transaction = new Transaction
+        {
+            Type = type,
+            TransactionDate = transactionDate,
+            Description = description,
+            IncomeCents = amountCents > 0 ? amountCents : 0,
+            ExpenseCents = amountCents < 0 ? Math.Abs(amountCents) : 0,
+            PaymentMethod = paymentMethod,
+            ExternalReference = externalReference,
+            Notes = notes,
+            PersonId = personId,
+            IsProjected = false, // Manual transactions are always confirmed
+            CreatedUtc = DateTime.UtcNow
+        };
+
+        return await CreateTransactionAsync(transaction);
+    }
+
     /// <summary>
     /// Validates a transaction before saving.
     /// </summary>

@@ -1708,4 +1708,98 @@ Best regards,
   <data name="PagerInfoFormat" xml:space="preserve">
     <value>{0}-{1} of {2}</value>
   </data>
+  <!-- Manual Transactions -->
+  <data name="ManualTransaction" xml:space="preserve">
+    <value>Manual Transaction</value>
+  </data>
+  <data name="AddManualTransaction" xml:space="preserve">
+    <value>Add Manual Transaction</value>
+  </data>
+  <data name="TransactionType" xml:space="preserve">
+    <value>Transaction Type</value>
+  </data>
+  <data name="InitialBalance" xml:space="preserve">
+    <value>Initial Balance</value>
+  </data>
+  <data name="CashDeposit" xml:space="preserve">
+    <value>Cash Deposit</value>
+  </data>
+  <data name="CashWithdrawal" xml:space="preserve">
+    <value>Cash Withdrawal</value>
+  </data>
+  <data name="BankTransfer" xml:space="preserve">
+    <value>Bank Transfer</value>
+  </data>
+  <data name="Correction" xml:space="preserve">
+    <value>Correction / Adjustment</value>
+  </data>
+  <data name="TransactionAmount" xml:space="preserve">
+    <value>Transaction Amount (€)</value>
+  </data>
+  <data name="TransactionDate" xml:space="preserve">
+    <value>Transaction Date</value>
+  </data>
+  <data name="TransactionDescription" xml:space="preserve">
+    <value>Transaction Description</value>
+  </data>
+  <data name="TransactionDescriptionPlaceholder" xml:space="preserve">
+    <value>E.g., Opening balance for 2025, Cash received from member, Bank transfer from sponsor...</value>
+  </data>
+  <data name="ExternalReference" xml:space="preserve">
+    <value>External Reference</value>
+  </data>
+  <data name="ExternalReferencePlaceholder" xml:space="preserve">
+    <value>Bank transaction ID, deposit slip number, etc.</value>
+  </data>
+  <data name="AttachmentOptional" xml:space="preserve">
+    <value>Attachment (Optional)</value>
+  </data>
+  <data name="AttachProofOfPayment" xml:space="preserve">
+    <value>Attach proof of payment, receipt, or bank statement</value>
+  </data>
+  <data name="NoAttachmentReason" xml:space="preserve">
+    <value>Reason for not attaching document</value>
+  </data>
+  <data name="NoAttachmentReasonPlaceholder" xml:space="preserve">
+    <value>E.g., Original document lost, cash transaction, no receipt available...</value>
+  </data>
+  <data name="WillSkipAttachment" xml:space="preserve">
+    <value>Skip attachment - explain why</value>
+  </data>
+  <data name="ManualTransactionAdded" xml:space="preserve">
+    <value>Manual transaction added successfully</value>
+  </data>
+  <data name="ErrorAddingManualTransaction" xml:space="preserve">
+    <value>Error adding manual transaction</value>
+  </data>
+  <data name="RequiredFieldDescription" xml:space="preserve">
+    <value>Description is required for audit purposes</value>
+  </data>
+  <data name="RequiredFieldAmount" xml:space="preserve">
+    <value>Amount is required</value>
+  </data>
+  <data name="AmountCannotBeZero" xml:space="preserve">
+    <value>Amount cannot be zero</value>
+  </data>
+  <data name="PositiveForIncome" xml:space="preserve">
+    <value>Use positive value for income, negative for expense</value>
+  </data>
+  <data name="AttachmentOrReasonRequired" xml:space="preserve">
+    <value>Either attach a document or provide a reason for not attaching one</value>
+  </data>
+  <data name="InitialBalanceDescription" xml:space="preserve">
+    <value>Set the opening balance for a year or when starting to use the system</value>
+  </data>
+  <data name="CashDepositDescription" xml:space="preserve">
+    <value>Record cash received or deposited into the club account</value>
+  </data>
+  <data name="CashWithdrawalDescription" xml:space="preserve">
+    <value>Record cash withdrawn or paid out from the club account</value>
+  </data>
+  <data name="BankTransferDescription" xml:space="preserve">
+    <value>Record bank transfers, direct deposits, or wire transfers</value>
+  </data>
+  <data name="CorrectionDescription" xml:space="preserve">
+    <value>Adjust the balance to fix errors or reconcile discrepancies (use notes to explain)</value>
+  </data>
 </root>

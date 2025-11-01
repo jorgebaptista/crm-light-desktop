@@ -48,5 +48,39 @@ public enum TransactionType
     /// <summary>
     /// General expense not categorized above.
     /// </summary>
-    OtherExpense
+    OtherExpense,
+
+    // ============================================================================
+    // MANUAL TRANSACTION TYPES (Added for direct balance management)
+    // ============================================================================
+
+    /// <summary>
+    /// Initial balance / opening balance entry (typically done at year start or system initialization).
+    /// Used to set the starting balance when migrating from another system or beginning a new fiscal year.
+    /// </summary>
+    InitialBalance,
+
+    /// <summary>
+    /// Cash deposit into the club's account.
+    /// Example: Member deposits cash, bank transfer received, donation.
+    /// </summary>
+    CashDeposit,
+
+    /// <summary>
+    /// Cash withdrawal from the club's account.
+    /// Example: ATM withdrawal, cash payment made without receipt.
+    /// </summary>
+    CashWithdrawal,
+
+    /// <summary>
+    /// Bank transfer (incoming or outgoing).
+    /// Example: Transfer between accounts, payment via bank transfer.
+    /// </summary>
+    BankTransfer,
+
+    /// <summary>
+    /// Manual correction/adjustment to fix balance discrepancies.
+    /// Should require explanation in Notes field for audit purposes.
+    /// </summary>
+    Correction
 }

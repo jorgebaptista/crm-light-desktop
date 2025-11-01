@@ -2,6 +2,7 @@
 @inject CRMLight.Core.ViewModels.BalancoViewModel ViewModel
 @using CRMLight.Core.Services
 @using CRMLight.Core.Utils
+@using CRMLight.Core.Models
 @using CRMLight.Services
 @using CRMLight.Services.Env
 @using MudBlazor
@@ -9,8 +10,10 @@
 @using System.Text
 @using System.IO
 @using System
+@using Microsoft.AspNetCore.Components.Forms
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject ISnackbar Snackbar
+@inject TransactionService TransactionService
 
 <PageTitle>@L["FinancialBalance"] - @L["BrandName"]</PageTitle>
 
@@ -28,6 +31,13 @@
                        OnClick="LoadBalancoAnual"
                        Disabled="@isLoading">
                 @L["Refresh"]
+            </MudButton>
+            <MudButton Color="Color.Info" 
+                       Variant="Variant.Filled" 
+                       StartIcon="@Icons.Material.Filled.AddCircle"
+                       OnClick="OpenManualTransactionDialog"
+                       Disabled="@isLoading">
+                @L["AddManualTransaction"]
             </MudButton>
             <MudButton Color="Color.Primary" 
                        Variant="Variant.Filled" 
@@ -639,6 +649,189 @@
     }
 </MudStack>
 
+<!-- Manual Transaction Dialog -->
+<MudDialog @bind-Visible="showManualTransactionDialog" Options="manualTransactionDialogOptions">
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudText Typo="Typo.h6" Class="fw-bold">@L["AddManualTransaction"]</MudText>
+            
+            <MudForm @ref="manualTransactionForm" @bind-IsValid="@isManualTransactionFormValid">
+                <!-- Transaction Type -->
+                <MudSelect T="TransactionType" 
+                           @bind-Value="manualTransactionType"
+                           Label="@L["TransactionType"]"
+                           Variant="Variant.Outlined"
+                           Required="true"
+                           RequiredError="@L["RequiredField"]"
+                           Margin="Margin.Dense">
+                    <MudSelectItem Value="TransactionType.InitialBalance">
+                        <MudStack Spacing="0">
+                            <MudText>@L["InitialBalance"]</MudText>
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["InitialBalanceDescription"]</MudText>
+                        </MudStack>
+                    </MudSelectItem>
+                    <MudSelectItem Value="TransactionType.CashDeposit">
+                        <MudStack Spacing="0">
+                            <MudText>@L["CashDeposit"]</MudText>
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["CashDepositDescription"]</MudText>
+                        </MudStack>
+                    </MudSelectItem>
+                    <MudSelectItem Value="TransactionType.CashWithdrawal">
+                        <MudStack Spacing="0">
+                            <MudText>@L["CashWithdrawal"]</MudText>
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["CashWithdrawalDescription"]</MudText>
+                        </MudStack>
+                    </MudSelectItem>
+                    <MudSelectItem Value="TransactionType.BankTransfer">
+                        <MudStack Spacing="0">
+                            <MudText>@L["BankTransfer"]</MudText>
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["BankTransferDescription"]</MudText>
+                        </MudStack>
+                    </MudSelectItem>
+                    <MudSelectItem Value="TransactionType.Correction">
+                        <MudStack Spacing="0">
+                            <MudText>@L["Correction"]</MudText>
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["CorrectionDescription"]</MudText>
+                        </MudStack>
+                    </MudSelectItem>
+                </MudSelect>
+
+                <!-- Amount and Date Row -->
+                <MudGrid Class="mt-2">
+                    <MudItem xs="12" md="6">
+                        <MudNumericField T="decimal" 
+                                         @bind-Value="manualTransactionAmount"
+                                         Label="@L["TransactionAmount"]"
+                                         Variant="Variant.Outlined"
+                                         Required="true"
+                                         RequiredError="@L["RequiredFieldAmount"]"
+                                         HelperText="@L["PositiveForIncome"]"
+                                         Adornment="Adornment.Start"
+                                         AdornmentText="€"
+                                         Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <MudDatePicker @bind-Date="manualTransactionDate"
+                                       Label="@L["TransactionDate"]"
+                                       Variant="Variant.Outlined"
+                                       DateFormat="dd/MM/yyyy"
+                                       Editable="true"
+                                       Required="true"
+                                       Margin="Margin.Dense" />
+                    </MudItem>
+                </MudGrid>
+
+                <!-- Description -->
+                <MudTextField @bind-Value="manualTransactionDescription"
+                              Label="@L["TransactionDescription"]"
+                              Variant="Variant.Outlined"
+                              Lines="3"
+                              Required="true"
+                              RequiredError="@L["RequiredFieldDescription"]"
+                              Placeholder="@L["TransactionDescriptionPlaceholder"]"
+                              Margin="Margin.Dense"
+                              Class="mt-2" />
+
+                <!-- Payment Method and External Reference Row -->
+                <MudGrid Class="mt-2">
+                    <MudItem xs="12" md="6">
+                        <MudTextField @bind-Value="manualTransactionPaymentMethod"
+                                      Label="@L["PaymentMethod"]"
+                                      Variant="Variant.Outlined"
+                                      Placeholder="Cash, Bank Transfer, MBWay..."
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <MudTextField @bind-Value="manualTransactionExternalRef"
+                                      Label="@L["ExternalReference"]"
+                                      Variant="Variant.Outlined"
+                                      Placeholder="@L["ExternalReferencePlaceholder"]"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+                </MudGrid>
+
+                <!-- Notes -->
+                <MudTextField @bind-Value="manualTransactionNotes"
+                              Label="@L["Notes"]"
+                              Variant="Variant.Outlined"
+                              Lines="2"
+                              Placeholder="@L["OptionalAdditionalDetails"]"
+                              Margin="Margin.Dense"
+                              Class="mt-2" />
+
+                <!-- Attachment Section -->
+                <MudPaper Class="pa-3 mt-3" Elevation="0" Outlined="true">
+                    <MudStack Spacing="2">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                            <MudIcon Icon="@Icons.Material.Filled.AttachFile" />
+                            <MudText Typo="Typo.subtitle2" Class="fw-semibold">@L["AttachmentOptional"]</MudText>
+                        </MudStack>
+
+                        <MudCheckBox @bind-Value="skipAttachment" 
+                                     Label="@L["WillSkipAttachment"]"
+                                     Color="Color.Warning" />
+
+                        @if (skipAttachment)
+                        {
+                            <MudTextField @bind-Value="noAttachmentReason"
+                                          Label="@L["NoAttachmentReason"]"
+                                          Variant="Variant.Outlined"
+                                          Lines="2"
+                                          Required="true"
+                                          RequiredError="@L["AttachmentOrReasonRequired"]"
+                                          Placeholder="@L["NoAttachmentReasonPlaceholder"]"
+                                          Margin="Margin.Dense" />
+                        }
+                        else
+                        {
+                            <MudFileUpload T="IBrowserFile" 
+                                           Accept=".pdf,.jpg,.jpeg,.png" 
+                                           FilesChanged="OnAttachmentSelected"
+                                           MaximumFileCount="1">
+                                <ActivatorContent>
+                                    <MudButton Variant="Variant.Outlined"
+                                               Color="Color.Primary"
+                                               StartIcon="@Icons.Material.Filled.CloudUpload"
+                                               FullWidth="true">
+                                        @L["AttachProofOfPayment"]
+                                    </MudButton>
+                                </ActivatorContent>
+                            </MudFileUpload>
+
+                            @if (selectedAttachment != null)
+                            {
+                                <MudChip T="string" 
+                                         Color="Color.Success" 
+                                         Icon="@Icons.Material.Filled.CheckCircle"
+                                         OnClose="() => selectedAttachment = null">
+                                    @selectedAttachment.Name
+                                </MudChip>
+                            }
+                        }
+                    </MudStack>
+                </MudPaper>
+            </MudForm>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="CloseManualTransactionDialog">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled"
+                   OnClick="SubmitManualTransaction" 
+                   Disabled="@(!isManualTransactionFormValid || isSubmittingManualTransaction)">
+            @if (isSubmittingManualTransaction)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Processing"]</MudText>
+            }
+            else
+            {
+                <MudText>@L["Add"]</MudText>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
 @code {
     private enum FilterMode { Year, DateRange, Quick }
     private enum QuickFilter { CurrentMonth, LastMonth, CurrentQuarter, Last90Days, YearToDate }
@@ -652,6 +845,29 @@
     private bool showChronological = false;
     private string searchText = string.Empty;
     private FilterMode currentFilterMode = FilterMode.Year;
+
+    // Manual Transaction Dialog State
+    private bool showManualTransactionDialog = false;
+    private MudForm manualTransactionForm = new();
+    private bool isManualTransactionFormValid = false;
+    private bool isSubmittingManualTransaction = false;
+    private TransactionType manualTransactionType = TransactionType.InitialBalance;
+    private decimal manualTransactionAmount = 0m;
+    private DateTime? manualTransactionDate = DateTime.Today;
+    private string manualTransactionDescription = string.Empty;
+    private string? manualTransactionPaymentMethod;
+    private string? manualTransactionExternalRef;
+    private string? manualTransactionNotes;
+    private bool skipAttachment = false;
+    private string noAttachmentReason = string.Empty;
+    private IBrowserFile? selectedAttachment;
+    
+    private readonly DialogOptions manualTransactionDialogOptions = new() 
+    { 
+        CloseButton = true, 
+        FullWidth = true, 
+        MaxWidth = MaxWidth.Medium 
+    };
 
     private IEnumerable<BalancoItem> FilteredItems
     {
@@ -849,6 +1065,169 @@
         return (int)((value / (double)total) * 100);
     }
 
+    // ============================================================================
+    // MANUAL TRANSACTION DIALOG
+    // ============================================================================
+
+    private void OpenManualTransactionDialog()
+    {
+        // Reset form
+        manualTransactionType = TransactionType.InitialBalance;
+        manualTransactionAmount = 0m;
+        manualTransactionDate = DateTime.Today;
+        manualTransactionDescription = string.Empty;
+        manualTransactionPaymentMethod = null;
+        manualTransactionExternalRef = null;
+        manualTransactionNotes = null;
+        skipAttachment = false;
+        noAttachmentReason = string.Empty;
+        selectedAttachment = null;
+        isManualTransactionFormValid = false;
+        
+        showManualTransactionDialog = true;
+    }
+
+    private void CloseManualTransactionDialog()
+    {
+        showManualTransactionDialog = false;
+        selectedAttachment = null;
+    }
+
+    private void OnAttachmentSelected(IBrowserFile? file)
+    {
+        if (file != null)
+        {
+            // Validate file size (10 MB limit)
+            if (file.Size > 10 * 1024 * 1024)
+            {
+                Snackbar.Add(L["FileTooLarge"], Severity.Warning);
+                return;
+            }
+        }
+        selectedAttachment = file;
+        StateHasChanged();
+    }
+
+    private async Task SubmitManualTransaction()
+    {
+        await manualTransactionForm.Validate();
+        if (!manualTransactionForm.IsValid) return;
+
+        // Validate attachment or reason
+        if (!skipAttachment && selectedAttachment == null)
+        {
+            Snackbar.Add(L["AttachmentOrReasonRequired"], Severity.Warning);
+            return;
+        }
+
+        if (skipAttachment && string.IsNullOrWhiteSpace(noAttachmentReason))
+        {
+            Snackbar.Add(L["AttachmentOrReasonRequired"], Severity.Warning);
+            return;
+        }
+
+        if (manualTransactionAmount == 0)
+        {
+            Snackbar.Add(L["AmountCannotBeZero"], Severity.Warning);
+            return;
+        }
+
+        isSubmittingManualTransaction = true;
+        StateHasChanged();
+
+        try
+        {
+            // Convert amount to cents (handle positive/negative for income/expense)
+            var amountCents = (int)(manualTransactionAmount * 100);
+
+            // Build notes with attachment reason if skipped
+            var finalNotes = manualTransactionNotes ?? string.Empty;
+            if (skipAttachment && !string.IsNullOrWhiteSpace(noAttachmentReason))
+            {
+                finalNotes = string.IsNullOrWhiteSpace(finalNotes)
+                    ? $"No attachment: {noAttachmentReason}"
+                    : $"{finalNotes}\n\nNo attachment: {noAttachmentReason}";
+            }
+
+            // Create the transaction
+            var transaction = await TransactionService.CreateManualTransactionAsync(
+                type: manualTransactionType,
+                transactionDate: manualTransactionDate ?? DateTime.Today,
+                description: manualTransactionDescription,
+                amountCents: amountCents,
+                paymentMethod: manualTransactionPaymentMethod,
+                externalReference: manualTransactionExternalRef,
+                notes: string.IsNullOrWhiteSpace(finalNotes) ? null : finalNotes,
+                personId: null
+            );
+
+            // Handle attachment if provided
+            if (selectedAttachment != null)
+            {
+                try
+                {
+                    // Save attachment to database attachments folder
+                    var pathRules = new PathRules(new DatabasePathProvider());
+                    var attachmentsDir = pathRules.GetAttachmentsDir();
+                    Directory.CreateDirectory(attachmentsDir);
+
+                    var sanitizedFileName = Path.GetFileName(selectedAttachment.Name);
+                    var uniqueFileName = $"{DateTime.Now:yyyyMMdd_HHmmss}_{sanitizedFileName}";
+                    var filePath = Path.Combine(attachmentsDir, uniqueFileName);
+
+                    using (var stream = selectedAttachment.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
+                    using (var fileStream = File.Create(filePath))
+                    {
+                        await stream.CopyToAsync(fileStream);
+                    }
+
+                    // Create attachment record
+                    var attachment = new TransactionAttachment
+                    {
+                        TransactionId = transaction.ID,
+                        FileName = sanitizedFileName,
+                        FilePath = filePath,
+                        FileSizeBytes = selectedAttachment.Size,
+                        ContentType = selectedAttachment.ContentType,
+                        Description = "Manual transaction proof of payment",
+                        CreatedUtc = DateTime.UtcNow
+                    };
+
+                    await TransactionService.AddAttachmentAsync(transaction.ID, attachment);
+                }
+                catch (Exception ex)
+                {
+                    Snackbar.Add(L["ErrorAttachingFile"], Severity.Warning);
+                    System.Diagnostics.Debug.WriteLine($"Attachment error: {ex.Message}");
+                    // Continue anyway - transaction is created
+                }
+            }
+
+            Snackbar.Add(L["ManualTransactionAdded"], Severity.Success);
+            CloseManualTransactionDialog();
+
+            // Reload the balance to show the new transaction
+            if (startDate.HasValue && endDate.HasValue)
+            {
+                await LoadBalancoByDateRange();
+            }
+            else
+            {
+                await LoadBalancoAnual();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(L["ErrorAddingManualTransaction"], Severity.Error);
+            System.Diagnostics.Debug.WriteLine($"Manual transaction error: {ex.Message}");
+        }
+        finally
+        {
+            isSubmittingManualTransaction = false;
+            StateHasChanged();
+        }
+    }
+
     private async Task ExportCsv()
     {
         var items = FilteredItems.ToList();
@@ -887,7 +1266,7 @@
             
             var fileName = startDate.HasValue && endDate.HasValue
                 ? $"balanco_{startDate.Value:yyyyMMdd}_to_{endDate.Value:yyyyMMdd}_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
-                : $"balanco_{selectedYear}_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
+                : $"balanco_{selectedYear}_{DateTime.Now:yyyyMMdd_HHmms}.csv";
                 
             var filePath = Path.Combine(exportDir, fileName);
             await File.WriteAllTextAsync(filePath, builder.ToString(), Encoding.UTF8);

@@ -1708,4 +1708,98 @@ Cumprimentos,
   <data name="PagerInfoFormat" xml:space="preserve">
     <value>{0}-{1} de {2}</value>
   </data>
+  <!-- Manual Transactions -->
+  <data name="ManualTransaction" xml:space="preserve">
+    <value>Transação Manual</value>
+  </data>
+  <data name="AddManualTransaction" xml:space="preserve">
+    <value>Adicionar Transação Manual</value>
+  </data>
+  <data name="TransactionType" xml:space="preserve">
+    <value>Tipo de Transação</value>
+  </data>
+  <data name="InitialBalance" xml:space="preserve">
+    <value>Saldo Inicial</value>
+  </data>
+  <data name="CashDeposit" xml:space="preserve">
+    <value>Depósito em Dinheiro</value>
+  </data>
+  <data name="CashWithdrawal" xml:space="preserve">
+    <value>Levantamento em Dinheiro</value>
+  </data>
+  <data name="BankTransfer" xml:space="preserve">
+    <value>Transferência Bancária</value>
+  </data>
+  <data name="Correction" xml:space="preserve">
+    <value>Correção / Ajuste</value>
+  </data>
+  <data name="TransactionAmount" xml:space="preserve">
+    <value>Valor da Transação (€)</value>
+  </data>
+  <data name="TransactionDate" xml:space="preserve">
+    <value>Data da Transação</value>
+  </data>
+  <data name="TransactionDescription" xml:space="preserve">
+    <value>Descrição da Transação</value>
+  </data>
+  <data name="TransactionDescriptionPlaceholder" xml:space="preserve">
+    <value>Ex: Saldo inicial para 2025, Dinheiro recebido de sócio, Transferência bancária de patrocinador...</value>
+  </data>
+  <data name="ExternalReference" xml:space="preserve">
+    <value>Referência Externa</value>
+  </data>
+  <data name="ExternalReferencePlaceholder" xml:space="preserve">
+    <value>ID de transação bancária, número de talão de depósito, etc.</value>
+  </data>
+  <data name="AttachmentOptional" xml:space="preserve">
+    <value>Anexo (Opcional)</value>
+  </data>
+  <data name="AttachProofOfPayment" xml:space="preserve">
+    <value>Anexe comprovativo de pagamento, recibo ou extrato bancário</value>
+  </data>
+  <data name="NoAttachmentReason" xml:space="preserve">
+    <value>Motivo para não anexar documento</value>
+  </data>
+  <data name="NoAttachmentReasonPlaceholder" xml:space="preserve">
+    <value>Ex: Documento original perdido, transação em dinheiro, sem recibo disponível...</value>
+  </data>
+  <data name="WillSkipAttachment" xml:space="preserve">
+    <value>Saltar anexo - explicar porquê</value>
+  </data>
+  <data name="ManualTransactionAdded" xml:space="preserve">
+    <value>Transação manual adicionada com sucesso</value>
+  </data>
+  <data name="ErrorAddingManualTransaction" xml:space="preserve">
+    <value>Erro ao adicionar transação manual</value>
+  </data>
+  <data name="RequiredFieldDescription" xml:space="preserve">
+    <value>A descrição é obrigatória para fins de auditoria</value>
+  </data>
+  <data name="RequiredFieldAmount" xml:space="preserve">
+    <value>O valor é obrigatório</value>
+  </data>
+  <data name="AmountCannotBeZero" xml:space="preserve">
+    <value>O valor não pode ser zero</value>
+  </data>
+  <data name="PositiveForIncome" xml:space="preserve">
+    <value>Use valor positivo para receita, negativo para despesa</value>
+  </data>
+  <data name="AttachmentOrReasonRequired" xml:space="preserve">
+    <value>Anexe um documento ou forneça um motivo para não o fazer</value>
+  </data>
+  <data name="InitialBalanceDescription" xml:space="preserve">
+    <value>Define o saldo inicial para um ano ou ao começar a usar o sistema</value>
+  </data>
+  <data name="CashDepositDescription" xml:space="preserve">
+    <value>Registe dinheiro recebido ou depositado na conta do clube</value>
+  </data>
+  <data name="CashWithdrawalDescription" xml:space="preserve">
+    <value>Registe dinheiro levantado ou pago da conta do clube</value>
+  </data>
+  <data name="BankTransferDescription" xml:space="preserve">
+    <value>Registe transferências bancárias, depósitos diretos ou transferências eletrónicas</value>
+  </data>
+  <data name="CorrectionDescription" xml:space="preserve">
+    <value>Ajuste o saldo para corrigir erros ou reconciliar discrepâncias (use notas para explicar)</value>
+  </data>
 </root>
