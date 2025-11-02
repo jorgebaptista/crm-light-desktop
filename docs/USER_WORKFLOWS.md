@@ -1249,10 +1249,11 @@ In the expanded event view, the "Movements" section shows a unified table with:
    - Year selector: numeric field showing "2025"
    - "Load" button (blue)
    - "Export CSV" button (grey, disabled)
-3. Below, I see 3 KPI cards (initially empty):
-   - Total Entries: €0.00
+3. Below, I see 4 KPI cards (initially empty):
+   - Total Income: €0.00
    - Total Expenses: €0.00
-   - Total Balance: €0.00
+   - Average Transaction: €0.00
+   - Net Balance: €0.00 (with info icon and "Unaffected by filters" label)
 
 ### Workflow 7.2: Load Balance for Year
 
@@ -1263,46 +1264,142 @@ In the expanded event view, the "Movements" section shows a unified table with:
 3. Button shows spinner briefly
 4. After 1-2 seconds:
    - KPI cards populate:
-     - Total Entries: €3,450.00 (green)
+     - Total Income: €3,450.00 (green)
      - Total Expenses: €1,890.00 (orange)
-     - Total Balance: €1,560.00 (green, bold)
+     - Average Transaction: €42.50 (blue)
+     - Net Balance: €1,560.00 (dark, bold) with info icon
    - Export CSV button becomes enabled (blue)
-5. Below the cards, I see "Detailed Movements for 2025" section
-6. I see filter chips: [All] [Quotas] [Events] [Equipment] [Other]
-7. "All" chip is selected (primary color)
-8. I see a table with columns: Date, Category, Description, Amount, Type
-9. The table shows all transactions:
-   - 01/01/2025 | Quotas | João Silva - Quota Anual | €50.00 | Entry (green)
-   - 15/01/2025 | Events | Race Entry - Maria | €5.00 | Entry (green)
-   - 20/01/2025 | Equipment | T-shirts Purchase | €300.00 | Expense (red)
-   - 25/01/2025 | Equipment | Cap Sale - António | €12.50 | Entry (green)
-   - ... (many more rows)
-10. Table is paginated (30 per page)
-11. I can sort by clicking column headers
+5. Below the cards, I see transaction count: "Showing 145 of 145 transactions"
+6. I see "Detailed Movements for 2025" section
+7. I see filter chips: [All] [Quotas] [Events] [Equipment] [Manual Transactions] [Other]
+8. "All" chip is selected (primary color)
+9. I see a table with columns: Date, Category, Description, Amount, Actions
+10. The table shows all transactions with pager showing "1-30 of 145" format
+11. Table is paginated (30 per page)
+12. I can sort by clicking column headers
+13. I can expand rows to see transaction details
 
-### Workflow 7.3: Filter by Category
+### Workflow 7.3: Filter by Category (Multi-Select)
 
-**As a user, when I want to see only equipment transactions:**
+**As a user, when I want to filter transactions by category:**
 
-1. I click the [Equipment] filter chip
+1. I click the [Quotas] filter chip
 2. The chip becomes highlighted (primary color)
 3. [All] chip returns to default color
-4. The table instantly filters to show only equipment-related movements:
-   - Stock purchases (expenses)
-   - Sales (entries)
+4. The table instantly filters to show only quota-related transactions
 5. The KPI cards recalculate for filtered view:
-   - Total Entries: €450.00 (just equipment sales)
-   - Total Expenses: €600.00 (just stock purchases)
-   - Total Balance: €-150.00 (red, because equipment is running at loss)
-6. Count shows: "Showing 23 movements (filtered)"
+   - Total Income: €2,500.00 (just quota payments)
+   - Total Expenses: €0.00 (quotas don't have expenses)
+   - Average Transaction: €50.00
+   - Net Balance: €1,560.00 (UNCHANGED - always shows total)
+6. Count shows: "Showing 50 of 145 transactions"
+7. Pager updates: "1-30 of 50"
 
-**When I click [All] again:**
+**When I click [Equipment] while [Quotas] is active:**
 
-- Filter clears
+1. [Equipment] chip becomes highlighted
+2. [Quotas] chip becomes unhighlighted
+3. Table now shows only equipment transactions (filter replaced, not combined)
+4. KPI cards recalculate for equipment only:
+   - Total Income: €450.00 (equipment sales)
+   - Total Expenses: €600.00 (stock purchases)
+   - Average Transaction: €75.00
+   - Net Balance: €1,560.00 (UNCHANGED - always shows total)
+5. Count shows: "Showing 14 of 145 transactions"
+
+**When I click [All]:**
+
+- All category filters clear
+- [All] chip becomes highlighted
 - Full data returns
-- KPIs show totals again
+- Filtered KPIs show totals for all categories
 
-### Workflow 7.4: View Previous Year
+**Important**: Only ONE category filter can be active at a time. Clicking a category chip toggles it. The Net Balance card ALWAYS shows the total balance regardless of filters - it has an info icon with tooltip "Unaffected by filters".
+
+### Workflow 7.4: Understand Statistics and Initial Balance Exclusion
+
+**As a user, I notice statistics behave differently:**
+
+**When viewing all transactions:**
+
+1. Total Income: €3,500.00 (includes all income)
+2. Total Expenses: €1,890.00 (includes all expenses)
+3. Average Transaction: €42.50 (calculated from 80 regular transactions)
+4. Net Balance: €1,610.00 (always shows total)
+5. Count: "Showing 81 of 81 transactions"
+
+**I expand the first transaction (row 1) and see:**
+
+- Date: 01/01/2025
+- Category: Manual Transactions
+- Description: Initial Balance
+- Amount: €50.00 (entry, green)
+- Transaction Type: chip with AccountBalance icon, "Initial Balance" label, info color
+- Tooltip: "Initial balance excluded from statistics (average, counts)"
+
+**I notice:**
+
+- Although I see 81 transactions in the table
+- Average Transaction excludes the Initial Balance (calculated from 80 transactions)
+- Transaction counts in statistics exclude Initial Balance
+- This is because Initial Balance is setup data, not operational activity
+
+**When I filter by [Manual Transactions]:**
+
+1. I see all 5 manual transaction types:
+   - Initial Balance (blue chip with AccountBalance icon)
+   - Cash Deposit (green chip with AttachMoney icon)
+   - Cash Withdrawal (orange chip with Money icon)
+   - Bank Transfer (purple chip with SwapHoriz icon)
+   - Correction (red chip with Edit icon)
+2. Statistics exclude Initial Balance but include other manual transactions
+3. Net Balance still shows €1,610.00 (unchanged)
+
+### Workflow 7.5: View Transaction Details
+
+**As a user, when I want to see transaction details:**
+
+1. I click the expand icon (chevron) on any transaction row
+2. Row expands to show:
+   - Full Description (if long)
+   - Transaction Type: chip with icon and localized name
+   - Attachments: if any (receipts, invoices)
+   - Notes: if any
+3. For manual transactions, I see the specific type:
+   - "Initial Balance" (blue, AccountBalance icon)
+   - "Cash Deposit" (green, AttachMoney icon)
+   - "Cash Withdrawal" (orange, Money icon)
+   - "Bank Transfer" (purple, SwapHoriz icon)
+   - "Correction" (red, Edit icon)
+4. For automatic transactions (from quotas, events, equipment), type is shown but less prominent
+5. I click expand icon again to collapse row
+
+### Workflow 7.6: Add Manual Transaction
+
+**As a user, when I need to record a cash deposit:**
+
+1. I click "Add Transaction" button (blue, top right)
+2. Dialog opens: "Add Manual Transaction"
+3. I see fields:
+   - Transaction Type dropdown: [Select Type]
+   - Amount: €0.00
+   - Description: ""
+   - Date: 2025-01-15 (today)
+4. I select "Cash Deposit" from dropdown
+5. I enter Amount: €150.00
+6. I enter Description: "Cash from event merchandise sales"
+7. I click "Save"
+8. Dialog closes
+9. Snackbar: "Manual transaction added successfully"
+10. Table refreshes, new transaction appears
+11. KPI cards update:
+    - Total Income increases by €150.00
+    - Net Balance increases by €150.00
+    - Average Transaction recalculates
+12. I expand the new row and see:
+    - Transaction Type: "Cash Deposit" (green chip, AttachMoney icon)
+
+### Workflow 7.7: View Previous Year
 
 **As a user, when I want to see 2024 finances:**
 
@@ -1313,8 +1410,9 @@ In the expanded event view, the "Movements" section shows a unified table with:
    - KPIs show 2024 totals
    - Table shows 2024 movements
    - Filters apply to 2024 data
+   - Net Balance shows 2024 total (unchanged by filters)
 
-### Workflow 7.5: Export CSV
+### Workflow 7.8: Export CSV
 
 **As a user, when I want the data in Excel:**
 
@@ -1325,25 +1423,34 @@ In the expanded event view, the "Movements" section shows a unified table with:
 5. All movements are included (or just filtered ones if filter active)
 6. I can now create my own charts/analysis
 
-### Workflow 7.6: Understand Financial Health
+### Workflow 7.9: Understand Financial Health
 
 **As a user, I interpret the balance page:**
 
-**Positive Balance (Green):**
+**Positive Net Balance (Green):**
 
-- Total Balance: €1,560.00 (green)
+- Net Balance: €1,560.00 (green)
 - Interpretation: Club is profitable, has reserves
 
-**Negative Balance (Red):**
+**Negative Net Balance (Red):**
 
-- Total Balance: €-340.00 (red)
+- Net Balance: €-340.00 (red)
 - Interpretation: Club is spending more than earning, needs more revenue
 
 **Category Analysis:**
 
-- Quotas: High entries (good - stable income)
+- Quotas: High income (good - stable revenue)
 - Events: Varies (check if profitable per event)
 - Equipment: Shows stock investment vs sales
+- Manual Transactions: Track cash flow and corrections
+
+**Key Insights:**
+
+- Net Balance ALWAYS shows total (unaffected by category filters)
+- Average Transaction excludes Initial Balance (setup data)
+- Transaction counts exclude Initial Balance
+- Each manual transaction type has a distinct icon and color
+- Pager shows actual values like "1-30 of 145" not placeholders
 
 This helps me make decisions like:
 
@@ -1351,6 +1458,7 @@ This helps me make decisions like:
 - Increase event fees?
 - Reduce equipment stock?
 - Find more sponsors?
+- Adjust cash reserves?
 
 ---
 
