@@ -14,6 +14,7 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject ISnackbar Snackbar
 @inject TransactionService TransactionService
+@inject PathRules PathRules
 
 <PageTitle>@L["FinancialBalance"] - @L["BrandName"]</PageTitle>
 
@@ -1258,8 +1259,7 @@
                 try
                 {
                     // Save attachment to database attachments folder
-                    var pathRules = new PathRules(new DatabasePathProvider());
-                    var attachmentsDir = pathRules.GetAttachmentsDir();
+                    var attachmentsDir = PathRules.GetAttachmentsDir();
                     Directory.CreateDirectory(attachmentsDir);
 
                     var sanitizedFileName = Path.GetFileName(selectedAttachment.Name);
@@ -1327,32 +1327,38 @@
         try
         {
             var builder = new StringBuilder();
-            builder.AppendLine("Date,DayOfWeek,Category,Description,Person,Event,Income�,Expense�,Balance�,RunningBalance�,PaymentMethod,ReceiptNumber,Item,Quantity,UnitPrice�,Notes");
+            
+            // Create CSV header using CsvExportHelper
+            builder.AppendLine(CsvExportHelper.CreateHeaderRow(
+                "Date", "DayOfWeek", "Category", "Description", "Person", "Event",
+                "Income€", "Expense€", "Balance€", "RunningBalance€",
+                "PaymentMethod", "ReceiptNumber", "Item", "Quantity", "UnitPrice€", "Notes"
+            ));
 
             foreach (var item in items)
             {
                 builder.AppendLine(string.Join(',', new[]
                 {
-                    item.DataEvento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                    item.DataEvento.ToString("dddd", new CultureInfo("pt-PT")),
-                    EscapeForCsv(item.Categoria),
-                    EscapeForCsv(item.TipoEvento),
-                    EscapeForCsv(item.PersonNome),
-                    EscapeForCsv(item.EventoNome),
-                    FormatCentsCsv(item.Receitas),
-                    FormatCentsCsv(item.Despesas),
-                    FormatCentsCsv(item.Saldo),
-                    FormatCentsCsv(item.RunningBalanceCents),
-                    EscapeForCsv(item.PaymentMethod),
-                    EscapeForCsv(item.ReceiptNumber),
-                    EscapeForCsv(item.ItemName),
+                    CsvExportHelper.FormatDateCsv(item.DataEvento),
+                    CsvExportHelper.EscapeForCsv(item.DataEvento.ToString("dddd", new CultureInfo("pt-PT"))),
+                    CsvExportHelper.EscapeForCsv(item.Categoria),
+                    CsvExportHelper.EscapeForCsv(item.TipoEvento),
+                    CsvExportHelper.EscapeForCsv(item.PersonNome),
+                    CsvExportHelper.EscapeForCsv(item.EventoNome),
+                    CsvExportHelper.FormatCentsCsv(item.Receitas),
+                    CsvExportHelper.FormatCentsCsv(item.Despesas),
+                    CsvExportHelper.FormatCentsCsv(item.Saldo),
+                    CsvExportHelper.FormatCentsCsv(item.RunningBalanceCents),
+                    CsvExportHelper.EscapeForCsv(item.PaymentMethod),
+                    CsvExportHelper.EscapeForCsv(item.ReceiptNumber),
+                    CsvExportHelper.EscapeForCsv(item.ItemName),
                     item.Quantity?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-                    FormatNullableCentsCsv(item.UnitPriceCents),
-                    EscapeForCsv(item.Detalhes)
+                    CsvExportHelper.FormatNullableCentsCsv(item.UnitPriceCents),
+                    CsvExportHelper.EscapeForCsv(item.Detalhes)
                 }));
             }
 
-            var exportDir = new PathRules(new DatabasePathProvider()).GetExportsDir();
+            var exportDir = PathRules.GetExportsDir();
             Directory.CreateDirectory(exportDir);
             
             var fileName = startDate.HasValue && endDate.HasValue
@@ -1383,18 +1389,6 @@
             System.Diagnostics.Debug.WriteLine(ex);
         }
     }
-
-    private static string EscapeForCsv(string? value)
-    {
-        var sanitized = (value ?? string.Empty).Replace("\"", "\"\"");
-        return $"\"{sanitized}\"";
-    }
-
-    private static string FormatCentsCsv(int cents)
-        => (cents / 100.0m).ToString("0.00", CultureInfo.InvariantCulture);
-
-    private static string FormatNullableCentsCsv(int? cents)
-        => cents.HasValue ? (cents.Value / 100.0m).ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
 
     private static bool IsManualTransaction(TransactionType type)
         => type is TransactionType.InitialBalance

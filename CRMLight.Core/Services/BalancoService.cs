@@ -56,65 +56,7 @@ public class BalancoService(TransactionService transactionService, AppDbContext 
 
         var transactions = await _transactionService.GetTransactionsForYearAsync(year);
 
-        // Sort chronologically FIRST (oldest to newest) for running balance calculation
-        var sortedTransactions = transactions
-            .OrderBy(t => t.TransactionDate)
-            .ThenBy(t => t.CreatedUtc)
-            .ThenBy(t => t.ID)
-            .ToList();
-
-        var balancoItems = new List<BalancoItem>();
-
-        foreach (var t in sortedTransactions)
-        {
-            var item = new BalancoItem
-            {
-                TransactionId = t.ID,
-                SourceType = BalancoItemSources.Transaction,
-                Categoria = MapTransactionTypeToCategory(t.Type),
-                TransactionType = t.Type,
-                DataEvento = t.TransactionDate,
-                TipoEvento = t.Description,
-                Receitas = t.IncomeCents,
-                Despesas = t.ExpenseCents,
-                IsProjection = t.IsProjected,
-
-                // Source entity links
-                EventoId = t.EventoId,
-                EventoNome = t.Evento?.NomeEvento,
-                EventoTipo = t.Evento?.TipoEvento,
-                EventoLancamentoId = t.EventoLancamentoId,
-                EquipmentSaleId = t.EquipmentSaleId,
-                ReceiptId = t.ReceiptId,
-                ReceiptNumber = t.Receipt?.Number,
-                ReceiptReference = t.Receipt?.Reference,
-
-                // Actor information (Person)
-                PersonId = t.PersonId,
-                PersonNome = t.Person?.NomeCompleto,
-
-                // Details
-                Detalhes = t.Notes,
-                PaymentMethod = t.PaymentMethod,
-                ExternalReference = t.ExternalReference,
-
-                // Attachments
-                AttachmentCount = t.Attachments.Count,
-                AttachmentUrl = t.Attachments.FirstOrDefault()?.FilePath,
-                DriveFileId = t.Attachments.FirstOrDefault()?.DriveFileId,
-
-                // Equipment sale details (if applicable)
-                ItemName = t.EquipmentSale?.Item?.Name,
-                Quantity = t.EquipmentSale?.Quantity,
-                UnitPriceCents = t.EquipmentSale?.UnitPriceCents
-            };
-
-            // Calculate running balance (like a bank statement)
-            runningBalanceCents += item.Saldo;
-            item.RunningBalanceCents = runningBalanceCents;
-
-            balancoItems.Add(item);
-        }
+        var balancoItems = BuildBalancoItems(transactions, ref runningBalanceCents);
 
         _logger?.LogInformation(
             "Built {Count} balance items for {Year} (Income={Income}, Expense={Expense}, Net={Net})",
@@ -141,6 +83,26 @@ public class BalancoService(TransactionService transactionService, AppDbContext 
 
         var transactions = await _transactionService.GetTransactionsByDateRangeAsync(startDate, endDate);
 
+        var balancoItems = BuildBalancoItems(transactions, ref runningBalanceCents);
+
+        _logger?.LogInformation(
+            "Built {Count} balance items for date range (Income={Income}, Expense={Expense}, Net={Net})",
+            balancoItems.Count,
+            balancoItems.Sum(b => b.Receitas),
+            balancoItems.Sum(b => b.Despesas),
+            balancoItems.Sum(b => b.Saldo));
+
+        return balancoItems;
+    }
+
+    /// <summary>
+    /// Builds a list of BalancoItems from transactions with running balance calculation.
+    /// </summary>
+    /// <param name="transactions">The transactions to convert to BalancoItems</param>
+    /// <param name="runningBalanceCents">The opening balance (will be updated as items are processed)</param>
+    /// <returns>List of BalancoItems with running balance calculated chronologically</returns>
+    private List<BalancoItem> BuildBalancoItems(List<Transaction> transactions, ref int runningBalanceCents)
+    {
         // Sort chronologically FIRST (oldest to newest) for running balance calculation
         var sortedTransactions = transactions
             .OrderBy(t => t.TransactionDate)
@@ -152,47 +114,7 @@ public class BalancoService(TransactionService transactionService, AppDbContext 
 
         foreach (var t in sortedTransactions)
         {
-            var item = new BalancoItem
-            {
-                TransactionId = t.ID,
-                SourceType = BalancoItemSources.Transaction,
-                Categoria = MapTransactionTypeToCategory(t.Type),
-                TransactionType = t.Type,
-                DataEvento = t.TransactionDate,
-                TipoEvento = t.Description,
-                Receitas = t.IncomeCents,
-                Despesas = t.ExpenseCents,
-                IsProjection = t.IsProjected,
-
-                // Source entity links
-                EventoId = t.EventoId,
-                EventoNome = t.Evento?.NomeEvento,
-                EventoTipo = t.Evento?.TipoEvento,
-                EventoLancamentoId = t.EventoLancamentoId,
-                EquipmentSaleId = t.EquipmentSaleId,
-                ReceiptId = t.ReceiptId,
-                ReceiptNumber = t.Receipt?.Number,
-                ReceiptReference = t.Receipt?.Reference,
-
-                // Actor information (Person)
-                PersonId = t.PersonId,
-                PersonNome = t.Person?.NomeCompleto,
-
-                // Details
-                Detalhes = t.Notes,
-                PaymentMethod = t.PaymentMethod,
-                ExternalReference = t.ExternalReference,
-
-                // Attachments
-                AttachmentCount = t.Attachments.Count,
-                AttachmentUrl = t.Attachments.FirstOrDefault()?.FilePath,
-                DriveFileId = t.Attachments.FirstOrDefault()?.DriveFileId,
-
-                // Equipment sale details (if applicable)
-                ItemName = t.EquipmentSale?.Item?.Name,
-                Quantity = t.EquipmentSale?.Quantity,
-                UnitPriceCents = t.EquipmentSale?.UnitPriceCents
-            };
+            var item = MapTransactionToBalancoItem(t);
 
             // Calculate running balance (like a bank statement)
             runningBalanceCents += item.Saldo;
@@ -201,14 +123,55 @@ public class BalancoService(TransactionService transactionService, AppDbContext 
             balancoItems.Add(item);
         }
 
-        _logger?.LogInformation(
-            "Built {Count} balance items for date range (Income={Income}, Expense={Expense}, Net={Net})",
-            balancoItems.Count,
-            balancoItems.Sum(b => b.Receitas),
-            balancoItems.Sum(b => b.Despesas),
-            balancoItems.Sum(b => b.Saldo));
-
         return balancoItems;
+    }
+
+    /// <summary>
+    /// Maps a Transaction entity to a BalancoItem view model.
+    /// </summary>
+    private static BalancoItem MapTransactionToBalancoItem(Transaction t)
+    {
+        return new BalancoItem
+        {
+            TransactionId = t.ID,
+            SourceType = BalancoItemSources.Transaction,
+            Categoria = MapTransactionTypeToCategory(t.Type),
+            TransactionType = t.Type,
+            DataEvento = t.TransactionDate,
+            TipoEvento = t.Description,
+            Receitas = t.IncomeCents,
+            Despesas = t.ExpenseCents,
+            IsProjection = t.IsProjected,
+
+            // Source entity links
+            EventoId = t.EventoId,
+            EventoNome = t.Evento?.NomeEvento,
+            EventoTipo = t.Evento?.TipoEvento,
+            EventoLancamentoId = t.EventoLancamentoId,
+            EquipmentSaleId = t.EquipmentSaleId,
+            ReceiptId = t.ReceiptId,
+            ReceiptNumber = t.Receipt?.Number,
+            ReceiptReference = t.Receipt?.Reference,
+
+            // Actor information (Person)
+            PersonId = t.PersonId,
+            PersonNome = t.Person?.NomeCompleto,
+
+            // Details
+            Detalhes = t.Notes,
+            PaymentMethod = t.PaymentMethod,
+            ExternalReference = t.ExternalReference,
+
+            // Attachments
+            AttachmentCount = t.Attachments.Count,
+            AttachmentUrl = t.Attachments.FirstOrDefault()?.FilePath,
+            DriveFileId = t.Attachments.FirstOrDefault()?.DriveFileId,
+
+            // Equipment sale details (if applicable)
+            ItemName = t.EquipmentSale?.Item?.Name,
+            Quantity = t.EquipmentSale?.Quantity,
+            UnitPriceCents = t.EquipmentSale?.UnitPriceCents
+        };
     }
 
     /// <summary>
