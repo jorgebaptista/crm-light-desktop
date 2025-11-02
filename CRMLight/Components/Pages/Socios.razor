@@ -12,11 +12,22 @@
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Core.Services.PersonService PersonService
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
+@inject CRMLight.Services.Env.PathRules PathRules
 @using System.Diagnostics
 @using Microsoft.Maui.ApplicationModel
 @using CRMLight.Core.Utils
+@using System.Text
+@using System.IO
 
 <div class="d-flex align-center justify-end mb-2">
+    <MudButton Color="Color.Primary" 
+               Variant="Variant.Filled" 
+               StartIcon="@Icons.Material.Filled.FileDownload"
+               OnClick="ExportCsv"
+               Disabled="@(!ViewModel.PersonsFiltered.Any())"
+               Class="me-2">
+        @L["ExportCsv"]
+    </MudButton>
     <MudChip T="string" Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small" Class="me-2">@L["FilterBirthdaysOnly"]</MudChip>
     <MudTooltip Text="@L["BirthdaysThisWeek"]">
         <MudSwitch Value="ViewModel.ShowBirthdaysThisWeek"
@@ -1043,6 +1054,86 @@
         );
 
         StateHasChanged();
+    }
+
+    private async Task ExportCsv()
+    {
+        try
+        {
+            var items = ViewModel.PersonsFiltered.OrderBy(s => s.ID).ToList();
+            if (!items.Any())
+            {
+                Snackbar.Add(L["NoDataToExport"], Severity.Warning);
+                return;
+            }
+
+            var rows = new List<string>
+            {
+                CsvExportHelper.CreateHeaderRow(
+                    L["ID"],
+                    L["FullName"],
+                    L["Status"],
+                    L["Email"],
+                    L["Phone"],
+                    L["BirthDate"],
+                    L["MembershipStartDate"],
+                    L["FeeDueDate"],
+                    L["FeeType"],
+                    L["NIF"],
+                    L["CitizenCard"],
+                    L["Address"],
+                    L["IBAN"]
+                )
+            };
+
+            foreach (var member in items)
+            {
+                rows.Add(CsvExportHelper.CreateDataRow(
+                    member.ID,
+                    member.NomeCompleto,
+                    L[GetStatusKey(member)],
+                    member.Email,
+                    member.Telemovel,
+                    CsvExportHelper.FormatNullableDateCsv(member.DataNascimento),
+                    CsvExportHelper.FormatNullableDateCsv(member.DataAdesao),
+                    CsvExportHelper.FormatNullableDateCsv(member.DataVencimentoQuotas),
+                    member.TipoQuota.HasValue ? L[member.TipoQuota.Value.GetResourceKey()] : "",
+                    member.NIF,
+                    member.CartaoCidadao,
+                    member.Morada,
+                    member.IBAN
+                ));
+            }
+
+            var csv = CsvExportHelper.BuildCsvDocument(rows);
+            var fileName = CsvExportHelper.SanitizeCsvFileName($"Socios_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+            var exportDir = PathRules.GetExportsDir();
+            Directory.CreateDirectory(exportDir);
+            var filePath = Path.Combine(exportDir, fileName);
+
+            await File.WriteAllTextAsync(filePath, csv, Encoding.UTF8);
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            
+            Logger.LogInformation("Exported {Count} members to {FilePath}", items.Count, filePath);
+
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = exportDir,
+                    UseShellExecute = true
+                });
+            }
+            catch
+            {
+                // Swallow: opening the folder is a convenience only.
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to export members CSV");
+            Snackbar.Add(L["ExportFailed"], Severity.Error);
+        }
     }
 }
 

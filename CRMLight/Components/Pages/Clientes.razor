@@ -5,8 +5,22 @@
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
+@inject CRMLight.Services.Env.PathRules PathRules
 @using Microsoft.Extensions.Logging
 @using System.ComponentModel.DataAnnotations
+@using System.Text
+@using System.IO
+@using CRMLight.Core.Utils
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.FlexEnd" Class="mb-2">
+    <MudButton Color="Color.Primary" 
+               Variant="Variant.Filled" 
+               StartIcon="@Icons.Material.Filled.FileDownload"
+               OnClick="ExportCsv"
+               Disabled="@(!ViewModel.PersonsFiltered.Any())">
+        @L["ExportCsv"]
+    </MudButton>
+</MudStack>
 
 <CrudPage TEntity="Person"
           Items="@ViewModel.PersonsFiltered"
@@ -386,6 +400,80 @@
     private void ClosePromoteDialog()
     {
         showPromoteDialog = false;
+    }
+
+    private async Task ExportCsv()
+    {
+        try
+        {
+            var items = ViewModel.PersonsFiltered.OrderBy(c => c.ID).ToList();
+            if (!items.Any())
+            {
+                Snackbar.Add(L["NoDataToExport"], Severity.Warning);
+                return;
+            }
+
+            var rows = new List<string>
+            {
+                CsvExportHelper.CreateHeaderRow(
+                    L["ID"],
+                    L["Status"],
+                    L["FullName"],
+                    L["CitizenCard"],
+                    L["NIF"],
+                    L["Email"],
+                    L["Phone"],
+                    L["BirthDate"],
+                    L["Address"],
+                    L["IBAN"]
+                )
+            };
+
+            foreach (var client in items)
+            {
+                rows.Add(CsvExportHelper.CreateDataRow(
+                    client.ID,
+                    L[client.Status.ToString()],
+                    client.NomeCompleto,
+                    client.CartaoCidadao,
+                    client.NIF,
+                    client.Email,
+                    client.Telemovel,
+                    CsvExportHelper.FormatNullableDateCsv(client.DataNascimento),
+                    client.Morada,
+                    client.IBAN
+                ));
+            }
+
+            var csv = CsvExportHelper.BuildCsvDocument(rows);
+            var fileName = CsvExportHelper.SanitizeCsvFileName($"Clientes_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+            var exportDir = PathRules.GetExportsDir();
+            Directory.CreateDirectory(exportDir);
+            var filePath = Path.Combine(exportDir, fileName);
+
+            await File.WriteAllTextAsync(filePath, csv, Encoding.UTF8);
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            
+            Logger.LogInformation("Exported {Count} clients to {FilePath}", items.Count, filePath);
+
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = exportDir,
+                    UseShellExecute = true
+                });
+            }
+            catch
+            {
+                // Swallow: opening the folder is a convenience only.
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to export clients CSV");
+            Snackbar.Add(L["ExportFailed"], Severity.Error);
+        }
     }
 }
 

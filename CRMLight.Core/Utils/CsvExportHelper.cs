@@ -147,13 +147,13 @@ public static class CsvExportHelper
         // Remove invalid filename characters
         var invalidChars = Path.GetInvalidFileNameChars();
         var sanitized = string.Join("_", baseName.Split(invalidChars, StringSplitOptions.RemoveEmptyEntries));
-        
+
         // Ensure it ends with .csv
         if (!sanitized.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
         {
             sanitized += ".csv";
         }
-        
+
         return sanitized;
     }
 }

@@ -22,7 +22,7 @@ public class BalancoViewModelManualTransactionTests : IDisposable
     public BalancoViewModelManualTransactionTests()
     {
         (_context, _connection) = TestDbContextFactory.CreateInMemorySqliteDb();
-        
+
         _transactionService = new TransactionService(_context);
         _balancoService = new BalancoService(_transactionService, _context);
         _viewModel = new BalancoViewModel(_balancoService);
@@ -92,7 +92,7 @@ public class BalancoViewModelManualTransactionTests : IDisposable
 
         // Assert
         Assert.Equal(3, _viewModel.BalancoItems.Count);
-        
+
         // Check running balance progression (newest first in default view)
         var items = _viewModel.BalancoItems.OrderBy(i => i.DataEvento).ToList();
         Assert.Equal(100000, items[0].RunningBalanceCents); // €1,000
@@ -241,7 +241,7 @@ public class BalancoViewModelManualTransactionTests : IDisposable
 
         // Assert
         Assert.Equal(3, _viewModel.BalancoItems.Count);
-        
+
         var initialBalance = _viewModel.BalancoItems.First(i => i.TipoEvento == "Opening balance");
         var quotaPayment = _viewModel.BalancoItems.First(i => i.TipoEvento == "Quota payment");
         var cashDonation = _viewModel.BalancoItems.First(i => i.TipoEvento == "Cash donation");
@@ -256,7 +256,7 @@ public class BalancoViewModelManualTransactionTests : IDisposable
     {
         // Arrange
         var year = 2025;
-        
+
         await _transactionService.CreateManualTransactionAsync(
             type: TransactionType.InitialBalance,
             transactionDate: new DateTime(year, 1, 1),
@@ -283,7 +283,7 @@ public class BalancoViewModelManualTransactionTests : IDisposable
     {
         // Arrange
         var year = 2025;
-        
+
         await _transactionService.CreateManualTransactionAsync(
             type: TransactionType.CashWithdrawal,
             transactionDate: new DateTime(year, 1, 1),
@@ -310,7 +310,7 @@ public class BalancoViewModelManualTransactionTests : IDisposable
     {
         // Arrange
         var year = 2025;
-        
+
         await _transactionService.CreateManualTransactionAsync(
             type: TransactionType.InitialBalance,
             transactionDate: new DateTime(year, 1, 1),
@@ -383,7 +383,7 @@ public class BalancoViewModelManualTransactionTests : IDisposable
     {
         // Arrange
         var year = 2025;
-        
+
         var transaction = await _transactionService.CreateManualTransactionAsync(
             type: TransactionType.CashDeposit,
             transactionDate: new DateTime(year, 1, 1),
@@ -433,7 +433,7 @@ public class BalancoViewModelManualTransactionTests : IDisposable
     {
         // Arrange
         var year = 2025;
-        
+
         // Add transactions in mixed order
         await _transactionService.CreateManualTransactionAsync(
             type: TransactionType.CashDeposit,

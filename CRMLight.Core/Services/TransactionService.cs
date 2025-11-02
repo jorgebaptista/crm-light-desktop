@@ -310,8 +310,8 @@ public class TransactionService(AppDbContext context, ILogger<TransactionService
         int? personId = null)
     {
         // Validate that this is a manual transaction type
-        if (type is not (TransactionType.InitialBalance or TransactionType.CashDeposit or 
-                        TransactionType.CashWithdrawal or TransactionType.BankTransfer or 
+        if (type is not (TransactionType.InitialBalance or TransactionType.CashDeposit or
+                        TransactionType.CashWithdrawal or TransactionType.BankTransfer or
                         TransactionType.Correction))
         {
             throw new ArgumentException($"Transaction type {type} is not a manual transaction type", nameof(type));

@@ -1,11 +1,15 @@
 @page "/equipamento"
 @using CRMLight.Components.Shared
 @using Microsoft.Extensions.Logging
+@using System.Text
+@using System.IO
+@using CRMLight.Core.Utils
 @inject CRMLight.Core.ViewModels.EquipmentViewModel ViewModel
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubProfileStore
+@inject CRMLight.Services.Env.PathRules PathRules
 @inject CRMLight.Core.Data.AppDbContext DbContext
 @inject CRMLight.Services.GoogleDrive.GoogleDriveBackupService DriveService
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
@@ -13,6 +17,16 @@
 @inject ILogger<Equipamento> Logger
 
 <PageTitle>@L["Equipment"] - @L["BrandName"]</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.FlexEnd" Class="mb-2">
+    <MudButton Color="Color.Primary" 
+               Variant="Variant.Filled" 
+               StartIcon="@Icons.Material.Filled.FileDownload"
+               OnClick="ExportCsv"
+               Disabled="@(!ViewModel.Items.Any())">
+        @L["ExportCsv"]
+    </MudButton>
+</MudStack>
 
 <CrudPage TEntity="CRMLight.Core.Models.EquipmentItem"
           Items="@ViewModel.Items"
@@ -734,6 +748,68 @@
             showGenerateReceiptDialog = false;
             saleToGenerateReceipt = null;
             StateHasChanged();
+        }
+    }
+
+    private async Task ExportCsv()
+    {
+        try
+        {
+            var items = ViewModel.Items.OrderBy(i => i.ID).ToList();
+            if (!items.Any())
+            {
+                Snackbar.Add(L["NoDataToExport"], Severity.Warning);
+                return;
+            }
+
+            var rows = new List<string>
+            {
+                CsvExportHelper.CreateHeaderRow(
+                    L["ID"],
+                    L["Name"],
+                    L["StockLeft"]
+                )
+            };
+
+            foreach (var item in items)
+            {
+                var stockLeft = ViewModel.GetStockLeftForItem(item.ID);
+
+                rows.Add(CsvExportHelper.CreateDataRow(
+                    item.ID,
+                    item.Name,
+                    stockLeft
+                ));
+            }
+
+            var csv = CsvExportHelper.BuildCsvDocument(rows);
+            var fileName = CsvExportHelper.SanitizeCsvFileName($"Equipamento_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+            var exportDir = PathRules.GetExportsDir();
+            Directory.CreateDirectory(exportDir);
+            var filePath = Path.Combine(exportDir, fileName);
+
+            await File.WriteAllTextAsync(filePath, csv, Encoding.UTF8);
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            
+            Logger.LogInformation("Exported {Count} equipment items to {FilePath}", items.Count, filePath);
+
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = exportDir,
+                    UseShellExecute = true
+                });
+            }
+            catch
+            {
+                // Swallow: opening the folder is a convenience only.
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to export equipment CSV");
+            Snackbar.Add(L["ExportFailed"], Severity.Error);
         }
     }
 }

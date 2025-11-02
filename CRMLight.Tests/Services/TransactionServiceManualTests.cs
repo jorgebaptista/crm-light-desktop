@@ -406,7 +406,7 @@ public class TransactionServiceManualTests : IDisposable
         // Assert
         var allTransactions = await _context.Transactions.ToListAsync();
         Assert.Equal(5, allTransactions.Count);
-        
+
         // Verify each type exists
         Assert.Contains(allTransactions, t => t.Type == TransactionType.InitialBalance);
         Assert.Contains(allTransactions, t => t.Type == TransactionType.CashDeposit);

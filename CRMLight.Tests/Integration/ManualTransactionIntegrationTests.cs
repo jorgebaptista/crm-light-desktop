@@ -227,17 +227,17 @@ public class ManualTransactionIntegrationTests : IDisposable
         var totalIncome = transactions
             .Where(t => !t.IsVoided)
             .Sum(t => t.IncomeCents);
-        
+
         var totalExpense = transactions
             .Where(t => !t.IsVoided)
             .Sum(t => t.ExpenseCents);
 
         // Opening: €5,000 + (12 × €100) = €6,200
         Assert.Equal(620000, totalIncome);
-        
+
         // Expenses: 4 × €250 = €1,000
         Assert.Equal(100000, totalExpense);
-        
+
         // Net: €6,200 - €1,000 = €5,200
         var netBalance = totalIncome - totalExpense;
         Assert.Equal(520000, netBalance);
@@ -281,7 +281,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         var totalIncome = imported.Sum(t => t.IncomeCents);
         var totalExpense = imported.Sum(t => t.ExpenseCents);
         var netBalance = totalIncome - totalExpense;
-        
+
         // €3,000 + €500 - €250 = €3,250
         Assert.Equal(325000, netBalance);
     }
@@ -316,7 +316,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         // Assert
         var allTransactions = await _context.Transactions.ToListAsync();
         var totalNet = allTransactions.Sum(t => t.NetAmountCents);
-        
+
         Assert.Equal(0, totalNet); // Should balance out
         Assert.Contains($"Reversing duplicate transaction ID {transaction1.ID}", correction.Notes);
     }
