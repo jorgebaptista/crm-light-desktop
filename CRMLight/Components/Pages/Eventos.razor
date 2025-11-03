@@ -6,6 +6,7 @@
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubProfileStore
+@inject CRMLight.Services.Env.PathRules PathRules
 @inject CRMLight.Core.Data.AppDbContext DbContext
 @inject CRMLight.Services.GoogleDrive.GoogleDriveBackupService DriveService
 @inject MudBlazor.ISnackbar Snackbar
@@ -13,6 +14,20 @@
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.Extensions.Logging
+@using System.Text
+@using System.IO
+@using CRMLight.Core.Utils
+
+<div class="d-flex align-center justify-end mb-2">
+    <MudButton Color="Color.Primary" 
+               Variant="Variant.Filled" 
+               StartIcon="@Icons.Material.Filled.FileDownload"
+               OnClick="ExportCsv"
+               Disabled="@(!ViewModel.Eventos.Any())"
+               Class="me-2">
+        @L["ExportCsv"]
+    </MudButton>
+</div>
 
 <CrudPage TEntity="Evento"
           Items="@ViewModel.Eventos"
@@ -51,10 +66,6 @@
         <MudTh>
             <MudTableSortLabel T="Evento" SortBy="e => e.DataEvento">@L["EventDate"]</MudTableSortLabel>
         </MudTh>
-        @* TODO: Re-implement participant count using EventoPerson after migration *@
-        @* <MudTh>
-            <MudTableSortLabel T="Evento" SortBy="@(e => 0)">@L["Participants"]</MudTableSortLabel>
-        </MudTh> *@
         <MudTh>
             <MudTableSortLabel T="Evento" SortBy="@(e => ViewModel.GetFinancesFor(e.ID).NetBalanceCents)">@L["Balance"]</MudTableSortLabel>
         </MudTh>
@@ -71,7 +82,6 @@
         <MudTd DataLabel="@L["EventDate"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             @context.DataEvento.ToString("dd/MM/yyyy")
         </MudTd>
-        @* TODO: Re-implement participant count display using EventoPerson *@
         <MudTd DataLabel="@L["Balance"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             @{ 
                 var finances = ViewModel.GetFinancesFor(context.ID);
@@ -91,13 +101,7 @@
                     <MudItem xs="12" md="6">
                         <EntityDetailField Label="@L["EventStatus"]">
                             <ValueContent>
-                                <MudChip T="string" 
-                                         Size="Size.Small" 
-                                         Color="@GetEventStatusColor(context)"
-                                         Icon="@GetEventStatusIcon(context)"
-                                         Class="inline-flex-auto">
-                                    @GetEventStatusText(context)
-                                </MudChip>
+                                <EventStatusChip Evento="@context" />
                             </ValueContent>
                         </EntityDetailField>
                     </MudItem>
@@ -121,31 +125,7 @@
                     <MudItem xs="12" md="12">
                         <EntityDetailField Label="@L["Participants"]">
                             <ValueContent>
-                                @{
-                                    var participants = ViewModel.GetParticipantsFor(context.ID)
-                                        .Where(p => !p.IsVoided)
-                                        .ToList();
-                                    var memberCount = participants.Count(p => p.Person?.Status == PersonStatus.Socio);
-                                    var clientCount = participants.Count(p => p.Person?.Status == PersonStatus.Cliente);
-                                    var totalCount = participants.Count;
-                                }
-                                <MudStack Row="true" Spacing="2">
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.People">
-                                        @totalCount @L["Total"]
-                                    </MudChip>
-                                    @if (memberCount > 0)
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Filled.CardMembership">
-                                            @memberCount @L["Members"]
-                                        </MudChip>
-                                    }
-                                    @if (clientCount > 0)
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Default" Icon="@Icons.Material.Filled.Person">
-                                            @clientCount @L["Clients"]
-                                        </MudChip>
-                                    }
-                                </MudStack>
+                                <ParticipantCountChips Participants="@ViewModel.GetParticipantsFor(context.ID)" />
                             </ValueContent>
                         </EntityDetailField>
                     </MudItem>
@@ -159,154 +139,10 @@
                         </MudButton>
                     </MudItem>
 
-                    <!-- Financial Summary Card - Much Clearer UX -->
-                    <MudItem xs="12">
-                        <SectionSubtitle Typo="Typo.h6" Color="Color.Primary">
-                            <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" /> @L["EventFinances"]
-                        </SectionSubtitle>
-                        <MudDivider Class="mb-3" />
-
-                        @{ 
-                            var movements = ViewModel.GetLancamentosFor(context.ID);
-                            var finances = ViewModel.GetFinancesFor(context.ID);
-                        }
-
-                        <!-- Financial Summary Cards -->
-                        <MudGrid Class="mb-4">
-                            <MudItem xs="12" md="3">
-                                <MoneyStatCard Icon="@Icons.Material.Filled.People"
-                                               IconColor="Color.Success"
-                                               ValueCents="finances.ParticipantIncomeCents"
-                                               Label="@L["ParticipantIncome"]"
-                                               IsLoading="false"
-                                               ProgressColor="Color.Success"
-                                               ProgressValue="40" />
-                            </MudItem>
-                            <MudItem xs="12" md="3">
-                                <MoneyStatCard Icon="@Icons.Material.Filled.AttachMoney"
-                                               IconColor="Color.Primary"
-                                               ValueCents="finances.AdditionalIncomeCents"
-                                               Label="@L["Entries"]"
-                                               IsLoading="false"
-                                               ProgressColor="Color.Primary"
-                                               ProgressValue="55" />
-                            </MudItem>
-                            <MudItem xs="12" md="3">
-                                <MoneyStatCard Icon="@Icons.Material.Filled.ReceiptLong"
-                                               IconColor="Color.Warning"
-                                               ValueCents="finances.TotalExpensesCents"
-                                               Label="@L["Expenses"]"
-                                               IsLoading="false"
-                                               ProgressColor="Color.Warning"
-                                               ProgressValue="45" />
-                            </MudItem>
-                            <MudItem xs="12" md="3">
-                                <MoneyStatCard Icon="@(finances.NetBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
-                                               IconColor="@(finances.NetBalanceCents >= 0 ? Color.Success : Color.Error)"
-                                               ValueCents="finances.NetBalanceCents"
-                                               Label="@L["Net"]"
-                                               IsLoading="false"
-                                               ProgressColor="@(finances.NetBalanceCents >= 0 ? Color.Success : Color.Error)"
-                                               ProgressValue="75" />
-                            </MudItem>
-                        </MudGrid>
-
-                        @* Financial Movements Section - Full width *@
-                        <MudItem xs="12" Class="mt-4">
-                            <EntityDetailSectionHeader Label="@L["Movements"]" Icon="@Icons.Material.Filled.Receipt" WrapInItem="false" />
-                            
-                            <MudButton Color="Color.Primary" 
-                                       Variant="Variant.Filled" 
-                                       StartIcon="@Icons.Material.Filled.Add"
-                                       OnClick="@(() => ShowAddLancamentoDialog(context.ID))"
-                                       Class="mb-3">
-                                @L["AddMovement"]
-                            </MudButton>
-
-                            @{ 
-                                var allTransactions = ViewModel.GetTransactionsFor(context.ID);
-                            }
-
-                            @if (allTransactions.Any())
-                            {
-                                <MudTable Items="@allTransactions" dense Hover="true" Class="mb-2">
-                                    <HeaderContent>
-                                        <MudTh>@L["Date"]</MudTh>
-                                        <MudTh>@L["Type"]</MudTh>
-                                        <MudTh>@L["Description"]</MudTh>
-                                        <MudTh>@L["Notes"]</MudTh>
-                                        <MudTh Class="text-center">@L["Revenue"]</MudTh>
-                                        <MudTh Class="text-center">@L["Expense"]</MudTh>
-                                    </HeaderContent>
-                                    <RowTemplate Context="t">
-                                        <MudTd>
-                                            @t.Date.ToString("dd/MM/yyyy")
-                                        </MudTd>
-                                        <MudTd>
-                                            @if (t.Type == "Participant")
-                                            {
-                                                <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Person">
-                                                    @L["Participant"]
-                                                </MudChip>
-                                            }
-                                            else if (t.Type == "Income")
-                                            {
-                                                <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Filled.AttachMoney">
-                                                    @L["Entry"]
-                                                </MudChip>
-                                            }
-                                            else if (t.Type == "Expense")
-                                            {
-                                                <MudChip T="string" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Filled.ReceiptLong">
-                                                    @L["Expense"]
-                                                </MudChip>
-                                            }
-                                        </MudTd>
-                                        <MudTd>
-                                            <MudText Class="fw-semibold">@t.Description</MudText>
-                                            @if (t.IsVoided)
-                                            {
-                                                <StatusChip IsVoided="true" />
-                                            }
-                                        </MudTd>
-                                        <MudTd>
-                                            <MudText Typo="Typo.caption">@(string.IsNullOrWhiteSpace(t.Notes) ? "-" : t.Notes)</MudText>
-                                        </MudTd>
-                                        <MudTd Class="text-center">
-                                            @if (t.IncomeCents > 0)
-                                            {
-                                                <MudChip T="string" Size="Size.Small" Color="Color.Success">
-                                                    @MoneyUtils.FormatEuro(t.IncomeCents)
-                                                </MudChip>
-                                            }
-                                            else
-                                            {
-                                                <MudText>-</MudText>
-                                            }
-                                        </MudTd>
-                                        <MudTd Class="text-center">
-                                            @if (t.ExpenseCents > 0)
-                                            {
-                                                <MudChip T="string" Size="Size.Small" Color="Color.Error">
-                                                    @MoneyUtils.FormatEuro(t.ExpenseCents)
-                                                </MudChip>
-                                            }
-                                            else
-                                            {
-                                                <MudText>-</MudText>
-                                            }
-                                        </MudTd>
-                                    </RowTemplate>
-                                </MudTable>
-                            }
-                            else
-                            {
-                                <MudAlert Severity="Severity.Info">
-                                    <MudText>@L["NoAdditionalMovementsYet"]</MudText>
-                                </MudAlert>
-                            }
-                        </MudItem>
-                    </MudItem>
+                    <!-- Financial Summary Component -->
+                    <EventFinancialSummary EventoId="context.ID" 
+                                           ViewModel="ViewModel"
+                                           OnAddMovementClick="@(() => ShowAddLancamentoDialog(context.ID))" />
             </MudGrid>
         </EntityDetailCard>
     </ExpandableContent>
@@ -1292,45 +1128,81 @@
         currentEvento.TipoEvento = text;
     }
 
-    private Color GetEventStatusColor(Evento evento)
+    private async Task ExportCsv()
     {
-        var today = DateTime.Today;
-        var eventDate = evento.DataEvento.Date;
-        
-        if (eventDate < today)
-            return Color.Default;    // Past event
-        if (eventDate == today)
-            return Color.Warning;    // Today
-        return Color.Success;        // Future event
-    }
+        try
+        {
+            var items = ViewModel.Eventos.OrderBy(e => e.DataEvento).ThenBy(e => e.ID).ToList();
+            if (!items.Any())
+            {
+                Snackbar.Add(L["NoDataToExport"], Severity.Warning);
+                return;
+            }
 
-    private string GetEventStatusIcon(Evento evento)
-    {
-        var today = DateTime.Today;
-        var eventDate = evento.DataEvento.Date;
-        
-        if (eventDate < today)
-            return Icons.Material.Filled.CheckCircle;
-        if (eventDate == today)
-            return Icons.Material.Filled.Today;
-        return Icons.Material.Filled.Schedule;
-    }
+            var rows = new List<string>
+            {
+                CsvExportHelper.CreateHeaderRow(
+                    L["ID"],
+                    L["EventName"],
+                    L["EventType"],
+                    L["EventDate"],
+                    L["MemberPrice"],
+                    L["ClientPrice"],
+                    L["Participants"],
+                    L["Revenue"],
+                    L["Expenses"],
+                    L["Net"]
+                )
+            };
 
-    private string GetEventStatusText(Evento evento)
-    {
-        var today = DateTime.Today;
-        var eventDate = evento.DataEvento.Date;
-        
-        if (eventDate < today)
-            return L["Completed"];
-        if (eventDate == today)
-            return L["Today"];
-        
-        var daysUntil = (eventDate - today).Days;
-        if (daysUntil == 1)
-            return L["Tomorrow"];
-        
-        return $"{L["InDays"]} {daysUntil} {L["Days"]}";
+            foreach (var evt in items)
+            {
+                var participants = ViewModel.GetParticipantsFor(evt.ID).Count(p => !p.IsVoided);
+                var finances = ViewModel.GetFinancesFor(evt.ID);
+
+                rows.Add(CsvExportHelper.CreateDataRow(
+                    evt.ID,
+                    evt.NomeEvento,
+                    evt.TipoEvento,
+                    CsvExportHelper.FormatDateCsv(evt.DataEvento),
+                    CsvExportHelper.FormatCentsCsv(evt.PrecoSocio),
+                    CsvExportHelper.FormatCentsCsv(evt.PrecoCliente),
+                    participants,
+                    CsvExportHelper.FormatCentsCsv(finances.ParticipantIncomeCents + finances.AdditionalIncomeCents),
+                    CsvExportHelper.FormatCentsCsv(finances.TotalExpensesCents),
+                    CsvExportHelper.FormatCentsCsv(finances.NetBalanceCents)
+                ));
+            }
+
+            var csv = CsvExportHelper.BuildCsvDocument(rows);
+            var fileName = CsvExportHelper.SanitizeCsvFileName($"Eventos_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+            var exportDir = PathRules.GetExportsDir();
+            Directory.CreateDirectory(exportDir);
+            var filePath = Path.Combine(exportDir, fileName);
+
+            await File.WriteAllTextAsync(filePath, csv, Encoding.UTF8);
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            
+            Logger.LogInformation("Exported {Count} events to {FilePath}", items.Count, filePath);
+
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = exportDir,
+                    UseShellExecute = true
+                });
+            }
+            catch
+            {
+                // Swallow: opening the folder is a convenience only.
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to export events CSV");
+            Snackbar.Add(L["ExportFailed"], Severity.Error);
+        }
     }
 
     private class LancamentoDraft

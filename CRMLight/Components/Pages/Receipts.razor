@@ -1,11 +1,16 @@
 @page "/recibos"
 @using CRMLight.Core.Models
 @using CRMLight.Core.Utils
+@using System.Text
+@using System.IO
+@using Microsoft.Extensions.Logging
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Core.Services.PersonService PersonService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
+@inject CRMLight.Services.Env.PathRules PathRules
 @inject ISnackbar Snackbar
 @inject NavigationManager Nav
+@inject Microsoft.Extensions.Logging.ILogger<Receipts> Logger
 @using QuestPDF.Fluent
 @using QuestPDF.Infrastructure
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
@@ -165,21 +170,72 @@
 
     private async Task ExportCsv()
     {
-        var lines = new List<string> { "Number,Date,Person,Amount,Reference" };
-        foreach (var r in Filtered)
-            lines.Add($"\"{r.Number}\",{r.IssueDate:yyyy-MM-dd},\"{r.Person?.NomeCompleto}\",{r.AmountCents/100.0:0.00},\"{r.Reference}\"");
-        var content = string.Join(Environment.NewLine, lines);
+        try
+        {
+            var items = Filtered.OrderBy(r => r.IssueDate).ThenBy(r => r.Number).ToList();
+            if (!items.Any())
+            {
+                Snackbar.Add(L["NoDataToExport"], Severity.Warning);
+                return;
+            }
 
-        var baseDir = new CRMLight.Services.Env.PathRules(new CRMLight.Services.DatabasePathProvider()).GetExportsDir();
-        var path = Path.Combine(baseDir, $"recibos_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
-        await File.WriteAllTextAsync(path, content);
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = baseDir, UseShellExecute = true }); } catch { }
+            var rows = new List<string>
+            {
+                CsvExportHelper.CreateHeaderRow(
+                    L["Number"],
+                    L["Date"],
+                    L["FullName"],
+                    L["Amount"],
+                    L["Reference"]
+                )
+            };
+
+            foreach (var r in items)
+            {
+                rows.Add(CsvExportHelper.CreateDataRow(
+                    r.Number,
+                    CsvExportHelper.FormatDateCsv(r.IssueDate),
+                    r.Person?.NomeCompleto,
+                    CsvExportHelper.FormatCentsCsv(r.AmountCents),
+                    r.Reference
+                ));
+            }
+
+            var csv = CsvExportHelper.BuildCsvDocument(rows);
+            var fileName = CsvExportHelper.SanitizeCsvFileName($"Recibos_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+            var exportDir = PathRules.GetExportsDir();
+            Directory.CreateDirectory(exportDir);
+            var filePath = Path.Combine(exportDir, fileName);
+
+            await File.WriteAllTextAsync(filePath, csv, Encoding.UTF8);
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            
+            Logger.LogInformation("Exported {Count} receipts to {FilePath}", items.Count, filePath);
+
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = exportDir,
+                    UseShellExecute = true
+                });
+            }
+            catch
+            {
+                // Swallow: opening the folder is a convenience only.
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to export receipts CSV");
+            Snackbar.Add(L["ExportFailed"], Severity.Error);
+        }
     }
 
     private async Task ExportPdf()
     {
         QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
-        var exportDir = new CRMLight.Services.Env.PathRules(new CRMLight.Services.DatabasePathProvider()).GetExportsDir();
+        var exportDir = PathRules.GetExportsDir();
         var path = Path.Combine(exportDir, $"recibos_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
 
         var data = Filtered.ToList();

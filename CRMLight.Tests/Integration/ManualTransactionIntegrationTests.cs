@@ -3,7 +3,6 @@ using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
-using Xunit;
 
 namespace CRMLight.Tests.Integration;
 
@@ -180,7 +179,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         Assert.Equal(3, transactionWithAttachments.Attachments.Count);
     }
 
-    #endregion
+    #endregion Complete Workflow Tests
 
     #region Year-End Scenario Tests
 
@@ -243,7 +242,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         Assert.Equal(520000, netBalance);
     }
 
-    #endregion
+    #endregion Year-End Scenario Tests
 
     #region Migration Scenario Tests
 
@@ -286,7 +285,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         Assert.Equal(325000, netBalance);
     }
 
-    #endregion
+    #endregion Migration Scenario Tests
 
     #region Correction Workflow Tests
 
@@ -321,7 +320,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         Assert.Contains($"Reversing duplicate transaction ID {transaction1.ID}", correction.Notes);
     }
 
-    #endregion
+    #endregion Correction Workflow Tests
 
     #region Attachment Deletion Tests
 
@@ -363,7 +362,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         Assert.NotNull(transactionStillExists);
     }
 
-    #endregion
+    #endregion Attachment Deletion Tests
 
     #region Voiding Tests
 
@@ -392,7 +391,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         Assert.NotNull(voidedTransaction.VoidedAt);
     }
 
-    #endregion
+    #endregion Voiding Tests
 
     #region Data Integrity Tests
 
@@ -436,5 +435,5 @@ public class ManualTransactionIntegrationTests : IDisposable
         Assert.Empty(orphanedAttachments);
     }
 
-    #endregion
+    #endregion Data Integrity Tests
 }

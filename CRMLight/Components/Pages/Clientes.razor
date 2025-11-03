@@ -51,12 +51,12 @@
         <MudTh>
             <MudTableSortLabel T="Person" SortBy="c => c.ID">@L["ID"]</MudTableSortLabel>
         </MudTh>
-        <MudTh>
-            <MudTableSortLabel T="Person" SortBy="c => c.Status">@L["Status"]</MudTableSortLabel>
-        </MudTh>
-        <MudTh>
-            <MudTableSortLabel T="Person" SortBy="c => c.NomeCompleto">@L["FullName"]</MudTableSortLabel>
-        </MudTh>
+            <MudTh>
+                <MudTableSortLabel T="Person" SortBy="c => c.NomeCompleto">@L["FullName"]</MudTableSortLabel>
+            </MudTh>
+            <MudTh>
+                <MudTableSortLabel T="Person" SortBy="c => c.Status">@L["Status"]</MudTableSortLabel>
+            </MudTh>
         <MudTh>
             <MudTableSortLabel T="Person" SortBy="c => c.DataNascimento">@L["BirthDate"]</MudTableSortLabel>
         </MudTh>
@@ -67,23 +67,12 @@
     </TableHeaders>
     <TableRow>
         <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => crudPageRef?.ToggleExpand(context.ID))" />
-        <MudTd DataLabel="@L["Status"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
-            @if (context.Status == CRMLight.Core.Models.PersonStatus.Socio)
-            {
-                <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Member"]</MudChip>
-            }
-            else if (context.Status == CRMLight.Core.Models.PersonStatus.Cliente)
-            {
-                <MudChip T="string" Size="Size.Small" Color="Color.Info">@L["Client"]</MudChip>
-            }
-            else
-            {
-                <MudChip T="string" Size="Size.Small" Color="Color.Default">@L["Inactive"]</MudChip>
-            }
-        </MudTd>
-        <MudTd DataLabel="@L["FullName"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
-            <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
-        </MudTd>
+            <MudTd DataLabel="@L["FullName"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+                <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
+            </MudTd>
+            <MudTd DataLabel="@L["Status"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+                <PersonStatusChip Status="context.Status" />
+            </MudTd>
         <MudTd DataLabel="@L["BirthDate"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             @(context.DataNascimento?.ToString("dd/MM/yyyy"))
         </MudTd>

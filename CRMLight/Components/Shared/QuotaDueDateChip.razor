@@ -1,0 +1,18 @@
+@using MudBlazor
+
+<MudChip T="string" Color="@GetColor()">
+    @(DueDate?.ToString("dd/MM/yyyy") ?? "-")
+</MudChip>
+
+@code {
+    [Parameter] public DateTime? DueDate { get; set; }
+
+    private Color GetColor()
+    {
+        if (!DueDate.HasValue) return Color.Default;
+        var days = (DueDate.Value.Date - DateTime.Today).Days;
+        if (days < 0) return Color.Error;
+        if (days <= 30) return Color.Warning;
+        return Color.Default;
+    }
+}

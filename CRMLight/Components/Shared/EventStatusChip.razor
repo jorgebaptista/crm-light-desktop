@@ -1,0 +1,57 @@
+@using CRMLight.Core.Models
+@using MudBlazor
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudChip T="string"
+         Size="@Size"
+         Color="@GetColor()"
+         Icon="@GetIcon()"
+         Class="inline-flex-auto">
+    @GetText()
+</MudChip>
+
+@code {
+    [Parameter] public Evento Evento { get; set; } = null!;
+    [Parameter] public Size Size { get; set; } = Size.Small;
+
+    private Color GetColor()
+    {
+        var today = DateTime.Today;
+        var eventDate = Evento.DataEvento.Date;
+        
+        if (eventDate < today)
+            return Color.Default;    // Past event
+        if (eventDate == today)
+            return Color.Warning;    // Today
+        return Color.Success;        // Future event
+    }
+
+    private string GetIcon()
+    {
+        var today = DateTime.Today;
+        var eventDate = Evento.DataEvento.Date;
+        
+        if (eventDate < today)
+            return Icons.Material.Filled.CheckCircle;
+        if (eventDate == today)
+            return Icons.Material.Filled.Today;
+        return Icons.Material.Filled.Schedule;
+    }
+
+    private string GetText()
+    {
+        var today = DateTime.Today;
+        var eventDate = Evento.DataEvento.Date;
+        
+        if (eventDate < today)
+            return L["Completed"];
+        if (eventDate == today)
+            return L["Today"];
+        
+        var daysUntil = (eventDate - today).Days;
+        if (daysUntil == 1)
+            return L["Tomorrow"];
+        
+        return $"{L["InDays"]} {daysUntil} {L["Days"]}";
+    }
+}

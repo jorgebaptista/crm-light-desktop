@@ -1,0 +1,29 @@
+@using CRMLight.Core.Models
+@using MudBlazor
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudStack Row="true" Spacing="2">
+    <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.People">
+        @TotalCount @L["Total"]
+    </MudChip>
+    @if (MemberCount > 0)
+    {
+        <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Filled.CardMembership">
+            @MemberCount @L["Members"]
+        </MudChip>
+    }
+    @if (ClientCount > 0)
+    {
+        <MudChip T="string" Size="Size.Small" Color="Color.Default" Icon="@Icons.Material.Filled.Person">
+            @ClientCount @L["Clients"]
+        </MudChip>
+    }
+</MudStack>
+
+@code {
+    [Parameter] public List<EventoPerson> Participants { get; set; } = new();
+
+    private int TotalCount => Participants.Count(p => !p.IsVoided);
+    private int MemberCount => Participants.Count(p => !p.IsVoided && p.Person?.Status == PersonStatus.Socio);
+    private int ClientCount => Participants.Count(p => !p.IsVoided && p.Person?.Status == PersonStatus.Cliente);
+}

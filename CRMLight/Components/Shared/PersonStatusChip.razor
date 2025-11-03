@@ -1,0 +1,48 @@
+@using CRMLight.Core.Models
+@using MudBlazor
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudChip T="string" 
+         Size="@Size" 
+         Color="@GetStatusColor()" 
+         Icon="@GetStatusIcon()">
+    @L[GetStatusKey()]
+</MudChip>
+
+@code {
+    /// <summary>
+    /// The person status to display.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public PersonStatus Status { get; set; }
+    
+    /// <summary>
+    /// The size of the chip.
+    /// </summary>
+    [Parameter]
+    public Size Size { get; set; } = Size.Small;
+
+    private Color GetStatusColor() => Status switch
+    {
+        PersonStatus.Socio => Color.Success,
+        PersonStatus.Cliente => Color.Info,
+        PersonStatus.Inactive => Color.Default,
+        _ => Color.Default
+    };
+
+    private string GetStatusIcon() => Status switch
+    {
+        PersonStatus.Socio => Icons.Material.Filled.CheckCircle,
+        PersonStatus.Cliente => Icons.Material.Filled.Person,
+        PersonStatus.Inactive => Icons.Material.Filled.PersonOff,
+        _ => Icons.Material.Filled.Help
+    };
+
+    private string GetStatusKey() => Status switch
+    {
+        PersonStatus.Socio => "Socio",
+        PersonStatus.Cliente => "Cliente",
+        PersonStatus.Inactive => "Inactive",
+        _ => "Unknown"
+    };
+}

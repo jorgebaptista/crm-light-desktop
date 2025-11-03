@@ -1,0 +1,177 @@
+@using Microsoft.Extensions.Localization
+
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+@*
+    Event Financial Summary Component
+    Displays financial overview (stat cards) and movements table for an event.
+    Encapsulates the entire financial section with summary KPIs and detailed transaction list.
+*@
+
+<MudItem xs="12">
+    <SectionSubtitle>
+        <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" /> @L["EventFinances"]
+    </SectionSubtitle>
+    <MudDivider Class="mb-3" />
+
+    @{ 
+        var movements = ViewModel.GetLancamentosFor(EventoId);
+        var finances = ViewModel.GetFinancesFor(EventoId);
+    }
+
+    <!-- Financial Summary Cards -->
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="3">
+            <MoneyStatCard Icon="@Icons.Material.Filled.People"
+                           IconColor="Color.Success"
+                           ValueCents="finances.ParticipantIncomeCents"
+                           Label="@L["ParticipantIncome"]"
+                           IsLoading="false"
+                           ProgressColor="Color.Success"
+                           ProgressValue="40" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MoneyStatCard Icon="@Icons.Material.Filled.AttachMoney"
+                           IconColor="Color.Primary"
+                           ValueCents="finances.AdditionalIncomeCents"
+                           Label="@L["Entries"]"
+                           IsLoading="false"
+                           ProgressColor="Color.Primary"
+                           ProgressValue="55" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MoneyStatCard Icon="@Icons.Material.Filled.ReceiptLong"
+                           IconColor="Color.Warning"
+                           ValueCents="finances.TotalExpensesCents"
+                           Label="@L["Expenses"]"
+                           IsLoading="false"
+                           ProgressColor="Color.Warning"
+                           ProgressValue="45" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MoneyStatCard Icon="@(finances.NetBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
+                           IconColor="@(finances.NetBalanceCents >= 0 ? Color.Success : Color.Error)"
+                           ValueCents="finances.NetBalanceCents"
+                           Label="@L["Net"]"
+                           IsLoading="false"
+                           ProgressColor="@(finances.NetBalanceCents >= 0 ? Color.Success : Color.Error)"
+                           ProgressValue="75" />
+        </MudItem>
+    </MudGrid>
+
+    @* Financial Movements Section - Full width *@
+    <MudItem xs="12" Class="mt-4">
+        <EntityDetailSectionHeader Label="@L["Movements"]" Icon="@Icons.Material.Filled.Receipt" WrapInItem="false" />
+        
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OnAddMovementClick"
+                   Class="mb-3">
+            @L["AddMovement"]
+        </MudButton>
+
+        @{ 
+            var allTransactions = ViewModel.GetTransactionsFor(EventoId);
+        }
+
+        @if (allTransactions.Any())
+        {
+            <MudTable Items="@allTransactions" Dense="true" Hover="true" Class="mb-2">
+                <HeaderContent>
+                    <MudTh>@L["Date"]</MudTh>
+                    <MudTh>@L["Type"]</MudTh>
+                    <MudTh>@L["Description"]</MudTh>
+                    <MudTh>@L["Notes"]</MudTh>
+                    <MudTh Class="text-center">@L["Revenue"]</MudTh>
+                    <MudTh Class="text-center">@L["Expense"]</MudTh>
+                </HeaderContent>
+                <RowTemplate Context="t">
+                    <MudTd>
+                        @t.Date.ToString("dd/MM/yyyy")
+                    </MudTd>
+                    <MudTd>
+                        @if (t.Type == "Participant")
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Person">
+                                @L["Participant"]
+                            </MudChip>
+                        }
+                        else if (t.Type == "Income")
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Filled.AttachMoney">
+                                @L["Entry"]
+                            </MudChip>
+                        }
+                        else if (t.Type == "Expense")
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Filled.ReceiptLong">
+                                @L["Expense"]
+                            </MudChip>
+                        }
+                    </MudTd>
+                    <MudTd>
+                        <MudText Class="fw-semibold">@t.Description</MudText>
+                        @if (t.IsVoided)
+                        {
+                            <StatusChip IsVoided="true" />
+                        }
+                    </MudTd>
+                    <MudTd>
+                        <MudText Typo="Typo.caption">@(string.IsNullOrWhiteSpace(t.Notes) ? "-" : t.Notes)</MudText>
+                    </MudTd>
+                    <MudTd Class="text-center">
+                        @if (t.IncomeCents > 0)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Success">
+                                @MoneyUtils.FormatEuro(t.IncomeCents)
+                            </MudChip>
+                        }
+                        else
+                        {
+                            <MudText>-</MudText>
+                        }
+                    </MudTd>
+                    <MudTd Class="text-center">
+                        @if (t.ExpenseCents > 0)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Error">
+                                @MoneyUtils.FormatEuro(t.ExpenseCents)
+                            </MudChip>
+                        }
+                        else
+                        {
+                            <MudText>-</MudText>
+                        }
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Info">
+                <MudText>@L["NoAdditionalMovementsYet"]</MudText>
+            </MudAlert>
+        }
+    </MudItem>
+</MudItem>
+
+@code {
+    /// <summary>
+    /// The ID of the event to display financial summary for.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public int EventoId { get; set; }
+
+    /// <summary>
+    /// The view model containing event financial data and transactions.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public EventosViewModel ViewModel { get; set; } = null!;
+
+    /// <summary>
+    /// Callback invoked when the "Add Movement" button is clicked.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnAddMovementClick { get; set; }
+}

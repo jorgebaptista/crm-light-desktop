@@ -47,7 +47,12 @@
           GetId="@(p => p.ID)"
           GetDisplayName="@(p => p.NomeCompleto)"
           GetSearchableFields="@CRMLight.Core.Utils.SearchUtils.PersonFields"
-          DefaultSortBy="@(new Func<Person, object>(p => IsBirthdayToday(p) ? 0 : 1))"
+          DefaultSortBy="@(new Func<Person, object>(p => {
+              if (!p.DataNascimento.HasValue) return 1;
+              var d = p.DataNascimento.Value;
+              var today = DateTime.Today;
+              return (d.Month == today.Month && d.Day == today.Day) ? 0 : 1;
+          }))"
           RowClass="@GetPersonRowClass"
           Title="@L["MembersManagement"]"
           Subtitle="@L["ManageMemberInformation"]"
@@ -99,25 +104,18 @@
         <MudTd DataLabel="@L["FullName"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudText Class="fw-semibold">
                 @context.NomeCompleto
-                @if (IsBirthdayToday(context))
-                {
-                    <MudIcon Icon="@Icons.Material.Filled.Cake" Color="Color.Secondary" Class="ms-1" />
-                }
+                <BirthdayIndicator BirthDate="@context.DataNascimento" />
             </MudText>
         </MudTd>
         <MudTd DataLabel="@L["Status"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
-            <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(context)" Icon="@GetStatusIcon(context)">
-                @L[GetStatusKey(context)]
-            </MudChip>
+            <PersonStatusChip Status="context.Status" />
         </MudTd>
         <MudTd DataLabel="@L["BirthDate"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             @(context.DataNascimento?.ToString("dd/MM/yyyy"))
         </MudTd>
         <MudTd DataLabel="@L["Phone"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
         <MudTd DataLabel="@L["FeeDueDate"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
-            <MudChip T="string" Color="@GetQuotaDueDateColor(context)">
-                @(context.DataVencimentoQuotas?.ToString("dd/MM/yyyy"))
-            </MudChip>
+            <QuotaDueDateChip DueDate="@context.DataVencimentoQuotas" />
         </MudTd>
     </TableRow>
     <ExtraActions Context="context">
@@ -209,13 +207,7 @@
             <MudItem xs="12" md="6">
                 <EntityDetailField Label="@L["MembershipStatus"]">
                     <ValueContent>
-                        <MudChip T="string"
-                                 Size="Size.Small"
-                                 Color="@GetMembershipStatusColor(context)"
-                                 Icon="@GetMembershipStatusIcon(context)"
-                                 Class="inline-flex-auto">
-                            @GetMembershipStatusText(context)
-                        </MudChip>
+                        <MembershipStatusChip Person="@context" />
                     </ValueContent>
                 </EntityDetailField>
             </MudItem>
@@ -522,19 +514,24 @@
         return (person.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
     }
 
-    private bool IsBirthdayToday(Person person)
-    {
-        if (!person.DataNascimento.HasValue) return false;
-        var d = person.DataNascimento.Value;
-        var today = DateTime.Today;
-        return d.Month == today.Month && d.Day == today.Day;
-    }
-
     private string GetPersonRowClass(Person person)
     {
         var classes = new List<string>();
-        if (IsBirthdayToday(person)) classes.Add("birthday-row");
-        if (highlightedPersonId.HasValue && person.ID == highlightedPersonId.Value) classes.Add("highlight-row");
+        
+        // Check if birthday is today
+        if (person.DataNascimento.HasValue)
+        {
+            var d = person.DataNascimento.Value;
+            var today = DateTime.Today;
+            if (d.Month == today.Month && d.Day == today.Day)
+            {
+                classes.Add("birthday-row");
+            }
+        }
+        
+        if (highlightedPersonId.HasValue && person.ID == highlightedPersonId.Value) 
+            classes.Add("highlight-row");
+        
         return string.Join(' ', classes);
     }
 
@@ -543,76 +540,6 @@
     /// </summary>
     /// <param name="person">The person to evaluate</param>
     /// <returns>Color.Error for past due, Color.Warning for 1 month before, Color.Default otherwise</returns>
-    private Color GetQuotaDueDateColor(Person person)
-    {
-        var days = GetDaysUntilDue(person);
-        if (!days.HasValue) return Color.Default;
-        if (days.Value < 0) return Color.Error;
-        if (days.Value <= 30) return Color.Warning;
-        return Color.Default;
-    }
-
-    private Color GetMembershipStatusColor(Person person)
-    {
-        var days = GetDaysUntilDue(person);
-        if (!days.HasValue) return Color.Default;
-        if (days.Value < 0) return Color.Error;
-        if (days.Value <= 30) return Color.Warning;
-        return Color.Success;
-    }
-
-    private string GetMembershipStatusIcon(Person person)
-    {
-        var days = GetDaysUntilDue(person);
-        if (!days.HasValue) return Icons.Material.Filled.Help;
-        if (days.Value < 0) return Icons.Material.Filled.Error;
-        if (days.Value <= 30) return Icons.Material.Filled.Warning;
-        return Icons.Material.Filled.CheckCircle;
-    }
-
-    private string GetMembershipStatusText(Person person)
-    {
-        var days = GetDaysUntilDue(person);
-        if (!days.HasValue) return L["Unknown"];
-        if (days.Value < 0) return $"{L["Overdue"]} ({Math.Abs(days.Value)} {L["Days"]})";
-        if (days.Value == 0) return L["DueToday"];
-        if (days.Value <= 30) return $"{L["ExpiringSoon"]} ({days.Value} {L["Days"]})";
-        return L["Active"];
-    }
-
-    /// <summary>
-    /// Gets the color for the person status chip
-    /// </summary>
-    private Color GetStatusColor(Person person) => person.Status switch
-    {
-        PersonStatus.Socio => Color.Success,
-        PersonStatus.Cliente => Color.Info,
-        PersonStatus.Inactive => Color.Default,
-        _ => Color.Default
-    };
-
-    /// <summary>
-    /// Gets the icon for the person status chip
-    /// </summary>
-    private string GetStatusIcon(Person person) => person.Status switch
-    {
-        PersonStatus.Socio => Icons.Material.Filled.CheckCircle,
-        PersonStatus.Cliente => Icons.Material.Filled.Person,
-        PersonStatus.Inactive => Icons.Material.Filled.PersonOff,
-        _ => Icons.Material.Filled.Help
-    };
-
-    /// <summary>
-    /// Gets the localization key for the person status
-    /// </summary>
-    private string GetStatusKey(Person person) => person.Status switch
-    {
-        PersonStatus.Socio => "Socio",
-        PersonStatus.Cliente => "Cliente",
-        PersonStatus.Inactive => "Inactive",
-        _ => "Unknown"
-    };
-
     private void OpenBirthdayEmail(Person person)
     {
         var href = BirthdayMessageService.BuildEmailHref(person);
@@ -1088,10 +1015,18 @@
 
             foreach (var member in items)
             {
+                var statusKey = member.Status switch
+                {
+                    PersonStatus.Socio => "Socio",
+                    PersonStatus.Cliente => "Cliente",
+                    PersonStatus.Inactive => "Inactive",
+                    _ => "Unknown"
+                };
+
                 rows.Add(CsvExportHelper.CreateDataRow(
                     member.ID,
                     member.NomeCompleto,
-                    L[GetStatusKey(member)],
+                    L[statusKey],
                     member.Email,
                     member.Telemovel,
                     CsvExportHelper.FormatNullableDateCsv(member.DataNascimento),
