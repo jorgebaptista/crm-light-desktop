@@ -126,7 +126,8 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, T
             .Where(r => r.PersonId == personId
                         && r.AmountCents == amountCents
                         && (r.Reference ?? "").Trim() == refNorm
-                        && r.IssueDate.Date == date)
+                        && r.IssueDate.Date == date
+                        && !r.IsVoided) // CRITICAL: Exclude voided receipts from similarity check
             .OrderByDescending(r => r.ID)
             .FirstOrDefaultAsync(ct);
     }

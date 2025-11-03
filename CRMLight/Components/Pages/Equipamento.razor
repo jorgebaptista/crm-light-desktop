@@ -474,6 +474,23 @@
             }
 
             showRecordSaleDialog = false;
+            
+            // Auto-generate receipt if checkbox was selected
+            if (saleData.GenerateReceipt && saleData.Person != null)
+            {
+                // Reload sales to get the newly created sale with ID
+                await ViewModel.LoadSalesAsync(currentExpandedId!.Value);
+                
+                // Find the newly created sale (it should be the last one)
+                var newSale = ViewModel.Sales.LastOrDefault();
+                if (newSale != null)
+                {
+                    // Trigger receipt generation immediately
+                    saleToGenerateReceipt = newSale;
+                    await HandleGenerateReceiptConfirmed();
+                }
+            }
+            
             StateHasChanged();
         }
         finally
@@ -503,6 +520,12 @@
             }
 
             await ViewModel.VoidSaleAsync(data.saleId, data.reason);
+            
+            // Reload sales list to refresh UI with updated receipt status
+            if (saleToVoid?.ItemId != null)
+            {
+                await ViewModel.LoadSalesAsync(saleToVoid.ItemId);
+            }
             
             showVoidSaleDialog = false;
             Snackbar.Add(L["SaleVoidedSuccessfully"], MudBlazor.Severity.Success);
@@ -651,6 +674,12 @@
 
             await ViewModel.VoidStockEntryAsync(data.entryId, data.reason);
 
+            // Reload stock entries to refresh UI
+            if (stockEntryToVoid?.ItemId != null)
+            {
+                await ViewModel.LoadAsync(); // Reload all data including stock entries
+            }
+
             showVoidStockEntryDialog = false;
             Snackbar.Add(L["StockEntryVoidedSuccessfully"], MudBlazor.Severity.Success);
             StateHasChanged();
@@ -722,7 +751,8 @@
                 totalCents,
                 reference,
                 ClubProfileStore.Get().DefaultPlace,
-                DateTime.UtcNow);
+                DateTime.UtcNow,
+                forceNew: true); // CRITICAL: Force new receipt for each equipment sale
 
             // Update sale with receipt ID
             await ViewModel.UpdateSaleReceiptAsync(saleToGenerateReceipt.ID, result.receipt.ID);

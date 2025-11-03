@@ -449,21 +449,44 @@ public class ReceiptManager(
     /// </summary>
     public async Task OpenReceiptInDriveAsync(Receipt receipt)
     {
-        if (!CanOpenReceiptInDrive(receipt))
+        // Try to open from Google Drive first if available
+        if (CanOpenReceiptInDrive(receipt))
         {
-            _logger?.LogWarning("Cannot open receipt {ReceiptId}: no Drive file ID", receipt.ID);
-            return;
+            try
+            {
+                var url = $"https://drive.google.com/file/d/{receipt.DriveFileId}/view";
+                await Microsoft.Maui.ApplicationModel.Launcher.OpenAsync(url);
+                return;
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Failed to open receipt {ReceiptId} in Drive, falling back to local file", receipt.ID);
+                // Fall through to local file fallback
+            }
         }
 
-        try
+        // Fallback: Open local PDF file if it exists
+        if (!string.IsNullOrEmpty(receipt.FilePath) && File.Exists(receipt.FilePath))
         {
-            var url = $"https://drive.google.com/file/d/{receipt.DriveFileId}/view";
-            await Microsoft.Maui.ApplicationModel.Launcher.OpenAsync(url);
+            try
+            {
+                _logger?.LogInformation("Opening receipt {ReceiptId} from local file: {FilePath}", receipt.ID, receipt.FilePath);
+                await Microsoft.Maui.ApplicationModel.Launcher.OpenAsync(new Microsoft.Maui.ApplicationModel.OpenFileRequest
+                {
+                    File = new Microsoft.Maui.Storage.ReadOnlyFile(receipt.FilePath)
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Failed to open receipt {ReceiptId} from local file", receipt.ID);
+                throw;
+            }
         }
-        catch (Exception ex)
+        else
         {
-            _logger?.LogError(ex, "Failed to open receipt {ReceiptId} in Drive", receipt.ID);
-            throw;
+            _logger?.LogWarning("Cannot open receipt {ReceiptId}: no Drive file ID and local file not found at {FilePath}", 
+                receipt.ID, receipt.FilePath ?? "(null)");
+            throw new FileNotFoundException($"Receipt file not found: {receipt.FilePath}");
         }
     }
 

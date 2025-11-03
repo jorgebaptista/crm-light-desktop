@@ -87,6 +87,8 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
             .Where(s => s.ItemId == itemId)
             .Include(s => s.Person)
             .Include(s => s.Evento)
+            .Include(s => s.Item) // Include item for receipt generation
+            .Include(s => s.Receipt) // CRITICAL: Include receipt to display receipt status in UI
             .OrderByDescending(s => s.When)
             .ToListAsync();
     }
