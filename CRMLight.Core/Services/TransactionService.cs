@@ -199,15 +199,16 @@ public class TransactionService(AppDbContext context, ILogger<TransactionService
     /// <summary>
     /// Adds an attachment to a transaction.
     /// </summary>
-    public async Task<TransactionAttachment> AddAttachmentAsync(int transactionId, TransactionAttachment attachment)
+    public async Task<Attachment> AddAttachmentAsync(int transactionId, Attachment attachment)
     {
         _ = await _context.Transactions.FindAsync(transactionId)
             ?? throw new InvalidOperationException($"Transaction with ID {transactionId} not found");
 
         attachment.TransactionId = transactionId;
+        attachment.Type = AttachmentType.TransactionDocument;
         attachment.CreatedUtc = DateTime.UtcNow;
 
-        _context.TransactionAttachments.Add(attachment);
+        _context.Attachments.Add(attachment);
         await _context.SaveChangesAsync();
 
         _logger?.LogInformation("Added attachment to transaction ID={TransactionId}, File={FileName}",
@@ -221,10 +222,10 @@ public class TransactionService(AppDbContext context, ILogger<TransactionService
     /// </summary>
     public async Task DeleteAttachmentAsync(int attachmentId)
     {
-        var attachment = await _context.TransactionAttachments.FindAsync(attachmentId)
+        var attachment = await _context.Attachments.FindAsync(attachmentId)
             ?? throw new InvalidOperationException($"Attachment with ID {attachmentId} not found");
 
-        _context.TransactionAttachments.Remove(attachment);
+        _context.Attachments.Remove(attachment);
         await _context.SaveChangesAsync();
 
         _logger?.LogInformation("Deleted attachment ID={AttachmentId}, File={FileName}",

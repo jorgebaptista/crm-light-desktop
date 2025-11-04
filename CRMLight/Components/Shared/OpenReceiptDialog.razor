@@ -65,7 +65,9 @@
         {
             if (!string.IsNullOrWhiteSpace(DriveFileId))
             {
-                await ReceiptManager.OpenReceiptInDriveAsync(new Receipt { DriveFileId = DriveFileId });
+                await ReceiptManager.OpenReceiptInDriveAsync(new Receipt { 
+                    Attachment = new CRMLight.Core.Models.Attachment { DriveFileId = DriveFileId }
+                });
             }
         }
         catch (Exception ex)

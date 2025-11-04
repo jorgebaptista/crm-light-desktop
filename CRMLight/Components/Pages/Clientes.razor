@@ -362,7 +362,7 @@
                 
                 // Store receipt details for "Open Receipt" dialog
                 lastReceiptPath = result.filePath;
-                lastDriveId = result.receipt.DriveFileId;
+                lastDriveId = result.receipt.Attachment?.DriveFileId;
                 
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
                 showOpenReceiptDialog = true; // Show the "Open Receipt" dialog

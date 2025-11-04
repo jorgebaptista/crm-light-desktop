@@ -1175,6 +1175,30 @@ Cumprimentos,
   <data name="NoReceiptsYet" xml:space="preserve">
     <value>Ainda não há recibos</value>
   </data>
+  <data name="NoAttachmentsYet" xml:space="preserve">
+    <value>Ainda não há anexos</value>
+  </data>
+  <data name="AllTypes" xml:space="preserve">
+    <value>Todos os Tipos</value>
+  </data>
+  <data name="SystemReceipt" xml:space="preserve">
+    <value>Recibo do Sistema</value>
+  </data>
+  <data name="StockInvoice" xml:space="preserve">
+    <value>Fatura de Stock</value>
+  </data>
+  <data name="TransactionDocument" xml:space="preserve">
+    <value>Documento de Transação</value>
+  </data>
+  <data name="EventDocument" xml:space="preserve">
+    <value>Documento de Evento</value>
+  </data>
+  <data name="RelatedTo" xml:space="preserve">
+    <value>Relacionado com</value>
+  </data>
+  <data name="FileSize" xml:space="preserve">
+    <value>Tamanho do Ficheiro</value>
+  </data>
   <data name="Open" xml:space="preserve">
     <value>Abrir</value>
   </data>
@@ -1765,6 +1789,9 @@ Cumprimentos,
   </data>
   <data name="AttachProofOfPayment" xml:space="preserve">
     <value>Anexe comprovativo de pagamento, recibo ou extrato bancário</value>
+  </data>
+  <data name="AttachmentRequired" xml:space="preserve">
+    <value>Anexo Obrigatório</value>
   </data>
   <data name="NoAttachmentReason" xml:space="preserve">
     <value>Motivo para não anexar documento</value>

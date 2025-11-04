@@ -30,7 +30,12 @@ namespace CRMLight.Core.Models
         // Stock entries create expense transactions when purchasing inventory
         public int? TransactionId { get; set; }
 
-        // Optional file attachment path (invoice, purchase receipt, etc.)
-        public string? AttachmentPath { get; set; }
+        /// <summary>
+        /// Reference to invoice/receipt file stored in the unified Attachment table.
+        /// </summary>
+        public int? AttachmentId { get; set; }
+
+        [ForeignKey(nameof(AttachmentId))]
+        public Attachment? Attachment { get; set; }
     }
 }

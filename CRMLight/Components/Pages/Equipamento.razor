@@ -1,5 +1,6 @@
 @page "/equipamento"
 @using CRMLight.Components.Shared
+@using CRMLight.Services.Files
 @using Microsoft.Extensions.Logging
 @using System.Text
 @using System.IO
@@ -15,6 +16,7 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject MudBlazor.ISnackbar Snackbar
 @inject ILogger<Equipamento> Logger
+@inject FileAccessService FileAccessService
 
 <PageTitle>@L["Equipment"] - @L["BrandName"]</PageTitle>
 
@@ -171,10 +173,13 @@
                             </MudTd>
                             <MudTd>@e.Notes</MudTd>
                             <MudTd>
-                                @if (!string.IsNullOrEmpty(e.AttachmentPath))
+                                @if (!string.IsNullOrEmpty(e.Attachment?.FilePath))
                                 {
-                                    <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Filled.AttachFile">
-                                        @System.IO.Path.GetFileName(e.AttachmentPath)
+                                    <MudChip T="string" 
+                                             Size="Size.Small" 
+                                             Icon="@Icons.Material.Filled.AttachFile"
+                                             OnClick="@(() => OpenStockAttachment(e))">
+                                        @System.IO.Path.GetFileName(e.Attachment.FilePath)
                                     </MudChip>
                                 }
                                 else
@@ -187,9 +192,17 @@
                             </MudTd>
                             <MudTd>
                                 <MudStack Row="true" Spacing="1">
-                                    @if (!e.IsVoided && string.IsNullOrEmpty(e.AttachmentPath))
+                                    @if (!e.IsVoided && string.IsNullOrEmpty(e.Attachment?.FilePath) && string.IsNullOrEmpty(e.Attachment?.DriveFileId))
                                     {
                                         <AttachFileButton OnClick="@(() => ShowAttachFileToStockDialog(e))" />
+                                    }
+                                    @if (!string.IsNullOrEmpty(e.Attachment?.FilePath) || !string.IsNullOrEmpty(e.Attachment?.DriveFileId))
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Filled.FileOpen"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="@(() => OpenStockAttachment(e))"
+                                                       title="@L["Open"]" />
                                     }
                                     <VoidButton Disabled="@e.IsVoided" 
                                                 OnClick="@(() => ShowVoidStockEntryDialog(e))" />
@@ -296,9 +309,9 @@
                         {
                             <EntityDetailField Label="@L["Notes"]" Value="@stockEntryToVoid.Notes" />
                         }
-                        @if (!string.IsNullOrEmpty(stockEntryToVoid.AttachmentPath))
+                        @if (!string.IsNullOrEmpty(stockEntryToVoid.Attachment?.FilePath))
                         {
-                            <EntityDetailField Label="@L["Attachment"]" Value="@stockEntryToVoid.AttachmentPath" />
+                            <EntityDetailField Label="@L["Attachment"]" Value="@stockEntryToVoid.Attachment.FilePath" />
                         }
                     </MudStack>
                 </MudCardContent>
@@ -583,16 +596,13 @@
                 await stream.CopyToAsync(fileStream);
             }
 
-            // 2. Update stock entry with attachment path
-            stockEntryToAttach.AttachmentPath = filePath;
-            await DbContext.SaveChangesAsync();
-
             Logger.LogInformation("File saved to {FilePath} for stock entry {EntryId}", filePath, stockEntryToAttach.ID);
 
-            // 3. Upload to Google Drive (if connected)
+            // 2. Upload to Google Drive (if connected)
+            string? driveFileId = null;
             try
             {
-                var driveFileId = await DriveService.UploadAttachmentAsync(
+                driveFileId = await DriveService.UploadAttachmentAsync(
                     filePath,
                     new[] { "Equipment", "Stock", stockEntryToAttach.ItemId.ToString() },
                     CancellationToken.None);
@@ -600,8 +610,6 @@
                 if (!string.IsNullOrEmpty(driveFileId))
                 {
                     Logger.LogInformation("File uploaded to Drive with ID: {DriveFileId}", driveFileId);
-                    // Note: We don't store DriveFileId for stock entries currently,
-                    // but the file is safely backed up to Drive
                 }
             }
             catch (Exception driveEx)
@@ -609,6 +617,24 @@
                 Logger.LogWarning(driveEx, "Failed to upload attachment to Google Drive, but file saved locally");
                 // Don't fail the entire operation if Drive upload fails
             }
+
+            // 3. Create Attachment record and link to stock entry
+            var attachment = new CRMLight.Core.Models.Attachment
+            {
+                Type = CRMLight.Core.Models.AttachmentType.StockInvoice,
+                FileName = sanitizedFileName,
+                FilePath = filePath,
+                FileSizeBytes = data.File.Size,
+                ContentType = data.File.ContentType,
+                DriveFileId = driveFileId,
+                StockEntryId = stockEntryToAttach.ID,
+                CreatedUtc = DateTime.UtcNow
+            };
+            DbContext.Attachments.Add(attachment);
+            await DbContext.SaveChangesAsync();
+
+            stockEntryToAttach.AttachmentId = attachment.ID;
+            await DbContext.SaveChangesAsync();
 
             showAttachFileDialog = false;
             Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
@@ -626,6 +652,28 @@
             isAttachingFile = false;
             stockEntryToAttach = null;
             StateHasChanged();
+        }
+    }
+
+    private async Task OpenStockAttachment(CRMLight.Core.Models.EquipmentStockEntry entry)
+    {
+        try
+        {
+            await FileAccessService.OpenFileAsync(
+                entry.Attachment?.FilePath, 
+                entry.Attachment?.DriveFileId, 
+                $"Stock invoice for {entry.Item?.Name ?? "item"}");
+            Logger.LogInformation("Opened stock attachment for entry {EntryId}", entry.ID);
+        }
+        catch (FileNotFoundException)
+        {
+            Snackbar.Add($"{L["FileNotFound"]}: {Path.GetFileName(entry.Attachment?.FilePath ?? "unknown")}", MudBlazor.Severity.Warning);
+            Logger.LogWarning("Stock attachment file not found: {FilePath}", entry.Attachment?.FilePath);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open stock attachment: {FilePath}", entry.Attachment?.FilePath);
+            Snackbar.Add(L["UnexpectedError"], MudBlazor.Severity.Error);
         }
     }
 
@@ -759,7 +807,7 @@
 
             // Store receipt info for success dialog
             lastReceiptPath = result.filePath;
-            lastDriveId = result.receipt.DriveFileId;
+            lastDriveId = result.receipt.Attachment?.DriveFileId;
 
             // Reload sales to show updated receipt status
             await ViewModel.LoadSalesAsync(saleToGenerateReceipt.ItemId);

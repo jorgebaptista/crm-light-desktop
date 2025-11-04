@@ -1,6 +1,7 @@
 ﻿using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Core.Utils;
+using CRMLight.Core.Data;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
@@ -15,6 +16,7 @@ public class ReceiptManager(
     GoogleDriveBackupService drive,
     ReceiptNumberService numberService,
     CRMLight.Core.Services.TransactionService transactions,
+    AppDbContext dbContext,
     ILogger<ReceiptManager>? logger = null)
 {
     private readonly IReceiptPdfService _pdf = pdf;
@@ -23,6 +25,7 @@ public class ReceiptManager(
     private readonly GoogleDriveBackupService _drive = drive;
     private readonly ReceiptNumberService _numberService = numberService;
     private readonly CRMLight.Core.Services.TransactionService _transactions = transactions;
+    private readonly AppDbContext _dbContext = dbContext;
     private readonly ILogger<ReceiptManager>? _logger = logger;
 
     public async Task<(Receipt receipt, string filePath)> CreateForSocioAsync(
@@ -38,10 +41,10 @@ public class ReceiptManager(
         {
             // Idempotency: do not create duplicates for same person/date/amount/reference
             var existing = await _receipts.FindSimilarForPersonAsync(person.ID, amountCents, reference, issueDate, ct);
-            if (existing is not null && File.Exists(existing.FilePath))
+            if (existing is not null && existing.Attachment != null && File.Exists(existing.Attachment.FilePath))
             {
                 _logger?.LogInformation("Using existing receipt {Number} for person {PersonId}", existing.Number, person.ID);
-                return (existing, existing.FilePath);
+                return (existing, existing.Attachment.FilePath);
             }
         }
 
@@ -55,8 +58,7 @@ public class ReceiptManager(
             IssueDate = issueDate,
             AmountCents = amountCents,
             Reference = reference,
-            Place = place,
-            FilePath = string.Empty // temporary, will be updated after PDF generation
+            Place = place
         };
 
         rec = await _receipts.AddAsync(rec);
@@ -74,22 +76,37 @@ public class ReceiptManager(
 
         var path = await _pdf.GenerateSocioReceiptAsync(req, ct);
 
-        // Update receipt with file path and MD5
-        rec.FilePath = path;
-
+        // Compute MD5 for integrity verification
+        string? md5Hash = null;
         try
         {
             await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             using var md5 = MD5.Create();
             var hash = await md5.ComputeHashAsync(stream, ct);
-            rec.Md5 = Convert.ToHexString(hash);
+            md5Hash = Convert.ToHexString(hash);
         }
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Failed to compute MD5 for receipt {ReceiptId}", rec.ID);
-            // Continue without MD5 - not critical for receipt functionality
         }
 
+        // Upload to Drive
+        string? driveFileId = null;
+        try
+        {
+            driveFileId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to upload receipt to Drive. Proceeding without Drive ID.");
+        }
+
+        // Create Attachment record
+        var attachment = await CreateReceiptAttachmentAsync(path, rec.ID, driveFileId, md5Hash, ct);
+        
+        // Link attachment to receipt
+        rec.AttachmentId = attachment.ID;
+        rec.Attachment = attachment; // Set navigation property for immediate use
         await _receipts.UpdateAsync(rec);
 
         try
@@ -100,20 +117,6 @@ public class ReceiptManager(
         {
             // Don't fail the main operation, but log the audit failure
             _logger?.LogWarning(ex, "Failed to write audit entry for receipt {ReceiptId}", rec.ID);
-        }
-
-        try
-        {
-            var driveId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
-            if (!string.IsNullOrWhiteSpace(driveId))
-            {
-                rec.DriveFileId = driveId;
-                await _receipts.UpdateAsync(rec);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogWarning(ex, "Failed to upload receipt to Drive. Proceeding without Drive ID.");
         }
 
         // Create Transaction record (mandatory for all receipts)
@@ -175,8 +178,7 @@ public class ReceiptManager(
             IssueDate = issueDate,
             AmountCents = amountCents,
             Reference = $"Participação Evento - {evento.NomeEvento}",
-            Place = place,
-            FilePath = string.Empty // temporary, will be updated after PDF generation
+            Place = place
         };
 
         rec = await _receipts.AddAsync(rec);
@@ -194,22 +196,37 @@ public class ReceiptManager(
 
         var path = await _pdf.GenerateSocioReceiptAsync(req, ct);
 
-        // Update receipt with file path and MD5
-        rec.FilePath = path;
-
+        // Compute MD5 for integrity verification
+        string? md5Hash = null;
         try
         {
             await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             using var md5 = MD5.Create();
             var hash = await md5.ComputeHashAsync(stream, ct);
-            rec.Md5 = Convert.ToHexString(hash);
+            md5Hash = Convert.ToHexString(hash);
         }
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Failed to compute MD5 for event receipt {ReceiptId}", rec.ID);
-            // Continue without MD5 - not critical for receipt functionality
         }
 
+        // Upload to Google Drive
+        string? driveFileId = null;
+        try
+        {
+            driveFileId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to upload event participant receipt to Drive. Proceeding without Drive ID.");
+        }
+
+        // Create Attachment record
+        var attachment = await CreateReceiptAttachmentAsync(path, rec.ID, driveFileId, md5Hash, ct);
+        
+        // Link attachment to receipt
+        rec.AttachmentId = attachment.ID;
+        rec.Attachment = attachment; // Set navigation property for immediate use
         await _receipts.UpdateAsync(rec);
 
         try
@@ -218,23 +235,7 @@ public class ReceiptManager(
         }
         catch (Exception ex)
         {
-            // Don't fail the main operation, but log the audit failure
             _logger?.LogWarning(ex, "Failed to write audit entry for event receipt {ReceiptId}", rec.ID);
-        }
-
-        // Upload to Google Drive
-        try
-        {
-            var driveId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
-            if (!string.IsNullOrWhiteSpace(driveId))
-            {
-                rec.DriveFileId = driveId;
-                await _receipts.UpdateAsync(rec);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogWarning(ex, "Failed to upload event participant receipt to Drive. Proceeding without Drive ID.");
         }
 
         // Create Transaction record (mandatory for all receipts)
@@ -292,34 +293,49 @@ public class ReceiptManager(
 
         var stampedPath = await _pdf.GenerateSocioReceiptAsync(req, ct);
 
+        // Compute MD5 for integrity verification
+        string? md5Hash = null;
         try
         {
             await using var stream = new FileStream(stampedPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             using var md5 = System.Security.Cryptography.MD5.Create();
             var hash = await md5.ComputeHashAsync(stream, ct);
-            r.Md5 = Convert.ToHexString(hash);
+            md5Hash = Convert.ToHexString(hash);
         }
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Failed to compute MD5 for voided receipt {ReceiptId}", r.ID);
-            // Continue without MD5 - not critical for receipt functionality
         }
 
-        r.FilePath = stampedPath;
-        await _receipts.UpdateAsync(r);
-
+        // Upload to Drive
+        string? driveFileId = null;
         try
         {
-            var driveId = await _drive.UploadAttachmentAsync(stampedPath, ["Receipts", r.IssueDate.Year.ToString()], ct);
-            if (!string.IsNullOrWhiteSpace(driveId))
-            {
-                r.DriveFileId = driveId;
-                await _receipts.UpdateAsync(r);
-            }
+            driveFileId = await _drive.UploadAttachmentAsync(stampedPath, ["Receipts", r.IssueDate.Year.ToString()], ct);
         }
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Failed to upload voided receipt to Drive.");
+        }
+
+        // If receipt already has an attachment, update it; otherwise create new
+        if (r.AttachmentId.HasValue && r.Attachment != null)
+        {
+            // Attachment is already tracked, just modify properties
+            r.Attachment.FilePath = stampedPath;
+            r.Attachment.FileName = Path.GetFileName(stampedPath);
+            r.Attachment.FileSizeBytes = new FileInfo(stampedPath).Length;
+            r.Attachment.DriveFileId = driveFileId;
+            r.Attachment.Md5 = md5Hash;
+            await _dbContext.SaveChangesAsync(ct);
+        }
+        else
+        {
+            // Create new attachment
+            var attachment = await CreateReceiptAttachmentAsync(stampedPath, r.ID, driveFileId, md5Hash, ct);
+            r.AttachmentId = attachment.ID;
+            r.Attachment = attachment; // Set navigation property for immediate use
+            await _receipts.UpdateAsync(r);
         }
 
         try
@@ -410,13 +426,13 @@ public class ReceiptManager(
     /// Checks if a receipt file exists locally.
     /// </summary>
     public static bool CanOpenReceiptFile(Receipt receipt)
-        => !string.IsNullOrWhiteSpace(receipt.FilePath) && File.Exists(receipt.FilePath);
+        => receipt.Attachment != null && !string.IsNullOrWhiteSpace(receipt.Attachment.FilePath) && File.Exists(receipt.Attachment.FilePath);
 
     /// <summary>
     /// Checks if a receipt has a Google Drive file ID.
     /// </summary>
     public static bool CanOpenReceiptInDrive(Receipt receipt)
-        => !string.IsNullOrWhiteSpace(receipt.DriveFileId);
+        => receipt.Attachment?.DriveFileId != null;
 
     /// <summary>
     /// Opens a receipt file locally using the default PDF viewer.
@@ -425,7 +441,7 @@ public class ReceiptManager(
     {
         if (!CanOpenReceiptFile(receipt))
         {
-            _logger?.LogWarning("Cannot open receipt {ReceiptId}: file not found at {FilePath}", receipt.ID, receipt.FilePath);
+            _logger?.LogWarning("Cannot open receipt {ReceiptId}: file not found at {FilePath}", receipt.ID, receipt.Attachment?.FilePath);
             return;
         }
 
@@ -433,13 +449,13 @@ public class ReceiptManager(
         {
             Process.Start(new ProcessStartInfo
             {
-                FileName = receipt.FilePath,
+                FileName = receipt.Attachment!.FilePath,
                 UseShellExecute = true
             });
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Failed to open receipt file {ReceiptId} at {FilePath}", receipt.ID, receipt.FilePath);
+            _logger?.LogError(ex, "Failed to open receipt file {ReceiptId} at {FilePath}", receipt.ID, receipt.Attachment?.FilePath);
             throw;
         }
     }
@@ -454,7 +470,7 @@ public class ReceiptManager(
         {
             try
             {
-                var url = $"https://drive.google.com/file/d/{receipt.DriveFileId}/view";
+                var url = $"https://drive.google.com/file/d/{receipt.Attachment!.DriveFileId}/view";
                 await Microsoft.Maui.ApplicationModel.Launcher.OpenAsync(url);
                 return;
             }
@@ -466,14 +482,14 @@ public class ReceiptManager(
         }
 
         // Fallback: Open local PDF file if it exists
-        if (!string.IsNullOrEmpty(receipt.FilePath) && File.Exists(receipt.FilePath))
+        if (receipt.Attachment != null && !string.IsNullOrEmpty(receipt.Attachment.FilePath) && File.Exists(receipt.Attachment.FilePath))
         {
             try
             {
-                _logger?.LogInformation("Opening receipt {ReceiptId} from local file: {FilePath}", receipt.ID, receipt.FilePath);
+                _logger?.LogInformation("Opening receipt {ReceiptId} from local file: {FilePath}", receipt.ID, receipt.Attachment.FilePath);
                 await Microsoft.Maui.ApplicationModel.Launcher.OpenAsync(new Microsoft.Maui.ApplicationModel.OpenFileRequest
                 {
-                    File = new Microsoft.Maui.Storage.ReadOnlyFile(receipt.FilePath)
+                    File = new Microsoft.Maui.Storage.ReadOnlyFile(receipt.Attachment.FilePath)
                 });
             }
             catch (Exception ex)
@@ -485,8 +501,8 @@ public class ReceiptManager(
         else
         {
             _logger?.LogWarning("Cannot open receipt {ReceiptId}: no Drive file ID and local file not found at {FilePath}", 
-                receipt.ID, receipt.FilePath ?? "(null)");
-            throw new FileNotFoundException($"Receipt file not found: {receipt.FilePath}");
+                receipt.ID, receipt.Attachment?.FilePath ?? "(null)");
+            throw new FileNotFoundException($"Receipt file not found: {receipt.Attachment?.FilePath}");
         }
     }
 
@@ -510,10 +526,10 @@ public class ReceiptManager(
         {
             // Idempotency: do not create duplicates for same person/date/amount/reference
             var existing = await _receipts.FindSimilarForPersonAsync(person.ID, amountCents, reference, issueDate, ct);
-            if (existing is not null && File.Exists(existing.FilePath))
+            if (existing is not null && existing.Attachment != null && File.Exists(existing.Attachment.FilePath))
             {
                 _logger?.LogInformation("Using existing receipt {Number} for person {PersonId}", existing.Number, person.ID);
-                return (existing, existing.FilePath);
+                return (existing, existing.Attachment.FilePath);
             }
         }
 
@@ -527,8 +543,7 @@ public class ReceiptManager(
             IssueDate = issueDate,
             AmountCents = amountCents,
             Reference = reference,
-            Place = place,
-            FilePath = string.Empty // temporary, will be updated after PDF generation
+            Place = place
         };
 
         rec = await _receipts.AddAsync(rec);
@@ -546,22 +561,37 @@ public class ReceiptManager(
 
         var path = await _pdf.GeneratePersonReceiptAsync(req, ct);
 
-        // Update receipt with file path and MD5
-        rec.FilePath = path;
-
+        // Compute MD5 for integrity verification
+        string? md5Hash = null;
         try
         {
             await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             using var md5 = MD5.Create();
             var hash = await md5.ComputeHashAsync(stream, ct);
-            rec.Md5 = Convert.ToHexString(hash);
+            md5Hash = Convert.ToHexString(hash);
         }
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Failed to compute MD5 for receipt {ReceiptId}", rec.ID);
-            // Continue without MD5 - not critical for receipt functionality
         }
 
+        // Upload to Google Drive
+        string? driveFileId = null;
+        try
+        {
+            driveFileId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to upload receipt to Drive. Proceeding without Drive ID.");
+        }
+
+        // Create Attachment record
+        var attachment = await CreateReceiptAttachmentAsync(path, rec.ID, driveFileId, md5Hash, ct);
+        
+        // Link attachment to receipt
+        rec.AttachmentId = attachment.ID;
+        rec.Attachment = attachment; // Set navigation property for immediate use
         await _receipts.UpdateAsync(rec);
 
         try
@@ -570,22 +600,7 @@ public class ReceiptManager(
         }
         catch (Exception ex)
         {
-            // Don't fail the main operation, but log the audit failure
             _logger?.LogWarning(ex, "Failed to write audit entry for receipt {ReceiptId}", rec.ID);
-        }
-
-        try
-        {
-            var driveId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
-            if (!string.IsNullOrWhiteSpace(driveId))
-            {
-                rec.DriveFileId = driveId;
-                await _receipts.UpdateAsync(rec);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogWarning(ex, "Failed to upload receipt to Drive. Proceeding without Drive ID.");
         }
 
         // Create Transaction record (mandatory for all receipts)
@@ -641,8 +656,7 @@ public class ReceiptManager(
             IssueDate = issueDate,
             AmountCents = amountCents,
             Reference = $"Participação Evento - {evento.NomeEvento}",
-            Place = place,
-            FilePath = string.Empty // temporary, will be updated after PDF generation
+            Place = place
         };
 
         rec = await _receipts.AddAsync(rec);
@@ -660,21 +674,37 @@ public class ReceiptManager(
 
         var path = await _pdf.GeneratePersonReceiptAsync(req, ct);
 
-        // Update receipt with file path and MD5
-        rec.FilePath = path;
-
+        // Compute MD5 for integrity verification
+        string? md5Hash = null;
         try
         {
             await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             using var md5 = MD5.Create();
             var hash = await md5.ComputeHashAsync(stream, ct);
-            rec.Md5 = Convert.ToHexString(hash);
+            md5Hash = Convert.ToHexString(hash);
         }
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Failed to compute MD5 for receipt {ReceiptId}", rec.ID);
         }
 
+        // Upload to Google Drive
+        string? driveFileId = null;
+        try
+        {
+            driveFileId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to upload receipt to Drive. Proceeding without Drive ID.");
+        }
+
+        // Create Attachment record
+        var attachment = await CreateReceiptAttachmentAsync(path, rec.ID, driveFileId, md5Hash, ct);
+        
+        // Link attachment to receipt
+        rec.AttachmentId = attachment.ID;
+        rec.Attachment = attachment; // Set navigation property for immediate use
         await _receipts.UpdateAsync(rec);
 
         try
@@ -686,20 +716,36 @@ public class ReceiptManager(
             _logger?.LogWarning(ex, "Failed to write audit entry for receipt {ReceiptId}", rec.ID);
         }
 
-        try
-        {
-            var driveId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
-            if (!string.IsNullOrWhiteSpace(driveId))
-            {
-                rec.DriveFileId = driveId;
-                await _receipts.UpdateAsync(rec);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogWarning(ex, "Failed to upload receipt to Drive. Proceeding without Drive ID.");
-        }
-
         return (rec, path);
+    }
+
+    /// <summary>
+    /// Helper method to create an Attachment record for a receipt PDF.
+    /// </summary>
+    private async Task<Attachment> CreateReceiptAttachmentAsync(
+        string filePath,
+        int receiptId,
+        string? driveFileId = null,
+        string? md5 = null,
+        CancellationToken ct = default)
+    {
+        var fileInfo = new FileInfo(filePath);
+        var attachment = new Attachment
+        {
+            Type = AttachmentType.Receipt,
+            FileName = Path.GetFileName(filePath),
+            FilePath = filePath,
+            DriveFileId = driveFileId,
+            Md5 = md5,
+            ContentType = "application/pdf",
+            FileSizeBytes = fileInfo.Length,
+            ReceiptId = receiptId,
+            CreatedUtc = DateTime.UtcNow
+        };
+
+        _dbContext.Attachments.Add(attachment);
+        await _dbContext.SaveChangesAsync(ct);
+
+        return attachment;
     }
 }

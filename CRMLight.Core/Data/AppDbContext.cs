@@ -23,7 +23,7 @@ namespace CRMLight.Core.Data
         public DbSet<Receipt> Receipts { get; set; }
         public DbSet<ReceiptAudit> ReceiptAudits { get; set; }
         public DbSet<Transaction> Transactions { get; set; }
-        public DbSet<TransactionAttachment> TransactionAttachments { get; set; }
+        public DbSet<Attachment> Attachments { get; set; }
         public DbSet<OpeningBalance> OpeningBalances { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -108,6 +108,12 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(r => r.PersonId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            modelBuilder.Entity<Receipt>()
+                .HasOne(r => r.Attachment)
+                .WithOne()
+                .HasForeignKey<Receipt>(r => r.AttachmentId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             modelBuilder.Entity<ReceiptAudit>()
                 .HasOne(a => a.Receipt)
                 .WithMany()
@@ -138,6 +144,12 @@ namespace CRMLight.Core.Data
                 .WithMany()
                 .HasForeignKey(e => e.ItemId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<EquipmentStockEntry>()
+                .HasOne(e => e.Attachment)
+                .WithOne()
+                .HasForeignKey<EquipmentStockEntry>(e => e.AttachmentId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             // Transaction relations
             modelBuilder.Entity<Transaction>()
@@ -170,10 +182,29 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(t => t.PersonId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            modelBuilder.Entity<TransactionAttachment>()
+            // Attachment relations
+            modelBuilder.Entity<Attachment>()
                 .HasOne(a => a.Transaction)
                 .WithMany(t => t.Attachments)
                 .HasForeignKey(a => a.TransactionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Attachment>()
+                .HasOne(a => a.Receipt)
+                .WithMany()
+                .HasForeignKey(a => a.ReceiptId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Attachment>()
+                .HasOne(a => a.StockEntry)
+                .WithMany()
+                .HasForeignKey(a => a.StockEntryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Attachment>()
+                .HasOne(a => a.Evento)
+                .WithMany()
+                .HasForeignKey(a => a.EventoId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // Indexes for Transaction queries (common filters)

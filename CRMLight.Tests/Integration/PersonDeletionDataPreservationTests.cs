@@ -98,13 +98,18 @@ public partial class PersonDeletionDataPreservationTests : IDisposable
         });
 
         // Create receipts directly in database (using actual Receipt model properties)
+        var att1 = new Attachment { Type = AttachmentType.Receipt, FileName = "2025-001.pdf", FilePath = "/receipts/2025-001.pdf", ContentType = "application/pdf" };
+        var att2 = new Attachment { Type = AttachmentType.Receipt, FileName = "2025-002.pdf", FilePath = "/receipts/2025-002.pdf", ContentType = "application/pdf" };
+        _dbContext.Attachments.AddRange(att1, att2);
+        await _dbContext.SaveChangesAsync();
+
         var receipt1 = new Receipt
         {
             PersonId = person.ID,
             AmountCents = 5000, // €50.00
             Number = "2025/001",
             IssueDate = DateTime.Today.AddDays(-10),
-            FilePath = "/receipts/2025-001.pdf",
+            AttachmentId = att1.ID,
             Reference = "Annual Quota 2025",
             Place = "Porto"
         };
@@ -116,7 +121,7 @@ public partial class PersonDeletionDataPreservationTests : IDisposable
             AmountCents = 1000, // €10.00
             Number = "2025/002",
             IssueDate = DateTime.Today.AddDays(-5),
-            FilePath = "/receipts/2025-002.pdf",
+            AttachmentId = att2.ID,
             Reference = "Event Registration",
             Place = "Porto"
         };
@@ -130,8 +135,8 @@ public partial class PersonDeletionDataPreservationTests : IDisposable
         await personService.DeletePersonAsync(person.ID);
 
         // Assert: Receipts still exist (NOT cascade deleted)
-        var receipt1AfterDelete = await _dbContext.Receipts.FindAsync(receipt1Id);
-        var receipt2AfterDelete = await _dbContext.Receipts.FindAsync(receipt2Id);
+        var receipt1AfterDelete = await _dbContext.Receipts.Include(r => r.Attachment).FirstOrDefaultAsync(r => r.ID == receipt1Id);
+        var receipt2AfterDelete = await _dbContext.Receipts.Include(r => r.Attachment).FirstOrDefaultAsync(r => r.ID == receipt2Id);
 
         Assert.NotNull(receipt1AfterDelete);
         Assert.NotNull(receipt2AfterDelete);
@@ -146,7 +151,7 @@ public partial class PersonDeletionDataPreservationTests : IDisposable
         Assert.Equal("2025/001", receipt1AfterDelete.Number);
         Assert.Equal(5000, receipt1AfterDelete.AmountCents);
         Assert.Equal("Annual Quota 2025", receipt1AfterDelete.Reference);
-        Assert.Equal("/receipts/2025-001.pdf", receipt1AfterDelete.FilePath);
+        Assert.Equal("/receipts/2025-001.pdf", receipt1AfterDelete.Attachment?.FilePath);
 
         Assert.Equal("2025/002", receipt2AfterDelete.Number);
         Assert.Equal(1000, receipt2AfterDelete.AmountCents);
@@ -254,13 +259,17 @@ public partial class PersonDeletionDataPreservationTests : IDisposable
         });
 
         // Create receipt with linked transaction (realistic scenario)
+        var att = new Attachment { Type = AttachmentType.Receipt, FileName = "2025-010.pdf", FilePath = "/receipts/2025-010.pdf", ContentType = "application/pdf" };
+        _dbContext.Attachments.Add(att);
+        await _dbContext.SaveChangesAsync();
+
         var receipt = new Receipt
         {
             PersonId = person.ID,
             AmountCents = 5000,
             Number = "2025/010",
             IssueDate = DateTime.Today.AddDays(-30),
-            FilePath = "/receipts/2025-010.pdf",
+            AttachmentId = att.ID,
             Reference = "Annual Quota 2025",
             Place = "Porto"
         };

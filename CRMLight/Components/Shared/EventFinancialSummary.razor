@@ -1,6 +1,12 @@
 @using Microsoft.Extensions.Localization
+@using CRMLight.Services.Files
+@using CRMLight.Core.Services
+@using Microsoft.Extensions.Logging
 
 @inject IStringLocalizer<CRMLight.Resources.Strings> L
+@inject FileAccessService FileAccessService
+@inject MudBlazor.ISnackbar Snackbar
+@inject ILogger<EventFinancialSummary> Logger
 
 @*
     Event Financial Summary Component
@@ -85,6 +91,7 @@
                     <MudTh>@L["Notes"]</MudTh>
                     <MudTh Class="text-center">@L["Revenue"]</MudTh>
                     <MudTh Class="text-center">@L["Expense"]</MudTh>
+                    <MudTh Class="text-center">@L["Actions"]</MudTh>
                 </HeaderContent>
                 <RowTemplate Context="t">
                     <MudTd>
@@ -144,6 +151,27 @@
                             <MudText>-</MudText>
                         }
                     </MudTd>
+                    <MudTd Class="text-center">
+                        @if (t.Type == "Expense")
+                        {
+                            @if (t.HasAttachment)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.FileOpen"
+                                               Size="Size.Small"
+                                               Color="Color.Primary"
+                                               OnClick="@(() => OpenAttachment(t))"
+                                               title="@L["Open"]" />
+                            }
+                            else if (t.LancamentoId.HasValue && OnAttachFileClick.HasDelegate)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                               Size="Size.Small"
+                                               Color="Color.Default"
+                                               OnClick="@(() => OnAttachFileClick.InvokeAsync(t.LancamentoId.Value))"
+                                               title="@L["AttachFile"]" />
+                            }
+                        }
+                    </MudTd>
                 </RowTemplate>
             </MudTable>
         }
@@ -174,4 +202,32 @@
     /// </summary>
     [Parameter, EditorRequired]
     public EventCallback OnAddMovementClick { get; set; }
+
+    /// <summary>
+    /// Callback invoked when the "Attach File" button is clicked for a lancamento.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnAttachFileClick { get; set; }
+
+    private async Task OpenAttachment(EventTransactionDisplay transaction)
+    {
+        try
+        {
+            await FileAccessService.OpenFileAsync(
+                transaction.AttachmentPath,
+                transaction.DriveFileId,
+                $"Event expense attachment: {transaction.Description}");
+            Logger.LogInformation("Opened event expense attachment for transaction {TransactionId}", transaction.TransactionId);
+        }
+        catch (FileNotFoundException)
+        {
+            Snackbar.Add(L["FileNotFound"], MudBlazor.Severity.Warning);
+            Logger.LogWarning("Event expense attachment file not found: {FilePath}", transaction.AttachmentPath);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open event expense attachment: {FilePath}", transaction.AttachmentPath);
+            Snackbar.Add(L["UnexpectedError"], MudBlazor.Severity.Error);
+        }
+    }
 }

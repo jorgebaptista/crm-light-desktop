@@ -1169,6 +1169,30 @@ Best regards,
   <data name="NoReceiptsYet" xml:space="preserve">
     <value>No receipts yet</value>
   </data>
+  <data name="NoAttachmentsYet" xml:space="preserve">
+    <value>No attachments yet</value>
+  </data>
+  <data name="AllTypes" xml:space="preserve">
+    <value>All Types</value>
+  </data>
+  <data name="SystemReceipt" xml:space="preserve">
+    <value>System Receipt</value>
+  </data>
+  <data name="StockInvoice" xml:space="preserve">
+    <value>Stock Invoice</value>
+  </data>
+  <data name="TransactionDocument" xml:space="preserve">
+    <value>Transaction Document</value>
+  </data>
+  <data name="EventDocument" xml:space="preserve">
+    <value>Event Document</value>
+  </data>
+  <data name="RelatedTo" xml:space="preserve">
+    <value>Related To</value>
+  </data>
+  <data name="FileSize" xml:space="preserve">
+    <value>File Size</value>
+  </data>
   <data name="Open" xml:space="preserve">
     <value>Open</value>
   </data>
@@ -1765,6 +1789,9 @@ Best regards,
   </data>
   <data name="AttachProofOfPayment" xml:space="preserve">
     <value>Attach proof of payment, receipt, or bank statement</value>
+  </data>
+  <data name="AttachmentRequired" xml:space="preserve">
+    <value>Attachment Required</value>
   </data>
   <data name="NoAttachmentReason" xml:space="preserve">
     <value>Reason for not attaching document</value>

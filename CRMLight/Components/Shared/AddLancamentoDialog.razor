@@ -61,30 +61,52 @@
 
             @if (Type == MovementType.Expense)
             {
-                <MudText Typo="Typo.subtitle2">@L["AttachInvoice"] (@L["Optional"])</MudText>
+                <MudText Typo="Typo.subtitle2" Class="fw-semibold">
+                    <MudIcon Icon="@Icons.Material.Filled.AttachFile" Size="MudBlazor.Size.Small" Class="mr-1" />
+                    @L["AttachmentRequired"]
+                </MudText>
 
-                <MudFileUpload T="IBrowserFile"
-                               Accept=".pdf,.jpg,.jpeg,.png"
-                               FilesChanged="OnFileSelected"
-                               MaximumFileCount="1">
-                    <ActivatorContent>
-                        <MudButton Variant="Variant.Outlined"
-                                   Color="Color.Primary"
-                                   StartIcon="@Icons.Material.Filled.AttachFile"
-                                   Disabled="IsBusy">
-                            @(SelectedFile != null ? SelectedFile.Name : L["SelectFile"])
-                        </MudButton>
-                    </ActivatorContent>
-                </MudFileUpload>
+                <MudCheckBox @bind-Value="SkipAttachment"
+                             Label="@L["WillSkipAttachment"]"
+                             Color="Color.Primary" />
 
-                @if (SelectedFile != null)
+                @if (SkipAttachment)
                 {
-                    <MudChip T="string"
-                             Icon="@Icons.Material.Filled.Description"
-                             Color="Color.Primary"
-                             OnClose="RemoveFile">
-                        @SelectedFile.Name (@FormatFileSize(SelectedFile.Size))
-                    </MudChip>
+                    <MudTextField T="string"
+                                  @bind-Value="NoAttachmentReason"
+                                  Label="@L["NoAttachmentReason"]"
+                                  Variant="Variant.Outlined"
+                                  Lines="2"
+                                  Required="true"
+                                  RequiredError="@L["AttachmentOrReasonRequired"]"
+                                  Placeholder="@L["NoAttachmentReasonPlaceholder"]"
+                                  Immediate="true" />
+                }
+                else
+                {
+                    <MudFileUpload T="IBrowserFile"
+                                   Accept=".pdf,.jpg,.jpeg,.png"
+                                   FilesChanged="OnFileSelected"
+                                   MaximumFileCount="1">
+                        <ActivatorContent>
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.AttachFile"
+                                       Disabled="IsBusy">
+                                @(SelectedFile != null ? SelectedFile.Name : L["SelectFile"])
+                            </MudButton>
+                        </ActivatorContent>
+                    </MudFileUpload>
+
+                    @if (SelectedFile != null)
+                    {
+                        <MudChip T="string"
+                                 Icon="@Icons.Material.Filled.Description"
+                                 Color="Color.Primary"
+                                 OnClose="RemoveFile">
+                            @SelectedFile.Name (@FormatFileSize(SelectedFile.Size))
+                        </MudChip>
+                    }
                 }
 
                 @if (!string.IsNullOrEmpty(ErrorMessage))
@@ -161,8 +183,31 @@
     private bool GenerateReceipt { get; set; }
     private IBrowserFile? SelectedFile { get; set; }
     private string? ErrorMessage { get; set; }
+    private bool SkipAttachment { get; set; }
+    private string? NoAttachmentReason { get; set; }
 
-    private bool IsValid => !string.IsNullOrWhiteSpace(Name) && AmountEuro.HasValue && AmountEuro.Value > 0 && Date.HasValue;
+    private bool IsValid
+    {
+        get
+        {
+            var basicValid = !string.IsNullOrWhiteSpace(Name) && AmountEuro.HasValue && AmountEuro.Value > 0 && Date.HasValue;
+            
+            if (Type == MovementType.Expense)
+            {
+                // For expenses, require either a file OR a skip reason
+                if (SkipAttachment)
+                {
+                    return basicValid && !string.IsNullOrWhiteSpace(NoAttachmentReason);
+                }
+                else
+                {
+                    return basicValid && SelectedFile != null;
+                }
+            }
+            
+            return basicValid;
+        }
+    }
 
     protected override void OnParametersSet()
     {
@@ -177,6 +222,8 @@
             GenerateReceipt = false;
             SelectedFile = null;
             ErrorMessage = null;
+            SkipAttachment = false;
+            NoAttachmentReason = null;
         }
     }
 
@@ -212,7 +259,8 @@
             Details = Details,
             Date = Date!.Value,
             GenerateReceipt = GenerateReceipt,
-            AttachmentFile = SelectedFile
+            AttachmentFile = SelectedFile,
+            NoAttachmentReason = NoAttachmentReason
         };
 
         await OnConfirm.InvokeAsync(data);
@@ -238,5 +286,6 @@
         public DateTime Date { get; set; }
         public bool GenerateReceipt { get; set; }
         public IBrowserFile? AttachmentFile { get; set; }
+        public string? NoAttachmentReason { get; set; }
     }
 }

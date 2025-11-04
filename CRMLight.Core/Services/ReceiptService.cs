@@ -45,6 +45,7 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, T
     {
         return await _db.Receipts
             .AsNoTracking()
+            .Include(r => r.Attachment)
             .Where(r => r.PersonId == personId)
             .OrderByDescending(r => r.ID)
             .ToListAsync(ct);
@@ -53,7 +54,10 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, T
     public async Task<Dictionary<int, List<Receipt>>> GetByPersonIdsAsync(IEnumerable<int> personIds, CancellationToken ct = default)
     {
         var ids = personIds.Distinct().ToList();
-        var list = await _db.Receipts.AsNoTracking().Where(r => r.PersonId.HasValue && ids.Contains(r.PersonId.Value)).ToListAsync(ct);
+        var list = await _db.Receipts.AsNoTracking()
+            .Include(r => r.Attachment)
+            .Where(r => r.PersonId.HasValue && ids.Contains(r.PersonId.Value))
+            .ToListAsync(ct);
         return list.Where(r => r.PersonId.HasValue).GroupBy(r => r.PersonId!.Value).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.ID).ToList());
     }
 
@@ -62,6 +66,7 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, T
         return await _db.Receipts
             .AsNoTracking()
             .Include(r => r.Person)
+            .Include(r => r.Attachment)
             .OrderByDescending(r => r.ID)
             .ToListAsync(ct);
     }
@@ -71,6 +76,7 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, T
         return await _db.Receipts
             .AsNoTracking()
             .Include(r => r.Person)
+            .Include(r => r.Attachment)
             .FirstOrDefaultAsync(r => r.ID == id, ct);
     }
 
@@ -123,6 +129,7 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, T
         var refNorm = (reference ?? string.Empty).Trim();
         var date = issueDate.Date;
         return await _db.Receipts.AsNoTracking()
+            .Include(r => r.Attachment)
             .Where(r => r.PersonId == personId
                         && r.AmountCents == amountCents
                         && (r.Reference ?? "").Trim() == refNorm

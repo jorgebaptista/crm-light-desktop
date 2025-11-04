@@ -89,6 +89,7 @@ public partial class ReceiptManagerWorkflowTests : IDisposable
             _mockDriveService!,
             _numberService,
             _transactionService,
+            _dbContext,
             NullLogger<ReceiptManager>.Instance
         );
     }
@@ -116,7 +117,8 @@ public partial class ReceiptManagerWorkflowTests : IDisposable
         Assert.Equal(person.ID, receipt.PersonId);
         Assert.Equal("2025-0001", receipt.Number);
         Assert.Equal(5000, receipt.AmountCents);
-        Assert.NotEmpty(receipt.Md5!);
+        Assert.NotNull(receipt.Attachment);
+        Assert.NotEmpty(receipt.Attachment.Md5!);
         // DriveFileId is null because _mockDriveService is null (test setup)
 
         var transaction = await _dbContext.Set<Transaction>().FirstOrDefaultAsync(t => t.ReceiptId == receipt.ID);
@@ -169,15 +171,16 @@ public partial class ReceiptManagerWorkflowTests : IDisposable
         var person = new Person { NomeCompleto = "Void Test", Status = PersonStatus.Socio };
         await _personService.AddPersonAsync(person);
         var (receipt, originalPath) = await _receiptManager.CreateForPersonAsync(person, 5000, "Test", "", DateTime.Today);
-        var originalMd5 = receipt.Md5;
+        var originalMd5 = receipt.Attachment?.Md5;
 
         // Act
         var voided = await _receiptManager.StampAsVoidedAsync(receipt.ID, "ANULADO", "Customer refund");
 
         // Assert
         Assert.NotNull(voided);
-        Assert.NotEqual(originalPath, voided.FilePath);
-        Assert.NotEqual(originalMd5, voided.Md5);
+        Assert.NotNull(voided.Attachment);
+        Assert.NotEqual(originalPath, voided.Attachment.FilePath);
+        Assert.NotEqual(originalMd5, voided.Attachment.Md5);
         // StampAsVoidedAsync calls GenerateSocioReceiptAsync, not GeneratePersonReceiptAsync
         _mockPdfService.Verify(x => x.GenerateSocioReceiptAsync(
             It.Is<ReceiptPdfService.ReceiptRequest>(r => r.WatermarkText == "ANULADO"), It.IsAny<CancellationToken>()), Times.Once);
@@ -194,14 +197,15 @@ public partial class ReceiptManagerWorkflowTests : IDisposable
         var (receipt, filePath) = await _receiptManager.CreateForPersonAsync(person, 5000, "Test", "", DateTime.Today);
 
         // Assert
-        Assert.NotNull(receipt.Md5);
-        Assert.Matches("^[A-F0-9]{32}$", receipt.Md5);
+        Assert.NotNull(receipt.Attachment);
+        Assert.NotNull(receipt.Attachment.Md5);
+        Assert.Matches("^[A-F0-9]{32}$", receipt.Attachment.Md5);
 
         // Verify MD5 is correct for the file
         await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         using var md5 = System.Security.Cryptography.MD5.Create();
         var hash = await md5.ComputeHashAsync(stream);
-        Assert.Equal(Convert.ToHexString(hash), receipt.Md5);
+        Assert.Equal(Convert.ToHexString(hash), receipt.Attachment.Md5);
     }
 
     [Fact]

@@ -14,9 +14,11 @@
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.Extensions.Logging
+@using Microsoft.EntityFrameworkCore
 @using System.Text
 @using System.IO
 @using CRMLight.Core.Utils
+@using CRMLight.Core.Models
 
 <div class="d-flex align-center justify-end mb-2">
     <MudButton Color="Color.Primary" 
@@ -142,7 +144,8 @@
                     <!-- Financial Summary Component -->
                     <EventFinancialSummary EventoId="context.ID" 
                                            ViewModel="ViewModel"
-                                           OnAddMovementClick="@(() => ShowAddLancamentoDialog(context.ID))" />
+                                           OnAddMovementClick="@(() => ShowAddLancamentoDialog(context.ID))"
+                                           OnAttachFileClick="@(async (int lancamentoId) => await HandleAttachFileClick(lancamentoId, context.ID))" />
             </MudGrid>
         </EntityDetailCard>
     </ExpandableContent>
@@ -677,8 +680,8 @@
                 receipt = result.receipt;
                 
                 // Store receipt info for dialog
-                lastReceiptPath = receipt.FilePath;
-                lastDriveId = receipt.DriveFileId;
+                lastReceiptPath = receipt.Attachment?.FilePath;
+                lastDriveId = receipt.Attachment?.DriveFileId;
             }
 
             // Add participant with optional receipt
@@ -892,8 +895,8 @@
         );
 
         // Store receipt info for dialog
-        lastReceiptPath = result.receipt.FilePath;
-        lastDriveId = result.receipt.DriveFileId;
+        lastReceiptPath = result.receipt.Attachment?.FilePath;
+        lastDriveId = result.receipt.Attachment?.DriveFileId;
 
         // Update participant with receipt ID
         await EventoService.UpdatePersonParticipantReceiptAsync(participant.Id, result.receipt.ID);
@@ -971,6 +974,7 @@
             var receita = data.Type == AddLancamentoDialog.MovementType.Revenue ? amountCents : 0;
             var despesa = data.Type == AddLancamentoDialog.MovementType.Expense ? amountCents : 0;
 
+            // Create the lancamento
             await ViewModel.AddLancamentoAsync(
                 currentEventForLancamento.ID,
                 data.Name,
@@ -980,11 +984,89 @@
                 data.Date.Date
             );
 
-            // TODO: Handle file attachment if provided
-            if (data.AttachmentFile != null)
+            // Get the newly created lancamento (it's the most recent one for this event)
+            var lancamentos = await DbContext.EventoLancamentos
+                .Where(l => l.EventoId == currentEventForLancamento.ID)
+                .OrderByDescending(l => l.ID)
+                .ToListAsync();
+            var newLancamento = lancamentos.FirstOrDefault();
+
+            if (newLancamento != null)
             {
-                Logger.LogInformation("File attachment for lancamento: {FileName}", data.AttachmentFile.Name);
-                // Implement file handling logic here
+                // Create the transaction
+                var transaction = new Transaction
+                {
+                    TransactionDate = data.Date.Date,
+                    Type = data.Type == AddLancamentoDialog.MovementType.Revenue ? TransactionType.EventIncome : TransactionType.EventExpense,
+                    Description = $"{data.Name} - {currentEventForLancamento.NomeEvento}",
+                    IncomeCents = receita,
+                    ExpenseCents = despesa,
+                    EventoId = currentEventForLancamento.ID,
+                    EventoLancamentoId = newLancamento.ID,
+                    Notes = data.NoAttachmentReason ?? data.Details
+                };
+
+                DbContext.Transactions.Add(transaction);
+                await DbContext.SaveChangesAsync();
+
+                // Update lancamento with transaction ID
+                newLancamento.TransactionId = transaction.ID;
+                await DbContext.SaveChangesAsync();
+
+                // Handle file attachment if provided
+                if (data.AttachmentFile != null && data.Type == AddLancamentoDialog.MovementType.Expense)
+                {
+                    Logger.LogInformation("Attaching file {FileName} to lancamento {LancamentoId}", 
+                        data.AttachmentFile.Name, newLancamento.ID);
+
+                    // Save file to local storage
+                    var attachmentsDir = Path.Combine(FileSystem.AppDataDirectory, "attachments", "eventos");
+                    Directory.CreateDirectory(attachmentsDir);
+                    
+                    var sanitizedFileName = $"{newLancamento.ID}_{DateTime.Now:yyyyMMddHHmmss}_{Path.GetFileName(data.AttachmentFile.Name)}";
+                    var filePath = Path.Combine(attachmentsDir, sanitizedFileName);
+                    
+                    using (var stream = data.AttachmentFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
+                    using (var fileStream = File.Create(filePath))
+                    {
+                        await stream.CopyToAsync(fileStream);
+                    }
+
+                    // Create Attachment record
+                    var attachment = new Attachment
+                    {
+                        Type = AttachmentType.TransactionDocument,
+                        TransactionId = transaction.ID,
+                        FileName = data.AttachmentFile.Name,
+                        FilePath = filePath,
+                        ContentType = data.AttachmentFile.ContentType,
+                        FileSizeBytes = data.AttachmentFile.Size,
+                        Description = $"Attachment for {data.Name}"
+                    };
+
+                    DbContext.Attachments.Add(attachment);
+                    await DbContext.SaveChangesAsync();
+
+                    // Upload to Google Drive
+                    try
+                    {
+                        var driveFileId = await DriveService.UploadAttachmentAsync(
+                            filePath,
+                            new[] { "eventos" }
+                        );
+
+                        if (!string.IsNullOrEmpty(driveFileId))
+                        {
+                            attachment.DriveFileId = driveFileId;
+                            await DbContext.SaveChangesAsync();
+                            Logger.LogInformation("Uploaded attachment to Google Drive: {DriveFileId}", driveFileId);
+                        }
+                    }
+                    catch (Exception driveEx)
+                    {
+                        Logger.LogWarning(driveEx, "Failed to upload attachment to Google Drive, but file saved locally");
+                    }
+                }
             }
 
             // Reload finances and transactions
@@ -1010,6 +1092,18 @@
     {
         lancamentoToAttach = lancamento;
         showAttachFileDialog = true;
+    }
+
+    private async Task HandleAttachFileClick(int lancamentoId, int eventoId)
+    {
+        // Find the lancamento
+        var lancamento = await DbContext.EventoLancamentos
+            .FirstOrDefaultAsync(l => l.ID == lancamentoId && l.EventoId == eventoId);
+        
+        if (lancamento != null)
+        {
+            ShowAttachFileToLancamentoDialog(lancamento);
+        }
     }
 
     private async Task HandleAttachFileToLancamento(AttachFileDialog.FileAttachmentData data)
@@ -1053,9 +1147,10 @@
             DbContext.Transactions.Add(transaction);
             await DbContext.SaveChangesAsync();
 
-            // 3. Create TransactionAttachment record
-            var attachment = new TransactionAttachment
+            // 3. Create Attachment record
+            var attachment = new Attachment
             {
+                Type = AttachmentType.TransactionDocument,
                 TransactionId = transaction.ID,
                 FilePath = filePath,
                 FileName = Path.GetFileName(data.File.Name),
@@ -1063,7 +1158,7 @@
                 FileSizeBytes = data.File.Size,
                 CreatedUtc = DateTime.UtcNow
             };
-            DbContext.TransactionAttachments.Add(attachment);
+            DbContext.Attachments.Add(attachment);
 
             // 4. Link transaction to lancamento
             lancamentoToAttach.TransactionId = transaction.ID;

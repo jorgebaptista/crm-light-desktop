@@ -104,14 +104,14 @@ public class ManualTransactionIntegrationTests : IDisposable
         await File.WriteAllBytesAsync(testFilePath, testContent);
 
         // Act - Add attachment
-        var attachment = new TransactionAttachment
+        var attachment = new CRMLight.Core.Models.Attachment
         {
             TransactionId = transaction.ID,
+            Type = AttachmentType.TransactionDocument,
             FileName = testFileName,
             FilePath = testFilePath,
             FileSizeBytes = testContent.Length,
             ContentType = "application/pdf",
-            Description = "Proof of payment",
             CreatedUtc = DateTime.UtcNow
         };
 
@@ -147,21 +147,21 @@ public class ManualTransactionIntegrationTests : IDisposable
         );
 
         // Act - Add multiple attachments
-        var attachments = new List<TransactionAttachment>();
+        var attachments = new List<CRMLight.Core.Models.Attachment>();
         for (int i = 1; i <= 3; i++)
         {
             var fileName = $"document_{i}.pdf";
             var filePath = Path.Combine(_testAttachmentsDir, fileName);
             await File.WriteAllTextAsync(filePath, $"Document {i} content");
 
-            var attachment = new TransactionAttachment
+            var attachment = new CRMLight.Core.Models.Attachment
             {
                 TransactionId = transaction.ID,
+                Type = AttachmentType.TransactionDocument,
                 FileName = fileName,
                 FilePath = filePath,
                 FileSizeBytes = new FileInfo(filePath).Length,
                 ContentType = "application/pdf",
-                Description = $"Document {i}",
                 CreatedUtc = DateTime.UtcNow
             };
 
@@ -194,7 +194,7 @@ public class ManualTransactionIntegrationTests : IDisposable
             type: TransactionType.InitialBalance,
             transactionDate: new DateTime(year, 1, 1),
             description: "Opening balance 2025",
-            amountCents: 500000 // €5,000
+            amountCents: 500000 // ï¿½5,000
         );
 
         // Monthly income
@@ -204,7 +204,7 @@ public class ManualTransactionIntegrationTests : IDisposable
                 type: TransactionType.CashDeposit,
                 transactionDate: new DateTime(year, month, 15),
                 description: $"Monthly income {month}",
-                amountCents: 10000 // €100/month
+                amountCents: 10000 // ï¿½100/month
             );
         }
 
@@ -215,7 +215,7 @@ public class ManualTransactionIntegrationTests : IDisposable
                 type: TransactionType.CashWithdrawal,
                 transactionDate: new DateTime(year, quarter * 3, 1),
                 description: $"Q{quarter} expenses",
-                amountCents: -25000 // -€250/quarter
+                amountCents: -25000 // -ï¿½250/quarter
             );
         }
 
@@ -231,13 +231,13 @@ public class ManualTransactionIntegrationTests : IDisposable
             .Where(t => !t.IsVoided)
             .Sum(t => t.ExpenseCents);
 
-        // Opening: €5,000 + (12 × €100) = €6,200
+        // Opening: ï¿½5,000 + (12 ï¿½ ï¿½100) = ï¿½6,200
         Assert.Equal(620000, totalIncome);
 
-        // Expenses: 4 × €250 = €1,000
+        // Expenses: 4 ï¿½ ï¿½250 = ï¿½1,000
         Assert.Equal(100000, totalExpense);
 
-        // Net: €6,200 - €1,000 = €5,200
+        // Net: ï¿½6,200 - ï¿½1,000 = ï¿½5,200
         var netBalance = totalIncome - totalExpense;
         Assert.Equal(520000, netBalance);
     }
@@ -281,7 +281,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         var totalExpense = imported.Sum(t => t.ExpenseCents);
         var netBalance = totalIncome - totalExpense;
 
-        // €3,000 + €500 - €250 = €3,250
+        // ï¿½3,000 + ï¿½500 - ï¿½250 = ï¿½3,250
         Assert.Equal(325000, netBalance);
     }
 
@@ -338,9 +338,10 @@ public class ManualTransactionIntegrationTests : IDisposable
         var testFile = Path.Combine(_testAttachmentsDir, "test.pdf");
         await File.WriteAllTextAsync(testFile, "Test content");
 
-        var attachment = new TransactionAttachment
+        var attachment = new CRMLight.Core.Models.Attachment
         {
             TransactionId = transaction.ID,
+            Type = AttachmentType.TransactionDocument,
             FileName = "test.pdf",
             FilePath = testFile,
             FileSizeBytes = new FileInfo(testFile).Length,
@@ -354,7 +355,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         await _transactionService.DeleteAttachmentAsync(savedAttachment.ID);
 
         // Assert
-        var deletedAttachment = await _context.TransactionAttachments.FindAsync(savedAttachment.ID);
+        var deletedAttachment = await _context.Attachments.FindAsync(savedAttachment.ID);
         Assert.Null(deletedAttachment);
 
         // Transaction should still exist
@@ -410,9 +411,10 @@ public class ManualTransactionIntegrationTests : IDisposable
         var testFile = Path.Combine(_testAttachmentsDir, "test.pdf");
         await File.WriteAllTextAsync(testFile, "Test");
 
-        var attachment = new TransactionAttachment
+        var attachment = new CRMLight.Core.Models.Attachment
         {
             TransactionId = transaction.ID,
+            Type = AttachmentType.TransactionDocument,
             FileName = "test.pdf",
             FilePath = testFile,
             FileSizeBytes = new FileInfo(testFile).Length,
@@ -429,7 +431,7 @@ public class ManualTransactionIntegrationTests : IDisposable
         var deletedTransaction = await _context.Transactions.FindAsync(transaction.ID);
         Assert.Null(deletedTransaction);
 
-        var orphanedAttachments = await _context.TransactionAttachments
+        var orphanedAttachments = await _context.Attachments
             .Where(a => a.TransactionId == transaction.ID)
             .ToListAsync();
         Assert.Empty(orphanedAttachments);

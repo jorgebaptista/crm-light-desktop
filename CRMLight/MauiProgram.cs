@@ -231,6 +231,7 @@ public static class MauiProgram
         // System services
         services.AddSingleton<CRMLight.Services.Env.DatabaseResetService>();
         services.AddSingleton<CRMLight.Services.Logging.LogExportService>();
+        services.AddSingleton<CRMLight.Services.Files.FileAccessService>();
         services.AddScoped<DatabaseSeederService>();
 
         // Background services
@@ -248,6 +249,7 @@ public static class MauiProgram
         services.AddScoped<BalancoViewModel>();
         services.AddScoped<HomeViewModel>();
         services.AddScoped<EquipmentViewModel>();
+        services.AddScoped<CRMLight.ViewModels.AttachmentsViewModel>();
     }
 
     private static void InitializeDatabase(MauiApp app)

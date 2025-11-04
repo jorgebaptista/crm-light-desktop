@@ -591,10 +591,13 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
             if (lancamento.Receita > 0)
             {
                 var incomeTransaction = await context.Set<Transaction>()
+                    .Include(t => t.Attachments)
                     .FirstOrDefaultAsync(t => t.EventoLancamentoId == lancamento.ID && t.Type == TransactionType.EventIncome);
 
                 if (incomeTransaction != null)
                 {
+                    var firstAttachment = incomeTransaction.Attachments.FirstOrDefault();
+                    
                     result.Add(new EventTransactionDisplay
                     {
                         Date = lancamento.DataLancamento,
@@ -605,7 +608,10 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
                         ExpenseCents = 0,
                         IsVoided = lancamento.IsVoided || incomeTransaction.IsVoided,
                         TransactionId = incomeTransaction.ID,
-                        LancamentoId = lancamento.ID
+                        LancamentoId = lancamento.ID,
+                        HasAttachment = incomeTransaction.Attachments.Any(),
+                        AttachmentPath = firstAttachment?.FilePath,
+                        DriveFileId = firstAttachment?.DriveFileId
                     });
                 }
             }
@@ -614,10 +620,13 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
             if (lancamento.Despesa > 0)
             {
                 var expenseTransaction = await context.Set<Transaction>()
+                    .Include(t => t.Attachments)
                     .FirstOrDefaultAsync(t => t.EventoLancamentoId == lancamento.ID && t.Type == TransactionType.EventExpense);
 
                 if (expenseTransaction != null)
                 {
+                    var firstAttachment = expenseTransaction.Attachments.FirstOrDefault();
+                    
                     result.Add(new EventTransactionDisplay
                     {
                         Date = lancamento.DataLancamento,
@@ -628,7 +637,10 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
                         ExpenseCents = expenseTransaction.ExpenseCents,
                         IsVoided = lancamento.IsVoided || expenseTransaction.IsVoided,
                         TransactionId = expenseTransaction.ID,
-                        LancamentoId = lancamento.ID
+                        LancamentoId = lancamento.ID,
+                        HasAttachment = expenseTransaction.Attachments.Any(),
+                        AttachmentPath = firstAttachment?.FilePath,
+                        DriveFileId = firstAttachment?.DriveFileId
                     });
                 }
             }
@@ -653,6 +665,9 @@ public record EventTransactionDisplay
     public bool IsVoided { get; init; }
     public int TransactionId { get; init; }
     public int? LancamentoId { get; init; }
+    public bool HasAttachment { get; init; }
+    public string? AttachmentPath { get; init; }
+    public string? DriveFileId { get; init; }
 }
 
 /// <summary>

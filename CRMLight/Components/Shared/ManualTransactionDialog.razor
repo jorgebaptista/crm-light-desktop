@@ -346,14 +346,14 @@
                     }
 
                     // Create attachment record
-                    var attachment = new TransactionAttachment
+                    var attachment = new CRMLight.Core.Models.Attachment
                     {
                         TransactionId = transaction.ID,
+                        Type = CRMLight.Core.Models.AttachmentType.TransactionDocument,
                         FileName = sanitizedFileName,
                         FilePath = filePath,
                         FileSizeBytes = _selectedAttachment.Size,
                         ContentType = _selectedAttachment.ContentType,
-                        Description = "Manual transaction proof of payment",
                         CreatedUtc = DateTime.UtcNow
                     };
 

@@ -161,5 +161,5 @@ public class Transaction
     /// <summary>
     /// Attachments linked to this transaction (receipts, invoices, proofs of payment).
     /// </summary>
-    public List<TransactionAttachment> Attachments { get; set; } = [];
+    public List<Attachment> Attachments { get; set; } = [];
 }

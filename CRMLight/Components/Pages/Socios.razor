@@ -668,7 +668,7 @@
                 
                 var result = await ReceiptManager.CreateForPersonAsync(promotedPerson, amountCents, receiptReference ?? string.Empty, string.Empty, now, true);
                 lastReceiptPath = result.filePath;
-                lastDriveId = result.receipt.DriveFileId;
+                lastDriveId = result.receipt.Attachment?.DriveFileId;
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
                 showOpenReceiptDialog = true;
                 
@@ -826,7 +826,7 @@
                 var amountCents = updatedPerson.ValorQuotas ?? (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
                 var result = await ReceiptManager.CreateForPersonAsync(updatedPerson, amountCents, renewReference ?? string.Empty, string.Empty, now, true);
                 lastReceiptPath = result.filePath;
-                lastDriveId = result.receipt.DriveFileId;
+                lastDriveId = result.receipt.Attachment?.DriveFileId;
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
                 showOpenReceiptDialog = true;
                 // refresh cache for receipts of this person
@@ -862,8 +862,8 @@
             return;
         }
         
-        lastReceiptPath = r.FilePath;
-        lastDriveId = r.DriveFileId;
+        lastReceiptPath = r.Attachment?.FilePath;
+        lastDriveId = r.Attachment?.DriveFileId;
         showOpenReceiptDialog = true;
     }
 
@@ -930,8 +930,8 @@
             return;
         }
         
-        lastReceiptPath = latest.FilePath;
-        lastDriveId = latest.DriveFileId;
+        lastReceiptPath = latest.Attachment?.FilePath;
+        lastDriveId = latest.Attachment?.DriveFileId;
         showOpenReceiptDialog = true;
     }
 

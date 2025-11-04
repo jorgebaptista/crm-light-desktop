@@ -5,6 +5,7 @@
 @using CRMLight.Core.Models
 @using CRMLight.Services
 @using CRMLight.Services.Env
+@using CRMLight.Services.Files
 @using MudBlazor
 @using System.Globalization
 @using System.Text
@@ -15,6 +16,7 @@
 @inject ISnackbar Snackbar
 @inject TransactionService TransactionService
 @inject PathRules PathRules
+@inject FileAccessService FileAccessService
 
 <PageTitle>@L["FinancialBalance"] - @L["BrandName"]</PageTitle>
 
@@ -619,16 +621,20 @@
                                             @L["Attachments"] (@context.AttachmentCount)
                                         </MudText>
                                         <MudStack Row="true" Spacing="2">
-                                            @if (!string.IsNullOrWhiteSpace(context.AttachmentUrl))
+                                            @if (!string.IsNullOrWhiteSpace(context.AttachmentUrl) || !string.IsNullOrWhiteSpace(context.DriveFileId))
                                             {
-                                                <MudChip T="string" Icon="@Icons.Material.Filled.Description" Size="Size.Small" Color="Color.Info">
-                                                    @Path.GetFileName(context.AttachmentUrl)
+                                                <MudChip T="string" 
+                                                         Icon="@Icons.Material.Filled.Description" 
+                                                         Size="Size.Small" 
+                                                         Color="Color.Info"
+                                                         OnClick="@(() => OpenTransactionAttachment(context.AttachmentUrl, context.DriveFileId))">
+                                                    @(string.IsNullOrWhiteSpace(context.AttachmentUrl) ? L["ViewInDrive"] : Path.GetFileName(context.AttachmentUrl))
                                                 </MudChip>
                                             }
                                             @if (context.AttachmentCount > 1)
                                             {
                                                 <MudChip T="string" Icon="@Icons.Material.Filled.MoreHoriz" Size="Size.Small" Color="Color.Default">
-                                                    +@(context.AttachmentCount - 1)
+                                                    +@(context.AttachmentCount - 1) @L["More"]
                                                 </MudChip>
                                             }
                                         </MudStack>
@@ -1273,8 +1279,9 @@
                     }
 
                     // Create attachment record
-                    var attachment = new TransactionAttachment
+                    var attachment = new Attachment
                     {
+                        Type = AttachmentType.TransactionDocument,
                         TransactionId = transaction.ID,
                         FileName = sanitizedFileName,
                         FilePath = filePath,
@@ -1399,4 +1406,21 @@
     
     private static bool IsInitialBalance(BalancoItem item)
         => item.TransactionType == TransactionType.InitialBalance;
+
+    private async Task OpenTransactionAttachment(string? filePath, string? driveFileId)
+    {
+        try
+        {
+            await FileAccessService.OpenFileAsync(filePath, driveFileId, "Transaction attachment");
+        }
+        catch (FileNotFoundException)
+        {
+            Snackbar.Add($"{L["FileNotFound"]}: {Path.GetFileName(filePath)}", Severity.Warning);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+            System.Diagnostics.Debug.WriteLine(ex);
+        }
+    }
 }

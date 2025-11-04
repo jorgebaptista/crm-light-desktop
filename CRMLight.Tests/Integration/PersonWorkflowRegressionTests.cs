@@ -111,6 +111,10 @@ public partial class PersonWorkflowRegressionTests : IDisposable
         );
 
         // Step 2: Create receipt manually (simulates what ReceiptManager.CreateForPersonAsync does)
+        var att = new Attachment { Type = AttachmentType.Receipt, FileName = "receipt.pdf", FilePath = "/test/receipt.pdf", ContentType = "application/pdf" };
+        await _dbContext.Attachments.AddAsync(att);
+        await _dbContext.SaveChangesAsync();
+
         var receipt = new Receipt
         {
             PersonId = promoted.ID,
@@ -119,7 +123,7 @@ public partial class PersonWorkflowRegressionTests : IDisposable
             AmountCents = 5000,
             Reference = "Quota Anual",
             Place = "",
-            FilePath = "/test/receipt.pdf"
+            AttachmentId = att.ID
         };
         await _dbContext.Set<Receipt>().AddAsync(receipt);
         await _dbContext.SaveChangesAsync();
