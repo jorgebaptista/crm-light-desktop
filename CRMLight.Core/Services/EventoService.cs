@@ -433,17 +433,25 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
 
         if (voidedParticipant is not null)
         {
-            // Reactivate existing participant row
+            // Reactivate existing participant row with a brand new transaction/receipt
             voidedParticipant.IsVoided = false;
             voidedParticipant.VoidedReason = null;
             voidedParticipant.VoidedAt = null;
             voidedParticipant.TransactionId = transaction.ID;
-            if (receipt?.ID is int rid)
-                voidedParticipant.ReceiptId = rid;
+            voidedParticipant.Transaction = transaction;
             voidedParticipant.CreatedAt = DateTime.UtcNow;
+            if (receipt?.ID is int rid)
+            {
+                voidedParticipant.ReceiptId = rid;
+            }
+            else
+            {
+                voidedParticipant.ReceiptId = null;
+            }
             await context.SaveChangesAsync();
 
-            _logger?.LogInformation("Reactivated voided participant {ParticipantId} with new transaction {TransactionId}", voidedParticipant.Id, transaction.ID);
+            _logger?.LogInformation("Reactivated voided participant {ParticipantId} with new transaction {TransactionId} and receipt {ReceiptId}",
+                voidedParticipant.Id, transaction.ID, voidedParticipant.ReceiptId);
             return voidedParticipant;
         }
 

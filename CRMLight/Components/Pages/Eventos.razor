@@ -915,12 +915,18 @@
     {
         try
         {
-            // Ensure we have the participant info with Person loaded
+            currentParticipantsEventId = eventoId;
+            currentEvent = ViewModel.Eventos.FirstOrDefault(e => e.ID == eventoId) ?? currentEvent;
+            if (currentEvent == null)
+            {
+                currentEvent = await EventoService.GetEventoByIdAsync(eventoId);
+            }
+
             var participants = await EventoService.GetPersonParticipantsWithDetailsAsync(eventoId);
+            currentEventPersonParticipants = participants;
             var participant = participants.FirstOrDefault(p => p.PersonId == personId && !p.IsVoided);
             if (participant?.Person == null) return;
 
-            // Reuse the same confirmation flow as the participants table
             GeneratePersonReceiptLater(participant);
         }
         catch (Exception ex)
@@ -934,7 +940,9 @@
     {
         try
         {
+            currentParticipantsEventId = eventoId;
             var participants = await EventoService.GetPersonParticipantsWithDetailsAsync(eventoId);
+            currentEventPersonParticipants = participants;
             var participant = participants.FirstOrDefault(p => p.Id == participantId);
             if (participant is null) return;
             OpenVoidPersonDialog(participant);

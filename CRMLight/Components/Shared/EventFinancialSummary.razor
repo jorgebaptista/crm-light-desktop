@@ -154,91 +154,63 @@
                     <MudTd>
                         @if (t.Type == "Participant")
                         {
-                            @* Participant actions *@
-                            @if (t.ReceiptId.HasValue)
-                            {
-                                @* We have a receipt: show open buttons if we can *@
-                                @if (t.HasAttachment || !string.IsNullOrWhiteSpace(t.DriveFileId))
+                            <MudStack Row="true" Spacing="1">
+                                @if (t.ReceiptId.HasValue && (t.HasAttachment || !string.IsNullOrWhiteSpace(t.DriveFileId)))
                                 {
-                                    <MudStack Row="true" Spacing="1">
-                                        <MudTooltip Text="@L["OpenReceipt"]">
-                                            <MudIconButton Icon="@Icons.Material.Filled.OpenInNew"
-                                                           Size="Size.Small"
-                                                           Color="Color.Primary"
-                                                           OnClick="@(() => OpenReceiptFile(t))"
-                                                           Disabled="@(!CanOpenReceiptFile(t))" />
-                                        </MudTooltip>
-                                        <MudTooltip Text="@L["OpenInDrive"]">
-                                            <MudIconButton Icon="@Icons.Material.Filled.Cloud"
-                                                           Size="Size.Small"
-                                                           Color="Color.Primary"
-                                                           OnClick="@(() => OpenReceiptInDrive(t))"
-                                                           Disabled="@string.IsNullOrWhiteSpace(t.DriveFileId)" />
-                                        </MudTooltip>
-                                        @if (!t.IsVoided && t.ParticipantId.HasValue && OnVoidParticipantClick.HasDelegate)
-                                        {
-                                            <VoidButton Disabled="false" OnClick="@(() => OnVoidParticipantClick.InvokeAsync(t.ParticipantId!.Value))" />
-                                        }
-                                    </MudStack>
+                                    <MudTooltip Text="@L["OpenReceipt"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="@(() => OpenReceiptFile(t))"
+                                                       Disabled="@(!CanOpenReceiptFile(t))" />
+                                    </MudTooltip>
+                                    <MudTooltip Text="@L["OpenInDrive"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cloud"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="@(() => OpenReceiptInDrive(t))"
+                                                       Disabled="@string.IsNullOrWhiteSpace(t.DriveFileId)" />
+                                    </MudTooltip>
                                 }
-                            }
-                            else if (!t.IsVoided && t.PersonId.HasValue && OnGenerateParticipantReceiptClick.HasDelegate)
-                            {
-                                @* No receipt yet: allow generate *@
-                                <MudTooltip Text="@L["GenerateReceipt"]">
-                                    <MudIconButton Icon="@Icons.Material.Filled.RequestPage"
+                                @if (!t.ReceiptId.HasValue && !t.IsVoided && t.PersonId.HasValue && OnGenerateParticipantReceiptClick.HasDelegate)
+                                {
+                                    <MudTooltip Text="@L["GenerateReceipt"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.RequestPage"
+                                                       Size="Size.Small"
+                                                       Color="Color.Secondary"
+                                                       OnClick="@(() => OnGenerateParticipantReceiptClick.InvokeAsync(t.PersonId.Value))" />
+                                    </MudTooltip>
+                                }
+                                @if (!t.IsVoided && t.ParticipantId.HasValue && OnVoidParticipantClick.HasDelegate)
+                                {
+                                    <VoidButton Disabled="false" OnClick="@(() => OnVoidParticipantClick.InvokeAsync(t.ParticipantId!.Value))" />
+                                }
+                            </MudStack>
+                        }
+                        else if (t.Type == "Expense" || t.Type == "Income")
+                        {
+                            <MudStack Row="true" Spacing="1">
+                                @if (t.HasAttachment)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.FileOpen"
                                                    Size="Size.Small"
-                                                   Color="Color.Secondary"
-                                                   OnClick="@(() => OnGenerateParticipantReceiptClick.InvokeAsync(t.PersonId.Value))" />
-                                </MudTooltip>
-                            }
-                        }
-                        else if (t.Type == "Expense")
-                        {
-                            @if (t.HasAttachment)
-                            {
-                                <MudIconButton Icon="@Icons.Material.Filled.FileOpen"
-                                               Size="Size.Small"
-                                               Color="Color.Primary"
-                                               OnClick="@(() => OpenAttachment(t))"
-                                               title="@L["Open"]" />
-                            }
-                            else if (t.LancamentoId.HasValue && OnAttachFileClick.HasDelegate)
-                            {
-                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                               Size="Size.Small"
-                                               Color="Color.Default"
-                                               OnClick="@(() => OnAttachFileClick.InvokeAsync(t.LancamentoId.Value))"
-                                               title="@L["AttachFile"]" />
-                            }
-                            @if (!t.IsVoided && t.LancamentoId.HasValue && OnVoidLancamentoClick.HasDelegate)
-                            {
-                                <VoidButton Disabled="false" OnClick="@(() => OnVoidLancamentoClick.InvokeAsync(t.LancamentoId!.Value))" />
-                            }
-                        }
-                        else if (t.Type == "Income")
-                        {
-                            @* Income lancamentos - show attachment button if no attachment exists *@
-                            @if (t.HasAttachment)
-                            {
-                                <MudIconButton Icon="@Icons.Material.Filled.FileOpen"
-                                               Size="Size.Small"
-                                               Color="Color.Primary"
-                                               OnClick="@(() => OpenAttachment(t))"
-                                               title="@L["Open"]" />
-                            }
-                            else if (t.LancamentoId.HasValue && OnAttachFileClick.HasDelegate)
-                            {
-                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
-                                               Size="Size.Small"
-                                               Color="Color.Default"
-                                               OnClick="@(() => OnAttachFileClick.InvokeAsync(t.LancamentoId.Value))"
-                                               title="@L["AttachFile"]" />
-                            }
-                            @if (!t.IsVoided && t.LancamentoId.HasValue && OnVoidLancamentoClick.HasDelegate)
-                            {
-                                <VoidButton Disabled="false" OnClick="@(() => OnVoidLancamentoClick.InvokeAsync(t.LancamentoId!.Value))" />
-                            }
+                                                   Color="Color.Primary"
+                                                   OnClick="@(() => OpenAttachment(t))"
+                                                   title="@L["Open"]" />
+                                }
+                                else if (t.LancamentoId.HasValue && OnAttachFileClick.HasDelegate)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                   Size="Size.Small"
+                                                   Color="Color.Default"
+                                                   OnClick="@(() => OnAttachFileClick.InvokeAsync(t.LancamentoId.Value))"
+                                                   title="@L["AttachFile"]" />
+                                }
+                                @if (!t.IsVoided && t.LancamentoId.HasValue && OnVoidLancamentoClick.HasDelegate)
+                                {
+                                    <VoidButton Disabled="false" OnClick="@(() => OnVoidLancamentoClick.InvokeAsync(t.LancamentoId!.Value))" />
+                                }
+                            </MudStack>
                         }
                     </MudTd>
                 </RowTemplate>
