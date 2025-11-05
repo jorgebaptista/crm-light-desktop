@@ -151,7 +151,7 @@
                             <MudText>-</MudText>
                         }
                     </MudTd>
-                    <MudTd Class="text-center">
+                    <MudTd>
                         @if (t.Type == "Participant")
                         {
                             @* Participant actions *@
@@ -160,7 +160,7 @@
                                 @* We have a receipt: show open buttons if we can *@
                                 @if (t.HasAttachment || !string.IsNullOrWhiteSpace(t.DriveFileId))
                                 {
-                                    <MudStack Row="true" Spacing="1" Justify="Justify.Center">
+                                    <MudStack Row="true" Spacing="1">
                                         <MudTooltip Text="@L["OpenReceipt"]">
                                             <MudIconButton Icon="@Icons.Material.Filled.OpenInNew"
                                                            Size="Size.Small"
@@ -175,6 +175,10 @@
                                                            OnClick="@(() => OpenReceiptInDrive(t))"
                                                            Disabled="@string.IsNullOrWhiteSpace(t.DriveFileId)" />
                                         </MudTooltip>
+                                        @if (!t.IsVoided && t.ParticipantId.HasValue && OnVoidParticipantClick.HasDelegate)
+                                        {
+                                            <VoidButton Disabled="false" OnClick="@(() => OnVoidParticipantClick.InvokeAsync(t.ParticipantId!.Value))" />
+                                        }
                                     </MudStack>
                                 }
                             }
@@ -207,6 +211,10 @@
                                                OnClick="@(() => OnAttachFileClick.InvokeAsync(t.LancamentoId.Value))"
                                                title="@L["AttachFile"]" />
                             }
+                            @if (!t.IsVoided && t.LancamentoId.HasValue && OnVoidLancamentoClick.HasDelegate)
+                            {
+                                <VoidButton Disabled="false" OnClick="@(() => OnVoidLancamentoClick.InvokeAsync(t.LancamentoId!.Value))" />
+                            }
                         }
                         else if (t.Type == "Income")
                         {
@@ -226,6 +234,10 @@
                                                Color="Color.Default"
                                                OnClick="@(() => OnAttachFileClick.InvokeAsync(t.LancamentoId.Value))"
                                                title="@L["AttachFile"]" />
+                            }
+                            @if (!t.IsVoided && t.LancamentoId.HasValue && OnVoidLancamentoClick.HasDelegate)
+                            {
+                                <VoidButton Disabled="false" OnClick="@(() => OnVoidLancamentoClick.InvokeAsync(t.LancamentoId!.Value))" />
                             }
                         }
                     </MudTd>
@@ -271,6 +283,18 @@
     /// </summary>
     [Parameter]
     public EventCallback<int> OnGenerateParticipantReceiptClick { get; set; }
+
+    /// <summary>
+    /// Callback invoked to void a participant directly from the transactions table.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnVoidParticipantClick { get; set; }
+
+    /// <summary>
+    /// Callback invoked to void a lancamento (income/expense) from the transactions table.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnVoidLancamentoClick { get; set; }
 
     private async Task OpenAttachment(EventTransactionDisplay transaction)
     {

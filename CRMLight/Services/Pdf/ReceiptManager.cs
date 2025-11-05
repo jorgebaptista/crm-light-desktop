@@ -395,7 +395,7 @@ public class ReceiptManager(
             r.AttachmentId = attachment.ID;
             r.Attachment = attachment; // Set navigation property for immediate use
             await _receipts.UpdateAsync(r);
-            
+
             _logger?.LogInformation("Created new attachment {AttachmentId} for voided receipt {ReceiptId} with file {FilePath}",
                 attachment.ID, r.ID, stampedPath);
         }

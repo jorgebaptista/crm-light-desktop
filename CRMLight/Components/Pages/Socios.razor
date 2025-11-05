@@ -730,8 +730,9 @@
             StateHasChanged();
             Snackbar.Add(L["ReceiptVoided"], Severity.Warning);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Error voiding receipt {ReceiptId} for person {PersonId}", receipt?.ID, currentPerson?.ID);
             Snackbar.Add(L["UnexpectedError"], Severity.Error);
         }
         finally

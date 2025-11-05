@@ -395,6 +395,10 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
             return existingParticipant; // Return existing participant instead of throwing
         }
 
+        // If a voided participant exists, reactivate it instead of inserting a new row (to respect unique index)
+        var voidedParticipant = await context.Set<EventoPerson>()
+            .FirstOrDefaultAsync(ep => ep.EventoId == eventoId && ep.PersonId == personId && ep.IsVoided);
+
         // Get event and person details
         var evento = await eventoRepository.GetByIdAsync(eventoId);
         if (evento is null)
@@ -426,6 +430,22 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
         };
         context.Set<Transaction>().Add(transaction);
         await context.SaveChangesAsync(); // Save to get transaction ID
+
+        if (voidedParticipant is not null)
+        {
+            // Reactivate existing participant row
+            voidedParticipant.IsVoided = false;
+            voidedParticipant.VoidedReason = null;
+            voidedParticipant.VoidedAt = null;
+            voidedParticipant.TransactionId = transaction.ID;
+            if (receipt?.ID is int rid)
+                voidedParticipant.ReceiptId = rid;
+            voidedParticipant.CreatedAt = DateTime.UtcNow;
+            await context.SaveChangesAsync();
+
+            _logger?.LogInformation("Reactivated voided participant {ParticipantId} with new transaction {TransactionId}", voidedParticipant.Id, transaction.ID);
+            return voidedParticipant;
+        }
 
         // Create participant entry
         var eventoPerson = new EventoPerson
@@ -583,9 +603,11 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
                 ExpenseCents = 0,
                 IsVoided = participant.IsVoided || participant.Transaction.IsVoided,
                 TransactionId = participant.Transaction.ID,
+                ParticipantId = participant.Id,
                 ReceiptId = participant.ReceiptId,
                 ReceiptNumber = participant.Receipt?.Number,
                 PersonId = participant.PersonId,
+                Notes = participant.VoidedReason,
                 HasAttachment = receiptAttachment != null,
                 AttachmentPath = receiptAttachment?.FilePath,
                 DriveFileId = receiptAttachment?.DriveFileId
@@ -614,7 +636,11 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
                     {
                         Date = lancamento.DataLancamento,
                         Description = $"{lancamento.Nome} - Receita",
-                        Notes = lancamento.Detalhes,
+                        Notes = string.IsNullOrWhiteSpace(lancamento.Detalhes)
+                            ? (lancamento.IsVoided ? lancamento.VoidedReason : null)
+                            : (lancamento.IsVoided && !string.IsNullOrWhiteSpace(lancamento.VoidedReason)
+                                ? $"{lancamento.Detalhes} — {lancamento.VoidedReason}"
+                                : lancamento.Detalhes),
                         Type = "Income",
                         IncomeCents = incomeTransaction.IncomeCents,
                         ExpenseCents = 0,
@@ -643,7 +669,11 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
                     {
                         Date = lancamento.DataLancamento,
                         Description = $"{lancamento.Nome} - Despesa",
-                        Notes = lancamento.Detalhes,
+                        Notes = string.IsNullOrWhiteSpace(lancamento.Detalhes)
+                            ? (lancamento.IsVoided ? lancamento.VoidedReason : null)
+                            : (lancamento.IsVoided && !string.IsNullOrWhiteSpace(lancamento.VoidedReason)
+                                ? $"{lancamento.Detalhes} — {lancamento.VoidedReason}"
+                                : lancamento.Detalhes),
                         Type = "Expense",
                         IncomeCents = 0,
                         ExpenseCents = expenseTransaction.ExpenseCents,
@@ -677,6 +707,7 @@ public record EventTransactionDisplay
     public bool IsVoided { get; init; }
     public int TransactionId { get; init; }
     public int? LancamentoId { get; init; }
+    public int? ParticipantId { get; init; }
     public int? PersonId { get; init; }
     public bool HasAttachment { get; init; }
     public string? AttachmentPath { get; init; }

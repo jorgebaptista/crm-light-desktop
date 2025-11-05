@@ -546,6 +546,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Error voiding equipment sale {SaleId}", data.saleId);
             Snackbar.Add($"{L["ErrorVoidingSale"]}: {ex.Message}", MudBlazor.Severity.Error);
         }
         finally

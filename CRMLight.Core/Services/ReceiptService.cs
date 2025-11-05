@@ -35,7 +35,26 @@ public class ReceiptService(AppDbContext db, IGenericRepository<Receipt> repo, T
         return number;
     }
 
-    public async Task<Receipt> AddAsync(Receipt r) => await _repo.CreateAsync(r);
+    public async Task<Receipt> AddAsync(Receipt r)
+    {
+        try
+        {
+            return await _repo.CreateAsync(r);
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+        {
+            try
+            {
+                var added = _db.ChangeTracker.Entries()
+                    .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added)
+                    .Select(e => e.Entity.GetType().Name)
+                    .ToList();
+                _logger?.LogError(ex, "Failed to save Receipt. Pending added entities in tracker: {Entities}", string.Join(", ", added));
+            }
+            catch { }
+            throw;
+        }
+    }
 
     public async Task<(Receipt receipt, bool wasUpdated)> UpdateAsync(Receipt r) => await _repo.UpdateAsync(r);
 

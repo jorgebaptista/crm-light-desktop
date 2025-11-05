@@ -146,7 +146,9 @@
                                            ViewModel="ViewModel"
                                            OnAddMovementClick="@(() => ShowAddLancamentoDialog(context.ID))"
                                            OnAttachFileClick="@(async (int lancamentoId) => await HandleAttachFileClick(lancamentoId, context.ID))"
-                                           OnGenerateParticipantReceiptClick="@(async (int personId) => await HandleGenerateParticipantReceiptFromTransactions(personId, context.ID))" />
+                                           OnGenerateParticipantReceiptClick="@(async (int personId) => await HandleGenerateParticipantReceiptFromTransactions(personId, context.ID))"
+                                           OnVoidParticipantClick="@(async (int participantId) => await OpenVoidParticipantFromTransactions(participantId, context.ID))"
+                                           OnVoidLancamentoClick="@( (int lancamentoId) => ShowVoidLancamentoDialogById(lancamentoId, context.ID))" />
             </MudGrid>
         </EntityDetailCard>
     </ExpandableContent>
@@ -924,6 +926,37 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Error preparing receipt generation from transactions table");
+            Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
+        }
+    }
+
+    private async Task OpenVoidParticipantFromTransactions(int participantId, int eventoId)
+    {
+        try
+        {
+            var participants = await EventoService.GetPersonParticipantsWithDetailsAsync(eventoId);
+            var participant = participants.FirstOrDefault(p => p.Id == participantId);
+            if (participant is null) return;
+            OpenVoidPersonDialog(participant);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error preparing participant void from transactions");
+            Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
+        }
+    }
+
+    private void ShowVoidLancamentoDialogById(int lancamentoId, int eventoId)
+    {
+        try
+        {
+            var lanc = ViewModel.GetLancamentosFor(eventoId).FirstOrDefault(l => l.ID == lancamentoId);
+            if (lanc is null) return;
+            ShowVoidLancamentoDialog(lanc);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error preparing lancamento void from transactions");
             Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
         }
     }
