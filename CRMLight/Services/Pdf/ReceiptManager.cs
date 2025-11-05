@@ -103,7 +103,7 @@ public class ReceiptManager(
 
         // Create Attachment record
         var attachment = await CreateReceiptAttachmentAsync(path, rec.ID, driveFileId, md5Hash, ct);
-        
+
         // Link attachment to receipt
         rec.AttachmentId = attachment.ID;
         rec.Attachment = attachment; // Set navigation property for immediate use
@@ -223,7 +223,7 @@ public class ReceiptManager(
 
         // Create Attachment record
         var attachment = await CreateReceiptAttachmentAsync(path, rec.ID, driveFileId, md5Hash, ct);
-        
+
         // Link attachment to receipt
         rec.AttachmentId = attachment.ID;
         rec.Attachment = attachment; // Set navigation property for immediate use
@@ -278,6 +278,8 @@ public class ReceiptManager(
         var r = await _receipts.GetWithPersonAsync(receiptId, ct);
         if (r is null || r.Person is null) return null;
 
+        var previousPath = r.Attachment?.FilePath;
+
         // Generate a stamped copy with same details, number, and ID (preserves original receipt identity)
         var req = new ReceiptPdfService.ReceiptRequest(
             Person: r.Person,
@@ -292,6 +294,23 @@ public class ReceiptManager(
         );
 
         var stampedPath = await _pdf.GenerateSocioReceiptAsync(req, ct);
+
+        // If we had a previous file and path changed, replace the old file contents or delete it
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(previousPath) && File.Exists(previousPath))
+            {
+                if (!string.Equals(previousPath, stampedPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Prefer keeping the new "_ANULADO" file name; remove the old file to avoid stale copies
+                    try { File.Delete(previousPath); } catch { /* best-effort */ }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to cleanup old receipt file for {ReceiptId}", r.ID);
+        }
 
         // Compute MD5 for integrity verification
         string? md5Hash = null;
@@ -319,15 +338,55 @@ public class ReceiptManager(
         }
 
         // If receipt already has an attachment, update it; otherwise create new
-        if (r.AttachmentId.HasValue && r.Attachment != null)
+        if (r.AttachmentId.HasValue)
         {
-            // Attachment is already tracked, just modify properties
-            r.Attachment.FilePath = stampedPath;
-            r.Attachment.FileName = Path.GetFileName(stampedPath);
-            r.Attachment.FileSizeBytes = new FileInfo(stampedPath).Length;
-            r.Attachment.DriveFileId = driveFileId;
-            r.Attachment.Md5 = md5Hash;
-            await _dbContext.SaveChangesAsync(ct);
+            // Resolve an attachment instance tracked by this DbContext to avoid tracking conflicts
+            Attachment? target = null;
+            try
+            {
+                // Prefer a tracked local entity
+                target = _dbContext.Attachments.Local.FirstOrDefault(a => a.ID == r.AttachmentId.Value);
+                if (target is null)
+                {
+                    // Fallback to database lookup (will be tracked by this context)
+                    target = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+                        _dbContext.Attachments.Where(a => a.ID == r.AttachmentId.Value), ct);
+                }
+            }
+            catch { }
+
+            // If still null, use the provided navigation (may be detached)
+            target ??= r.Attachment;
+
+            if (target is null)
+            {
+                // If we cannot resolve an existing attachment, create a new one instead of failing
+                var attachment = await CreateReceiptAttachmentAsync(stampedPath, r.ID, driveFileId, md5Hash, ct);
+                r.AttachmentId = attachment.ID;
+                r.Attachment = attachment;
+                await _receipts.UpdateAsync(r);
+                _logger?.LogInformation("Created new attachment {AttachmentId} for voided receipt {ReceiptId} (fallback)", attachment.ID, r.ID);
+            }
+            else
+            {
+                // Update attachment properties
+                target.FilePath = stampedPath;
+                target.FileName = Path.GetFileName(stampedPath);
+                target.FileSizeBytes = new FileInfo(stampedPath).Length;
+                target.DriveFileId = driveFileId;
+                target.Md5 = md5Hash;
+
+                var entry = _dbContext.Entry(target);
+                if (entry.State == Microsoft.EntityFrameworkCore.EntityState.Detached)
+                {
+                    _dbContext.Attach(target);
+                }
+                entry.State = Microsoft.EntityFrameworkCore.EntityState.Modified;
+                await _dbContext.SaveChangesAsync(ct);
+
+                _logger?.LogInformation("Updated existing attachment {AttachmentId} for voided receipt {ReceiptId} with new file {FilePath}",
+                    target.ID, r.ID, stampedPath);
+            }
         }
         else
         {
@@ -336,6 +395,9 @@ public class ReceiptManager(
             r.AttachmentId = attachment.ID;
             r.Attachment = attachment; // Set navigation property for immediate use
             await _receipts.UpdateAsync(r);
+            
+            _logger?.LogInformation("Created new attachment {AttachmentId} for voided receipt {ReceiptId} with file {FilePath}",
+                attachment.ID, r.ID, stampedPath);
         }
 
         try
@@ -500,7 +562,7 @@ public class ReceiptManager(
         }
         else
         {
-            _logger?.LogWarning("Cannot open receipt {ReceiptId}: no Drive file ID and local file not found at {FilePath}", 
+            _logger?.LogWarning("Cannot open receipt {ReceiptId}: no Drive file ID and local file not found at {FilePath}",
                 receipt.ID, receipt.Attachment?.FilePath ?? "(null)");
             throw new FileNotFoundException($"Receipt file not found: {receipt.Attachment?.FilePath}");
         }
@@ -588,7 +650,7 @@ public class ReceiptManager(
 
         // Create Attachment record
         var attachment = await CreateReceiptAttachmentAsync(path, rec.ID, driveFileId, md5Hash, ct);
-        
+
         // Link attachment to receipt
         rec.AttachmentId = attachment.ID;
         rec.Attachment = attachment; // Set navigation property for immediate use
@@ -701,7 +763,7 @@ public class ReceiptManager(
 
         // Create Attachment record
         var attachment = await CreateReceiptAttachmentAsync(path, rec.ID, driveFileId, md5Hash, ct);
-        
+
         // Link attachment to receipt
         rec.AttachmentId = attachment.ID;
         rec.Attachment = attachment; // Set navigation property for immediate use

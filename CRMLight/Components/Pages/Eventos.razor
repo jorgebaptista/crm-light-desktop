@@ -6,7 +6,7 @@
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubProfileStore
-@inject CRMLight.Services.Env.PathRules PathRules
+@inject CRMLight.Services.CsvExportService CsvExportService
 @inject CRMLight.Core.Data.AppDbContext DbContext
 @inject CRMLight.Services.GoogleDrive.GoogleDriveBackupService DriveService
 @inject MudBlazor.ISnackbar Snackbar
@@ -145,7 +145,8 @@
                     <EventFinancialSummary EventoId="context.ID" 
                                            ViewModel="ViewModel"
                                            OnAddMovementClick="@(() => ShowAddLancamentoDialog(context.ID))"
-                                           OnAttachFileClick="@(async (int lancamentoId) => await HandleAttachFileClick(lancamentoId, context.ID))" />
+                                           OnAttachFileClick="@(async (int lancamentoId) => await HandleAttachFileClick(lancamentoId, context.ID))"
+                                           OnGenerateParticipantReceiptClick="@(async (int personId) => await HandleGenerateParticipantReceiptFromTransactions(personId, context.ID))" />
             </MudGrid>
         </EntityDetailCard>
     </ExpandableContent>
@@ -908,6 +909,25 @@
         }
     }
 
+    private async Task HandleGenerateParticipantReceiptFromTransactions(int personId, int eventoId)
+    {
+        try
+        {
+            // Ensure we have the participant info with Person loaded
+            var participants = await EventoService.GetPersonParticipantsWithDetailsAsync(eventoId);
+            var participant = participants.FirstOrDefault(p => p.PersonId == personId && !p.IsVoided);
+            if (participant?.Person == null) return;
+
+            // Reuse the same confirmation flow as the participants table
+            GeneratePersonReceiptLater(participant);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error preparing receipt generation from transactions table");
+            Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
+        }
+    }
+
     private async Task ToggleExpandAndLoad(Evento evento)
     {
         crudPageRef?.ToggleExpand(evento.ID);
@@ -1269,29 +1289,11 @@
                 ));
             }
 
-            var csv = CsvExportHelper.BuildCsvDocument(rows);
-            var fileName = CsvExportHelper.SanitizeCsvFileName($"Eventos_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
-            var exportDir = PathRules.GetExportsDir();
-            Directory.CreateDirectory(exportDir);
-            var filePath = Path.Combine(exportDir, fileName);
-
-            await File.WriteAllTextAsync(filePath, csv, Encoding.UTF8);
-            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            var csv = CsvExportService.BuildCsvDocument(rows);
+            var filePath = await CsvExportService.ExportToCsvAsync(csv, "Eventos", items.Count, "events");
             
-            Logger.LogInformation("Exported {Count} events to {FilePath}", items.Count, filePath);
-
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = exportDir,
-                    UseShellExecute = true
-                });
-            }
-            catch
-            {
-                // Swallow: opening the folder is a convenience only.
-            }
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            CsvExportService.OpenExportDirectory(filePath);
         }
         catch (Exception ex)
         {

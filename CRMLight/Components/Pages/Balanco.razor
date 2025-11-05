@@ -12,11 +12,14 @@
 @using System.IO
 @using System
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.Extensions.Logging
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject ISnackbar Snackbar
 @inject TransactionService TransactionService
 @inject PathRules PathRules
+@inject CsvExportService CsvExportService
 @inject FileAccessService FileAccessService
+@inject ILogger<Balanco> Logger
 
 <PageTitle>@L["FinancialBalance"] - @L["BrandName"]</PageTitle>
 
@@ -1296,7 +1299,7 @@
                 catch (Exception ex)
                 {
                     Snackbar.Add(L["ErrorAttachingFile"], Severity.Warning);
-                    System.Diagnostics.Debug.WriteLine($"Attachment error: {ex.Message}");
+                    Logger.LogWarning(ex, "Failed to attach file to manual transaction");
                     // Continue anyway - transaction is created
                 }
             }
@@ -1317,7 +1320,7 @@
         catch (Exception ex)
         {
             Snackbar.Add(L["ErrorAddingManualTransaction"], Severity.Error);
-            System.Diagnostics.Debug.WriteLine($"Manual transaction error: {ex.Message}");
+            Logger.LogError(ex, "Failed to add manual transaction");
         }
         finally
         {
@@ -1365,35 +1368,19 @@
                 }));
             }
 
-            var exportDir = PathRules.GetExportsDir();
-            Directory.CreateDirectory(exportDir);
-            
-            var fileName = startDate.HasValue && endDate.HasValue
-                ? $"balanco_{startDate.Value:yyyyMMdd}_to_{endDate.Value:yyyyMMdd}_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
-                : $"balanco_{selectedYear}_{DateTime.Now:yyyyMMdd_HHmms}.csv";
+            var baseFileName = startDate.HasValue && endDate.HasValue
+                ? $"balanco_{startDate.Value:yyyyMMdd}_to_{endDate.Value:yyyyMMdd}"
+                : $"balanco_{selectedYear}";
                 
-            var filePath = Path.Combine(exportDir, fileName);
-            await File.WriteAllTextAsync(filePath, builder.ToString(), Encoding.UTF8);
-
+            var filePath = await CsvExportService.ExportToCsvAsync(builder.ToString(), baseFileName, items.Count, "balance transactions");
+            
             Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
-
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = exportDir,
-                    UseShellExecute = true
-                });
-            }
-            catch
-            {
-                // Swallow: opening the folder is a convenience only.
-            }
+            CsvExportService.OpenExportDirectory(filePath);
         }
         catch (Exception ex)
         {
             Snackbar.Add(L["CsvExportFailed"], Severity.Error);
-            System.Diagnostics.Debug.WriteLine(ex);
+            Logger.LogError(ex, "CSV export failed for balance transactions");
         }
     }
 
@@ -1420,7 +1407,7 @@
         catch (Exception ex)
         {
             Snackbar.Add(L["UnexpectedError"], Severity.Error);
-            System.Diagnostics.Debug.WriteLine(ex);
+            Logger.LogError(ex, "Unexpected error in balance page");
         }
     }
 }

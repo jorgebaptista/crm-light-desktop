@@ -10,7 +10,7 @@
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubProfileStore
-@inject CRMLight.Services.Env.PathRules PathRules
+@inject CRMLight.Services.CsvExportService CsvExportService
 @inject CRMLight.Core.Data.AppDbContext DbContext
 @inject CRMLight.Services.GoogleDrive.GoogleDriveBackupService DriveService
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
@@ -684,13 +684,6 @@
             isAddingStock = true;
             StateHasChanged();
 
-            // TODO: Implement file handling logic:
-            // 1. Save file to local storage
-            // 2. Create Transaction if file attached
-            // 3. Create TransactionAttachment
-            // 4. Upload to Google Drive
-            // 5. Link transaction to stock entry
-
             await ViewModel.AddStockAsync(currentExpandedId!.Value, stockData.Quantity, stockData.Notes);
 
             showAddStockDialog = false;
@@ -860,29 +853,11 @@
                 ));
             }
 
-            var csv = CsvExportHelper.BuildCsvDocument(rows);
-            var fileName = CsvExportHelper.SanitizeCsvFileName($"Equipamento_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
-            var exportDir = PathRules.GetExportsDir();
-            Directory.CreateDirectory(exportDir);
-            var filePath = Path.Combine(exportDir, fileName);
-
-            await File.WriteAllTextAsync(filePath, csv, Encoding.UTF8);
-            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            var csv = CsvExportService.BuildCsvDocument(rows);
+            var filePath = await CsvExportService.ExportToCsvAsync(csv, "Equipamento", items.Count, "equipment items");
             
-            Logger.LogInformation("Exported {Count} equipment items to {FilePath}", items.Count, filePath);
-
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = exportDir,
-                    UseShellExecute = true
-                });
-            }
-            catch
-            {
-                // Swallow: opening the folder is a convenience only.
-            }
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            CsvExportService.OpenExportDirectory(filePath);
         }
         catch (Exception ex)
         {

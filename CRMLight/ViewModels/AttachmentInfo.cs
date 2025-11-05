@@ -1,4 +1,4 @@
-using CRMLight.Core.Models;
+﻿using CRMLight.Core.Models;
 
 namespace CRMLight.ViewModels;
 
@@ -16,10 +16,10 @@ public record AttachmentInfo
     public long? FileSizeBytes { get; init; }
     public string? Description { get; init; }
     public string? ContentType { get; init; }
-    
+
     // Entity relationship information
     public EntityReference? RelatedEntity { get; init; }
-    
+
     // Receipt-specific fields
     public string? ReceiptNumber { get; init; }
     public int? AmountCents { get; init; }

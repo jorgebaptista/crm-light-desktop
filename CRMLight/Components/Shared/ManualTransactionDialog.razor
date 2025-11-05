@@ -4,10 +4,12 @@
 @using CRMLight.Services.Env
 @using MudBlazor
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.Extensions.Logging
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject ISnackbar Snackbar
 @inject TransactionService TransactionService
 @inject PathRules PathRules
+@inject ILogger<ManualTransactionDialog> Logger
 
 <MudDialog @bind-Visible="_isVisible" Options="_dialogOptions">
     <DialogContent>
@@ -362,7 +364,7 @@
                 catch (Exception ex)
                 {
                     Snackbar.Add(L["ErrorAttachingFile"], Severity.Warning);
-                    System.Diagnostics.Debug.WriteLine($"Attachment error: {ex.Message}");
+                    Logger.LogWarning(ex, "Failed to attach file to manual transaction in dialog");
                     // Continue anyway - transaction is created
                 }
             }
@@ -377,7 +379,7 @@
         catch (Exception ex)
         {
             Snackbar.Add(L["ErrorAddingManualTransaction"], Severity.Error);
-            System.Diagnostics.Debug.WriteLine($"Manual transaction error: {ex.Message}");
+            Logger.LogError(ex, "Failed to add manual transaction in dialog");
         }
         finally
         {

@@ -1,4 +1,4 @@
-using CRMLight.Core.Data;
+﻿using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;

@@ -233,6 +233,7 @@ public static class MauiProgram
         services.AddSingleton<CRMLight.Services.Logging.LogExportService>();
         services.AddSingleton<CRMLight.Services.Files.FileAccessService>();
         services.AddScoped<DatabaseSeederService>();
+        services.AddScoped<CsvExportService>();
 
         // Background services
         services.AddSingleton<StatusTransitionBackgroundService>();

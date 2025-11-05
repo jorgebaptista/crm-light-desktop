@@ -110,16 +110,16 @@ public enum AttachmentType
 {
     /// <summary>System-generated receipt PDF</summary>
     Receipt = 0,
-    
+
     /// <summary>User-uploaded invoice for stock purchases</summary>
     StockInvoice = 1,
-    
+
     /// <summary>User-uploaded document for transactions (proof of payment, invoice, etc.)</summary>
     TransactionDocument = 2,
-    
+
     /// <summary>User-uploaded document for events</summary>
     EventDocument = 3,
-    
+
     /// <summary>Generic document or photo</summary>
     Other = 99
 }

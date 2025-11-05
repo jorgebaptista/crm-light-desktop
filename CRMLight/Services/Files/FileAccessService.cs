@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Services.Files;
 
@@ -51,7 +51,7 @@ public class FileAccessService
             }
             catch (Exception ex)
             {
-                _logger?.LogWarning(ex, "Failed to open {Description} in Drive (ID: {DriveFileId}), falling back to local file", 
+                _logger?.LogWarning(ex, "Failed to open {Description} in Drive (ID: {DriveFileId}), falling back to local file",
                     description, driveFileId);
                 // Fall through to local file fallback
             }
@@ -76,7 +76,7 @@ public class FileAccessService
         }
         else
         {
-            _logger?.LogWarning("Cannot open {Description}: no Drive file ID and local file not found at {FilePath}", 
+            _logger?.LogWarning("Cannot open {Description}: no Drive file ID and local file not found at {FilePath}",
                 description, filePath ?? "(null)");
             throw new FileNotFoundException($"File not found: {filePath}");
         }

@@ -152,8 +152,65 @@
                         }
                     </MudTd>
                     <MudTd Class="text-center">
-                        @if (t.Type == "Expense")
+                        @if (t.Type == "Participant")
                         {
+                            @* Participant actions *@
+                            @if (t.ReceiptId.HasValue)
+                            {
+                                @* We have a receipt: show open buttons if we can *@
+                                @if (t.HasAttachment || !string.IsNullOrWhiteSpace(t.DriveFileId))
+                                {
+                                    <MudStack Row="true" Spacing="1" Justify="Justify.Center">
+                                        <MudTooltip Text="@L["OpenReceipt"]">
+                                            <MudIconButton Icon="@Icons.Material.Filled.OpenInNew"
+                                                           Size="Size.Small"
+                                                           Color="Color.Primary"
+                                                           OnClick="@(() => OpenReceiptFile(t))"
+                                                           Disabled="@(!CanOpenReceiptFile(t))" />
+                                        </MudTooltip>
+                                        <MudTooltip Text="@L["OpenInDrive"]">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Cloud"
+                                                           Size="Size.Small"
+                                                           Color="Color.Primary"
+                                                           OnClick="@(() => OpenReceiptInDrive(t))"
+                                                           Disabled="@string.IsNullOrWhiteSpace(t.DriveFileId)" />
+                                        </MudTooltip>
+                                    </MudStack>
+                                }
+                            }
+                            else if (!t.IsVoided && t.PersonId.HasValue && OnGenerateParticipantReceiptClick.HasDelegate)
+                            {
+                                @* No receipt yet: allow generate *@
+                                <MudTooltip Text="@L["GenerateReceipt"]">
+                                    <MudIconButton Icon="@Icons.Material.Filled.RequestPage"
+                                                   Size="Size.Small"
+                                                   Color="Color.Secondary"
+                                                   OnClick="@(() => OnGenerateParticipantReceiptClick.InvokeAsync(t.PersonId.Value))" />
+                                </MudTooltip>
+                            }
+                        }
+                        else if (t.Type == "Expense")
+                        {
+                            @if (t.HasAttachment)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.FileOpen"
+                                               Size="Size.Small"
+                                               Color="Color.Primary"
+                                               OnClick="@(() => OpenAttachment(t))"
+                                               title="@L["Open"]" />
+                            }
+                            else if (t.LancamentoId.HasValue && OnAttachFileClick.HasDelegate)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                               Size="Size.Small"
+                                               Color="Color.Default"
+                                               OnClick="@(() => OnAttachFileClick.InvokeAsync(t.LancamentoId.Value))"
+                                               title="@L["AttachFile"]" />
+                            }
+                        }
+                        else if (t.Type == "Income")
+                        {
+                            @* Income lancamentos - show attachment button if no attachment exists *@
                             @if (t.HasAttachment)
                             {
                                 <MudIconButton Icon="@Icons.Material.Filled.FileOpen"
@@ -209,6 +266,12 @@
     [Parameter]
     public EventCallback<int> OnAttachFileClick { get; set; }
 
+    /// <summary>
+    /// Callback invoked to generate a receipt for a participant (by PersonId) when none exists yet.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnGenerateParticipantReceiptClick { get; set; }
+
     private async Task OpenAttachment(EventTransactionDisplay transaction)
     {
         try
@@ -228,6 +291,70 @@
         {
             Logger.LogError(ex, "Failed to open event expense attachment: {FilePath}", transaction.AttachmentPath);
             Snackbar.Add(L["UnexpectedError"], MudBlazor.Severity.Error);
+        }
+    }
+
+    private bool CanOpenReceiptFile(EventTransactionDisplay transaction)
+        => !string.IsNullOrWhiteSpace(transaction.AttachmentPath) && File.Exists(transaction.AttachmentPath);
+
+    private async Task OpenReceiptFile(EventTransactionDisplay transaction)
+    {
+        if (!CanOpenReceiptFile(transaction))
+        {
+            Logger.LogWarning("Cannot open receipt: file not found at {FilePath}", transaction.AttachmentPath);
+            Snackbar.Add(L["FileNotFound"], MudBlazor.Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            await FileAccessService.OpenFileAsync(
+                transaction.AttachmentPath,
+                transaction.DriveFileId,
+                $"Event participant receipt: {transaction.Description}");
+            Logger.LogInformation("Opened event participant receipt for transaction {TransactionId}", transaction.TransactionId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open receipt file: {FilePath}", transaction.AttachmentPath);
+            Snackbar.Add(L["UnexpectedError"], MudBlazor.Severity.Error);
+        }
+    }
+
+    private async Task OpenReceiptInDrive(EventTransactionDisplay transaction)
+    {
+        if (string.IsNullOrWhiteSpace(transaction.DriveFileId))
+        {
+            // Fallback: try to open local file if it exists
+            if (CanOpenReceiptFile(transaction))
+            {
+                await OpenReceiptFile(transaction);
+                return;
+            }
+
+            Logger.LogWarning("Cannot open receipt: no Drive file ID and local file not found");
+            Snackbar.Add(L["FileNotFound"], MudBlazor.Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            var url = $"https://drive.google.com/file/d/{transaction.DriveFileId}/view";
+            await Microsoft.Maui.ApplicationModel.Launcher.OpenAsync(url);
+            Logger.LogInformation("Opened event participant receipt in Drive for transaction {TransactionId}", transaction.TransactionId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to open receipt in Drive, trying local file");
+            // Fallback to local file
+            if (CanOpenReceiptFile(transaction))
+            {
+                await OpenReceiptFile(transaction);
+            }
+            else
+            {
+                Snackbar.Add(L["UnexpectedError"], MudBlazor.Severity.Error);
+            }
         }
     }
 }

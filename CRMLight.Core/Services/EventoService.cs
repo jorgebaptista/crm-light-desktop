@@ -561,12 +561,18 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
         var participants = await context.Set<EventoPerson>()
             .Include(ep => ep.Person)
             .Include(ep => ep.Transaction)
+                .ThenInclude(t => t != null ? t.Attachments : null!)
+            .Include(ep => ep.Receipt)
+                .ThenInclude(r => r != null ? r.Attachment : null!)
             .Where(ep => ep.EventoId == eventoId && ep.TransactionId.HasValue)
             .ToListAsync();
 
         foreach (var participant in participants)
         {
             if (participant.Transaction is null || participant.Person is null) continue;
+
+            // Get receipt attachment info if receipt exists
+            var receiptAttachment = participant.Receipt?.Attachment;
 
             result.Add(new EventTransactionDisplay
             {
@@ -576,7 +582,13 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
                 IncomeCents = participant.Transaction.IncomeCents,
                 ExpenseCents = 0,
                 IsVoided = participant.IsVoided || participant.Transaction.IsVoided,
-                TransactionId = participant.Transaction.ID
+                TransactionId = participant.Transaction.ID,
+                ReceiptId = participant.ReceiptId,
+                ReceiptNumber = participant.Receipt?.Number,
+                PersonId = participant.PersonId,
+                HasAttachment = receiptAttachment != null,
+                AttachmentPath = receiptAttachment?.FilePath,
+                DriveFileId = receiptAttachment?.DriveFileId
             });
         }
 
@@ -597,7 +609,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
                 if (incomeTransaction != null)
                 {
                     var firstAttachment = incomeTransaction.Attachments.FirstOrDefault();
-                    
+
                     result.Add(new EventTransactionDisplay
                     {
                         Date = lancamento.DataLancamento,
@@ -626,7 +638,7 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
                 if (expenseTransaction != null)
                 {
                     var firstAttachment = expenseTransaction.Attachments.FirstOrDefault();
-                    
+
                     result.Add(new EventTransactionDisplay
                     {
                         Date = lancamento.DataLancamento,
@@ -665,9 +677,12 @@ public record EventTransactionDisplay
     public bool IsVoided { get; init; }
     public int TransactionId { get; init; }
     public int? LancamentoId { get; init; }
+    public int? PersonId { get; init; }
     public bool HasAttachment { get; init; }
     public string? AttachmentPath { get; init; }
     public string? DriveFileId { get; init; }
+    public int? ReceiptId { get; init; }
+    public string? ReceiptNumber { get; init; }
 }
 
 /// <summary>

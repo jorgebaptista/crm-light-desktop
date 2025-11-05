@@ -176,7 +176,7 @@ public class ReceiptPdfService(
 
                 if (!string.IsNullOrWhiteSpace(request.WatermarkText))
                 {
-                    page.Background().AlignCenter().AlignMiddle().Rotate(-30).Text(request.WatermarkText!)
+                    page.Foreground().AlignCenter().AlignMiddle().Rotate(-30).Text(request.WatermarkText!)
                         .FontSize(96)
                         .Bold()
                         .FontColor(QColors.Grey.Lighten2);

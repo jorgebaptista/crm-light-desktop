@@ -5,7 +5,7 @@
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
-@inject CRMLight.Services.Env.PathRules PathRules
+@inject CRMLight.Services.CsvExportService CsvExportService
 @using Microsoft.Extensions.Logging
 @using System.ComponentModel.DataAnnotations
 @using System.Text
@@ -115,58 +115,7 @@
         </EntityDetailCard>
     </ExpandableContent>
     <FormContent>
-        <MudStack Spacing="3">
-            <MudTextField @bind-Value="currentPerson.NomeCompleto" 
-                          Label="@L["FullName"]" 
-                          Required="true"
-                          RequiredError="@L["RequiredFieldName"].Value"
-                          Variant="Variant.Outlined"
-                          Immediate="true" />
-            
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentPerson.CartaoCidadao" 
-                                  Label="@L["CitizenCard"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentPerson.NIF" 
-                                  Label="@L["NIF"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-            </MudGrid>
-            
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudDatePicker @bind-Date="currentPerson.DataNascimento" 
-                                   Label="@L["BirthDate"]"
-                                   Variant="Variant.Outlined"
-                                   DateFormat="dd/MM/yyyy"
-                                   Editable="true" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentPerson.Telemovel" 
-                                  Label="@L["Phone"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-            </MudGrid>
-            
-            <MudTextField @bind-Value="currentPerson.Morada" 
-                          Label="@L["Address"]"
-                          Variant="Variant.Outlined"
-                          Lines="2" />
-            
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <EmailTextField @bind-Value="currentPerson.Email" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentPerson.IBAN" 
-                                  Label="@L["IBAN"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-            </MudGrid>
-        </MudStack>
+        <PersonFormFields Person="@currentPerson" />
     </FormContent>
     <ExtraActions>
         @if (context.ID > 0)
@@ -434,29 +383,11 @@
                 ));
             }
 
-            var csv = CsvExportHelper.BuildCsvDocument(rows);
-            var fileName = CsvExportHelper.SanitizeCsvFileName($"Clientes_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
-            var exportDir = PathRules.GetExportsDir();
-            Directory.CreateDirectory(exportDir);
-            var filePath = Path.Combine(exportDir, fileName);
-
-            await File.WriteAllTextAsync(filePath, csv, Encoding.UTF8);
-            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            var csv = CsvExportService.BuildCsvDocument(rows);
+            var filePath = await CsvExportService.ExportToCsvAsync(csv, "Clientes", items.Count, "clients");
             
-            Logger.LogInformation("Exported {Count} clients to {FilePath}", items.Count, filePath);
-
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = exportDir,
-                    UseShellExecute = true
-                });
-            }
-            catch
-            {
-                // Swallow: opening the folder is a convenience only.
-            }
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            CsvExportService.OpenExportDirectory(filePath);
         }
         catch (Exception ex)
         {
