@@ -1216,60 +1216,80 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
 
             if (newLancamento != null)
             {
-                // Create the transaction
-            var transaction = new Transaction
-            {
-                TransactionDate = data.Date.Date,
-                Type = data.Type == AddLancamentoDialog.MovementType.Revenue ? TransactionType.EventIncome : TransactionType.EventExpense,
-                Description = $"{data.Name} - {currentEventForLancamento.NomeEvento}",
-                IncomeCents = receita,
-                ExpenseCents = despesa,
-                EventoId = currentEventForLancamento.ID,
-                EventoLancamentoId = newLancamento.ID,
-                Notes = data.NoAttachmentReason ?? data.Details
-            };
+                var expectedType = data.Type == AddLancamentoDialog.MovementType.Revenue
+                    ? TransactionType.EventIncome
+                    : TransactionType.EventExpense;
 
-            DbContext.Transactions.Add(transaction);
-            await DbContext.SaveChangesAsync();
+                var transaction = await DbContext.Transactions
+                    .Where(t => t.EventoLancamentoId == newLancamento.ID && t.Type == expectedType)
+                    .OrderByDescending(t => t.ID)
+                    .FirstOrDefaultAsync();
 
-            // Update lancamento with transaction ID
-            newLancamento.TransactionId = transaction.ID;
-            await DbContext.SaveChangesAsync();
-
-            if (data.Type == AddLancamentoDialog.MovementType.Revenue && data.GenerateReceipt)
-            {
-                var place = ClubProfileStore.Get().DefaultPlace;
-                var receiptPerson = await ResolveReceiptPersonAsync(data);
-                if (receiptPerson == null)
+                if (transaction == null)
                 {
-                    Snackbar.Add(L["ParticipantSelectionRequired"], Severity.Warning);
+                    transaction = new Transaction
+                    {
+                        TransactionDate = data.Date.Date,
+                        Type = expectedType,
+                        Description = $"{data.Name} - {currentEventForLancamento.NomeEvento}",
+                        IncomeCents = receita,
+                        ExpenseCents = despesa,
+                        EventoId = currentEventForLancamento.ID,
+                        EventoLancamentoId = newLancamento.ID,
+                        Notes = data.NoAttachmentReason ?? data.Details,
+                        CreatedUtc = DateTime.UtcNow,
+                        ModifiedUtc = DateTime.UtcNow
+                    };
+
+                    DbContext.Transactions.Add(transaction);
+                    await DbContext.SaveChangesAsync();
                 }
-                else
+
+                if (!newLancamento.TransactionId.HasValue)
                 {
-                    await GenerateIncomeReceiptAsync(newLancamento, transaction, receiptPerson, amountCents, $"{currentEventForLancamento.NomeEvento} - {data.Name}", place, data.Date.Date);
+                    newLancamento.TransactionId = transaction.ID;
+                    await DbContext.SaveChangesAsync();
                 }
-            }
+
+                if (data.Type == AddLancamentoDialog.MovementType.Revenue && data.GenerateReceipt)
+                {
+                    var place = ClubProfileStore.Get().DefaultPlace;
+                    var receiptPerson = await ResolveReceiptPersonAsync(data);
+                    if (receiptPerson == null)
+                    {
+                        Snackbar.Add(L["ParticipantSelectionRequired"], Severity.Warning);
+                    }
+                    else
+                    {
+                        await GenerateIncomeReceiptAsync(
+                            newLancamento,
+                            transaction,
+                            receiptPerson,
+                            amountCents,
+                            $"{currentEventForLancamento.NomeEvento} - {data.Name}",
+                            place,
+                            data.Date.Date);
+                    }
+                }
 
                 // Handle file attachment if provided
                 if (data.AttachmentFile != null && data.Type == AddLancamentoDialog.MovementType.Expense)
                 {
-                    Logger.LogInformation("Attaching file {FileName} to lancamento {LancamentoId}", 
+                    Logger.LogInformation("Attaching file {FileName} to lancamento {LancamentoId}",
                         data.AttachmentFile.Name, newLancamento.ID);
 
-                    // Save file to local storage
                     var attachmentsDir = Path.Combine(FileSystem.AppDataDirectory, "attachments", "eventos");
                     Directory.CreateDirectory(attachmentsDir);
-                    
+
                     var sanitizedFileName = $"{newLancamento.ID}_{DateTime.Now:yyyyMMddHHmmss}_{Path.GetFileName(data.AttachmentFile.Name)}";
                     var filePath = Path.Combine(attachmentsDir, sanitizedFileName);
-                    
+
                     using (var stream = data.AttachmentFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
                     using (var fileStream = File.Create(filePath))
                     {
                         await stream.CopyToAsync(fileStream);
                     }
 
-                    // Create Attachment record
                     var attachment = new Attachment
                     {
                         Type = AttachmentType.TransactionDocument,
@@ -1284,7 +1304,6 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
                     DbContext.Attachments.Add(attachment);
                     await DbContext.SaveChangesAsync();
 
-                    // Upload to Google Drive
                     try
                     {
                         var driveFileId = await DriveService.UploadAttachmentAsync(
@@ -1368,21 +1387,37 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
                 await stream.CopyToAsync(fileStream);
             }
 
-            // 2. Create Transaction for this lancamento
-            var transaction = new Transaction
+            // 2. Reuse existing transaction (fallback to creating one if missing)
+            var expectedType = lancamentoToAttach.Despesa > 0 ? TransactionType.EventExpense : TransactionType.EventIncome;
+            var transaction = await DbContext.Transactions
+                .Where(t => t.EventoLancamentoId == lancamentoToAttach.ID && t.Type == expectedType)
+                .OrderByDescending(t => t.ID)
+                .FirstOrDefaultAsync();
+
+            if (transaction == null)
             {
-                TransactionDate = lancamentoToAttach.DataLancamento,
-                Type = lancamentoToAttach.Despesa > 0 ? TransactionType.EventExpense : TransactionType.EventIncome,
-                Description = $"{lancamentoToAttach.Nome} - {currentEvent?.NomeEvento ?? "Evento"}",
-                IncomeCents = lancamentoToAttach.Receita,
-                ExpenseCents = lancamentoToAttach.Despesa,
-                EventoId = lancamentoToAttach.EventoId,
-                EventoLancamentoId = lancamentoToAttach.ID,
-                Notes = lancamentoToAttach.Detalhes,
-                CreatedUtc = DateTime.UtcNow
-            };
-            DbContext.Transactions.Add(transaction);
-            await DbContext.SaveChangesAsync();
+                transaction = new Transaction
+                {
+                    TransactionDate = lancamentoToAttach.DataLancamento,
+                    Type = expectedType,
+                    Description = $"{lancamentoToAttach.Nome} - {currentEvent?.NomeEvento ?? "Evento"}",
+                    IncomeCents = lancamentoToAttach.Receita,
+                    ExpenseCents = lancamentoToAttach.Despesa,
+                    EventoId = lancamentoToAttach.EventoId,
+                    EventoLancamentoId = lancamentoToAttach.ID,
+                    Notes = lancamentoToAttach.Detalhes,
+                    CreatedUtc = DateTime.UtcNow,
+                    ModifiedUtc = DateTime.UtcNow
+                };
+                DbContext.Transactions.Add(transaction);
+                await DbContext.SaveChangesAsync();
+
+                if (!lancamentoToAttach.TransactionId.HasValue)
+                {
+                    lancamentoToAttach.TransactionId = transaction.ID;
+                    await DbContext.SaveChangesAsync();
+                }
+            }
 
             // 3. Create Attachment record
             var attachment = new Attachment
@@ -1428,8 +1463,10 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
             showAttachFileDialog = false;
             Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
             
-            // Reload lancamentos for the event to refresh the view
+            // Reload event aggregates so UI reflects new attachment immediately
             await ViewModel.LoadLancamentosAsync(lancamentoToAttach.EventoId);
+            await ViewModel.LoadEventTransactionsAsync(lancamentoToAttach.EventoId);
+            await ViewModel.LoadEventFinancesAsync(lancamentoToAttach.EventoId);
         }
         catch (Exception ex)
         {
