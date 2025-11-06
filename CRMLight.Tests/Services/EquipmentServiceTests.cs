@@ -332,6 +332,44 @@ public class EquipmentServiceTests
     }
 
     [Fact]
+    public async Task GetStockEntriesAsync_IncludesAttachments()
+    {
+        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
+        await using var _ = conn;
+
+        var service = CreateService(db);
+
+        var item = new EquipmentItem { Name = "Item", InitialStock = 0 };
+        await service.AddItemAsync(item);
+
+        var entry = await service.AddStockEntryAsync(item.ID, 5, "Invoice");
+
+        var attachment = new Attachment
+        {
+            Type = AttachmentType.StockInvoice,
+            FileName = "invoice.pdf",
+            FilePath = "C:\\files\\invoice.pdf",
+            ContentType = "application/pdf",
+            FileSizeBytes = 128,
+            CreatedUtc = DateTime.UtcNow,
+            StockEntryId = entry.ID
+        };
+
+        db.Attachments.Add(attachment);
+        await db.SaveChangesAsync();
+
+        entry.AttachmentId = attachment.ID;
+        await db.SaveChangesAsync();
+
+        // Act
+        var entries = await service.GetStockEntriesAsync(item.ID);
+
+        // Assert
+        Assert.NotNull(entries.First().Attachment);
+        Assert.Equal("invoice.pdf", entries.First().Attachment!.FileName);
+    }
+
+    [Fact]
     public async Task GetSoldByItemAsync_CalculatesCorrectly()
     {
         // Arrange

@@ -5,6 +5,9 @@
 @using System.Text
 @using System.IO
 @using CRMLight.Core.Utils
+@using CRMLight.Core.Models
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.Forms
 @inject CRMLight.Core.ViewModels.EquipmentViewModel ViewModel
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
@@ -584,64 +587,12 @@
             Logger.LogInformation("Attaching file {FileName} to stock entry {EntryId}", 
                 data.File.Name, stockEntryToAttach.ID);
 
-            // 1. Save file to local storage
-            var attachmentsDir = Path.Combine(FileSystem.AppDataDirectory, "attachments", "stock");
-            Directory.CreateDirectory(attachmentsDir);
-            
-            var sanitizedFileName = $"{stockEntryToAttach.ID}_{DateTime.Now:yyyyMMddHHmmss}_{Path.GetFileName(data.File.Name)}";
-            var filePath = Path.Combine(attachmentsDir, sanitizedFileName);
-            
-            using (var stream = data.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
-            using (var fileStream = File.Create(filePath))
-            {
-                await stream.CopyToAsync(fileStream);
-            }
-
-            Logger.LogInformation("File saved to {FilePath} for stock entry {EntryId}", filePath, stockEntryToAttach.ID);
-
-            // 2. Upload to Google Drive (if connected)
-            string? driveFileId = null;
-            try
-            {
-                driveFileId = await DriveService.UploadAttachmentAsync(
-                    filePath,
-                    new[] { "Equipment", "Stock", stockEntryToAttach.ItemId.ToString() },
-                    CancellationToken.None);
-
-                if (!string.IsNullOrEmpty(driveFileId))
-                {
-                    Logger.LogInformation("File uploaded to Drive with ID: {DriveFileId}", driveFileId);
-                }
-            }
-            catch (Exception driveEx)
-            {
-                Logger.LogWarning(driveEx, "Failed to upload attachment to Google Drive, but file saved locally");
-                // Don't fail the entire operation if Drive upload fails
-            }
-
-            // 3. Create Attachment record and link to stock entry
-            var attachment = new CRMLight.Core.Models.Attachment
-            {
-                Type = CRMLight.Core.Models.AttachmentType.StockInvoice,
-                FileName = sanitizedFileName,
-                FilePath = filePath,
-                FileSizeBytes = data.File.Size,
-                ContentType = data.File.ContentType,
-                DriveFileId = driveFileId,
-                StockEntryId = stockEntryToAttach.ID,
-                CreatedUtc = DateTime.UtcNow
-            };
-            DbContext.Attachments.Add(attachment);
-            await DbContext.SaveChangesAsync();
-
-            stockEntryToAttach.AttachmentId = attachment.ID;
-            await DbContext.SaveChangesAsync();
+            await AttachFileToStockEntryAsync(stockEntryToAttach.ID, data.File, data.Description);
 
             showAttachFileDialog = false;
             Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
             
-            // Reload data to refresh the view
-            await ViewModel.LoadAsync();
+            await ViewModel.LoadSalesAsync(stockEntryToAttach.ItemId);
         }
         catch (Exception ex)
         {
@@ -654,6 +605,70 @@
             stockEntryToAttach = null;
             StateHasChanged();
         }
+    }
+
+    private async Task AttachFileToStockEntryAsync(int stockEntryId, IBrowserFile file, string? description)
+    {
+        var entry = await DbContext.Set<EquipmentStockEntry>()
+            .Include(e => e.Item)
+            .FirstOrDefaultAsync(e => e.ID == stockEntryId);
+
+        if (entry == null)
+        {
+            Logger.LogWarning("Stock entry {EntryId} not found when attaching file", stockEntryId);
+            throw new InvalidOperationException($"Stock entry {stockEntryId} not found");
+        }
+
+        var attachmentsDir = Path.Combine(FileSystem.AppDataDirectory, "attachments", "stock");
+        Directory.CreateDirectory(attachmentsDir);
+        
+        var sanitizedFileName = $"{entry.ID}_{DateTime.Now:yyyyMMddHHmmss}_{Path.GetFileName(file.Name)}";
+        var filePath = Path.Combine(attachmentsDir, sanitizedFileName);
+        
+        using (var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
+        using (var fileStream = File.Create(filePath))
+        {
+            await stream.CopyToAsync(fileStream);
+        }
+
+        Logger.LogInformation("File saved to {FilePath} for stock entry {EntryId}", filePath, entry.ID);
+
+        string? driveFileId = null;
+        try
+        {
+            driveFileId = await DriveService.UploadAttachmentAsync(
+                filePath,
+                new[] { "Equipment", "Stock", entry.ItemId.ToString() },
+                CancellationToken.None);
+
+            if (!string.IsNullOrEmpty(driveFileId))
+            {
+                Logger.LogInformation("File uploaded to Drive with ID: {DriveFileId}", driveFileId);
+            }
+        }
+        catch (Exception driveEx)
+        {
+            Logger.LogWarning(driveEx, "Failed to upload attachment to Google Drive, but file saved locally");
+        }
+
+        var attachment = new CRMLight.Core.Models.Attachment
+        {
+            Type = CRMLight.Core.Models.AttachmentType.StockInvoice,
+            FileName = sanitizedFileName,
+            FilePath = filePath,
+            FileSizeBytes = file.Size,
+            ContentType = file.ContentType,
+            Description = description,
+            DriveFileId = driveFileId,
+            StockEntryId = entry.ID,
+            CreatedUtc = DateTime.UtcNow
+        };
+        DbContext.Attachments.Add(attachment);
+        await DbContext.SaveChangesAsync();
+
+        entry.AttachmentId = attachment.ID;
+        entry.Attachment = attachment;
+        await DbContext.SaveChangesAsync();
     }
 
     private async Task OpenStockAttachment(CRMLight.Core.Models.EquipmentStockEntry entry)
@@ -685,7 +700,13 @@
             isAddingStock = true;
             StateHasChanged();
 
-            await ViewModel.AddStockAsync(currentExpandedId!.Value, stockData.Quantity, stockData.Notes);
+            var entry = await ViewModel.AddStockAsync(currentExpandedId!.Value, stockData.Quantity, stockData.Notes);
+
+            if (stockData.AttachmentFile != null)
+            {
+                await AttachFileToStockEntryAsync(entry.ID, stockData.AttachmentFile, stockData.Notes);
+                await ViewModel.LoadSalesAsync(currentExpandedId!.Value);
+            }
 
             showAddStockDialog = false;
             Snackbar.Add(L["StockAddedSuccessfully"], MudBlazor.Severity.Success);
@@ -716,10 +737,9 @@
 
             await ViewModel.VoidStockEntryAsync(data.entryId, data.reason);
 
-            // Reload stock entries to refresh UI
             if (stockEntryToVoid?.ItemId != null)
             {
-                await ViewModel.LoadAsync(); // Reload all data including stock entries
+                await ViewModel.LoadSalesAsync(stockEntryToVoid.ItemId);
             }
 
             showVoidStockEntryDialog = false;

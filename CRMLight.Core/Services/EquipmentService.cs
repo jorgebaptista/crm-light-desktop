@@ -223,6 +223,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
     {
         return await context.Set<EquipmentStockEntry>()
             .Where(e => e.ItemId == itemId)
+            .Include(e => e.Attachment)
             .OrderByDescending(e => e.When)
             .ToListAsync();
     }
