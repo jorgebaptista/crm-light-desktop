@@ -1470,6 +1470,21 @@ Best regards,
   <data name="GenerateReceiptNow" xml:space="preserve">
     <value>Generate Receipt Now</value>
   </data>
+  <data name="ReceiptRecipient" xml:space="preserve">
+    <value>Receipt Recipient</value>
+  </data>
+  <data name="OrEnterManualRecipient" xml:space="preserve">
+    <value>Or enter manual recipient details</value>
+  </data>
+  <data name="ManualRecipientName" xml:space="preserve">
+    <value>Recipient Name</value>
+  </data>
+  <data name="ManualRecipientAddress" xml:space="preserve">
+    <value>Recipient Address</value>
+  </data>
+  <data name="ParticipantSelectionRequired" xml:space="preserve">
+    <value>Please select or enter a recipient to generate the receipt.</value>
+  </data>
   <data name="NoReceipt" xml:space="preserve">
     <value>No Receipt</value>
   </data>

@@ -187,7 +187,7 @@
                                 }
                             </MudStack>
                         }
-                        else if (t.Type == "Expense" || t.Type == "Income")
+                        else if (t.Type == "Expense")
                         {
                             <MudStack Row="true" Spacing="1">
                                 @if (t.HasAttachment)
@@ -205,6 +205,41 @@
                                                    Color="Color.Default"
                                                    OnClick="@(() => OnAttachFileClick.InvokeAsync(t.LancamentoId.Value))"
                                                    title="@L["AttachFile"]" />
+                                }
+                                @if (!t.IsVoided && t.LancamentoId.HasValue && OnVoidLancamentoClick.HasDelegate)
+                                {
+                                    <VoidButton Disabled="false" OnClick="@(() => OnVoidLancamentoClick.InvokeAsync(t.LancamentoId!.Value))" />
+                                }
+                            </MudStack>
+                        }
+                        else if (t.Type == "Income")
+                        {
+                            <MudStack Row="true" Spacing="1">
+                                @if (t.ReceiptId.HasValue && (t.HasAttachment || !string.IsNullOrWhiteSpace(t.DriveFileId)))
+                                {
+                                    <MudTooltip Text="@L["OpenReceipt"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="@(() => OpenReceiptFile(t))"
+                                                       Disabled="@(!CanOpenReceiptFile(t))" />
+                                    </MudTooltip>
+                                    <MudTooltip Text="@L["OpenInDrive"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cloud"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="@(() => OpenReceiptInDrive(t))"
+                                                       Disabled="@string.IsNullOrWhiteSpace(t.DriveFileId)" />
+                                    </MudTooltip>
+                                }
+                                else if (!t.IsVoided && t.LancamentoId.HasValue && OnGenerateIncomeReceiptClick.HasDelegate)
+                                {
+                                    <MudTooltip Text="@L["GenerateReceipt"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.RequestPage"
+                                                       Size="Size.Small"
+                                                       Color="Color.Secondary"
+                                                       OnClick="@(() => OnGenerateIncomeReceiptClick.InvokeAsync(t.LancamentoId!.Value))" />
+                                    </MudTooltip>
                                 }
                                 @if (!t.IsVoided && t.LancamentoId.HasValue && OnVoidLancamentoClick.HasDelegate)
                                 {
@@ -267,6 +302,12 @@
     /// </summary>
     [Parameter]
     public EventCallback<int> OnVoidLancamentoClick { get; set; }
+
+    /// <summary>
+    /// Callback to generate a receipt for an income lancamento.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnGenerateIncomeReceiptClick { get; set; }
 
     private async Task OpenAttachment(EventTransactionDisplay transaction)
     {

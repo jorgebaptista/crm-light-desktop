@@ -144,9 +144,10 @@
                     <!-- Financial Summary Component -->
                     <EventFinancialSummary EventoId="context.ID" 
                                            ViewModel="ViewModel"
-                                           OnAddMovementClick="@(() => ShowAddLancamentoDialog(context.ID))"
+                                           OnAddMovementClick="@(() => ShowAddLancamentoDialogAsync(context.ID))"
                                            OnAttachFileClick="@(async (int lancamentoId) => await HandleAttachFileClick(lancamentoId, context.ID))"
                                            OnGenerateParticipantReceiptClick="@(async (int personId) => await HandleGenerateParticipantReceiptFromTransactions(personId, context.ID))"
+                                           OnGenerateIncomeReceiptClick="@(async (int lancamentoId) => await HandleGenerateIncomeReceiptFromTransactions(lancamentoId, context.ID))"
                                            OnVoidParticipantClick="@(async (int participantId) => await OpenVoidParticipantFromTransactions(participantId, context.ID))"
                                            OnVoidLancamentoClick="@( (int lancamentoId) => ShowVoidLancamentoDialogById(lancamentoId, context.ID))" />
             </MudGrid>
@@ -445,6 +446,56 @@
     </ContentSection>
 </ConfirmationDialog>
 
+<MudDialog @bind-Visible="showIncomeReceiptDialog" Options="new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <DialogContent>
+        <MudText Typo="Typo.h6">@L["GenerateReceipt"]</MudText>
+        <MudText Typo="Typo.body2">@incomeReceiptLancamento?.Nome</MudText>
+
+        <MudAutocomplete T="Person"
+                         @bind-Value="incomeReceiptSelectedPerson"
+                         ToStringFunc="@(p => p?.NomeCompleto ?? string.Empty)"
+                         SearchFunc="SearchIncomePerson"
+                         Label="@L["SelectParticipant"]"
+                         Variant="Variant.Outlined"
+                         Dense="true"
+                         Class="mt-3" />
+
+        <MudDivider Class="my-2" />
+        <MudText Typo="Typo.caption">@L["OrEnterManualRecipient"]</MudText>
+
+        <MudTextField T="string"
+                      @bind-Value="incomeReceiptManualName"
+                      Label="@L["ManualRecipientName"]"
+                      Variant="Variant.Outlined" />
+        <MudTextField T="string"
+                      @bind-Value="incomeReceiptManualTaxId"
+                      Label="@L["TaxNumber"]"
+                      Variant="Variant.Outlined" />
+        <MudTextField T="string"
+                      @bind-Value="incomeReceiptManualEmail"
+                      Label="@L["Email"]"
+                      Variant="Variant.Outlined" />
+        <MudTextField T="string"
+                      @bind-Value="incomeReceiptManualAddress"
+                      Label="@L["Address"]"
+                      Variant="Variant.Outlined"
+                      Lines="2" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => showIncomeReceiptDialog = false">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ConfirmIncomeReceiptAsync" Disabled="@isGeneratingReceipt">
+            @if (isGeneratingReceipt)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                @L["Generate"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
 <!-- Loading Overlay for Receipt Generation - Fixed z-index -->
 <MudOverlay Visible="@isAddingParticipant" DarkBackground="true" Absolute="true" ZIndex="9999">
     <MudPaper Class="pa-6" Elevation="3">
@@ -467,11 +518,16 @@
                      VisibleChanged="@((bool v) => showAddLancamentoDialog = v)"
                      Evento="@currentEventForLancamento"
                      IsBusy="@isAddingLancamento"
+                     Persons="@availablePersons"
                      OnConfirm="@HandleAddLancamento"
                      OnCancel="@(() => showAddLancamentoDialog = false)" />
 
 
 @code {
+    protected override async Task OnInitializedAsync()
+    {
+        availablePersons = await PersonService.GetAllPersonsAsync();
+    }
     private Evento currentEvento = new() { DataEvento = DateTime.Today };
     private decimal? precoSocioEuro;
     private decimal? precoClienteEuro;
@@ -491,6 +547,16 @@
     private bool showAddPersonDialog = false;
     private bool isAddingParticipant = false;
     private List<Person> availablePersons = new();
+
+private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Threading.CancellationToken _)
+    {
+        var query = availablePersons.AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            query = query.Where(p => p.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+        return Task.FromResult(query.Take(10));
+    }
     private Person? selectedPersonToAdd = null;
     private bool generateReceiptForNewParticipant = false;
     
@@ -525,6 +591,16 @@
     private bool showAddLancamentoDialog = false;
     private bool isAddingLancamento = false;
     private Evento? currentEventForLancamento;
+
+    // Income receipt dialog
+    private bool showIncomeReceiptDialog = false;
+    private EventoLancamento? incomeReceiptLancamento;
+    private Transaction? incomeReceiptTransaction;
+    private Person? incomeReceiptSelectedPerson;
+    private string? incomeReceiptManualName;
+    private string? incomeReceiptManualEmail;
+    private string? incomeReceiptManualTaxId;
+    private string? incomeReceiptManualAddress;
     
     private DialogOptions participantsDialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Large };
 
@@ -936,6 +1012,57 @@
         }
     }
 
+    private async Task HandleGenerateIncomeReceiptFromTransactions(int lancamentoId, int eventoId)
+    {
+        try
+        {
+            await EnsurePersonsLoadedAsync();
+
+            incomeReceiptLancamento = await DbContext.EventoLancamentos
+                .Include(l => l.Receipt)
+                .FirstOrDefaultAsync(l => l.ID == lancamentoId);
+
+            if (incomeReceiptLancamento == null)
+            {
+                Snackbar.Add(L["UnexpectedError"], Severity.Error);
+                return;
+            }
+
+            incomeReceiptTransaction = await DbContext.Transactions
+                .FirstOrDefaultAsync(t => t.EventoLancamentoId == incomeReceiptLancamento.ID && t.Type == TransactionType.EventIncome);
+
+            if (incomeReceiptTransaction == null)
+            {
+                Snackbar.Add(L["UnexpectedError"], Severity.Error);
+                return;
+            }
+
+            currentEventForLancamento = ViewModel.Eventos.FirstOrDefault(e => e.ID == eventoId) ?? currentEventForLancamento;
+            if (currentEventForLancamento == null)
+            {
+                currentEventForLancamento = await EventoService.GetEventoByIdAsync(eventoId);
+            }
+
+            incomeReceiptSelectedPerson = null;
+            incomeReceiptManualName = null;
+            incomeReceiptManualEmail = null;
+            incomeReceiptManualTaxId = null;
+            incomeReceiptManualAddress = null;
+
+            if (incomeReceiptLancamento.ReceiptPersonId.HasValue)
+            {
+                incomeReceiptSelectedPerson = await PersonService.GetPersonByIdAsync(incomeReceiptLancamento.ReceiptPersonId.Value);
+            }
+
+            showIncomeReceiptDialog = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error preparing income receipt generation");
+            Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
+        }
+    }
+
     private async Task OpenVoidParticipantFromTransactions(int participantId, int eventoId)
     {
         try
@@ -1016,9 +1143,19 @@
         StateHasChanged();
     }
 
-    private void ShowAddLancamentoDialog(int eventoId)
+    private async Task ShowAddLancamentoDialogAsync(int eventoId)
     {
         currentEventForLancamento = ViewModel.Eventos.FirstOrDefault(e => e.ID == eventoId);
+        if (currentEventForLancamento == null)
+        {
+            currentEventForLancamento = await EventoService.GetEventoByIdAsync(eventoId);
+        }
+
+        if (!availablePersons.Any())
+        {
+            availablePersons = await PersonService.GetAllPersonsAsync();
+        }
+
         showAddLancamentoDialog = true;
     }
 
@@ -1055,24 +1192,38 @@
             if (newLancamento != null)
             {
                 // Create the transaction
-                var transaction = new Transaction
+            var transaction = new Transaction
+            {
+                TransactionDate = data.Date.Date,
+                Type = data.Type == AddLancamentoDialog.MovementType.Revenue ? TransactionType.EventIncome : TransactionType.EventExpense,
+                Description = $"{data.Name} - {currentEventForLancamento.NomeEvento}",
+                IncomeCents = receita,
+                ExpenseCents = despesa,
+                EventoId = currentEventForLancamento.ID,
+                EventoLancamentoId = newLancamento.ID,
+                Notes = data.NoAttachmentReason ?? data.Details
+            };
+
+            DbContext.Transactions.Add(transaction);
+            await DbContext.SaveChangesAsync();
+
+            // Update lancamento with transaction ID
+            newLancamento.TransactionId = transaction.ID;
+            await DbContext.SaveChangesAsync();
+
+            if (data.Type == AddLancamentoDialog.MovementType.Revenue && data.GenerateReceipt)
+            {
+                var place = ClubProfileStore.Get().DefaultPlace;
+                var receiptPerson = await ResolveReceiptPersonAsync(data);
+                if (receiptPerson == null)
                 {
-                    TransactionDate = data.Date.Date,
-                    Type = data.Type == AddLancamentoDialog.MovementType.Revenue ? TransactionType.EventIncome : TransactionType.EventExpense,
-                    Description = $"{data.Name} - {currentEventForLancamento.NomeEvento}",
-                    IncomeCents = receita,
-                    ExpenseCents = despesa,
-                    EventoId = currentEventForLancamento.ID,
-                    EventoLancamentoId = newLancamento.ID,
-                    Notes = data.NoAttachmentReason ?? data.Details
-                };
-
-                DbContext.Transactions.Add(transaction);
-                await DbContext.SaveChangesAsync();
-
-                // Update lancamento with transaction ID
-                newLancamento.TransactionId = transaction.ID;
-                await DbContext.SaveChangesAsync();
+                    Snackbar.Add(L["ParticipantSelectionRequired"], Severity.Warning);
+                }
+                else
+                {
+                    await GenerateIncomeReceiptAsync(newLancamento, transaction, receiptPerson, amountCents, $"{currentEventForLancamento.NomeEvento} - {data.Name}", place, data.Date.Date);
+                }
+            }
 
                 // Handle file attachment if provided
                 if (data.AttachmentFile != null && data.Type == AddLancamentoDialog.MovementType.Expense)
@@ -1357,6 +1508,124 @@
         Revenue,
         Expense
     }
+
+    private async Task EnsurePersonsLoadedAsync()
+    {
+        if (!availablePersons.Any())
+        {
+            availablePersons = await PersonService.GetAllPersonsAsync();
+        }
+    }
+    private async Task<Person?> ResolveReceiptPersonAsync(AddLancamentoDialog.MovementData data, Person? defaultPerson = null)
+    {
+        if (data.ReceiptPersonId.HasValue)
+        {
+            return await PersonService.GetPersonByIdAsync(data.ReceiptPersonId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(data.ManualRecipientName))
+        {
+            var newPerson = new Person
+            {
+                NomeCompleto = data.ManualRecipientName!.Trim(),
+                Email = data.ManualRecipientEmail,
+                NIF = data.ManualRecipientTaxId,
+                Morada = data.ManualRecipientAddress,
+                Status = PersonStatus.Cliente,
+                CreatedUtc = DateTime.UtcNow,
+                DataAdesao = DateTime.Today
+            };
+
+            var created = await PersonService.AddPersonAsync(newPerson);
+            availablePersons.Add(created);
+            return created;
+        }
+
+        return defaultPerson;
+    }
+
+    private async Task GenerateIncomeReceiptAsync(EventoLancamento lancamento, Transaction transaction, Person receiptPerson, int amountCents, string reference, string place, DateTime issueDate)
+    {
+        var result = await ReceiptManager.CreateForExistingTransactionAsync(
+            receiptPerson,
+            amountCents,
+            reference,
+            place,
+            issueDate,
+            transaction.ID);
+
+        transaction.ReceiptId = result.receipt.ID;
+        transaction.PersonId = receiptPerson.ID;
+        transaction.ModifiedUtc = DateTime.UtcNow;
+        DbContext.Transactions.Update(transaction);
+
+        lancamento.ReceiptId = result.receipt.ID;
+        lancamento.ReceiptPersonId = receiptPerson.ID;
+        DbContext.EventoLancamentos.Update(lancamento);
+
+        await DbContext.SaveChangesAsync();
+
+        lastReceiptPath = result.filePath;
+        lastDriveId = result.receipt.Attachment?.DriveFileId;
+        showOpenReceiptDialog = true;
+    }
+    private async Task ConfirmIncomeReceiptAsync()
+    {
+        if (incomeReceiptLancamento == null || incomeReceiptTransaction == null || currentEventForLancamento == null)
+        {
+            showIncomeReceiptDialog = false;
+            return;
+        }
+
+        try
+        {
+            isGeneratingReceipt = true;
+            StateHasChanged();
+
+            var data = new AddLancamentoDialog.MovementData
+            {
+                Type = AddLancamentoDialog.MovementType.Revenue,
+                Name = incomeReceiptLancamento.Nome,
+                AmountEuro = incomeReceiptTransaction.IncomeCents / 100m,
+                Date = incomeReceiptLancamento.DataLancamento,
+                GenerateReceipt = true,
+                ReceiptPersonId = incomeReceiptSelectedPerson?.ID,
+                ManualRecipientName = incomeReceiptManualName,
+                ManualRecipientEmail = incomeReceiptManualEmail,
+                ManualRecipientTaxId = incomeReceiptManualTaxId,
+                ManualRecipientAddress = incomeReceiptManualAddress
+            };
+
+            var person = await ResolveReceiptPersonAsync(data, incomeReceiptSelectedPerson);
+            if (person == null)
+            {
+                Snackbar.Add(L["ParticipantSelectionRequired"], Severity.Warning);
+                return;
+            }
+
+            var place = ClubProfileStore.Get().DefaultPlace;
+            await GenerateIncomeReceiptAsync(
+                incomeReceiptLancamento,
+                incomeReceiptTransaction,
+                person,
+                incomeReceiptTransaction.IncomeCents,
+                $"{currentEventForLancamento.NomeEvento} - {incomeReceiptLancamento.Nome}",
+                place,
+                incomeReceiptLancamento.DataLancamento);
+
+            await ViewModel.LoadEventTransactionsAsync(currentEventForLancamento.ID);
+            await ViewModel.LoadEventFinancesAsync(currentEventForLancamento.ID);
+            Snackbar.Add(L["ReceiptGenerated"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to generate receipt for income lancamento {LancamentoId}", incomeReceiptLancamento?.ID);
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
+        finally
+        {
+            isGeneratingReceipt = false;
+            showIncomeReceiptDialog = false;
+        }
+    }
 }
-
-

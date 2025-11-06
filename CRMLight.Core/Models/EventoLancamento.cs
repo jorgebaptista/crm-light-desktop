@@ -39,5 +39,13 @@ namespace CRMLight.Core.Models
 
         // Receipt support (optional - for revenue movements with generated receipts)
         public int? ReceiptId { get; set; }
+
+        [ForeignKey(nameof(ReceiptId))]
+        public Receipt? Receipt { get; set; }
+
+        public int? ReceiptPersonId { get; set; }
+
+        [ForeignKey(nameof(ReceiptPersonId))]
+        public Person? ReceiptPerson { get; set; }
     }
 }

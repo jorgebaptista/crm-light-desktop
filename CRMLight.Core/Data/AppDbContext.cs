@@ -83,6 +83,18 @@ namespace CRMLight.Core.Data
                 .HasForeignKey(l => l.EventoId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            modelBuilder.Entity<EventoLancamento>()
+                .HasOne(l => l.Receipt)
+                .WithMany()
+                .HasForeignKey(l => l.ReceiptId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<EventoLancamento>()
+                .HasOne(l => l.ReceiptPerson)
+                .WithMany()
+                .HasForeignKey(l => l.ReceiptPersonId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             // Equipment relations
             modelBuilder.Entity<EquipmentSale>()
                 .HasOne(s => s.Item)

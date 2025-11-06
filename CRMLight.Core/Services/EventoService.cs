@@ -624,6 +624,8 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
 
         // Get lancamento transactions
         var lancamentos = await context.Set<EventoLancamento>()
+            .Include(l => l.Receipt)
+                .ThenInclude(r => r != null ? r.Attachment : null!)
             .Where(l => l.EventoId == eventoId)
             .ToListAsync();
 
@@ -633,12 +635,15 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
             if (lancamento.Receita > 0)
             {
                 var incomeTransaction = await context.Set<Transaction>()
+                    .Include(t => t.Receipt)
+                        .ThenInclude(r => r != null ? r.Attachment : null!)
                     .Include(t => t.Attachments)
                     .FirstOrDefaultAsync(t => t.EventoLancamentoId == lancamento.ID && t.Type == TransactionType.EventIncome);
 
                 if (incomeTransaction != null)
                 {
-                    var firstAttachment = incomeTransaction.Attachments.FirstOrDefault();
+                    var receipt = lancamento.Receipt ?? incomeTransaction.Receipt;
+                    var receiptAttachment = receipt?.Attachment ?? incomeTransaction.Receipt?.Attachment;
 
                     result.Add(new EventTransactionDisplay
                     {
@@ -655,9 +660,12 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
                         IsVoided = lancamento.IsVoided || incomeTransaction.IsVoided,
                         TransactionId = incomeTransaction.ID,
                         LancamentoId = lancamento.ID,
-                        HasAttachment = incomeTransaction.Attachments.Any(),
-                        AttachmentPath = firstAttachment?.FilePath,
-                        DriveFileId = firstAttachment?.DriveFileId
+                        HasAttachment = receiptAttachment != null,
+                        AttachmentPath = receiptAttachment?.FilePath,
+                        DriveFileId = receiptAttachment?.DriveFileId,
+                        PersonId = receipt?.PersonId ?? incomeTransaction.PersonId,
+                        ReceiptId = receipt?.ID,
+                        ReceiptNumber = receipt?.Number
                     });
                 }
             }

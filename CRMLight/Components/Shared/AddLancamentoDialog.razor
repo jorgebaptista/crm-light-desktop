@@ -4,6 +4,8 @@
 @using CRMLight.Components.Shared
 @using MudBlazor
 @using Microsoft.AspNetCore.Components.Forms
+@using System.Threading
+@using System.Linq
 @inject IStringLocalizer<CRMLight.Resources.Strings> L
 
 <MudDialog @bind-Visible="Visible">
@@ -120,6 +122,48 @@
                 <MudSwitch @bind-Value="GenerateReceipt" 
                            Color="Color.Primary"
                            Label="@L["GenerateReceipt"]" />
+
+                @if (GenerateReceipt)
+                {
+                    <MudText Typo="Typo.subtitle2" Class="mt-2 fw-semibold">
+                        @L["ReceiptRecipient"]
+                    </MudText>
+
+                    <MudAutocomplete T="Person"
+                                     @bind-Value="selectedReceiptPerson"
+                                     ToStringFunc="@(p => p?.NomeCompleto ?? string.Empty)"
+                                     SearchFunc="SearchPersons"
+                                     Label="@L["SelectParticipant"]"
+                                     Variant="Variant.Outlined"
+                                     Dense="true"
+                                     CoerceText="true"
+                                     ResetValueOnEmptyText="true" />
+
+                    <MudDivider Class="my-2" />
+
+                    <MudText Typo="Typo.caption">@L["OrEnterManualRecipient"]</MudText>
+
+                    <MudTextField T="string"
+                                  @bind-Value="manualRecipientName"
+                                  Label="@L["ManualRecipientName"]"
+                                  Variant="Variant.Outlined" />
+
+                    <MudTextField T="string"
+                                  @bind-Value="manualRecipientTaxId"
+                                  Label="@L["TaxNumber"]"
+                                  Variant="Variant.Outlined" />
+
+                    <MudTextField T="string"
+                                  @bind-Value="manualRecipientEmail"
+                                  Label="@L["Email"]"
+                                  Variant="Variant.Outlined" />
+
+                    <MudTextField T="string"
+                                  @bind-Value="manualRecipientAddress"
+                                  Label="@L["Address"]"
+                                  Variant="Variant.Outlined"
+                                  Lines="2" />
+                }
             }
 
             @if (AmountEuro.HasValue && AmountEuro.Value > 0)
@@ -175,12 +219,37 @@
     [Parameter]
     public EventCallback OnCancel { get; set; }
 
+    [Parameter]
+    public IEnumerable<Person>? Persons { get; set; }
+
     private MovementType Type { get; set; } = MovementType.Revenue;
     private string? Name { get; set; }
     private decimal? AmountEuro { get; set; }
     private string? Details { get; set; }
     private DateTime? Date { get; set; } = DateTime.Today;
-    private bool GenerateReceipt { get; set; }
+    private bool generateReceipt;
+    private bool GenerateReceipt
+    {
+        get => generateReceipt;
+        set
+        {
+            if (generateReceipt == value) return;
+            generateReceipt = value;
+            if (!generateReceipt)
+            {
+                selectedReceiptPerson = null;
+                manualRecipientName = null;
+                manualRecipientEmail = null;
+                manualRecipientTaxId = null;
+                manualRecipientAddress = null;
+            }
+        }
+    }
+    private Person? selectedReceiptPerson;
+    private string? manualRecipientName;
+    private string? manualRecipientEmail;
+    private string? manualRecipientTaxId;
+    private string? manualRecipientAddress;
     private IBrowserFile? SelectedFile { get; set; }
     private string? ErrorMessage { get; set; }
     private bool SkipAttachment { get; set; }
@@ -204,7 +273,13 @@
                     return basicValid && SelectedFile != null;
                 }
             }
-            
+
+            if (Type == MovementType.Revenue && GenerateReceipt)
+            {
+                var hasPerson = selectedReceiptPerson != null || !string.IsNullOrWhiteSpace(manualRecipientName);
+                return basicValid && hasPerson;
+            }
+
             return basicValid;
         }
     }
@@ -220,6 +295,11 @@
             Details = null;
             Date = DateTime.Today;
             GenerateReceipt = false;
+            selectedReceiptPerson = null;
+            manualRecipientName = null;
+            manualRecipientEmail = null;
+            manualRecipientTaxId = null;
+            manualRecipientAddress = null;
             SelectedFile = null;
             ErrorMessage = null;
             SkipAttachment = false;
@@ -259,6 +339,11 @@
             Details = Details,
             Date = Date!.Value,
             GenerateReceipt = GenerateReceipt,
+            ReceiptPersonId = selectedReceiptPerson?.ID,
+            ManualRecipientName = manualRecipientName,
+            ManualRecipientEmail = manualRecipientEmail,
+            ManualRecipientTaxId = manualRecipientTaxId,
+            ManualRecipientAddress = manualRecipientAddress,
             AttachmentFile = SelectedFile,
             NoAttachmentReason = NoAttachmentReason
         };
@@ -277,6 +362,19 @@
         Expense
     }
 
+    private IEnumerable<Person> PersonOptions => Persons ?? Enumerable.Empty<Person>();
+
+    private Task<IEnumerable<Person>> SearchPersons(string value, CancellationToken _)
+    {
+        var query = PersonOptions;
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            query = query.Where(p => p.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(query.Take(10));
+    }
+
     public class MovementData
     {
         public MovementType Type { get; set; }
@@ -285,6 +383,11 @@
         public string? Details { get; set; }
         public DateTime Date { get; set; }
         public bool GenerateReceipt { get; set; }
+        public int? ReceiptPersonId { get; set; }
+        public string? ManualRecipientName { get; set; }
+        public string? ManualRecipientEmail { get; set; }
+        public string? ManualRecipientTaxId { get; set; }
+        public string? ManualRecipientAddress { get; set; }
         public IBrowserFile? AttachmentFile { get; set; }
         public string? NoAttachmentReason { get; set; }
     }

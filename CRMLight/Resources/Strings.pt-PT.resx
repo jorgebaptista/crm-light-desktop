@@ -1473,6 +1473,21 @@ Cumprimentos,
   <data name="GenerateReceiptNow" xml:space="preserve">
     <value>Gerar Recibo Agora</value>
   </data>
+  <data name="ReceiptRecipient" xml:space="preserve">
+    <value>Destinatário do Recibo</value>
+  </data>
+  <data name="OrEnterManualRecipient" xml:space="preserve">
+    <value>Ou introduz os dados manualmente</value>
+  </data>
+  <data name="ManualRecipientName" xml:space="preserve">
+    <value>Nome do destinatário</value>
+  </data>
+  <data name="ManualRecipientAddress" xml:space="preserve">
+    <value>Morada do destinatário</value>
+  </data>
+  <data name="ParticipantSelectionRequired" xml:space="preserve">
+    <value>Seleciona ou introduz o destinatário para gerar o recibo.</value>
+  </data>
   <data name="NoReceipt" xml:space="preserve">
     <value>Sem Recibo</value>
   </data>

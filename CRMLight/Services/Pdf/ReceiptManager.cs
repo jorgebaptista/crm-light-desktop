@@ -4,8 +4,10 @@ using CRMLight.Core.Utils;
 using CRMLight.Core.Data;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 using System.Security.Cryptography;
+using System.Linq;
 
 namespace CRMLight.Services.Pdf;
 
@@ -692,6 +694,101 @@ public class ReceiptManager(
             _logger?.LogError(ex, "Failed to create Transaction for Receipt {ReceiptId}. Receipt saved but Transaction missing!", rec.ID);
             // Don't fail the receipt creation if Transaction fails
         }
+
+        return (rec, path);
+    }
+
+    public async Task<(Receipt receipt, string filePath)> CreateForExistingTransactionAsync(
+        Person person,
+        int amountCents,
+        string reference,
+        string place,
+        DateTime issueDate,
+        int transactionId,
+        CancellationToken ct = default)
+    {
+        var number = await _numberService.GetNextReceiptNumberAsync(issueDate.Year, ct);
+
+        var rec = new Receipt
+        {
+            PersonId = person.ID,
+            Number = number,
+            IssueDate = issueDate,
+            AmountCents = amountCents,
+            Reference = reference,
+            Place = place
+        };
+
+        rec = await _receipts.AddAsync(rec);
+
+        var req = new ReceiptPdfService.ReceiptRequest(
+            Person: person,
+            AmountCents: amountCents,
+            Reference: reference,
+            Place: place,
+            IssueDate: issueDate,
+            ReceiptNumber: number,
+            ReceiptId: rec.ID
+        );
+
+        var path = await _pdf.GeneratePersonReceiptAsync(req, ct);
+
+        string? md5Hash = null;
+        try
+        {
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var md5 = MD5.Create();
+            var hash = await md5.ComputeHashAsync(stream, ct);
+            md5Hash = Convert.ToHexString(hash);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to compute MD5 for manual receipt {ReceiptId}", rec.ID);
+        }
+
+        string? driveFileId = null;
+        try
+        {
+            driveFileId = await _drive.UploadAttachmentAsync(path, ["Receipts", issueDate.Year.ToString()], ct);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to upload manual receipt to Drive.");
+        }
+
+        var attachment = await CreateReceiptAttachmentAsync(path, rec.ID, driveFileId, md5Hash, ct);
+        rec.AttachmentId = attachment.ID;
+        rec.Attachment = attachment;
+        await _receipts.UpdateAsync(rec);
+
+        try
+        {
+            await _receipts.AddAuditAsync(rec.ID, "Generated", $"Number={number}; AmountCents={amountCents}; Reference={reference}", ct);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Failed to write audit entry for manual receipt {ReceiptId}", rec.ID);
+        }
+
+        var transaction = _dbContext.ChangeTracker.Entries<CRMLight.Core.Models.Transaction>()
+            .FirstOrDefault(e => e.Entity.ID == transactionId)?.Entity;
+
+        if (transaction is null)
+        {
+            transaction = await _dbContext.Transactions
+                .FirstOrDefaultAsync(t => t.ID == transactionId, ct)
+                ?? throw new InvalidOperationException($"Transaction {transactionId} not found for receipt generation.");
+        }
+
+        if (_dbContext.Entry(transaction).State == Microsoft.EntityFrameworkCore.EntityState.Detached)
+        {
+            _dbContext.Attach(transaction);
+        }
+
+        transaction.ReceiptId = rec.ID;
+        transaction.PersonId = person.ID;
+        transaction.ModifiedUtc = DateTime.UtcNow;
+        await _dbContext.SaveChangesAsync(ct);
 
         return (rec, path);
     }
