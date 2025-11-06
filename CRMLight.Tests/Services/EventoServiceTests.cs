@@ -139,6 +139,133 @@ public class EventoServiceTests : IDisposable
         Assert.Contains("Erro", incomeRow.Notes);
     }
 
+    [Fact]
+    public async Task GetEventTransactionsAsync_IncomeIncludesReceiptInfo()
+    {
+        var repoEvento = new GenericRepository<Evento>(_db);
+        var txService = new TransactionService(_db, NullLogger<TransactionService>.Instance);
+        var receiptRepo = new GenericRepository<Receipt>(_db);
+        var receiptService = new ReceiptService(_db, receiptRepo, txService, NullLogger<ReceiptService>.Instance);
+        var svc = new EventoService(repoEvento, _db, txService, receiptService, NullLogger<EventoService>.Instance);
+
+        var ev = await repoEvento.CreateAsync(new Evento { NomeEvento = "Serviço", TipoEvento = "Doação", DataEvento = DateTime.Today });
+        var donor = new Person { NomeCompleto = "Empresa XYZ", Status = PersonStatus.Cliente, Email = "contato@example.invalid", NIF = "123456789" };
+        _db.Persons.Add(donor);
+        await _db.SaveChangesAsync();
+
+        var receipt = await receiptRepo.CreateAsync(new Receipt
+        {
+            PersonId = donor.ID,
+            AmountCents = 5000,
+            IssueDate = DateTime.Today,
+            Number = "2025-0500",
+            Reference = "Patrocínio",
+            Place = "Sede"
+        });
+
+        var attachment = new Attachment
+        {
+            Type = AttachmentType.Receipt,
+            FileName = "recibo.pdf",
+            FilePath = "C:\\temp\\recibo.pdf",
+            ContentType = "application/pdf",
+            FileSizeBytes = 128,
+            CreatedUtc = DateTime.UtcNow,
+            ReceiptId = receipt.ID
+        };
+        _db.Attachments.Add(attachment);
+        await _db.SaveChangesAsync();
+
+        receipt.AttachmentId = attachment.ID;
+        receipt.Attachment = attachment;
+        await receiptRepo.UpdateAsync(receipt);
+
+        var lanc = new EventoLancamento
+        {
+            EventoId = ev.ID,
+            Nome = "Patrocínio Empresa XYZ",
+            Receita = 5000,
+            Despesa = 0,
+            DataLancamento = DateTime.Today,
+            ReceiptId = receipt.ID,
+            ReceiptPersonId = donor.ID
+        };
+        _db.EventoLancamentos.Add(lanc);
+        await _db.SaveChangesAsync();
+
+        var transaction = new Transaction
+        {
+            TransactionDate = DateTime.Today,
+            Type = TransactionType.EventIncome,
+            Description = "Patrocínio",
+            IncomeCents = 5000,
+            ExpenseCents = 0,
+            EventoId = ev.ID,
+            EventoLancamentoId = lanc.ID,
+            ReceiptId = receipt.ID,
+            PersonId = donor.ID
+        };
+        _db.Transactions.Add(transaction);
+        await _db.SaveChangesAsync();
+
+        var list = await svc.GetEventTransactionsAsync(ev.ID);
+        var incomeRow = list.First(t => t.Type == "Income");
+
+        Assert.Equal(receipt.ID, incomeRow.ReceiptId);
+        Assert.Equal(receipt.Number, incomeRow.ReceiptNumber);
+        Assert.True(incomeRow.HasAttachment);
+        Assert.NotNull(incomeRow.AttachmentPath);
+        Assert.Equal(donor.ID, incomeRow.PersonId);
+    }
+
+    [Fact]
+    public async Task GetReceiptIdForLancamentoAsync_ReturnsReceiptId_WhenPresent()
+    {
+        var repoEvento = new GenericRepository<Evento>(_db);
+        var txService = new TransactionService(_db, NullLogger<TransactionService>.Instance);
+        var receiptRepo = new GenericRepository<Receipt>(_db);
+        var receiptService = new ReceiptService(_db, receiptRepo, txService, NullLogger<ReceiptService>.Instance);
+        var svc = new EventoService(repoEvento, _db, txService, receiptService, NullLogger<EventoService>.Instance);
+
+        var ev = await repoEvento.CreateAsync(new Evento { NomeEvento = "Patrocinio", TipoEvento = "Doacao", DataEvento = DateTime.Today });
+        var receipt = await receiptRepo.CreateAsync(new Receipt
+        {
+            AmountCents = 1500,
+            IssueDate = DateTime.Today,
+            Number = "2025-0100"
+        });
+
+        var lanc = new EventoLancamento
+        {
+            EventoId = ev.ID,
+            Nome = "Apoio Empresa",
+            Receita = 1500,
+            Despesa = 0,
+            DataLancamento = DateTime.Today,
+            ReceiptId = receipt.ID
+        };
+        _db.EventoLancamentos.Add(lanc);
+        await _db.SaveChangesAsync();
+
+        var receiptId = await svc.GetReceiptIdForLancamentoAsync(lanc.ID);
+
+        Assert.Equal(receipt.ID, receiptId);
+    }
+
+    [Fact]
+    public async Task GetReceiptIdForLancamentoAsync_ReturnsNull_WhenLancamentoMissing()
+    {
+        var repoEvento = new GenericRepository<Evento>(_db);
+        var txService = new TransactionService(_db, NullLogger<TransactionService>.Instance);
+        var receiptRepo = new GenericRepository<Receipt>(_db);
+        var receiptService = new ReceiptService(_db, receiptRepo, txService, NullLogger<ReceiptService>.Instance);
+        var svc = new EventoService(repoEvento, _db, txService, receiptService, NullLogger<EventoService>.Instance);
+
+        var receiptId = await svc.GetReceiptIdForLancamentoAsync(9999);
+
+        Assert.Null(receiptId);
+    }
+
     public void Dispose()
     {
         _db.Dispose();

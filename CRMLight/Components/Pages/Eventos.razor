@@ -149,7 +149,7 @@
                                            OnGenerateParticipantReceiptClick="@(async (int personId) => await HandleGenerateParticipantReceiptFromTransactions(personId, context.ID))"
                                            OnGenerateIncomeReceiptClick="@(async (int lancamentoId) => await HandleGenerateIncomeReceiptFromTransactions(lancamentoId, context.ID))"
                                            OnVoidParticipantClick="@(async (int participantId) => await OpenVoidParticipantFromTransactions(participantId, context.ID))"
-                                           OnVoidLancamentoClick="@( (int lancamentoId) => ShowVoidLancamentoDialogById(lancamentoId, context.ID))" />
+                                          OnVoidLancamentoClick="@( (int lancamentoId) => ShowVoidLancamentoDialogByIdAsync(lancamentoId, context.ID))" />
             </MudGrid>
         </EntityDetailCard>
     </ExpandableContent>
@@ -872,9 +872,19 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
             await EventoService.VoidLancamentoAsync(args.lancamento.ID, args.reason);
 
             // Stamp the receipt PDF as voided if it exists
-            if (args.lancamento.ReceiptId.HasValue)
+            var receiptId = args.lancamento.ReceiptId;
+            if (!receiptId.HasValue)
             {
-                await ReceiptManager.StampAsVoidedAsync(args.lancamento.ReceiptId.Value, "ANULADO", args.reason);
+                receiptId = await EventoService.GetReceiptIdForLancamentoAsync(args.lancamento.ID);
+            }
+
+            if (receiptId.HasValue)
+            {
+                await ReceiptManager.StampAsVoidedAsync(receiptId.Value, "ANULADO", args.reason);
+            }
+            else
+            {
+                Logger.LogInformation("Lancamento {LancamentoId} voided without associated receipt", args.lancamento.ID);
             }
 
             // Reload lancamentos for this event
@@ -1081,12 +1091,27 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
         }
     }
 
-    private void ShowVoidLancamentoDialogById(int lancamentoId, int eventoId)
+    private async Task ShowVoidLancamentoDialogByIdAsync(int lancamentoId, int eventoId)
     {
         try
         {
+            await ViewModel.LoadLancamentosAsync(eventoId);
             var lanc = ViewModel.GetLancamentosFor(eventoId).FirstOrDefault(l => l.ID == lancamentoId);
-            if (lanc is null) return;
+
+            if (lanc is null)
+            {
+                lanc = await DbContext.EventoLancamentos
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(l => l.ID == lancamentoId);
+            }
+
+            if (lanc is null)
+            {
+                Logger.LogWarning("Could not locate lancamento {LancamentoId} to void", lancamentoId);
+                Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
+                return;
+            }
+
             ShowVoidLancamentoDialog(lanc);
         }
         catch (Exception ex)
@@ -1554,16 +1579,15 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
             issueDate,
             transaction.ID);
 
-        transaction.ReceiptId = result.receipt.ID;
-        transaction.PersonId = receiptPerson.ID;
-        transaction.ModifiedUtc = DateTime.UtcNow;
-        DbContext.Transactions.Update(transaction);
-
+        if (DbContext.Entry(lancamento).State == Microsoft.EntityFrameworkCore.EntityState.Detached)
+        {
+            DbContext.Attach(lancamento);
+        }
         lancamento.ReceiptId = result.receipt.ID;
         lancamento.ReceiptPersonId = receiptPerson.ID;
-        DbContext.EventoLancamentos.Update(lancamento);
 
         await DbContext.SaveChangesAsync();
+        await ViewModel.LoadLancamentosAsync(lancamento.EventoId);
 
         lastReceiptPath = result.filePath;
         lastDriveId = result.receipt.Attachment?.DriveFileId;

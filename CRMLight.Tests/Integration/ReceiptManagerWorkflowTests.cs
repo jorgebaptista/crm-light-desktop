@@ -223,4 +223,65 @@ public partial class ReceiptManagerWorkflowTests : IDisposable
         Assert.NotNull(audit);
         Assert.Contains("5000", audit.Details);
     }
+
+    [Fact]
+    public async Task CreateForExistingTransactionAsync_UpdatesTrackedTransaction()
+    {
+        var person = new Person { NomeCompleto = "Income Donor", Status = PersonStatus.Cliente };
+        await _personService.AddPersonAsync(person);
+
+        var transaction = new Transaction
+        {
+            TransactionDate = DateTime.Today,
+            Type = TransactionType.EventIncome,
+            Description = "Patrocínio",
+            IncomeCents = 7000,
+            ExpenseCents = 0
+        };
+        _dbContext.Transactions.Add(transaction);
+        await _dbContext.SaveChangesAsync();
+
+        var (receipt, _) = await _receiptManager.CreateForExistingTransactionAsync(
+            person,
+            amountCents: 7000,
+            reference: "Patrocínio 2025",
+            place: "Sede",
+            issueDate: DateTime.Today,
+            transactionId: transaction.ID);
+
+        Assert.Equal(receipt.ID, transaction.ReceiptId);
+        Assert.Equal(person.ID, transaction.PersonId);
+    }
+
+    [Fact]
+    public async Task CreateForExistingTransactionAsync_AttachesDetachedTransaction()
+    {
+        var person = new Person { NomeCompleto = "Detached Donor", Status = PersonStatus.Cliente };
+        await _personService.AddPersonAsync(person);
+
+        var transaction = new Transaction
+        {
+            TransactionDate = DateTime.Today,
+            Type = TransactionType.EventIncome,
+            Description = "Serviço Externo",
+            IncomeCents = 4500,
+            ExpenseCents = 0
+        };
+        _dbContext.Transactions.Add(transaction);
+        await _dbContext.SaveChangesAsync();
+
+        _dbContext.Entry(transaction).State = EntityState.Detached;
+
+        var (receipt, _) = await _receiptManager.CreateForExistingTransactionAsync(
+            person,
+            amountCents: 4500,
+            reference: "Serviço Externo",
+            place: "Escritório",
+            issueDate: DateTime.Today,
+            transactionId: transaction.ID);
+
+        var reloaded = await _dbContext.Transactions.FirstAsync(t => t.ID == transaction.ID);
+        Assert.Equal(receipt.ID, reloaded.ReceiptId);
+        Assert.Equal(person.ID, reloaded.PersonId);
+    }
 }

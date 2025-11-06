@@ -84,6 +84,18 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Retrieves the receipt ID associated with a specific lancamento.
+    /// Used by UI flows that need the latest receipt metadata before stamping or regenerating files.
+    /// </summary>
+    public async Task<int?> GetReceiptIdForLancamentoAsync(int lancamentoId)
+    {
+        return await context.Set<EventoLancamento>()
+            .Where(l => l.ID == lancamentoId)
+            .Select(l => l.ReceiptId)
+            .FirstOrDefaultAsync();
+    }
+
     public async Task<EventoLancamento> AddLancamentoAsync(EventoLancamento lancamento)
     {
         context.Set<EventoLancamento>().Add(lancamento);
