@@ -98,9 +98,20 @@ public class EquipmentViewModel(EquipmentService equipmentService, PersonService
         NotifyAll();
     }
 
-    public async Task<EquipmentStockEntry> AddStockAsync(int itemId, int quantity, string? notes)
+    public async Task<EquipmentStockEntry> AddStockAsync(
+        int itemId,
+        int quantity,
+        string? notes,
+        int costCents,
+        bool skipAttachment,
+        string? noAttachmentReason)
     {
-        var entry = await equipmentService.AddStockEntryAsync(itemId, quantity, notes);
+        var entry = await equipmentService.AddStockEntryAsync(
+            itemId,
+            quantity,
+            notes,
+            costCents,
+            skipAttachment ? noAttachmentReason : null);
         await LoadSalesAsync(itemId);
         // refresh aggregates
         _soldByItem = await equipmentService.GetSoldByItemAsync();

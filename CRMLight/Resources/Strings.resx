@@ -937,6 +937,15 @@
   <data name="StockNotesPlaceholder" xml:space="preserve">
     <value>E.g., Purchase from supplier X, damaged items, etc.</value>
   </data>
+  <data name="StockTotalCost" xml:space="preserve">
+    <value>Total cost</value>
+  </data>
+  <data name="StockTotalCostHelper" xml:space="preserve">
+    <value>Enter the total amount paid for this stock movement.</value>
+  </data>
+  <data name="StockCostRequired" xml:space="preserve">
+    <value>Cost is required when adding stock.</value>
+  </data>
   <data name="FileTooLarge" xml:space="preserve">
     <value>File size must be less than 10 MB</value>
   </data>

@@ -163,6 +163,7 @@
                             <MudTh>@L["Date"]</MudTh>
                             <MudTh>@L["Change"]</MudTh>
                             <MudTh>@L["Notes"]</MudTh>
+                            <MudTh>@L["StockTotalCost"]</MudTh>
                             <MudTh>@L["Attachment"]</MudTh>
                             <MudTh>@L["Status"]</MudTh>
                             <MudTh>@L["Actions"]</MudTh>
@@ -173,6 +174,16 @@
                                 <MudText Color="@(e.QuantityChange > 0 ? Color.Success : Color.Error)">
                                     @(e.QuantityChange > 0 ? $"+{e.QuantityChange}" : e.QuantityChange.ToString())
                                 </MudText>
+                            </MudTd>
+                            <MudTd>
+                                @if (e.CostCents > 0)
+                                {
+                                    @MoneyUtils.FormatEuro(e.CostCents)
+                                }
+                                else
+                                {
+                                    <MudText Typo="Typo.caption">-</MudText>
+                                }
                             </MudTd>
                             <MudTd>@e.Notes</MudTd>
                             <MudTd>
@@ -231,6 +242,60 @@
                     <MudNumericField T="int" @bind-Value="currentItem.InitialStock" Label="@L["InitialStock"]" Variant="Variant.Outlined" Min="0" />
                 </MudItem>
             </MudGrid>
+            <MudPaper Class="pa-3 mt-2" Elevation="0">
+                <MudStack Spacing="2">
+                    <MudText Typo="Typo.subtitle2">@($"{L["InitialStock"].Value} - {L["Details"].Value}")</MudText>
+                    <MudNumericField T="decimal?" @bind-Value="initialStockCostEuro" Label="@L["StockTotalCost"]" Adornment="Adornment.End" AdornmentText="?" Variant="Variant.Outlined" HelperText="@L["StockTotalCostHelper"]" />
+                    <MudText Typo="Typo.body2">
+                        <MudIcon Icon="@Icons.Material.Filled.AttachFile" Size="MudBlazor.Size.Small" Class="me-1" />
+                        @L["AttachmentRequired"]
+                    </MudText>
+                    <MudCheckBox T="bool"
+                                 Checked="initialStockSkipAttachment"
+                                 CheckedChanged="OnInitialStockSkipChanged"
+                                 Label="@L["WillSkipAttachment"]"
+                                 Color="Color.Primary" />
+                    @if (initialStockSkipAttachment)
+                    {
+                        <MudTextField T="string"
+                                      @bind-Value="initialStockNoAttachmentReason"
+                                      Label="@L["NoAttachmentReason"]"
+                                      Variant="Variant.Outlined"
+                                      Lines="2"
+                                      Required="true"
+                                      RequiredError="@L["AttachmentOrReasonRequired"]"
+                                      Placeholder="@L["NoAttachmentReasonPlaceholder"]" />
+                    }
+                    <MudFileUpload T="IBrowserFile"
+                                   Accept=".pdf,.jpg,.jpeg,.png"
+                                   FilesChanged="OnInitialStockFileSelected"
+                                   MaximumFileCount="1"
+                                   Disabled="initialStockSkipAttachment">
+                        <ActivatorContent>
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.AttachFile"
+                                       FullWidth="true"
+                                       Disabled="initialStockSkipAttachment">
+                                @(initialStockAttachment != null ? initialStockAttachment.Name : L["SelectFile"])
+                            </MudButton>
+                        </ActivatorContent>
+                    </MudFileUpload>
+                    @if (initialStockAttachment != null && !initialStockSkipAttachment)
+                    {
+                        <MudChip T="string"
+                                 Icon="@Icons.Material.Filled.Description"
+                                 Color="Color.Primary"
+                                 OnClose="RemoveInitialStockFile">
+                            @initialStockAttachment.Name (@FileValidation.FormatFileSize(initialStockAttachment.Size))
+                        </MudChip>
+                    }
+                    @if (!string.IsNullOrEmpty(initialStockAttachmentError))
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true">@initialStockAttachmentError</MudAlert>
+                    }
+                </MudStack>
+            </MudPaper>
             <MudTextField @bind-Value="currentItem.Comment" Label="@L["Comment"]" Variant="Variant.Outlined" Lines="3" />
         </MudStack>
     </FormContent>
@@ -394,6 +459,11 @@
     private bool showAttachFileDialog;
     private bool isAttachingFile;
     private CRMLight.Core.Models.EquipmentStockEntry? stockEntryToAttach;
+    private decimal? initialStockCostEuro;
+    private bool initialStockSkipAttachment;
+    private string? initialStockNoAttachmentReason;
+    private IBrowserFile? initialStockAttachment;
+    private string? initialStockAttachmentError;
     private bool showGenerateReceiptDialog;
     private bool isGeneratingReceipt;
     private CRMLight.Core.Models.EquipmentSale? saleToGenerateReceipt;
@@ -418,7 +488,37 @@
             item.PriceSocioCents = (int)(priceSocioEuro.Value * 100);
         if (priceClienteEuro.HasValue)
             item.PriceClienteCents = (int)(priceClienteEuro.Value * 100);
+
+        var initialQuantity = item.InitialStock;
+        if (!ValidateInitialStockInputs(initialQuantity))
+        {
+            throw new InvalidOperationException(L["StockCostRequired"]);
+        }
+
+        item.InitialStock = 0;
         var added = await ViewModel.AddItemAsync(item);
+
+        if (initialQuantity > 0)
+        {
+            var costCents = initialStockCostEuro.HasValue
+                ? (int)Math.Round(initialStockCostEuro.Value * 100, MidpointRounding.AwayFromZero)
+                : 0;
+
+            var entry = await ViewModel.AddStockAsync(
+                added.ID,
+                initialQuantity,
+                L["InitialStock"].Value,
+                costCents,
+                initialStockSkipAttachment,
+                initialStockNoAttachmentReason);
+
+            if (!initialStockSkipAttachment && initialStockAttachment is not null)
+            {
+                await AttachFileToStockEntryAsync(entry.ID, initialStockAttachment, L["InitialStock"].Value);
+            }
+        }
+
+        ResetInitialStockInputs();
         return added;
     }
 
@@ -435,6 +535,76 @@
     private async Task DeleteItem(int id)
     {
         await ViewModel.DeleteItemAsync(id);
+    }
+
+    private bool ValidateInitialStockInputs(int quantity)
+    {
+        if (quantity <= 0)
+        {
+            return true;
+        }
+
+        if (!initialStockCostEuro.HasValue || initialStockCostEuro.Value <= 0)
+        {
+            Snackbar.Add(L["StockCostRequired"].Value, Severity.Warning);
+            return false;
+        }
+
+        if (!initialStockSkipAttachment && initialStockAttachment is null)
+        {
+            Snackbar.Add(L["AttachmentOrReasonRequired"].Value, Severity.Warning);
+            return false;
+        }
+
+        if (initialStockSkipAttachment && string.IsNullOrWhiteSpace(initialStockNoAttachmentReason))
+        {
+            Snackbar.Add(L["AttachmentOrReasonRequired"].Value, Severity.Warning);
+            return false;
+        }
+
+        return true;
+    }
+
+    private void ResetInitialStockInputs()
+    {
+        currentItem.InitialStock = 0;
+        initialStockCostEuro = null;
+        initialStockSkipAttachment = false;
+        initialStockNoAttachmentReason = null;
+        initialStockAttachment = null;
+        initialStockAttachmentError = null;
+    }
+
+    private void OnInitialStockSkipChanged(bool value)
+    {
+        initialStockSkipAttachment = value;
+        if (value)
+        {
+            initialStockAttachment = null;
+            initialStockAttachmentError = null;
+        }
+        else
+        {
+            initialStockNoAttachmentReason = null;
+        }
+    }
+
+    private void OnInitialStockFileSelected(IBrowserFile? file)
+    {
+        initialStockAttachmentError = null;
+        initialStockAttachment = file;
+
+        if (file != null && !FileValidation.IsFileSizeValid(file.Size))
+        {
+            initialStockAttachmentError = L["FileTooLarge"];
+            initialStockAttachment = null;
+        }
+    }
+
+    private void RemoveInitialStockFile()
+    {
+        initialStockAttachment = null;
+        initialStockAttachmentError = null;
     }
 
     private async Task ExpandAndLoad(int itemId)
@@ -616,7 +786,7 @@
         if (entry == null)
         {
             Logger.LogWarning("Stock entry {EntryId} not found when attaching file", stockEntryId);
-            throw new InvalidOperationException($"Stock entry {stockEntryId} not found");
+            return;
         }
 
         var attachmentsDir = Path.Combine(FileSystem.AppDataDirectory, "attachments", "stock");
@@ -700,13 +870,30 @@
             isAddingStock = true;
             StateHasChanged();
 
-            var entry = await ViewModel.AddStockAsync(currentExpandedId!.Value, stockData.Quantity, stockData.Notes);
+            var costCents = stockData.TotalCostEuro.HasValue
+                ? (int)Math.Round(stockData.TotalCostEuro.Value * 100, MidpointRounding.AwayFromZero)
+                : 0;
 
-            if (stockData.AttachmentFile != null)
+            if (stockData.Quantity > 0 && costCents <= 0)
+            {
+                Snackbar.Add(L["StockCostRequired"].Value, MudBlazor.Severity.Warning);
+                return;
+            }
+
+            var entry = await ViewModel.AddStockAsync(
+                currentExpandedId!.Value,
+                stockData.Quantity,
+                stockData.Notes,
+                costCents,
+                stockData.SkipAttachment,
+                stockData.NoAttachmentReason);
+
+            if (!stockData.SkipAttachment && stockData.AttachmentFile != null)
             {
                 await AttachFileToStockEntryAsync(entry.ID, stockData.AttachmentFile, stockData.Notes);
-                await ViewModel.LoadSalesAsync(currentExpandedId!.Value);
             }
+
+            await ViewModel.LoadSalesAsync(currentExpandedId!.Value);
 
             showAddStockDialog = false;
             Snackbar.Add(L["StockAddedSuccessfully"], MudBlazor.Severity.Success);
@@ -887,4 +1074,10 @@
         }
     }
 }
+
+
+
+
+
+
 

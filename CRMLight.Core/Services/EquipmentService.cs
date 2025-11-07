@@ -20,18 +20,6 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         logger?.LogInformation("Adding equipment item {Name}", item.Name);
         context.Set<EquipmentItem>().Add(item);
         await context.SaveChangesAsync();
-        // Record initial stock entry
-        if (item.InitialStock != 0)
-        {
-            logger?.LogInformation("Recording initial stock {Qty} for item {ItemId}", item.InitialStock, item.ID);
-            context.Set<EquipmentStockEntry>().Add(new EquipmentStockEntry
-            {
-                ItemId = item.ID,
-                QuantityChange = item.InitialStock,
-                Notes = "Initial stock"
-            });
-            await context.SaveChangesAsync();
-        }
         return item;
     }
 
@@ -228,27 +216,45 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
             .ToListAsync();
     }
 
-    public async Task<EquipmentStockEntry> AddStockEntryAsync(int itemId, int quantityChange, string? notes)
+    public async Task<EquipmentStockEntry> AddStockEntryAsync(
+        int itemId,
+        int quantityChange,
+        string? notes,
+        int? costCents = null,
+        string? noAttachmentReason = null)
     {
         logger?.LogInformation("Adding stock entry {Qty} for item {ItemId}", quantityChange, itemId);
 
-        _ = await context.Set<EquipmentItem>().FindAsync(itemId)
+        var item = await context.Set<EquipmentItem>().FindAsync(itemId)
             ?? throw new InvalidOperationException($"Equipment item {itemId} not found");
 
         var entry = new EquipmentStockEntry
         {
             ItemId = itemId,
             QuantityChange = quantityChange,
-            Notes = notes
+            Notes = notes,
+            CostCents = Math.Max(0, costCents.GetValueOrDefault()),
+            NoAttachmentReason = noAttachmentReason
         };
         context.Set<EquipmentStockEntry>().Add(entry);
         await context.SaveChangesAsync();
 
-        // TODO: Create transaction when cost tracking is implemented
-        // Stock entries don't have cost information yet, so we can't create meaningful transactions
-        // When cost tracking is added:
-        //   - Positive quantity = purchase = expense transaction
-        //   - Negative quantity from sales already have transactions
+        if (entry.CostCents > 0)
+        {
+            var transaction = new Transaction
+            {
+                TransactionDate = DateTime.UtcNow,
+                Type = TransactionType.EquipmentPurchase,
+                Description = $"Stock purchase - {item.Name}",
+                IncomeCents = 0,
+                ExpenseCents = entry.CostCents,
+                Notes = notes
+            };
+
+            transaction = await transactions.CreateTransactionAsync(transaction);
+            entry.TransactionId = transaction.ID;
+            await context.SaveChangesAsync();
+        }
 
         return entry;
     }
