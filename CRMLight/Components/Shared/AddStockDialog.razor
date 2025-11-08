@@ -1,3 +1,4 @@
+@using System
 @using Microsoft.Extensions.Localization
 @using CRMLight.Core.Models
 @using CRMLight.Core.Utils
@@ -18,13 +19,43 @@
                           Variant="Variant.Outlined"
                           dense />
 
-            <MudNumericField T="int"
-                             @bind-Value="Quantity"
-                             Label="@L["Quantity"]"
-                             Variant="Variant.Outlined"
-                             dense
-                             HelperText="@L["QuantityHelperText"]"
-                             Required="true" />
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="6">
+                    <MudNumericField T="int"
+                                     @bind-Value="Quantity"
+                                     Label="@L["Quantity"]"
+                                     Variant="Variant.Outlined"
+                                     dense
+                                     HelperText="@L["QuantityHelperText"]"
+                                     Required="true" />
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="UnitCostEuro"
+                                     Label="@L["StockUnitCost"]"
+                                     Variant="Variant.Outlined"
+                                     dense
+                                     Adornment="Adornment.End"
+                                     AdornmentText="€"
+                                     Min="0"
+                                     Disabled="@(Quantity <= 0)"
+                                     HelperText="@L["StockUnitCostHelper"]" />
+                </MudItem>
+            </MudGrid>
+
+            <MudDatePicker Label="@L["Date"]"
+                           @bind-Date="When"
+                           DateFormat="dd/MM/yyyy"
+                           Required="true"
+                           dense="true"
+                           Variant="Variant.Outlined" />
+
+            @if (Quantity > 0 && ComputedTotalCostCents.HasValue)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">
+                    @string.Format(L["StockTotalCostPreview"], MoneyUtils.FormatEuro(ComputedTotalCostCents.Value))
+                </MudAlert>
+            }
 
             <MudTextField T="string"
                           @bind-Value="Notes"
@@ -34,27 +65,21 @@
                           Lines="2"
                           Placeholder="@L["StockNotesPlaceholder"]" />
 
-            <MudNumericField T="decimal?"
-                             @bind-Value="TotalCostEuro"
-                             Label="@L["StockTotalCost"]"
-                             Variant="Variant.Outlined"
-                             dense
-                             Adornment="Adornment.End"
-                             AdornmentText="?"
-                             HelperText="@L["StockTotalCostHelper"]" />
-
             <MudDivider />
 
-            <MudText Typo="Typo.subtitle2" Class="fw-semibold">
-                <MudIcon Icon="@Icons.Material.Filled.AttachFile" Size="MudBlazor.Size.Small" Class="me-1" />
-                @L["AttachmentRequired"]
-            </MudText>
+            @if (Quantity > 0)
+            {
+                <MudText Typo="Typo.subtitle2" Class="fw-semibold">
+                    <MudIcon Icon="@Icons.Material.Filled.AttachFile" Size="MudBlazor.Size.Small" Class="me-1" />
+                    @L["AttachmentRequired"]
+                </MudText>
+            }
 
             <MudCheckBox T="bool"
-                         Checked="SkipAttachment"
-                         CheckedChanged="OnSkipAttachmentChanged"
+                         @bind-Value="SkipAttachment"
                          Label="@L["WillSkipAttachment"]"
-                         Color="Color.Primary" />
+                         Color="Color.Primary"
+                         Disabled="Quantity <= 0" />
 
             @if (SkipAttachment)
             {
@@ -63,35 +88,39 @@
                               Label="@L["NoAttachmentReason"]"
                               Variant="Variant.Outlined"
                               Lines="2"
-                              Required="true"
+                              Required="@RequiresNoAttachmentReason"
+                              Disabled="Quantity <= 0"
                               RequiredError="@L["AttachmentOrReasonRequired"]"
                               Placeholder="@L["NoAttachmentReasonPlaceholder"]" />
             }
-            
-            <MudFileUpload T="IBrowserFile"
-                           Accept=".pdf,.jpg,.jpeg,.png"
-                           FilesChanged="OnFileSelected"
-                           MaximumFileCount="1"
-                           Disabled="SkipAttachment">
-                <ActivatorContent>
-                    <MudButton Variant="Variant.Outlined"
-                               Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.AttachFile"
-                               FullWidth="true"
-                               Disabled="SkipAttachment">
-                        @(SelectedFile != null ? SelectedFile.Name : L["SelectFile"])
-                    </MudButton>
-                </ActivatorContent>
-            </MudFileUpload>
 
-            @if (SelectedFile != null && !SkipAttachment)
+            @if (Quantity > 0)
             {
-                <MudChip T="string"
-                         Icon="@Icons.Material.Filled.Description"
-                         Color="Color.Primary"
-                         OnClose="RemoveFile">
-                    @SelectedFile.Name (@FormatFileSize(SelectedFile.Size))
-                </MudChip>
+                <MudFileUpload T="IBrowserFile"
+                               Accept=".pdf,.jpg,.jpeg,.png"
+                               FilesChanged="OnFileSelected"
+                               MaximumFileCount="1"
+                               Disabled="SkipAttachment">
+                    <ActivatorContent>
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.AttachFile"
+                                   FullWidth="true"
+                                   Disabled="SkipAttachment">
+                            @(SelectedFile?.Name ?? L["SelectFile"])
+                        </MudButton>
+                    </ActivatorContent>
+                </MudFileUpload>
+
+                @if (SelectedFile != null && !SkipAttachment)
+                {
+                    <MudChip T="string"
+                             Icon="@Icons.Material.Filled.Description"
+                             Color="Color.Primary"
+                             OnClose="RemoveFile">
+                        @SelectedFile.Name (@FormatFileSize(SelectedFile.Size))
+                    </MudChip>
+                }
             }
 
             @if (!string.IsNullOrEmpty(ErrorMessage))
@@ -143,29 +172,56 @@
 
     private int Quantity { get; set; } = 0;
     private string? Notes { get; set; }
-    private decimal? TotalCostEuro { get; set; }
-    private bool SkipAttachment { get; set; }
+    private decimal? UnitCostEuro { get; set; }
+    private DateTime? When { get; set; } = DateTime.Today;
+    private bool skipAttachment;
+    private bool SkipAttachment
+    {
+        get => skipAttachment;
+        set
+        {
+            if (skipAttachment == value) return;
+            skipAttachment = value;
+            if (value)
+            {
+                SelectedFile = null;
+                ErrorMessage = null;
+            }
+            else
+            {
+                NoAttachmentReason = null;
+            }
+        }
+    }
     private string? NoAttachmentReason { get; set; }
     private IBrowserFile? SelectedFile { get; set; }
     private string? ErrorMessage { get; set; }
 
     private bool RequiresCost => Quantity > 0;
-    private bool RequiresAttachment => !SkipAttachment;
+    private bool RequiresAttachment => Quantity > 0 && !SkipAttachment;
+    private bool RequiresNoAttachmentReason => Quantity > 0 && SkipAttachment;
+    private bool RequiresNote => Quantity < 0;
+    private int? ComputedTotalCostCents => Quantity > 0 && UnitCostEuro.HasValue
+        ? (int)Math.Round(Math.Abs(Quantity) * UnitCostEuro.Value * 100, MidpointRounding.AwayFromZero)
+        : (int?)null;
 
     private bool IsValid =>
         Quantity != 0 &&
-        (!RequiresCost || (TotalCostEuro.HasValue && TotalCostEuro.Value > 0)) &&
-        (RequiresAttachment ? SelectedFile != null : !string.IsNullOrWhiteSpace(NoAttachmentReason));
+        (!RequiresCost || (UnitCostEuro.HasValue && UnitCostEuro.Value >= 0)) &&
+        (!RequiresNote || !string.IsNullOrWhiteSpace(Notes)) &&
+        (!RequiresAttachment || SelectedFile != null) &&
+        (!RequiresNoAttachmentReason || !string.IsNullOrWhiteSpace(NoAttachmentReason)) &&
+        When.HasValue;
 
     private void OnFileSelected(IBrowserFile? file)
     {
+        ErrorMessage = null;
         if (SkipAttachment)
         {
             SelectedFile = null;
             return;
         }
 
-        ErrorMessage = null;
         SelectedFile = file;
 
         if (file != null && !FileValidation.IsFileSizeValid(file.Size))
@@ -183,32 +239,47 @@
 
     private string FormatFileSize(long bytes) => FileValidation.FormatFileSize(bytes);
 
-    private void OnSkipAttachmentChanged(bool value)
-    {
-        SkipAttachment = value;
-        if (value)
-        {
-            SelectedFile = null;
-            ErrorMessage = null;
-        }
-        else
-        {
-            NoAttachmentReason = null;
-        }
-    }
-
     private async Task OnConfirmClick()
     {
+        ErrorMessage = null;
+
+        if (RequiresCost && (!UnitCostEuro.HasValue || UnitCostEuro.Value < 0))
+        {
+            ErrorMessage = L["StockUnitCostRequired"];
+            return;
+        }
+
+        if (RequiresNote && string.IsNullOrWhiteSpace(Notes))
+        {
+            ErrorMessage = L["RemovalNoteRequired"];
+            return;
+        }
+
+        if (RequiresAttachment && SelectedFile is null)
+        {
+            ErrorMessage = L["AttachmentOrReasonRequired"];
+            return;
+        }
+
+        if (RequiresNoAttachmentReason && string.IsNullOrWhiteSpace(NoAttachmentReason))
+        {
+            ErrorMessage = L["AttachmentOrReasonRequired"];
+            return;
+        }
+
         if (!IsValid) return;
+
+        var whenValue = When ?? DateTime.Today;
 
         var stockData = new StockData
         {
             Quantity = Quantity,
             Notes = Notes,
             AttachmentFile = SelectedFile,
-            TotalCostEuro = TotalCostEuro,
+            UnitCostEuro = UnitCostEuro,
             SkipAttachment = SkipAttachment,
-            NoAttachmentReason = NoAttachmentReason
+            NoAttachmentReason = NoAttachmentReason,
+            When = whenValue
         };
 
         await OnConfirm.InvokeAsync(stockData);
@@ -219,28 +290,33 @@
         await OnCancel.InvokeAsync();
     }
 
+    private bool wasVisible;
+
     protected override void OnParametersSet()
     {
-        // Reset form when dialog opens
-        if (Visible)
+        if (Visible && !wasVisible)
         {
             Quantity = 0;
             Notes = null;
-            TotalCostEuro = null;
+            UnitCostEuro = null;
+            When = DateTime.Today;
             SkipAttachment = false;
             NoAttachmentReason = null;
             SelectedFile = null;
             ErrorMessage = null;
         }
+
+        wasVisible = Visible;
     }
 
     public class StockData
     {
         public int Quantity { get; set; }
         public string? Notes { get; set; }
-        public decimal? TotalCostEuro { get; set; }
+        public decimal? UnitCostEuro { get; set; }
         public bool SkipAttachment { get; set; }
         public string? NoAttachmentReason { get; set; }
         public IBrowserFile? AttachmentFile { get; set; }
+        public DateTime When { get; set; }
     }
 }

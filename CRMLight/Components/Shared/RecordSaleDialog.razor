@@ -34,7 +34,8 @@
                                      AdornmentText="€"
                                      Variant="Variant.Outlined"
                                      dense
-                                     Min="0" />
+                                     Min="0"
+                                     Disabled="@(!AllowPriceOverride)" />
                 </MudItem>
             </MudGrid>
 
@@ -47,6 +48,12 @@
                 <MudSelectItem Value="@("socio")">@L["Member"]</MudSelectItem>
                 <MudSelectItem Value="@("cliente")">@L["Client"]</MudSelectItem>
             </MudSelect>
+
+            <MudCheckBox T="bool"
+                         @bind-Value="AllowPriceOverride"
+                         Color="Color.Primary">
+                @L["AllowPriceOverride"]
+            </MudCheckBox>
 
             <MudAutocomplete T="Person"
                              Label="@(BuyerType == "socio" ? L["Member"] : L["Client"])"
@@ -135,11 +142,38 @@
 
     private int Quantity { get; set; } = 1;
     private decimal? UnitPriceEuro { get; set; }
-    private string BuyerType { get; set; } = "socio";
+    private string buyerType = "socio";
+    private string BuyerType
+    {
+        get => buyerType;
+        set
+        {
+            if (buyerType == value) return;
+            buyerType = value;
+            if (!AllowPriceOverride)
+            {
+                UnitPriceEuro = GetDefaultUnitPrice();
+            }
+        }
+    }
     private Person? SelectedPerson { get; set; }
     private Evento? SelectedEvento { get; set; }
     private string? Notes { get; set; }
     private bool GenerateReceipt { get; set; } = false;
+    private bool allowPriceOverride;
+    private bool AllowPriceOverride
+    {
+        get => allowPriceOverride;
+        set
+        {
+            if (allowPriceOverride == value) return;
+            allowPriceOverride = value;
+            if (!value)
+            {
+                UnitPriceEuro = GetDefaultUnitPrice();
+            }
+        }
+    }
 
     private int TotalPriceCents => UnitPriceEuro.HasValue 
         ? (int)(UnitPriceEuro.Value * 100 * Quantity)
@@ -215,15 +249,22 @@
             SelectedEvento = null;
             Notes = null;
             GenerateReceipt = false;
+            AllowPriceOverride = false;
 
-            // Set default price based on buyer type
-            if (Item != null)
-            {
-                UnitPriceEuro = BuyerType == "socio" 
-                    ? (Item.PriceSocioCents.HasValue ? Item.PriceSocioCents.Value / 100.0m : null)
-                    : (Item.PriceClienteCents.HasValue ? Item.PriceClienteCents.Value / 100.0m : null);
-            }
+            UnitPriceEuro = GetDefaultUnitPrice();
         }
+    }
+
+    private decimal? GetDefaultUnitPrice()
+    {
+        if (Item == null) return null;
+        decimal? socio = Item.PriceSocioCents.HasValue ? Item.PriceSocioCents.Value / 100m : null;
+        decimal? cliente = Item.PriceClienteCents.HasValue ? Item.PriceClienteCents.Value / 100m : null;
+        decimal? fallback = Item.DefaultPriceCents.HasValue ? Item.DefaultPriceCents.Value / 100m : null;
+
+        return BuyerType == "socio"
+            ? socio ?? cliente ?? fallback
+            : cliente ?? socio ?? fallback;
     }
 
     public class SaleData

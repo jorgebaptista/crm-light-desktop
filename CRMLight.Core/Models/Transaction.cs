@@ -162,4 +162,10 @@ public class Transaction
     /// Attachments linked to this transaction (receipts, invoices, proofs of payment).
     /// </summary>
     public List<Attachment> Attachments { get; set; } = [];
+
+    /// <summary>
+    /// Stock entry linked to this transaction (if it originated from an equipment stock movement).
+    /// </summary>
+    [InverseProperty(nameof(EquipmentStockEntry.Transaction))]
+    public EquipmentStockEntry? EquipmentStockEntry { get; set; }
 }

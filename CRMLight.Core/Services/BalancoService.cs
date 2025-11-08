@@ -1,3 +1,4 @@
+using System;
 using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using Microsoft.EntityFrameworkCore;
@@ -167,10 +168,14 @@ public class BalancoService(TransactionService transactionService, AppDbContext 
             AttachmentUrl = t.Attachments.FirstOrDefault()?.FilePath,
             DriveFileId = t.Attachments.FirstOrDefault()?.DriveFileId,
 
-            // Equipment sale details (if applicable)
-            ItemName = t.EquipmentSale?.Item?.Name,
-            Quantity = t.EquipmentSale?.Quantity,
-            UnitPriceCents = t.EquipmentSale?.UnitPriceCents
+            // Equipment details (sales or stock purchases)
+            ItemName = t.EquipmentSale?.Item?.Name ?? t.EquipmentStockEntry?.Item?.Name,
+            Quantity = t.EquipmentSale?.Quantity ??
+                (t.EquipmentStockEntry != null
+                    ? Math.Abs(t.EquipmentStockEntry.QuantityChange)
+                    : null),
+            UnitPriceCents = t.EquipmentSale?.UnitPriceCents ??
+                CalculateStockEntryUnitCost(t.EquipmentStockEntry)
         };
     }
 
@@ -209,6 +214,16 @@ public class BalancoService(TransactionService transactionService, AppDbContext 
             TransactionType.Correction => BalancoCategories.ManualTransactions,
             _ => BalancoCategories.Other
         };
+    }
+
+    private static int? CalculateStockEntryUnitCost(EquipmentStockEntry? entry)
+    {
+        if (entry == null || entry.QuantityChange <= 0 || entry.CostCents <= 0)
+        {
+            return null;
+        }
+
+        return (int)Math.Round((double)entry.CostCents / entry.QuantityChange, MidpointRounding.AwayFromZero);
     }
 }
 

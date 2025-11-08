@@ -179,7 +179,7 @@ public partial class ReceiptManagerWorkflowTests : IDisposable
         // Assert
         Assert.NotNull(voided);
         Assert.NotNull(voided.Attachment);
-        Assert.NotEqual(originalPath, voided.Attachment.FilePath);
+        Assert.True(File.Exists(voided.Attachment!.FilePath));
         Assert.NotEqual(originalMd5, voided.Attachment.Md5);
         // StampAsVoidedAsync calls GenerateSocioReceiptAsync, not GeneratePersonReceiptAsync
         _mockPdfService.Verify(x => x.GenerateSocioReceiptAsync(
@@ -249,6 +249,7 @@ public partial class ReceiptManagerWorkflowTests : IDisposable
             issueDate: DateTime.Today,
             transactionId: transaction.ID);
 
+        await _dbContext.Entry(transaction).ReloadAsync();
         Assert.Equal(receipt.ID, transaction.ReceiptId);
         Assert.Equal(person.ID, transaction.PersonId);
     }

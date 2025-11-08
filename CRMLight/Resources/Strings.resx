@@ -874,6 +874,15 @@
   <data name="Revenue" xml:space="preserve">
     <value>Revenue</value>
   </data>
+  <data name="InventoryCost" xml:space="preserve">
+    <value>Inventory Cost</value>
+  </data>
+  <data name="EquipmentNet" xml:space="preserve">
+    <value>Net Result</value>
+  </data>
+  <data name="AverageUnitCost" xml:space="preserve">
+    <value>Avg Unit Cost</value>
+  </data>
   <data name="TotalsByAttribute" xml:space="preserve">
     <value>Totals by attribute</value>
   </data>
@@ -894,6 +903,9 @@
   </data>
   <data name="StockAdjustments" xml:space="preserve">
     <value>Stock adjustments</value>
+  </data>
+  <data name="StockEntries" xml:space="preserve">
+    <value>Stock Entries</value>
   </data>
   <data name="AddStock" xml:space="preserve">
     <value>Add stock</value>
@@ -937,14 +949,35 @@
   <data name="StockNotesPlaceholder" xml:space="preserve">
     <value>E.g., Purchase from supplier X, damaged items, etc.</value>
   </data>
-  <data name="StockTotalCost" xml:space="preserve">
+  <data name="StockUnitCost" xml:space="preserve">
+    <value>Unit cost</value>
+  </data>
+  <data name="StockUnitCostHelper" xml:space="preserve">
+    <value>Enter the amount paid per unit for this stock entry.</value>
+  </data>
+  <data name="StockUnitCostRequired" xml:space="preserve">
+    <value>Unit cost is required when adding stock.</value>
+  </data>
+  <data name="StockTotalCostPreview" xml:space="preserve">
+    <value>Estimated total cost: {0}</value>
+  </data>
+  <data name="StockEntryTotalCost" xml:space="preserve">
     <value>Total cost</value>
   </data>
-  <data name="StockTotalCostHelper" xml:space="preserve">
-    <value>Enter the total amount paid for this stock movement.</value>
+  <data name="AttachmentSkipReason" xml:space="preserve">
+    <value>No attachment reason: {0}</value>
   </data>
-  <data name="StockCostRequired" xml:space="preserve">
-    <value>Cost is required when adding stock.</value>
+  <data name="ErrorGeneratingReceipt" xml:space="preserve">
+    <value>Could not generate receipt automatically. Please try again.</value>
+  </data>
+  <data name="RemovalNoteRequired" xml:space="preserve">
+    <value>A note is required when removing stock.</value>
+  </data>
+  <data name="InitialStockLocked" xml:space="preserve">
+    <value>Initial stock cannot be edited. Use Stock Adjustments to change quantities.</value>
+  </data>
+  <data name="AllowPriceOverride" xml:space="preserve">
+    <value>Allow manual price override</value>
   </data>
   <data name="FileTooLarge" xml:space="preserve">
     <value>File size must be less than 10 MB</value>

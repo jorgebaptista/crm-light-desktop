@@ -212,6 +212,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         return await context.Set<EquipmentStockEntry>()
             .Where(e => e.ItemId == itemId)
             .Include(e => e.Attachment)
+            .Include(e => e.Item)
             .OrderByDescending(e => e.When)
             .ToListAsync();
     }
@@ -221,7 +222,8 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         int quantityChange,
         string? notes,
         int? costCents = null,
-        string? noAttachmentReason = null)
+        string? noAttachmentReason = null,
+        DateTime? when = null)
     {
         logger?.LogInformation("Adding stock entry {Qty} for item {ItemId}", quantityChange, itemId);
 
@@ -234,7 +236,8 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
             QuantityChange = quantityChange,
             Notes = notes,
             CostCents = Math.Max(0, costCents.GetValueOrDefault()),
-            NoAttachmentReason = noAttachmentReason
+            NoAttachmentReason = noAttachmentReason,
+            When = when ?? DateTime.UtcNow
         };
         context.Set<EquipmentStockEntry>().Add(entry);
         await context.SaveChangesAsync();
@@ -243,7 +246,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
         {
             var transaction = new Transaction
             {
-                TransactionDate = DateTime.UtcNow,
+                TransactionDate = entry.When,
                 Type = TransactionType.EquipmentPurchase,
                 Description = $"Stock purchase - {item.Name}",
                 IncomeCents = 0,
@@ -309,6 +312,7 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
     public async Task<Dictionary<int, int>> GetSoldByItemAsync()
     {
         return await context.Set<EquipmentSale>()
+            .Where(s => !s.IsVoided)
             .GroupBy(s => s.ItemId)
             .Select(g => new { g.Key, Qty = g.Sum(x => x.Quantity) })
             .ToDictionaryAsync(x => x.Key, x => x.Qty);
@@ -321,5 +325,64 @@ public class EquipmentService(AppDbContext context, TransactionService transacti
             .GroupBy(e => e.ItemId)
             .Select(g => new { g.Key, Qty = g.Sum(x => x.QuantityChange) })
             .ToDictionaryAsync(x => x.Key, x => x.Qty);
+    }
+
+    public async Task<Dictionary<int, EquipmentFinancialSnapshot>> GetFinancialSnapshotByItemAsync()
+    {
+        var stockData = await context.Set<EquipmentStockEntry>()
+            .Where(e => !e.IsVoided)
+            .GroupBy(e => e.ItemId)
+            .Select(g => new
+            {
+                ItemId = g.Key,
+                TotalAdded = g.Where(e => e.QuantityChange > 0).Sum(e => e.QuantityChange),
+                Adjustments = g.Where(e => e.QuantityChange < 0).Sum(e => e.QuantityChange),
+                CostCents = g.Where(e => e.QuantityChange > 0).Sum(e => e.CostCents)
+            })
+            .ToListAsync();
+
+        var salesData = await context.Set<EquipmentSale>()
+            .Where(s => !s.IsVoided)
+            .GroupBy(s => s.ItemId)
+            .Select(g => new
+            {
+                ItemId = g.Key,
+                Quantity = g.Sum(s => s.Quantity),
+                RevenueCents = g.Sum(s => s.Quantity * s.UnitPriceCents)
+            })
+            .ToListAsync();
+
+        var result = stockData.ToDictionary(
+            s => s.ItemId,
+            s => new EquipmentFinancialSnapshot
+            {
+                ItemId = s.ItemId,
+                TotalStockAdded = s.TotalAdded,
+                StockAdjustmentDelta = s.Adjustments,
+                TotalStockCostCents = s.CostCents
+            });
+
+        foreach (var sale in salesData)
+        {
+            if (result.TryGetValue(sale.ItemId, out var snapshot))
+            {
+                result[sale.ItemId] = snapshot with
+                {
+                    TotalSold = sale.Quantity,
+                    TotalRevenueCents = sale.RevenueCents
+                };
+            }
+            else
+            {
+                result[sale.ItemId] = new EquipmentFinancialSnapshot
+                {
+                    ItemId = sale.ItemId,
+                    TotalSold = sale.Quantity,
+                    TotalRevenueCents = sale.RevenueCents
+                };
+            }
+        }
+
+        return result;
     }
 }
