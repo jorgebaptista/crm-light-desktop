@@ -318,8 +318,28 @@
                                                        OnClick="@(() => OpenStockAttachment(e))"
                                                        title="@L["Open"]" />
                                     }
-                                    <VoidButton Disabled="@e.IsVoided" 
-                                                OnClick="@(() => ShowVoidStockEntryDialog(e))" />
+                                    @{
+                                        var canVoidEntry = CanVoidStockEntry(e);
+                                        var buttonDisabled = e.IsVoided || !canVoidEntry;
+                                        var showTooltip = !canVoidEntry && !e.IsVoided;
+                                        RenderFragment buttonFragment = builder =>
+                                        {
+                                            builder.OpenComponent<VoidButton>(0);
+                                            builder.AddAttribute(1, "Disabled", buttonDisabled);
+                                            builder.AddAttribute(2, "OnClick", EventCallback.Factory.Create(this, () => ShowVoidStockEntryDialog(e)));
+                                            builder.CloseComponent();
+                                        };
+                                        if (showTooltip)
+                                        {
+                                            <MudTooltip Text="@L["StockEntryCannotBeVoidedTooltip"]">
+                                                <div>@buttonFragment</div>
+                                            </MudTooltip>
+                                        }
+                                        else
+                                        {
+                                            @buttonFragment
+                                        }
+                                    }
                                 </MudStack>
                             </MudTd>
                         </RowTemplate>
@@ -483,9 +503,13 @@
                     <MudStack Spacing="2">
                         <EntityDetailField Label="@L["Item"]" Value="@stockEntryToVoid.Item?.Name" />
                         <EntityDetailField Label="@L["When"]" Value="@stockEntryToVoid.When.ToString("g")" />
-                        <EntityDetailField Label="@L["Quantity"]" 
-                                         Value="@(stockEntryToVoid.QuantityChange > 0 ? $"+{stockEntryToVoid.QuantityChange}" : stockEntryToVoid.QuantityChange.ToString())"
-                                         ValueColor="@(stockEntryToVoid.QuantityChange > 0 ? Color.Success : Color.Error)" />
+                        <EntityDetailField Label="@L["Quantity"]">
+                            <ValueContent>
+                                <MudText Color="@(stockEntryToVoid.QuantityChange > 0 ? Color.Success : Color.Error)">
+                                    @(stockEntryToVoid.QuantityChange > 0 ? $"+{stockEntryToVoid.QuantityChange}" : stockEntryToVoid.QuantityChange.ToString())
+                                </MudText>
+                            </ValueContent>
+                        </EntityDetailField>
                         @if (!string.IsNullOrEmpty(stockEntryToVoid.Notes))
                         {
                             <EntityDetailField Label="@L["Notes"]" Value="@stockEntryToVoid.Notes" />
@@ -606,6 +630,7 @@
     private bool showOpenReceiptDialog;
     private string? lastReceiptPath;
     private string? lastDriveId;
+    private Dictionary<int, bool> stockEntryVoidabilityCache = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -616,6 +641,12 @@
     {
         await ViewModel.LoadAsync();
         StateHasChanged();
+    }
+
+    private async Task ReloadItemDetailsAsync(int itemId)
+    {
+        await ViewModel.LoadSalesAsync(itemId);
+        stockEntryVoidabilityCache.Clear();
     }
 
     private async Task<CRMLight.Core.Models.EquipmentItem> AddItem(CRMLight.Core.Models.EquipmentItem item)
@@ -757,6 +788,47 @@
         initialStockAttachmentError = null;
     }
 
+    private bool CanVoidStockEntry(EquipmentStockEntry entry)
+    {
+        if (entry.IsVoided)
+        {
+            return false;
+        }
+
+        if (entry.QuantityChange <= 0)
+        {
+            return true;
+        }
+
+        if (stockEntryVoidabilityCache.TryGetValue(entry.ID, out var cached))
+        {
+            return cached;
+        }
+
+        var orderedEntries = ViewModel.StockEntries
+            .Where(e => !e.IsVoided)
+            .OrderBy(e => e.When)
+            .ThenBy(e => e.ID)
+            .ToList();
+
+        var soldRemaining = ViewModel.Sales.Where(s => !s.IsVoided).Sum(s => s.Quantity);
+
+        foreach (var item in orderedEntries)
+        {
+            if (item.ID == entry.ID)
+            {
+                var canVoid = soldRemaining <= 0;
+                stockEntryVoidabilityCache[entry.ID] = canVoid;
+                return canVoid;
+            }
+
+            soldRemaining -= item.QuantityChange;
+        }
+
+        stockEntryVoidabilityCache[entry.ID] = true;
+        return true;
+    }
+
     private void OnInitialStockFileSelected(IBrowserFile? file)
     {
         initialStockAttachmentError = null;
@@ -834,7 +906,7 @@
             {
                 var createdSaleId = sale.ID;
 
-                await ViewModel.LoadSalesAsync(currentExpandedId!.Value);
+                await ReloadItemDetailsAsync(currentExpandedId!.Value);
 
                 var newSale = ViewModel.Sales.FirstOrDefault(s => s.ID == createdSaleId);
                 if (newSale == null)
@@ -882,7 +954,7 @@
             // Reload sales list to refresh UI with updated receipt status
             if (saleToVoid?.ItemId != null)
             {
-                await ViewModel.LoadSalesAsync(saleToVoid.ItemId);
+                await ReloadItemDetailsAsync(saleToVoid.ItemId);
             }
             
             showVoidSaleDialog = false;
@@ -934,7 +1006,7 @@
             showAttachFileDialog = false;
             Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
             
-            await ViewModel.LoadSalesAsync(stockEntryToAttach.ItemId);
+            await ReloadItemDetailsAsync(stockEntryToAttach.ItemId);
         }
         catch (Exception ex)
         {
@@ -1074,7 +1146,7 @@
                 await AttachFileToStockEntryAsync(entry.ID, stockData.AttachmentFile, stockData.Notes);
             }
 
-            await ViewModel.LoadSalesAsync(currentExpandedId!.Value);
+            await ReloadItemDetailsAsync(currentExpandedId!.Value);
 
             showAddStockDialog = false;
             Snackbar.Add(L["StockAddedSuccessfully"], MudBlazor.Severity.Success);
@@ -1107,7 +1179,7 @@
 
             if (stockEntryToVoid?.ItemId != null)
             {
-                await ViewModel.LoadSalesAsync(stockEntryToVoid.ItemId);
+                await ReloadItemDetailsAsync(stockEntryToVoid.ItemId);
             }
 
             showVoidStockEntryDialog = false;
@@ -1192,7 +1264,7 @@
             lastDriveId = result.receipt.Attachment?.DriveFileId;
 
             // Reload sales to show updated receipt status
-            await ViewModel.LoadSalesAsync(saleToGenerateReceipt.ItemId);
+            await ReloadItemDetailsAsync(saleToGenerateReceipt.ItemId);
 
             // Show success dialog
             showOpenReceiptDialog = true;

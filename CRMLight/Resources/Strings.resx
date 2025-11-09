@@ -967,6 +967,9 @@
   <data name="AttachmentSkipReason" xml:space="preserve">
     <value>No attachment reason: {0}</value>
   </data>
+  <data name="StockEntryCannotBeVoidedTooltip" xml:space="preserve">
+    <value>Cannot void this entry because the stock has already been sold.</value>
+  </data>
   <data name="ErrorGeneratingReceipt" xml:space="preserve">
     <value>Could not generate receipt automatically. Please try again.</value>
   </data>

@@ -967,6 +967,9 @@
   <data name="AttachmentSkipReason" xml:space="preserve">
     <value>Motivo sem anexo: {0}</value>
   </data>
+  <data name="StockEntryCannotBeVoidedTooltip" xml:space="preserve">
+    <value>Não é possível anular esta entrada porque o stock já foi vendido.</value>
+  </data>
   <data name="ErrorGeneratingReceipt" xml:space="preserve">
     <value>Não foi possível gerar o recibo automaticamente. Tenta novamente.</value>
   </data>

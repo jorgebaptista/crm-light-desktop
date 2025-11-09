@@ -79,6 +79,7 @@
     private IBrowserFile? SelectedFile { get; set; }
     private string? FileDescription { get; set; }
     private string? ErrorMessage { get; set; }
+    private bool wasVisible;
 
     private void OnFileSelected(IBrowserFile? file)
     {
@@ -135,13 +136,14 @@
 
     protected override void OnParametersSet()
     {
-        // Reset form when dialog opens
-        if (Visible)
+        if (Visible && !wasVisible)
         {
             SelectedFile = null;
             FileDescription = null;
             ErrorMessage = null;
         }
+
+        wasVisible = Visible;
     }
 
     public class FileAttachmentData
