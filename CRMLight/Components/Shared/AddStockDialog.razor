@@ -63,7 +63,12 @@
                           Variant="Variant.Outlined"
                           dense
                           Lines="2"
-                          Placeholder="@L["StockNotesPlaceholder"]" />
+                          Placeholder="@L["StockNotesPlaceholder"]"
+                          Required="@RequiresNote"
+                          RequiredError="@L["RemovalNoteRequired"]"
+                          Error="@(RequiresNote && string.IsNullOrWhiteSpace(Notes))"
+                          ErrorText="@L["RemovalNoteRequired"]"
+                          HelperText="@(RequiresNote ? L["RemovalNoteRequired"] : null)" />
 
             <MudDivider />
 
