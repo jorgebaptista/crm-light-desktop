@@ -3,8 +3,6 @@ using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Core.ViewModels;
 using CRMLight.Tests.TestHelpers;
-using Microsoft.EntityFrameworkCore;
-using Xunit;
 
 namespace CRMLight.Tests.ViewModels;
 

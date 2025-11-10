@@ -1,6 +1,5 @@
 using CRMLight.Core.Models;
 using CRMLight.Core.Services;
-using System;
 using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;

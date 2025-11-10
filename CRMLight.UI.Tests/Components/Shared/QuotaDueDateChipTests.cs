@@ -1,6 +1,5 @@
 using Bunit;
 using CRMLight.Components.Shared;
-using MudBlazor;
 using MudBlazor.Services;
 
 namespace CRMLight.UI.Tests.Components.Shared;

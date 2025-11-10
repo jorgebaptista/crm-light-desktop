@@ -1,4 +1,3 @@
-using System;
 using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using Microsoft.EntityFrameworkCore;
@@ -250,6 +249,7 @@ public class BalancoItem
 
     // Classification
     public string Categoria { get; set; } = string.Empty;
+
     public TransactionType TransactionType { get; set; }
 
     public string SourceType { get; set; } = string.Empty;

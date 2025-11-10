@@ -508,4 +508,3 @@ public class EquipmentServiceTests
         Assert.Equal(7, snapshot.StockOnHand);
     }
 }
-

@@ -1,6 +1,3 @@
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using CRMLight.Core.Repositories;
@@ -8,7 +5,6 @@ using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
 
 namespace CRMLight.Tests.Services;
 

@@ -3,7 +3,6 @@ using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
-using Xunit;
 
 namespace CRMLight.Tests.Services;
 
@@ -86,7 +85,7 @@ public class TransactionServiceManualTests : IDisposable
         Assert.Equal(amountCents, savedTransaction.IncomeCents);
     }
 
-    #endregion
+    #endregion InitialBalance Tests
 
     #region CashDeposit Tests
 
@@ -136,7 +135,7 @@ public class TransactionServiceManualTests : IDisposable
         Assert.Equal("Test Person", saved.Person.NomeCompleto);
     }
 
-    #endregion
+    #endregion CashDeposit Tests
 
     #region CashWithdrawal Tests
 
@@ -165,7 +164,7 @@ public class TransactionServiceManualTests : IDisposable
         Assert.Equal("ATM-12345", result.ExternalReference);
     }
 
-    #endregion
+    #endregion CashWithdrawal Tests
 
     #region BankTransfer Tests
 
@@ -192,7 +191,7 @@ public class TransactionServiceManualTests : IDisposable
         Assert.Equal("Bank Transfer", result.PaymentMethod);
     }
 
-    #endregion
+    #endregion BankTransfer Tests
 
     #region Correction Tests
 
@@ -236,7 +235,7 @@ public class TransactionServiceManualTests : IDisposable
         // Verify warning was logged
     }
 
-    #endregion
+    #endregion Correction Tests
 
     #region Validation Tests
 
@@ -288,7 +287,7 @@ public class TransactionServiceManualTests : IDisposable
         );
     }
 
-    #endregion
+    #endregion Validation Tests
 
     #region Date and Timestamp Tests
 
@@ -333,7 +332,7 @@ public class TransactionServiceManualTests : IDisposable
         Assert.Null(result.ModifiedUtc); // Should be null on creation
     }
 
-    #endregion
+    #endregion Date and Timestamp Tests
 
     #region Income/Expense Classification Tests
 
@@ -375,7 +374,7 @@ public class TransactionServiceManualTests : IDisposable
         Assert.Equal(expectedExpense, result.ExpenseCents);
     }
 
-    #endregion
+    #endregion Income/Expense Classification Tests
 
     #region Integration Tests
 
@@ -444,7 +443,7 @@ public class TransactionServiceManualTests : IDisposable
         Assert.Equal("Cash deposit", cashDeposits[0].Description);
     }
 
-    #endregion
+    #endregion Integration Tests
 
     #region Edge Cases
 
@@ -521,7 +520,7 @@ public class TransactionServiceManualTests : IDisposable
         Assert.Equal(description, result.Description);
     }
 
-    #endregion
+    #endregion Edge Cases
 
     #region Audit Trail Tests
 
@@ -561,5 +560,5 @@ public class TransactionServiceManualTests : IDisposable
         Assert.False(saved.IsVoided);
     }
 
-    #endregion
+    #endregion Audit Trail Tests
 }

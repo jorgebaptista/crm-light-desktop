@@ -1,5 +1,3 @@
-using System;
-
 namespace CRMLight.Core.Services;
 
 /// <summary>

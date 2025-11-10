@@ -1,13 +1,11 @@
-﻿using CRMLight.Core.Models;
+﻿using CRMLight.Core.Data;
+using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Core.Utils;
-using CRMLight.Core.Data;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
-using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 using System.Security.Cryptography;
-using System.Linq;
 
 namespace CRMLight.Services.Pdf;
 
