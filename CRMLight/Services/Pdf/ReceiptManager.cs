@@ -386,6 +386,9 @@ public class ReceiptManager(
                 entry.State = Microsoft.EntityFrameworkCore.EntityState.Modified;
                 await _dbContext.SaveChangesAsync(ct);
 
+                r.Attachment = target;
+                r.AttachmentId = target.ID;
+
                 _logger?.LogInformation("Updated existing attachment {AttachmentId} for voided receipt {ReceiptId} with new file {FilePath}",
                     target.ID, r.ID, stampedPath);
             }
@@ -770,25 +773,14 @@ public class ReceiptManager(
             _logger?.LogWarning(ex, "Failed to write audit entry for manual receipt {ReceiptId}", rec.ID);
         }
 
-        var transaction = _dbContext.ChangeTracker.Entries<CRMLight.Core.Models.Transaction>()
-            .FirstOrDefault(e => e.Entity.ID == transactionId)?.Entity;
-
-        if (transaction is null)
-        {
-            transaction = await _dbContext.Transactions
-                .FirstOrDefaultAsync(t => t.ID == transactionId, ct)
-                ?? throw new InvalidOperationException($"Transaction {transactionId} not found for receipt generation.");
-        }
-
-        if (_dbContext.Entry(transaction).State == Microsoft.EntityFrameworkCore.EntityState.Detached)
-        {
-            _dbContext.Attach(transaction);
-        }
+        var transaction = await _dbContext.Transactions.FindAsync(new object[] { transactionId }, ct)
+            ?? throw new InvalidOperationException($"Transaction {transactionId} not found for receipt generation.");
 
         transaction.ReceiptId = rec.ID;
         transaction.PersonId = person.ID;
         transaction.ModifiedUtc = DateTime.UtcNow;
         await _dbContext.SaveChangesAsync(ct);
+        _dbContext.Entry(transaction).State = Microsoft.EntityFrameworkCore.EntityState.Detached;
 
         return (rec, path);
     }

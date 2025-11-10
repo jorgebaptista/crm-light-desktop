@@ -68,7 +68,7 @@
                           RequiredError="@L["RemovalNoteRequired"]"
                           Error="@(RequiresNote && string.IsNullOrWhiteSpace(Notes))"
                           ErrorText="@L["RemovalNoteRequired"]"
-                          HelperText="@(RequiresNote ? L["RemovalNoteRequired"] : null)" />
+                          HelperText="@(RequiresNote ? L["RemovalNoteRequired"].Value : null)" />
 
             <MudDivider />
 
@@ -76,7 +76,7 @@
             {
                 <MudText Typo="Typo.subtitle2" Class="fw-semibold">
                     <MudIcon Icon="@Icons.Material.Filled.AttachFile" Size="MudBlazor.Size.Small" Class="me-1" />
-                    @L["AttachmentRequired"]
+                    @(L["AttachmentRequired"].Value ?? string.Empty)
                 </MudText>
             }
 
