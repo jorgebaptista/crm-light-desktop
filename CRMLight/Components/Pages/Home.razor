@@ -1,4 +1,5 @@
 @page "/"
+@using System.Globalization
 @using CRMLight.Core.Models
 @using CRMLight.Core.Utils
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
@@ -7,173 +8,191 @@
 
 <PageTitle>@L["Dashboard"] - @L["BrandName"]</PageTitle>
 
-<MudPaper Class="pa-4 mb-4 gradient-bg-subtle" Elevation="1">
-    <MudGrid>
-        <MudItem xs="12" md="8">
-            <MudText Typo="Typo.h5" Class="fw-bold mb-1">@L["Dashboard"]</MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["ClubActivitySummary"]</MudText>
-        </MudItem>
-        <MudItem xs="12" md="4">
-            <MudStack Row="true" Spacing="2" Justify="Justify.End">
-                <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.AddTask"
-                           OnClick="@(() => NavigateTo("/balanco"))">
-                    @L["OpenBalance"]
-                </MudButton>
-                <MudButton Variant="Variant.Outlined"
-                           Color="Color.Secondary"
-                           StartIcon="@Icons.Material.Filled.ShoppingBag"
-                           OnClick="@(() => NavigateTo("/equipamento"))">
-                    @L["OpenEquipment"]
-                </MudButton>
-            </MudStack>
-        </MudItem>
-    </MudGrid>
-</MudPaper>
+<MudStack Class="mb-4">
+    <MudText Typo="Typo.h4" Class="fw-bold text-dark">@L["Dashboard"]</MudText>
+    <MudText Typo="Typo.body2" Class="text-muted">@L["ClubActivitySummary"]</MudText>
+</MudStack>
+
+@{
+    var balanceCents = ToCents(ViewModel.SaldoAtual);
+    var incomeCents = ToCents(ViewModel.EntradasEsteMes);
+    var expenseCents = ToCents(ViewModel.DespesasEsteMes);
+    var netCents = ToCents(ViewModel.EntradasEsteMes - ViewModel.DespesasEsteMes);
+    var totalMonthCents = incomeCents + expenseCents;
+    var expenseRatio = totalMonthCents > 0 ? (double)expenseCents / totalMonthCents * 100 : 0;
+    var nextEvent = ViewModel.UpcomingEvents.FirstOrDefault();
+}
 
 <MudGrid Class="mb-4">
-    <MudItem xs="12" md="3">
+    <MudItem xs="12" md="6" lg="3">
         <MoneyStatCard Icon="@Icons.Material.Filled.AccountBalance"
                        IconColor="Color.Primary"
-                       ValueCents="@(Convert.ToInt32(Math.Round(ViewModel.SaldoAtual * 100m)))"
+                       ValueCents="@balanceCents"
                        Label="@L["CurrentBalance"]"
-                       IsLoading="ViewModel.IsLoading" />
+                       IsLoading="ViewModel.IsLoading"
+                       ShowProgress="false" />
     </MudItem>
-    <MudItem xs="12" md="3">
+    <MudItem xs="12" md="6" lg="3">
+        <MoneyStatCard Icon="@Icons.Material.Filled.StackedLineChart"
+                       IconColor="@(netCents >= 0 ? Color.Success : Color.Error)"
+                       ValueCents="@netCents"
+                       Label="@L["NetCashFlow"]"
+                       IsLoading="ViewModel.IsLoading"
+                       ShowProgress="false">
+            <ExtraContent>
+                @if (!ViewModel.IsLoading)
+                {
+                    <MudChip T="string"
+                             Variant="Variant.Text"
+                             Color="@(netCents >= 0 ? Color.Success : Color.Error)"
+                             Size="Size.Small">
+                        @(netCents >= 0 ? L["PositiveCashFlow"] : L["NegativeCashFlow"])
+                    </MudChip>
+                }
+            </ExtraContent>
+        </MoneyStatCard>
+    </MudItem>
+    <MudItem xs="12" md="6" lg="3">
         <MoneyStatCard Icon="@Icons.Material.Filled.TrendingUp"
                        IconColor="Color.Success"
-                       ValueCents="@(Convert.ToInt32(Math.Round(ViewModel.EntradasEsteMes * 100m)))"
+                       ValueCents="@incomeCents"
                        Label="@L["MonthlyIncome"]"
-                       IsLoading="ViewModel.IsLoading" />
+                       IsLoading="ViewModel.IsLoading"
+                       ShowProgress="false" />
     </MudItem>
-    <MudItem xs="12" md="3">
+    <MudItem xs="12" md="6" lg="3">
         <MoneyStatCard Icon="@Icons.Material.Filled.TrendingDown"
                        IconColor="Color.Error"
-                       ValueCents="@(Convert.ToInt32(Math.Round(ViewModel.DespesasEsteMes * 100m)))"
+                       ValueCents="@expenseCents"
                        Label="@L["MonthlyExpenses"]"
-                       IsLoading="ViewModel.IsLoading" />
+                       IsLoading="ViewModel.IsLoading"
+                       ShowProgress="false">
+            <ExtraContent>
+                @if (!ViewModel.IsLoading)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        @L["MonthlyExpenses"]: @MoneyUtils.FormatEuro(expenseCents) (@($"{expenseRatio:0}%"))
+                    </MudText>
+                }
+            </ExtraContent>
+        </MoneyStatCard>
     </MudItem>
-    <MudItem xs="12" md="3">
+</MudGrid>
+
+<MudGrid Class="mb-4">
+    <MudItem xs="12" md="4">
         <StatCard Icon="@Icons.Material.Filled.Groups"
                   IconColor="Color.Info"
                   Value="@ViewModel.MembrosAtivos.ToString()"
                   Label="@L["ActiveMembers"]"
                   IsLoading="ViewModel.IsLoading"
-                  ShowProgress="false" />
-    </MudItem>
-</MudGrid>
-
-<MudGrid Class="mb-4">
-    <MudItem xs="12" md="8">
-        <MudPaper Class="pa-4" Elevation="2">
-            <SectionSubtitle Icon="@Icons.Material.Filled.Insights">@L["FinancialOverview"]</SectionSubtitle>
-            <MudGrid>
-                <MudItem xs="12" md="4">
-                    <MoneyStatCard Icon="@Icons.Material.Filled.AttachMoney"
-                                   IconColor="Color.Success"
-                                   ValueCents="@(Convert.ToInt32(Math.Round(ViewModel.EntradasEsteMes * 100m)))"
-                                   Label="@L["MonthlyIncome"]"
-                                   ShowProgress="false" />
-                </MudItem>
-                <MudItem xs="12" md="4">
-                    <MoneyStatCard Icon="@Icons.Material.Filled.MoneyOff"
-                                   IconColor="Color.Error"
-                                   ValueCents="@(Convert.ToInt32(Math.Round(ViewModel.DespesasEsteMes * 100m)))"
-                                   Label="@L["MonthlyExpenses"]"
-                                   ShowProgress="false" />
-                </MudItem>
-                <MudItem xs="12" md="4">
-                    <MoneyStatCard Icon="@Icons.Material.Filled.StackedLineChart"
-                                   IconColor="Color.Info"
-                                   ValueCents="@(Convert.ToInt32(Math.Round((ViewModel.EntradasEsteMes - ViewModel.DespesasEsteMes) * 100m)))"
-                                   Label="@L["NetCashFlow"]"
-                                   ShowProgress="false" />
-                </MudItem>
-            </MudGrid>
-            @{
-                var totalMonth = ViewModel.EntradasEsteMes + ViewModel.DespesasEsteMes;
-                var expenseRatio = totalMonth > 0 ? (double)(ViewModel.DespesasEsteMes / totalMonth) * 100 : 0;
-            }
-            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-3">
-                @L["MonthlyExpenses"]: @MoneyUtils.FormatEuro(Convert.ToInt32(Math.Round(ViewModel.DespesasEsteMes * 100m))) 
-                (@($"{expenseRatio:0}%"))
-            </MudText>
-            <MudProgressLinear Color="Color.Error" Value="expenseRatio" Class="mb-2" />
-        </MudPaper>
+                  ShowProgress="false">
+            <ExtraContent>
+                @if (!ViewModel.IsLoading)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        @L["BirthdaysToday"]: @ViewModel.AniversariantesHoje.Count
+                    </MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        @L["UpcomingBirthdays"]: @ViewModel.ProximosAniversarios.Count
+                    </MudText>
+                }
+            </ExtraContent>
+        </StatCard>
     </MudItem>
     <MudItem xs="12" md="4">
-        <MudPaper Class="pa-4 h-100" Elevation="2">
-            <SectionSubtitle Icon="@Icons.Material.Filled.Bolt">@L["QuickActions"]</SectionSubtitle>
-            <MudStack Spacing="2">
-                <ActionCard Icon="@Icons.Material.Filled.PersonAdd"
-                            IconColor="Color.Primary"
-                            Title="@L["MembersManagement"]"
-                            Description="@L["ManageMembersAndFees"]"
-                            ButtonText="@L["ViewMembers"]"
-                            ButtonIcon="@Icons.Material.Filled.Group"
-                            ButtonHref="/socios"
-                            ButtonColor="Color.Primary" />
-                <ActionCard Icon="@Icons.Material.Filled.Event"
-                            IconColor="Color.Secondary"
-                            Title="@L["Events"]"
-                            Description="@L["ManageEventsAndParticipants"]"
-                            ButtonText="@L["ViewEvents"]"
-                            ButtonIcon="@Icons.Material.Filled.EventNote"
-                            ButtonHref="/eventos"
-                            ButtonColor="Color.Secondary" />
-                <ActionCard Icon="@Icons.Material.Filled.Inventory2"
-                            IconColor="Color.Info"
-                            Title="@L["Equipment"]"
-                            Description="@L["ManageEquipmentAndSales"]"
-                            ButtonText="@L["ViewEquipment"]"
-                            ButtonIcon="@Icons.Material.Filled.Inventory"
-                            ButtonHref="/equipamento"
-                            ButtonColor="Color.Info" />
-            </MudStack>
-        </MudPaper>
+        <StatCard Icon="@Icons.Material.Filled.EventNote"
+                  IconColor="Color.Primary"
+                  Value="@ViewModel.EventosEsteMes.ToString()"
+                  Label="@L["EventsThisMonth"]"
+                  IsLoading="ViewModel.IsLoading"
+                  ShowProgress="false">
+            <ExtraContent>
+                @if (!ViewModel.IsLoading)
+                {
+                    <MudChip T="string"
+                             Variant="Variant.Text"
+                             Color="@GetTrendColor(ViewModel.CrescimentoPercentual)"
+                             Size="Size.Small">
+                        @($"{FormatChange(ViewModel.CrescimentoPercentual)} {L["LastMonth"]}")
+                    </MudChip>
+                }
+            </ExtraContent>
+        </StatCard>
+    </MudItem>
+    <MudItem xs="12" md="4">
+        <StatCard Icon="@Icons.Material.Filled.EventAvailable"
+                  IconColor="Color.Secondary"
+                  Value="@ViewModel.UpcomingEvents.Count.ToString()"
+                  Label="@L["UpcomingEvents"]"
+                  IsLoading="ViewModel.IsLoading"
+                  ShowProgress="false">
+            <ExtraContent>
+                @if (!ViewModel.IsLoading && nextEvent is not null)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        @nextEvent.Nome
+                    </MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Default">
+                        @nextEvent.Data.ToString("dd MMM", CultureInfo.CurrentCulture)
+                    </MudText>
+                }
+                else if (!ViewModel.IsLoading)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@L["NoUpcomingEvents"]</MudText>
+                }
+            </ExtraContent>
+        </StatCard>
     </MudItem>
 </MudGrid>
 
 <MudGrid Class="mb-4">
-    <MudItem xs="12" md="6">
+    <MudItem xs="12" lg="7">
         <MudPaper Class="pa-4 h-100" Elevation="2">
-            <SectionSubtitle Icon="@Icons.Material.Filled.EventAvailable">@L["UpcomingEvents"]</SectionSubtitle>
-            @if (ViewModel.UpcomingEvents.Any())
-            {
-                <MudList Dense="true">
-                    @foreach (var evt in ViewModel.UpcomingEvents)
-                    {
-                        <MudListItem Class="cursor-pointer" @onclick="@(() => NavigateTo($"/eventos?focusId={evt.EventoId}"))">
-                            <MudListItemIcon>
-                                <MudAvatar Color="Color.Primary">
-                                    <MudIcon Icon="@Icons.Material.Filled.Event" />
-                                </MudAvatar>
-                            </MudListItemIcon>
-                            <MudListItemText>
-                                <MudText Typo="Typo.subtitle2">@evt.Nome</MudText>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                    @evt.Tipo
-                                    @if (!string.IsNullOrWhiteSpace(evt.Local))
-                                    {
-                                        <text> · @evt.Local</text>
-                                    }
-                                </MudText>
-                            </MudListItemText>
-                            <MudListItemSecondaryAction>
-                                <MudChip T="string" Color="Color.Secondary" Size="Size.Small">
-                                    @evt.Data.ToString("dd MMM")
-                                </MudChip>
-                            </MudListItemSecondaryAction>
-                        </MudListItem>
-                    }
-                </MudList>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-2">
+                <SectionSubtitle Icon="@Icons.Material.Filled.EventAvailable">@L["UpcomingEvents"]</SectionSubtitle>
                 <MudButton Variant="Variant.Text"
                            Color="Color.Primary"
                            EndIcon="@Icons.Material.Filled.ChevronRight"
+                           Disabled="ViewModel.IsLoading"
                            OnClick="@(() => NavigateTo("/eventos"))">
-                    @L["ViewAll"]
+                    @L["ViewEvents"]
                 </MudButton>
+            </MudStack>
+            <MudDivider Class="mb-3" />
+            @if (ViewModel.IsLoading)
+            {
+                <MudSkeleton Height="48" Class="mb-2" />
+                <MudSkeleton Height="48" Width="75%" />
+            }
+            else if (ViewModel.UpcomingEvents.Any())
+            {
+                <MudList T="string" Dense="true">
+                    @foreach (var evt in ViewModel.UpcomingEvents)
+                    {
+                        <MudListItem T="string" Class="cursor-pointer" OnClick="@(() => NavigateTo($"/eventos?focusId={evt.EventoId}"))">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                <MudAvatar Color="Color.Primary">
+                                    <MudIcon Icon="@Icons.Material.Filled.Event" />
+                                </MudAvatar>
+                                <MudStack Spacing="0" Class="flex-grow-1">
+                                    <MudText Typo="Typo.subtitle2">@evt.Nome</MudText>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        @evt.Tipo
+                                    </MudText>
+                                </MudStack>
+                                <MudStack AlignItems="AlignItems.End" Spacing="1">
+                                    <MudChip T="string" Color="Color.Secondary" Size="Size.Small">
+                                        @evt.Data.ToString("dd MMM", CultureInfo.CurrentCulture)
+                                    </MudChip>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        @evt.Data.ToString("yyyy", CultureInfo.CurrentCulture)
+                                    </MudText>
+                                </MudStack>
+                            </MudStack>
+                        </MudListItem>
+                    }
+                </MudList>
             }
             else
             {
@@ -181,35 +200,47 @@
             }
         </MudPaper>
     </MudItem>
-    <MudItem xs="12" md="6">
+    <MudItem xs="12" lg="5">
         <MudPaper Class="pa-4 h-100" Elevation="2">
             <SectionSubtitle Icon="@Icons.Material.Filled.ReceiptLong">@L["RecentTransactions"]</SectionSubtitle>
-            @if (ViewModel.RecentTransactions.Any())
+            <MudDivider Class="mb-3" />
+            @if (ViewModel.IsLoading)
             {
-                <MudList Dense="true">
+                <MudSkeleton Height="48" Class="mb-2" />
+                <MudSkeleton Height="48" Width="70%" />
+            }
+            else if (ViewModel.RecentTransactions.Any())
+            {
+                <MudList T="string" Dense="true">
                     @foreach (var tx in ViewModel.RecentTransactions)
                     {
-                        <MudListItem>
-                            <MudListItemIcon>
+                        <MudListItem T="string">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                                 <MudAvatar Color="@GetTransactionColor(tx.TransactionType)" Variant="Variant.Filled">
                                     <MudIcon Icon="@GetTransactionIcon(tx.TransactionType)" />
                                 </MudAvatar>
-                            </MudListItemIcon>
-                            <MudListItemText>
-                                <MudText Typo="Typo.subtitle2">@tx.Description</MudText>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                    @(tx.PersonName ?? tx.EventName ?? string.Empty)
-                                </MudText>
-                            </MudListItemText>
-                            <MudListItemSecondaryAction>
-                                <MudText Typo="Typo.subtitle2" Color="@(tx.IsIncome ? Color.Success : Color.Error)">
-                                    @(tx.IsIncome ? "+" : "-")@MoneyUtils.FormatEuro(Math.Abs(tx.NetAmountCents))
-                                </MudText>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">@tx.Date.ToString("dd MMM")</MudText>
-                            </MudListItemSecondaryAction>
+                                <MudStack Spacing="0" Class="flex-grow-1">
+                                    <MudText Typo="Typo.subtitle2">@tx.Description</MudText>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        @(tx.PersonName ?? tx.EventName ?? string.Empty)
+                                    </MudText>
+                                </MudStack>
+                                <MudStack Spacing="0" AlignItems="AlignItems.End">
+                                    <MudText Typo="Typo.subtitle2" Color="@(tx.IsIncome ? Color.Success : Color.Error)">
+                                        @(tx.IsIncome ? "+" : "-")@MoneyUtils.FormatEuro(Math.Abs(tx.NetAmountCents))
+                                    </MudText>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">@tx.Date.ToString("dd MMM", CultureInfo.CurrentCulture)</MudText>
+                                </MudStack>
+                            </MudStack>
                         </MudListItem>
                     }
                 </MudList>
+                <MudButton Variant="Variant.Text"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Analytics"
+                           OnClick="@(() => NavigateTo("/balanco"))">
+                    @L["OpenBalance"]
+                </MudButton>
             }
             else
             {
@@ -219,49 +250,59 @@
     </MudItem>
 </MudGrid>
 
-<MudGrid Class="mb-4">
-    <MudItem xs="12" md="6">
-        <MudPaper Class="pa-4" Elevation="1">
-            <SectionSubtitle Icon="@Icons.Material.Filled.Cake">@L["BirthdaysToday"]</SectionSubtitle>
-            @if (ViewModel.AniversariantesHoje.Any())
-            {
-                <MudStack Row="true" Spacing="1">
-                    @foreach (var socio in ViewModel.AniversariantesHoje)
+<MudGrid>
+    <MudItem xs="12">
+        <MudPaper Class="pa-4" Elevation="2">
+            <SectionSubtitle Icon="@Icons.Material.Filled.Cake">@L["BirthdaysThisWeek"]</SectionSubtitle>
+            <MudDivider Class="mb-3" />
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <SectionSubtitle Typo="Typo.subtitle2" Color="Color.Secondary" Icon="@Icons.Material.Filled.Celebration" Class="mb-2">
+                        @L["BirthdaysToday"]
+                    </SectionSubtitle>
+                    @if (ViewModel.AniversariantesHoje.Any())
                     {
-                        <MudChip T="string"
-                                 Color="Color.Secondary"
-                                 StartIcon="@Icons.Material.Filled.Cake"
-                                 OnClick="@(() => NavigateTo($"/socios?birthdaysWeek=true&focusId={socio.ID}"))">
-                            @socio.NomeCompleto
-                        </MudChip>
+                        <MudStack Row="true" Spacing="1" Class="flex-wrap">
+                            @foreach (var socio in ViewModel.AniversariantesHoje)
+                            {
+                                <MudChip T="string"
+                                         Color="Color.Secondary"
+                                         Icon="@Icons.Material.Filled.Cake"
+                                         OnClick="@(() => NavigateTo($"/socios?birthdaysWeek=true&focusId={socio.ID}"))">
+                                    @socio.NomeCompleto
+                                </MudChip>
+                            }
+                        </MudStack>
                     }
-                </MudStack>
-            }
-            else
-            {
-                <MudText Typo="Typo.caption" Color="Color.Secondary">@L["NoBirthdaysToday"]</MudText>
-            }
-        </MudPaper>
-    </MudItem>
-    <MudItem xs="12" md="6">
-        <MudPaper Class="pa-4" Elevation="1">
-            <SectionSubtitle Icon="@Icons.Material.Filled.Event">@L["UpcomingBirthdays"]</SectionSubtitle>
-            @if (ViewModel.ProximosAniversarios.Any())
-            {
-                <MudStack Spacing="1">
-                    @foreach (var item in ViewModel.ProximosAniversarios)
+                    else
                     {
-                        <MudText Typo="Typo.body2">
-                            <MudIcon Icon="@Icons.Material.Filled.CalendarToday" Size="Size.Small" Class="me-1" />
-                            <strong>@item.NomeCompleto</strong> · @item.Data.ToString("dd/MM") (@item.DaysUntil @L["Days"])
-                        </MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@L["NoBirthdaysToday"]</MudText>
                     }
-                </MudStack>
-            }
-            else
-            {
-                <MudText Typo="Typo.caption" Color="Color.Secondary">@L["NoUpcomingBirthdays"]</MudText>
-            }
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <SectionSubtitle Typo="Typo.subtitle2" Color="Color.Secondary" Icon="@Icons.Material.Filled.Event" Class="mb-2">
+                        @L["UpcomingBirthdays"]
+                    </SectionSubtitle>
+                    @if (ViewModel.ProximosAniversarios.Any())
+                    {
+                        <MudStack Row="true" Spacing="1" Class="flex-wrap">
+                            @foreach (var item in ViewModel.ProximosAniversarios)
+                            {
+                                <MudChip T="string"
+                                         Color="Color.Default"
+                                         Icon="@Icons.Material.Filled.CalendarToday"
+                                         OnClick="@(() => NavigateTo($"/socios?birthdaysWeek=true&focusId={item.Id}"))">
+                                    @item.NomeCompleto (@item.DaysUntil @L["Days"])
+                                </MudChip>
+                            }
+                        </MudStack>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@L["NoUpcomingBirthdays"]</MudText>
+                    }
+                </MudItem>
+            </MudGrid>
         </MudPaper>
     </MudItem>
 </MudGrid>
@@ -273,6 +314,15 @@
     }
 
     private void NavigateTo(string url) => Nav.NavigateTo(url);
+
+    private static int ToCents(decimal value)
+    {
+        return Convert.ToInt32(Math.Round(value * 100m));
+    }
+
+    private string FormatChange(decimal change) => $"{change:+0;-0;0}%";
+
+    private Color GetTrendColor(decimal change) => change >= 0 ? Color.Success : Color.Error;
 
     private static string GetTransactionIcon(TransactionType type) => type switch
     {

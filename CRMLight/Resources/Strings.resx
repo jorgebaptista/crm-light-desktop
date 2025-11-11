@@ -1087,6 +1087,12 @@
   <data name="NetCashFlow" xml:space="preserve">
     <value>Net cash flow</value>
   </data>
+  <data name="PositiveCashFlow" xml:space="preserve">
+    <value>Positive cash flow</value>
+  </data>
+  <data name="NegativeCashFlow" xml:space="preserve">
+    <value>Negative cash flow</value>
+  </data>
   <data name="FinancialOverview" xml:space="preserve">
     <value>Financial overview</value>
   </data>
@@ -1288,9 +1294,6 @@ Best regards,
   </data>
   <data name="OpenInDrive" xml:space="preserve">
     <value>Open in Drive</value>
-  </data>
-  <data name="ViewAll" xml:space="preserve">
-    <value>View all</value>
   </data>
   <data name="Generating" xml:space="preserve">
     <value>Generating</value>

@@ -218,7 +218,7 @@ public class HomeViewModel(PersonService personService, EventoService eventoServ
                     Nome = e.NomeEvento,
                     Tipo = e.TipoEvento,
                     Data = e.DataEvento,
-                    Local = e.LocalEvento
+                    Local = null
                 })
                 .ToList();
 

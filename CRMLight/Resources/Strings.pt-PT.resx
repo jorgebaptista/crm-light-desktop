@@ -1295,9 +1295,6 @@ Cumprimentos,
   <data name="OpenInDrive" xml:space="preserve">
     <value>Abrir no Drive</value>
   </data>
-  <data name="ViewAll" xml:space="preserve">
-    <value>Ver todos</value>
-  </data>
   <data name="Generating" xml:space="preserve">
     <value>A gerar</value>
   </data>
@@ -1951,6 +1948,12 @@ Cumprimentos,
   </data>
   <data name="NoTransactionsInSelectedCategories" xml:space="preserve">
     <value>Nenhuma transação encontrada nas categorias selecionadas</value>
+  </data>
+  <data name="PositiveCashFlow" xml:space="preserve">
+    <value>Fluxo de caixa positivo</value>
+  </data>
+  <data name="NegativeCashFlow" xml:space="preserve">
+    <value>Fluxo de caixa negativo</value>
   </data>
 </root>
 
