@@ -1078,6 +1078,51 @@
   <data name="UpcomingBirthdays" xml:space="preserve">
     <value>Próximos Aniversários</value>
   </data>
+  <data name="MonthlyIncome" xml:space="preserve">
+    <value>Receitas do mês</value>
+  </data>
+  <data name="MonthlyExpenses" xml:space="preserve">
+    <value>Despesas do mês</value>
+  </data>
+  <data name="NetCashFlow" xml:space="preserve">
+    <value>Fluxo de caixa líquido</value>
+  </data>
+  <data name="FinancialOverview" xml:space="preserve">
+    <value>Resumo financeiro</value>
+  </data>
+  <data name="QuickActions" xml:space="preserve">
+    <value>Ações rápidas</value>
+  </data>
+  <data name="OpenBalance" xml:space="preserve">
+    <value>Ver balanço</value>
+  </data>
+  <data name="OpenEquipment" xml:space="preserve">
+    <value>Ver equipamento</value>
+  </data>
+  <data name="ViewEquipment" xml:space="preserve">
+    <value>Ver equipamento</value>
+  </data>
+  <data name="RecentTransactions" xml:space="preserve">
+    <value>Movimentos recentes</value>
+  </data>
+  <data name="NoRecentTransactions" xml:space="preserve">
+    <value>Sem movimentos nos últimos 30 dias.</value>
+  </data>
+  <data name="UpcomingEvents" xml:space="preserve">
+    <value>Próximos eventos</value>
+  </data>
+  <data name="NoUpcomingEvents" xml:space="preserve">
+    <value>Não existem eventos agendados.</value>
+  </data>
+  <data name="ViewAll" xml:space="preserve">
+    <value>Ver todos</value>
+  </data>
+  <data name="StartsAt" xml:space="preserve">
+    <value>Começa em {0}</value>
+  </data>
+  <data name="NoUpcomingBirthdays" xml:space="preserve">
+    <value>Sem aniversários próximos.</value>
+  </data>
   <data name="BirthdaysThisWeek" xml:space="preserve">
     <value>Aniversários desta semana</value>
   </data>

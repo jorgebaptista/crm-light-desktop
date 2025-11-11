@@ -73,6 +73,16 @@ public class TransactionService(AppDbContext context, ILogger<TransactionService
     }
 
     /// <summary>
+    /// Gets the net balance (income - expense) of all non-voided transactions.
+    /// </summary>
+    public async Task<int> GetNetBalanceAsync()
+    {
+        return await _context.Transactions
+            .Where(t => !t.IsVoided)
+            .SumAsync(t => t.IncomeCents - t.ExpenseCents);
+    }
+
+    /// <summary>
     /// Gets a single transaction by ID with all related data.
     /// </summary>
     public async Task<Transaction?> GetTransactionByIdAsync(int id)

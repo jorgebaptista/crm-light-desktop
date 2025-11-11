@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
 
-public class HomeViewModel(PersonService personService, EventoService eventoService) : INotifyPropertyChanged
+public class HomeViewModel(PersonService personService, EventoService eventoService, TransactionService transactionService) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -76,6 +76,30 @@ public class HomeViewModel(PersonService personService, EventoService eventoServ
         private set
         {
             _despesasEsteMes = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private List<DashboardTransaction> _recentTransactions = [];
+
+    public List<DashboardTransaction> RecentTransactions
+    {
+        get => _recentTransactions;
+        private set
+        {
+            _recentTransactions = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private List<DashboardEventSummary> _upcomingEvents = [];
+
+    public List<DashboardEventSummary> UpcomingEvents
+    {
+        get => _upcomingEvents;
+        private set
+        {
+            _upcomingEvents = value;
             OnPropertyChanged();
         }
     }
@@ -153,24 +177,54 @@ public class HomeViewModel(PersonService personService, EventoService eventoServ
             var currentYear = DateTime.Now.Year;
             EventosEsteMes = allEventos.Count(e => e.DataEvento.Month == currentMonth && e.DataEvento.Year == currentYear);
 
-            // Calculate financial data based on member quotas (only Socios)
-            var totalQuotas = activeMembers
-                .Where(p => p.ValorQuotas.HasValue)
-                .Sum(p => p.ValorQuotas!.Value);
+            var monthStart = new DateTime(currentYear, currentMonth, 1);
+            var monthEnd = monthStart.AddMonths(1).AddTicks(-1);
+            var monthlyTransactions = await transactionService.GetTransactionsByDateRangeAsync(monthStart, monthEnd);
 
-            // Convert from cents to euros
-            SaldoAtual = totalQuotas / 100.0m;
+            EntradasEsteMes = monthlyTransactions.Sum(t => t.IncomeCents) / 100.0m;
+            DespesasEsteMes = monthlyTransactions.Sum(t => t.ExpenseCents) / 100.0m;
 
-            // Calculate this month's income (simplified - quotas for active members)
-            EntradasEsteMes = activeMembers
-                .Where(p => p.ValorQuotas.HasValue && p.DataVencimentoQuotas >= DateTime.Now.AddDays(-30))
-                .Sum(p => p.ValorQuotas!.Value) / 100.0m;
+            var netBalanceCents = await transactionService.GetNetBalanceAsync();
+            SaldoAtual = netBalanceCents / 100.0m;
 
-            // Mock expenses (you can connect to real expense tracking later)
-            DespesasEsteMes = EntradasEsteMes * 0.35m; // 35% of income as expenses
+            RecentTransactions = monthlyTransactions
+                .OrderByDescending(t => t.TransactionDate)
+                .ThenByDescending(t => t.ID)
+                .Take(6)
+                .Select(t =>
+                {
+                    var net = t.IncomeCents - t.ExpenseCents;
+                    return new DashboardTransaction
+                    {
+                        TransactionId = t.ID,
+                        Description = string.IsNullOrWhiteSpace(t.Description) ? t.Type.ToString() : t.Description,
+                        PersonName = t.Person?.NomeCompleto,
+                        EventName = t.Evento?.NomeEvento ?? t.EventoLancamento?.Evento?.NomeEvento,
+                        Date = t.TransactionDate,
+                        NetAmountCents = net,
+                        TransactionType = t.Type
+                    };
+                })
+                .ToList();
 
-            // Simple growth calculation (compare to last month)
-            var lastMonthEvents = allEventos.Count(e => e.DataEvento.Month == (currentMonth == 1 ? 12 : currentMonth - 1));
+            UpcomingEvents = allEventos
+                .Where(e => e.DataEvento.Date >= today)
+                .OrderBy(e => e.DataEvento)
+                .ThenBy(e => e.ID)
+                .Take(4)
+                .Select(e => new DashboardEventSummary
+                {
+                    EventoId = e.ID,
+                    Nome = e.NomeEvento,
+                    Tipo = e.TipoEvento,
+                    Data = e.DataEvento,
+                    Local = e.LocalEvento
+                })
+                .ToList();
+
+            var lastMonth = currentMonth == 1 ? 12 : currentMonth - 1;
+            var lastMonthYear = currentMonth == 1 ? currentYear - 1 : currentYear;
+            var lastMonthEvents = allEventos.Count(e => e.DataEvento.Month == lastMonth && e.DataEvento.Year == lastMonthYear);
             CrescimentoPercentual = lastMonthEvents > 0
                 ? (EventosEsteMes - lastMonthEvents) / (decimal)lastMonthEvents * 100
                 : 0;
@@ -184,6 +238,8 @@ public class HomeViewModel(PersonService personService, EventoService eventoServ
             CrescimentoPercentual = 0;
             EntradasEsteMes = 0;
             DespesasEsteMes = 0;
+            RecentTransactions = [];
+            UpcomingEvents = [];
         }
         finally
         {
@@ -205,4 +261,25 @@ public class UpcomingBirthday
     public string NomeCompleto { get; set; } = string.Empty;
     public DateTime Data { get; set; }
     public int DaysUntil { get; set; }
+}
+
+public class DashboardTransaction
+{
+    public int TransactionId { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public string? PersonName { get; set; }
+    public string? EventName { get; set; }
+    public DateTime Date { get; set; }
+    public int NetAmountCents { get; set; }
+    public TransactionType TransactionType { get; set; }
+    public bool IsIncome => NetAmountCents >= 0;
+}
+
+public class DashboardEventSummary
+{
+    public int EventoId { get; set; }
+    public string Nome { get; set; } = string.Empty;
+    public string? Tipo { get; set; }
+    public DateTime Data { get; set; }
+    public string? Local { get; set; }
 }
