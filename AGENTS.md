@@ -28,7 +28,6 @@ Project Guardrails
   - `Components/Shared/SectionSubtitle.razor` for section/sub-section headings.
   - `Components/Shared/StatCard.razor` (with `Variant`) for generic KPIs.
   - `Components/Shared/MoneyStatCard.razor` when representing currency KPIs.
-  - `Components/Shared/ActionCard.razor` for icon + CTA cards.
 
 Localization
 
