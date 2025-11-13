@@ -8,13 +8,14 @@
 
 <PageTitle>@L["Dashboard"] - @L["BrandName"]</PageTitle>
 
-<MudStack Class="mb-4">
-    <MudText Typo="Typo.h4" Class="fw-bold text-dark">@L["Dashboard"]</MudText>
-    <MudText Typo="Typo.body2" Class="text-muted">@L["ClubActivitySummary"]</MudText>
-</MudStack>
+<MudStack Class="pa-6" Spacing="4">
+    <MudStack>
+        <MudText Typo="Typo.h4" Class="fw-bold text-dark">@L["Dashboard"]</MudText>
+        <MudText Typo="Typo.body2" Class="text-muted">@L["ClubActivitySummary"]</MudText>
+    </MudStack>
 
-@{
-    var balanceCents = ToCents(ViewModel.SaldoAtual);
+    @{
+        var balanceCents = ToCents(ViewModel.SaldoAtual);
     var incomeCents = ToCents(ViewModel.EntradasEsteMes);
     var expenseCents = ToCents(ViewModel.DespesasEsteMes);
     var netCents = ToCents(ViewModel.EntradasEsteMes - ViewModel.DespesasEsteMes);
@@ -23,7 +24,7 @@
     var nextEvent = ViewModel.UpcomingEvents.FirstOrDefault();
 }
 
-<MudGrid Class="mb-4">
+<MudGrid>
     <MudItem xs="12" md="6" lg="3">
         <MoneyStatCard Icon="@Icons.Material.Filled.AccountBalance"
                        IconColor="Color.Primary"
@@ -79,7 +80,7 @@
     </MudItem>
 </MudGrid>
 
-<MudGrid Class="mb-4">
+<MudGrid>
     <MudItem xs="12" md="4">
         <StatCard Icon="@Icons.Material.Filled.Groups"
                   IconColor="Color.Info"
@@ -146,7 +147,7 @@
     </MudItem>
 </MudGrid>
 
-<MudGrid Class="mb-4">
+<MudGrid>
     <MudItem xs="12" lg="7">
         <MudPaper Class="pa-4 h-100" Elevation="2">
             <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-2">
@@ -306,6 +307,7 @@
         </MudPaper>
     </MudItem>
 </MudGrid>
+</MudStack>
 
 @code {
     protected override async Task OnInitializedAsync()
