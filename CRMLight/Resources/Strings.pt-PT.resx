@@ -354,6 +354,9 @@
   <data name="DriveLoginHelp" xml:space="preserve">
     <value>Os dados são guardados no Google Drive para evitar conflitos. Mantenha-se online e autenticado enquanto usa o CRMLight.</value>
   </data>
+  <data name="NoInternetConnection" xml:space="preserve">
+    <value>Sem ligação à internet. Verifique a sua rede e tente novamente.</value>
+  </data>
   <data name="InternetConnectionRequired" xml:space="preserve">
     <value>Ligação à internet necessária</value>
   </data>
@@ -1593,4 +1596,3 @@ Cumprimentos,
     <value>Fluxo de caixa negativo</value>
   </data>
 </root>
-

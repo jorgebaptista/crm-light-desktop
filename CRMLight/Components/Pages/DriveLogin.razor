@@ -98,16 +98,23 @@
         {
             warningMessage = reason switch
             {
-                "offline" => L["DriveConnectionLost"],
+                "offline" => L["NoInternetConnection"],
                 _ => L["DriveReconnectRequired"]
             };
         }
 
         var rawReturn = query["returnUrl"];
-        if (!string.IsNullOrWhiteSpace(rawReturn))
+        if (!string.IsNullOrWhiteSpace(rawReturn) && IsValidReturnUrl(rawReturn))
         {
             returnUrl = rawReturn;
         }
+    }
+
+    private static bool IsValidReturnUrl(string url)
+    {
+        // Only allow app-relative paths to prevent open redirect vulnerability
+        // Must start with / and not contain a scheme (http://, https://, etc.)
+        return url.StartsWith("/") && !url.Contains("://") && !url.StartsWith("//");
     }
 
     private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
@@ -144,9 +151,14 @@
                 Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
             }
         }
-        catch (Exception ex)
+        catch (InvalidOperationException ex)
         {
-            Logger.LogError(ex, "Google Drive connection failed from DriveLogin");
+            Logger.LogError(ex, "Google Drive connection failed from DriveLogin (InvalidOperationException)");
+            Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
+        }
+        catch (TimeoutException ex)
+        {
+            Logger.LogError(ex, "Google Drive connection failed from DriveLogin (TimeoutException)");
             Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
         }
         finally

@@ -15,13 +15,14 @@
 @code {
     private DriveAccessBlockReason lastReason = DriveAccessBlockReason.None;
     private string? lastBlockedPath;
+    private readonly SemaphoreSlim _evaluationLock = new(1, 1);
 
     protected override void OnInitialized()
     {
         CloudBackupService.StatusChanged += OnDriveStatusChanged;
         Connectivity.ConnectivityChanged += OnConnectivityChanged;
         Navigation.LocationChanged += OnLocationChanged;
-        EvaluateAndRedirect("init");
+        _ = EvaluateAndRedirectAsync("init");
     }
 
     private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e) => TriggerEvaluation("connectivity");
@@ -32,54 +33,62 @@
 
     private void TriggerEvaluation(string source)
     {
-        _ = MainThread.InvokeOnMainThreadAsync(() => EvaluateAndRedirect(source));
+        _ = MainThread.InvokeOnMainThreadAsync(async () => await EvaluateAndRedirectAsync(source));
     }
 
-    private void EvaluateAndRedirect(string source)
+    private async Task EvaluateAndRedirectAsync(string source)
     {
-        var hasInternet = Connectivity.Current.NetworkAccess == NetworkAccess.Internet;
-        var isDriveConnected = CloudBackupService.IsConnected;
-        var reason = DriveAccessEvaluator.GetBlockReason(hasInternet, isDriveConnected);
-        var relativeUri = Navigation.ToBaseRelativePath(Navigation.Uri);
-        var isOnDriveLogin = relativeUri.StartsWith("drive-login", StringComparison.OrdinalIgnoreCase);
-
-        if (reason != DriveAccessBlockReason.None)
+        await _evaluationLock.WaitAsync();
+        try
         {
-            if (!isOnDriveLogin)
+            var hasInternet = Connectivity.Current.NetworkAccess == NetworkAccess.Internet;
+            var isDriveConnected = CloudBackupService.IsConnected;
+            var reason = DriveAccessEvaluator.GetBlockReason(hasInternet, isDriveConnected);
+            var relativeUri = Navigation.ToBaseRelativePath(Navigation.Uri);
+            var isOnDriveLogin = relativeUri.StartsWith("drive-login", StringComparison.OrdinalIgnoreCase);
+
+            if (reason != DriveAccessBlockReason.None)
             {
-                lastBlockedPath ??= NormalizePath(relativeUri);
+                if (!isOnDriveLogin)
+                {
+                    lastBlockedPath ??= NormalizePath(relativeUri);
+                }
+
+                if (reason != lastReason)
+                {
+                    var message = reason == DriveAccessBlockReason.Offline
+                        ? L["InternetConnectionRequired"]
+                        : L["DriveAccessBlocked"];
+                    await InvokeAsync(() => Snackbar.Add(message, Severity.Warning));
+                    Logger.LogWarning("Blocking app usage due to {Reason}; trigger={Trigger}", reason, source);
+                }
+
+                lastReason = reason;
+
+                if (!isOnDriveLogin)
+                {
+                    var loginUrl = BuildLoginUrl(reason, lastBlockedPath);
+                    Navigation.NavigateTo(loginUrl, replace: true);
+                }
+
+                return;
             }
 
-            if (reason != lastReason)
+            lastReason = DriveAccessBlockReason.None;
+
+            if (isOnDriveLogin && lastBlockedPath is string returnPath)
             {
-                var message = reason == DriveAccessBlockReason.Offline
-                    ? L["InternetConnectionRequired"]
-                    : L["DriveAccessBlocked"];
-                Snackbar.Add(message, Severity.Warning);
-                Logger.LogWarning("Blocking app usage due to {Reason}; trigger={Trigger}", reason, source);
+                Navigation.NavigateTo(returnPath, replace: true);
+                lastBlockedPath = null;
             }
-
-            lastReason = reason;
-
-            if (!isOnDriveLogin)
+            else if (!isOnDriveLogin)
             {
-                var loginUrl = BuildLoginUrl(reason, lastBlockedPath);
-                Navigation.NavigateTo(loginUrl, replace: true);
+                lastBlockedPath = null;
             }
-
-            return;
         }
-
-        lastReason = DriveAccessBlockReason.None;
-
-        if (isOnDriveLogin && lastBlockedPath is string returnPath)
+        finally
         {
-            Navigation.NavigateTo(returnPath, replace: true);
-            lastBlockedPath = null;
-        }
-        else if (!isOnDriveLogin)
-        {
-            lastBlockedPath = null;
+            _evaluationLock.Release();
         }
     }
 
@@ -111,5 +120,6 @@
         CloudBackupService.StatusChanged -= OnDriveStatusChanged;
         Connectivity.ConnectivityChanged -= OnConnectivityChanged;
         Navigation.LocationChanged -= OnLocationChanged;
+        _evaluationLock.Dispose();
     }
 }

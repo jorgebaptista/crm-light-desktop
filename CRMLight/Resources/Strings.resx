@@ -351,6 +351,9 @@
   <data name="DriveLoginHelp" xml:space="preserve">
     <value>Your data is stored in Google Drive to prevent conflicts. Stay online and signed in while using CRMLight.</value>
   </data>
+  <data name="NoInternetConnection" xml:space="preserve">
+    <value>No internet connection. Please check your network and try again.</value>
+  </data>
   <data name="InternetConnectionRequired" xml:space="preserve">
     <value>Internet connection required</value>
   </data>
