@@ -75,7 +75,7 @@
 </MudStack>
 
 @code {
-    private bool hasInternet;
+    private volatile bool hasInternet;
     private bool isConnecting;
     private string? warningMessage;
     private string? returnUrl;
@@ -159,6 +159,11 @@
         catch (TimeoutException ex)
         {
             Logger.LogError(ex, "Google Drive connection failed from DriveLogin (TimeoutException)");
+            Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unexpected error during Google Drive connection from DriveLogin");
             Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
         }
         finally

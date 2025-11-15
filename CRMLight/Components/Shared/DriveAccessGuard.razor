@@ -26,7 +26,8 @@
     private DriveAccessBlockReason lastReason = DriveAccessBlockReason.None;
     private string? lastBlockedPath;
     private readonly SemaphoreSlim _evaluationLock = new(1, 1);
-    private bool isInitializing = true;
+    private volatile bool isInitializing = true;
+    private volatile bool _disposed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -49,7 +50,21 @@
 
     private void TriggerEvaluation(string source)
     {
-        _ = MainThread.InvokeOnMainThreadAsync(async () => await EvaluateAndRedirectAsync(source));
+        if (_disposed) return;
+        
+        _ = MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            if (_disposed) return;
+            
+            try
+            {
+                await EvaluateAndRedirectAsync(source);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Error during drive access evaluation from {Source}", source);
+            }
+        });
     }
 
     private async Task EvaluateAndRedirectAsync(string source)
@@ -135,6 +150,9 @@
 
     public void Dispose()
     {
+        if (_disposed) return;
+        
+        _disposed = true;
         CloudBackupService.StatusChanged -= OnDriveStatusChanged;
         Connectivity.ConnectivityChanged -= OnConnectivityChanged;
         Navigation.LocationChanged -= OnLocationChanged;
