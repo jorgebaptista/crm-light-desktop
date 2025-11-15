@@ -64,6 +64,7 @@ namespace CRMLight
         }
 
 #if WINDOWS
+
         private static void MaximizeWindow(Window window)
         {
             var nativeWindow = window.Handler?.PlatformView as Microsoft.UI.Xaml.Window;
@@ -96,6 +97,7 @@ namespace CRMLight
             }
             return false;
         }
+
 #endif
 
         private static string GetLocalizedTitle()
