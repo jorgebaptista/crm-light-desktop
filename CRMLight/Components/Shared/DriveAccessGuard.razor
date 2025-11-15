@@ -12,17 +12,33 @@
 @inject ISnackbar Snackbar
 @inject ILogger<DriveAccessGuard> Logger
 
+@if (isInitializing)
+{
+    <MudOverlay Visible="true" DarkBackground="true" Absolute="false" ZIndex="9999">
+        <MudStack AlignItems="AlignItems.Center" Spacing="3">
+            <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" />
+            <MudText Typo="Typo.h6" Color="Color.Primary">@L["CheckingConnection"]</MudText>
+        </MudStack>
+    </MudOverlay>
+}
+
 @code {
     private DriveAccessBlockReason lastReason = DriveAccessBlockReason.None;
     private string? lastBlockedPath;
     private readonly SemaphoreSlim _evaluationLock = new(1, 1);
+    private bool isInitializing = true;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         CloudBackupService.StatusChanged += OnDriveStatusChanged;
         Connectivity.ConnectivityChanged += OnConnectivityChanged;
         Navigation.LocationChanged += OnLocationChanged;
-        _ = EvaluateAndRedirectAsync("init");
+        
+        // Perform initial check with a small delay to allow services to initialize
+        await Task.Delay(100);
+        await EvaluateAndRedirectAsync("init");
+        isInitializing = false;
+        StateHasChanged();
     }
 
     private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e) => TriggerEvaluation("connectivity");
@@ -54,7 +70,8 @@
                     lastBlockedPath ??= NormalizePath(relativeUri);
                 }
 
-                if (reason != lastReason)
+                // Only show notifications and log warnings after initialization
+                if (reason != lastReason && !isInitializing)
                 {
                     var message = reason == DriveAccessBlockReason.Offline
                         ? L["InternetConnectionRequired"]
@@ -65,7 +82,8 @@
 
                 lastReason = reason;
 
-                if (!isOnDriveLogin)
+                // Only redirect if not initializing (let the overlay show instead)
+                if (!isOnDriveLogin && !isInitializing)
                 {
                     var loginUrl = BuildLoginUrl(reason, lastBlockedPath);
                     Navigation.NavigateTo(loginUrl, replace: true);

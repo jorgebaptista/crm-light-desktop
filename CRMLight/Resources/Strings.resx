@@ -366,6 +366,9 @@
   <data name="Offline" xml:space="preserve">
     <value>Offline</value>
   </data>
+  <data name="CheckingConnection" xml:space="preserve">
+    <value>Checking connection...</value>
+  </data>
   <data name="ConnectToGoogleDrive" xml:space="preserve">
     <value>Connect to Google Drive</value>
   </data>
