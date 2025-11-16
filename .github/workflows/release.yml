@@ -226,7 +226,7 @@ jobs:
           Write-Host "⚠️ Manifest not found at $manifestPath"
         }
 
-    # Import certificate to Windows store (production approach)
+    # Import certificate to Windows Certificate Store (production approach)
     - name: Import Signing Certificate
       shell: pwsh
       env:
@@ -244,8 +244,9 @@ jobs:
         $certPath = "GitHubActions.pfx"
         [IO.File]::WriteAllBytes($certPath, $pfxBytes)
         
-        Write-Host "📥 Installing certificate to Windows store..."
+        Write-Host "📥 Installing certificate to Windows Certificate Store..."
         # Import to user store with NoRoot (typical for self-signed certs)
+        # Use password if provided, otherwise empty string (for password-less certs)
         $password = if ($env:CERTIFICATE_PASSWORD) { $env:CERTIFICATE_PASSWORD } else { "" }
         certutil -user -q -p "$password" -importpfx "$certPath" NoRoot
         
