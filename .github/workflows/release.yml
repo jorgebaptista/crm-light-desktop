@@ -245,20 +245,28 @@ jobs:
     - name: Build MSIX Package
       shell: pwsh
       run: |
-        $msbuildArgs = @(
+        Write-Host "🔨 Building MSIX package..."
+        
+        $publishArgs = @(
+          "publish"
           $env:Project_Path
-          "/p:Configuration=$env:Configuration"
-          "/p:RuntimeIdentifier=$env:RuntimeIdentifier"
-          "/p:UapAppxPackageBuildMode=SideloadOnly"
-          "/p:AppxBundle=Never"
+          "-c"
+          $env:Configuration
+          "-f"
+          "net9.0-windows10.0.19041.0"
+          "-r"
+          $env:RuntimeIdentifier
           "/p:GenerateAppxPackageOnBuild=true"
-          "/p:AppxPackageDir=$env:GITHUB_WORKSPACE\AppPackages\"
-          "/restore"
+          "/p:AppxPackageSigningEnabled=false"
+          "/p:UapAppxPackageBuildMode=SideloadOnly"
         )
+        
         if (Test-Path "GitHubActions.pfx") {
-          $msbuildArgs += "/p:PackageCertificateKeyFile=GitHubActions.pfx"
+          $publishArgs += "/p:AppxPackageSigningEnabled=true"
+          $publishArgs += "/p:PackageCertificateKeyFile=GitHubActions.pfx"
         }
-        msbuild @msbuildArgs
+        
+        dotnet @publishArgs
         
         Write-Host "✅ MSIX package built"
 
@@ -277,10 +285,27 @@ jobs:
       id: assets
       shell: pwsh
       run: |
-        $msixFiles = Get-ChildItem -Path "AppPackages" -Filter "*.msix" -Recurse
+        # Search in both common locations
+        $searchPaths = @(
+          "CRMLight/bin/$env:Configuration/net9.0-windows10.0.19041.0/$env:RuntimeIdentifier/publish",
+          "CRMLight/bin/$env:Configuration/net9.0-windows10.0.19041.0/$env:RuntimeIdentifier",
+          "AppPackages"
+        )
+        
+        $msixFiles = @()
+        foreach ($path in $searchPaths) {
+          if (Test-Path $path) {
+            $found = Get-ChildItem -Path $path -Filter "*.msix" -Recurse -ErrorAction SilentlyContinue
+            if ($found) {
+              $msixFiles += $found
+              Write-Host "Found MSIX in: $path"
+              break
+            }
+          }
+        }
         
         if ($msixFiles.Count -eq 0) {
-          Write-Error "No MSIX package found!"
+          Write-Error "No MSIX package found! Searched in: $($searchPaths -join ', ')"
           exit 1
         }
         
