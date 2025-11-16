@@ -1,0 +1,381 @@
+name: Release
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/**'
+
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number (e.g., 1.0.0)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-and-release:
+    name: Build & Release MSIX Package
+    runs-on: windows-latest
+    
+    env:
+      CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
+      CRMLIGHT_GOOGLE_CLIENT_SECRET: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_SECRET }}
+      CRMLIGHT_GOOGLE_REDIRECT_URI: ${{ secrets.CRMLIGHT_GOOGLE_REDIRECT_URI }}
+      Solution_Name: CRMLight\CRMLight.sln
+      Project_Path: CRMLight\CRMLight.csproj
+      Configuration: Release
+      Platform: x64
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '9.0.x'
+
+    - name: Setup MSBuild
+      uses: microsoft/setup-msbuild@v2
+
+    - name: Install MAUI Workload
+      run: dotnet workload install maui-windows
+
+    - name: Inject oauth.defaults.json
+      shell: pwsh
+      run: |
+        $id = "$env:CRMLIGHT_GOOGLE_CLIENT_ID"
+        $sec = "$env:CRMLIGHT_GOOGLE_CLIENT_SECRET"
+        $redir = if ("$env:CRMLIGHT_GOOGLE_REDIRECT_URI") { "$env:CRMLIGHT_GOOGLE_REDIRECT_URI" } else { "http://localhost" }
+        if (-not [string]::IsNullOrWhiteSpace($id) -and -not [string]::IsNullOrWhiteSpace($sec)) {
+          $json = @{ installed = @{ client_id = $id; client_secret = $sec; redirect_uris = @($redir) } } | ConvertTo-Json -Depth 5
+          $path = "CRMLight/Resources/Raw/oauth.defaults.json"
+          New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+          Set-Content -Path $path -Value $json -NoNewline
+          Write-Host "✅ oauth.defaults.json configured"
+        } else {
+          Write-Host "⚠️ OAuth secrets not provided; using defaults."
+        }
+
+    # Calculate version number based on conventional commits
+    - name: Calculate Version (Semantic Versioning)
+      id: version
+      shell: pwsh
+      run: |
+        # Use manual input if provided, otherwise calculate from conventional commits
+        $manualVersion = "${{ inputs.version }}"
+        
+        if (-not [string]::IsNullOrWhiteSpace($manualVersion)) {
+          $version = $manualVersion.TrimStart('v')
+          Write-Host "📌 Using manual version: $version"
+        } else {
+          # Get the latest tag
+          $latestTag = git describe --tags --abbrev=0 2>$null
+          
+          if ($latestTag) {
+            # Parse current version
+            $latestTag = $latestTag.TrimStart('v')
+            $parts = $latestTag -split '\.'
+            $major = [int]$parts[0]
+            $minor = [int]$parts[1]
+            $patch = [int]$parts[2]
+            
+            Write-Host "📊 Current version: $latestTag"
+          } else {
+            # Default to 1.0.0 if no tags exist (first release)
+            $major = 1
+            $minor = 0
+            $patch = 0
+            Write-Host "🆕 No tags found, starting at 1.0.0"
+          }
+          
+          # Get the latest merge commit message (PR title)
+          # This is the commit that triggered the workflow (merge to main)
+          $mergeCommitMsg = git log -1 --pretty=format:"%s"
+          Write-Host "📝 Analyzing merge commit: $mergeCommitMsg"
+          
+          $bumpType = "patch"  # Default to patch
+          
+          # Check for breaking changes (MAJOR bump)
+          if ($mergeCommitMsg -match '^(feat|fix|perf|refactor|build|ci|docs|style|test|chore)(\(.+\))?!:' -or 
+              $mergeCommitMsg -match 'BREAKING CHANGE:') {
+            $bumpType = "major"
+            Write-Host "💥 Breaking change detected (MAJOR bump)"
+          }
+          # Check for features (MINOR bump)
+          elseif ($mergeCommitMsg -match '^feat(\(.+\))?:') {
+            $bumpType = "minor"
+            Write-Host "✨ Feature detected (MINOR bump)"
+          }
+          # Check for fixes and other conventional commits (PATCH bump)
+          elseif ($mergeCommitMsg -match '^(fix|docs|style|refactor|perf|test|build|ci|chore)(\(.+\))?:') {
+            $bumpType = "patch"
+            Write-Host "🔧 Patch change detected (PATCH bump)"
+          }
+          # If no conventional commit format detected, default to PATCH
+          else {
+            Write-Host "⚠️ No conventional commit format detected, defaulting to PATCH bump"
+          }
+          
+          # Only apply version bump if there was a previous version
+          if ($latestTag) {
+            switch ($bumpType) {
+              "major" {
+                $major++
+                $minor = 0
+                $patch = 0
+                Write-Host "⬆️ MAJOR version bump: Breaking changes"
+              }
+              "minor" {
+                $minor++
+                $patch = 0
+                Write-Host "⬆️ MINOR version bump: New features"
+              }
+              "patch" {
+                $patch++
+                Write-Host "⬆️ PATCH version bump: Bug fixes/improvements"
+              }
+            }
+            $version = "$major.$minor.$patch"
+            Write-Host "🎯 New version: $version"
+          } else {
+            # First release, use base version without bump
+            $version = "$major.$minor.$patch"
+            Write-Host "🎯 First release, base version: $version"
+          }
+        }
+        
+        # Calculate build number from commits
+        $commitCount = git rev-list --count HEAD
+        
+        Write-Host "📦 Version: $version"
+        Write-Host "🔢 Build: $commitCount"
+        
+        echo "VERSION=$version" >> $env:GITHUB_OUTPUT
+        echo "VERSION_NUMBER=$version.$commitCount" >> $env:GITHUB_OUTPUT
+        echo "BUILD_NUMBER=$commitCount" >> $env:GITHUB_OUTPUT
+
+    # Restore NuGet packages
+    - name: Restore Dependencies
+      run: dotnet restore ${{ env.Solution_Name }}
+
+    # Enable MSIX packaging
+    - name: Enable MSIX Packaging
+      shell: pwsh
+      run: |
+        $csprojPath = "${{ env.Project_Path }}"
+        [xml]$csproj = Get-Content $csprojPath
+        
+        # Find or create PropertyGroup without conditions
+        $propertyGroup = $csproj.Project.PropertyGroup | Where-Object { -not $_.Condition } | Select-Object -First 1
+        if (-not $propertyGroup) {
+          $propertyGroup = $csproj.CreateElement("PropertyGroup")
+          $csproj.Project.AppendChild($propertyGroup) | Out-Null
+        }
+        
+        # Remove WindowsPackageType=None if it exists
+        if ($propertyGroup.WindowsPackageType) {
+          $propertyGroup.RemoveChild($propertyGroup.WindowsPackageType)
+        }
+        
+        # Update version info
+        $propertyGroup.ApplicationDisplayVersion = "${{ steps.version.outputs.VERSION }}"
+        $propertyGroup.ApplicationVersion = "${{ steps.version.outputs.BUILD_NUMBER }}"
+        
+        $csproj.Save($csprojPath)
+        Write-Host "✅ Enabled MSIX packaging and updated version"
+
+    # Create/update Package.appxmanifest
+    - name: Update Package Manifest
+      shell: pwsh
+      run: |
+        $manifestPath = "CRMLight/Platforms/Windows/Package.appxmanifest"
+        
+        if (Test-Path $manifestPath) {
+          [xml]$manifest = Get-Content $manifestPath
+          
+          # Validate version format (must be X.Y.Z)
+          $versionParts = "${{ steps.version.outputs.VERSION }}" -split '\.'
+          if ($versionParts.Length -ne 3) {
+            Write-Error "Invalid version format. Expected X.Y.Z, got: ${{ steps.version.outputs.VERSION }}"
+            exit 1
+          }
+          
+          # Update version
+          $identity = $manifest.Package.Identity
+          $identity.Version = "${{ steps.version.outputs.VERSION }}.0"
+          
+          $manifest.Save($manifestPath)
+          Write-Host "✅ Updated existing manifest version"
+        } else {
+          Write-Host "⚠️ Manifest not found at $manifestPath"
+        }
+
+    # Decode certificate (you'll need to add this as a base64-encoded secret)
+    - name: Decode Signing Certificate
+      env:
+        PFX_CERT: ${{ secrets.BASE64_ENCODED_PFX }}
+      if: env.PFX_CERT != ''
+      shell: pwsh
+      run: |
+        $pfxBytes = [System.Convert]::FromBase64String('${{ secrets.BASE64_ENCODED_PFX }}')
+        $certPath = "GitHubActions.pfx"
+        [IO.File]::WriteAllBytes($certPath, $pfxBytes)
+        Write-Host "✅ Certificate decoded"
+
+    # Build MSIX package
+    - name: Build MSIX Package
+      shell: pwsh
+      run: |
+        $msbuildArgs = @(
+          $env:Project_Path
+          "/p:Configuration=$env:Configuration"
+          "/p:Platform=$env:Platform"
+          "/p:UapAppxPackageBuildMode=SideloadOnly"
+          "/p:AppxBundle=Never"
+          "/p:GenerateAppxPackageOnBuild=true"
+          "/p:AppxPackageDir=$env:GITHUB_WORKSPACE\AppPackages\"
+          "/restore"
+        )
+        if (Test-Path "GitHubActions.pfx") {
+          $msbuildArgs += "/p:PackageCertificateKeyFile=GitHubActions.pfx"
+        }
+        msbuild @msbuildArgs
+        
+        Write-Host "✅ MSIX package built"
+
+    # Remove certificate
+    - name: Remove Certificate
+      if: always()
+      shell: pwsh
+      run: |
+        if (Test-Path "GitHubActions.pfx") {
+          Remove-Item "GitHubActions.pfx" -Force
+          Write-Host "✅ Certificate removed"
+        }
+
+    # Find and rename MSIX package
+    - name: Prepare Release Assets
+      id: assets
+      shell: pwsh
+      run: |
+        $msixFiles = Get-ChildItem -Path "AppPackages" -Filter "*.msix" -Recurse
+        
+        if ($msixFiles.Count -eq 0) {
+          Write-Error "No MSIX package found!"
+          exit 1
+        }
+        
+        $msix = $msixFiles[0]
+        $version = "${{ steps.version.outputs.VERSION }}"
+        $newName = "CRMLight-v$version-x64.msix"
+        $newPath = Join-Path $msix.DirectoryName $newName
+        
+        Move-Item $msix.FullName $newPath -Force
+        Write-Host "✅ Renamed MSIX: $newName"
+        
+        echo "MSIX_PATH=$newPath" >> $env:GITHUB_OUTPUT
+        echo "MSIX_NAME=$newName" >> $env:GITHUB_OUTPUT
+
+    # Generate release notes
+    - name: Generate Release Notes
+      id: notes
+      shell: pwsh
+      run: |
+        $version = "${{ steps.version.outputs.VERSION }}"
+        $commitHash = git rev-parse --short HEAD
+        $date = Get-Date -Format "yyyy-MM-dd"
+        
+        # Get commits since last tag
+        $lastTag = git describe --tags --abbrev=0 2>$null
+        if ($lastTag) {
+          $commits = git log "$lastTag..HEAD" --pretty=format:"- %s (%h)" --no-merges
+        } else {
+          $commits = git log --pretty=format:"- %s (%h)" --no-merges -n 20
+        }
+        
+        $notes = @"
+        # CRMLight v$version
+        
+        **Release Date:** $date  
+        **Build:** ${{ steps.version.outputs.BUILD_NUMBER }}  
+        **Commit:** $commitHash
+        
+        ## 📦 Installation
+        
+        Download and install the MSIX package below. You may need to trust the certificate first (see instructions in repository README).
+        
+        ## 📝 Changes
+        
+        $commits
+        
+        ## 🔧 Requirements
+        
+        - Windows 10 version 1809 or later
+        - .NET 9 Runtime (included in package)
+        - Active internet connection
+        - Google Drive account (for cloud sync)
+        
+        ## 🐛 Known Issues
+        
+        Check the [GitHub Issues](https://github.com/${{ github.repository }}/issues) page for known issues and workarounds.
+        "@
+        
+        $notes | Out-File -FilePath "release-notes.md" -Encoding UTF8
+        Write-Host "✅ Release notes generated"
+
+    # Create GitHub Release
+    - name: Create GitHub Release
+      id: create_release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: v${{ steps.version.outputs.VERSION }}
+        name: CRMLight v${{ steps.version.outputs.VERSION }}
+        body_path: release-notes.md
+        draft: false
+        prerelease: false
+        files: |
+          ${{ steps.assets.outputs.MSIX_PATH }}
+        token: ${{ secrets.GITHUB_TOKEN }}
+
+    # Upload artifacts (for workflow debugging)
+    - name: Upload Build Artifacts
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: msix-package-v${{ steps.version.outputs.VERSION }}
+        path: AppPackages/**/*.msix
+        retention-days: 30
+
+    # Summary
+    - name: Job Summary
+      if: success()
+      shell: pwsh
+      run: |
+        $summary = @"
+        ## 🎉 Release Created Successfully!
+        
+        **Version:** v${{ steps.version.outputs.VERSION }}  
+        **Build Number:** ${{ steps.version.outputs.BUILD_NUMBER }}  
+        **Package:** ${{ steps.assets.outputs.MSIX_NAME }}
+        
+        **Release URL:** ${{ steps.create_release.outputs.url }}
+        
+        ### Next Steps
+        1. Download the MSIX package from the release
+        2. Trust the signing certificate (if self-signed)
+        3. Install the application
+        4. Test the installation
+        
+        "@
+        
+        $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding UTF8

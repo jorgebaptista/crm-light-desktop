@@ -29,6 +29,16 @@ CRMLight is a modern .NET MAUI Blazor application designed to streamline member 
 
 ## Getting Started
 
+### For Users
+
+Download the latest installer from the [Releases](https://github.com/jorgebaptista/crm-light/releases) page:
+
+1. Download `CRMLight-v{version}-x64.msix`
+2. Install the certificate (first time only)
+3. Run the installer
+
+### For Developers
+
 1. **Prerequisites**: .NET 9 SDK or later
 2. **Clone the repository**
 3. **Run the application**: `dotnet run --project CRMLight/CRMLight.csproj`
