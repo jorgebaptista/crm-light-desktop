@@ -336,6 +336,42 @@
   <data name="CloudBackupDescription" xml:space="preserve">
     <value>Liga o Google Drive para manter a base de dados do CRM sempre salvaguardada.</value>
   </data>
+  <data name="DriveAccessRequired" xml:space="preserve">
+    <value>Ligação ao Drive obrigatória</value>
+  </data>
+  <data name="DriveAccessRequiredDescription" xml:space="preserve">
+    <value>É necessária ligação à internet e sincronização com o Google Drive para manter a base de dados consistente. Autentique-se para continuar.</value>
+  </data>
+  <data name="DriveAccessBlocked" xml:space="preserve">
+    <value>A ligação ao Google Drive é obrigatória para manter o CRMLight sincronizado. O uso está bloqueado até voltar a ligar.</value>
+  </data>
+  <data name="DriveConnectionLost" xml:space="preserve">
+    <value>A ligação foi perdida. O uso fica bloqueado até voltar a ligar o Google Drive para evitar conflitos na base de dados.</value>
+  </data>
+  <data name="DriveReconnectRequired" xml:space="preserve">
+    <value>Volte a ligar ao Google Drive para continuar.</value>
+  </data>
+  <data name="DriveLoginHelp" xml:space="preserve">
+    <value>Os dados são guardados no Google Drive para evitar conflitos. Mantenha-se online e autenticado enquanto usa o CRMLight.</value>
+  </data>
+  <data name="NoInternetConnection" xml:space="preserve">
+    <value>Sem ligação à internet. Verifique a sua rede e tente novamente.</value>
+  </data>
+  <data name="InternetConnectionRequired" xml:space="preserve">
+    <value>Ligação à internet necessária</value>
+  </data>
+  <data name="ReturnToApp" xml:space="preserve">
+    <value>Voltar à aplicação</value>
+  </data>
+  <data name="Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="CheckingConnection" xml:space="preserve">
+    <value>A verificar ligação...</value>
+  </data>
   <data name="ConnectToGoogleDrive" xml:space="preserve">
     <value>Ligar ao Google Drive</value>
   </data>
@@ -1563,4 +1599,3 @@ Cumprimentos,
     <value>Fluxo de caixa negativo</value>
   </data>
 </root>
-

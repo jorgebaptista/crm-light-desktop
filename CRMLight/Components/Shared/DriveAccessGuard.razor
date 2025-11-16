@@ -1,0 +1,161 @@
+@using CRMLight.Services.GoogleDrive
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.Extensions.Localization
+@using Microsoft.Extensions.Logging
+@using Microsoft.Maui.ApplicationModel
+@using Microsoft.Maui.Networking
+@using MudBlazor
+@implements IDisposable
+@inject CRMLight.Services.GoogleDrive.ICloudBackupService CloudBackupService
+@inject NavigationManager Navigation
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+@inject ISnackbar Snackbar
+@inject ILogger<DriveAccessGuard> Logger
+
+@if (isInitializing)
+{
+    <MudOverlay Visible="true" DarkBackground="true" Absolute="false" ZIndex="9999">
+        <MudStack AlignItems="AlignItems.Center" Spacing="3">
+            <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" />
+            <MudText Typo="Typo.h6" Color="Color.Primary">@L["CheckingConnection"]</MudText>
+        </MudStack>
+    </MudOverlay>
+}
+
+@code {
+    private DriveAccessBlockReason lastReason = DriveAccessBlockReason.None;
+    private string? lastBlockedPath;
+    private readonly SemaphoreSlim _evaluationLock = new(1, 1);
+    private volatile bool isInitializing = true;
+    private volatile bool _disposed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        CloudBackupService.StatusChanged += OnDriveStatusChanged;
+        Connectivity.ConnectivityChanged += OnConnectivityChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+        
+        // Perform initial check with a small delay to allow services to initialize
+        await Task.Delay(100);
+        await EvaluateAndRedirectAsync("init");
+        isInitializing = false;
+        StateHasChanged();
+    }
+
+    private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e) => TriggerEvaluation("connectivity");
+
+    private void OnDriveStatusChanged(object? sender, EventArgs e) => TriggerEvaluation("drive-status");
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => TriggerEvaluation("navigation");
+
+    private void TriggerEvaluation(string source)
+    {
+        if (_disposed) return;
+        
+        _ = MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            if (_disposed) return;
+            
+            try
+            {
+                await EvaluateAndRedirectAsync(source);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Error during drive access evaluation from {Source}", source);
+            }
+        });
+    }
+
+    private async Task EvaluateAndRedirectAsync(string source)
+    {
+        await _evaluationLock.WaitAsync();
+        try
+        {
+            var hasInternet = Connectivity.Current.NetworkAccess == NetworkAccess.Internet;
+            var isDriveConnected = CloudBackupService.IsConnected;
+            var reason = DriveAccessEvaluator.GetBlockReason(hasInternet, isDriveConnected);
+            var relativeUri = Navigation.ToBaseRelativePath(Navigation.Uri);
+            var isOnDriveLogin = relativeUri.StartsWith("drive-login", StringComparison.OrdinalIgnoreCase);
+
+            if (reason != DriveAccessBlockReason.None)
+            {
+                if (!isOnDriveLogin)
+                {
+                    lastBlockedPath ??= NormalizePath(relativeUri);
+                }
+
+                // Only show notifications and log warnings after initialization
+                if (reason != lastReason && !isInitializing)
+                {
+                    var message = reason == DriveAccessBlockReason.Offline
+                        ? L["InternetConnectionRequired"]
+                        : L["DriveAccessBlocked"];
+                    await InvokeAsync(() => Snackbar.Add(message, Severity.Warning));
+                    Logger.LogWarning("Blocking app usage due to {Reason}; trigger={Trigger}", reason, source);
+                }
+
+                lastReason = reason;
+
+                // Only redirect if not initializing (let the overlay show instead)
+                if (!isOnDriveLogin && !isInitializing)
+                {
+                    var loginUrl = BuildLoginUrl(reason, lastBlockedPath);
+                    Navigation.NavigateTo(loginUrl, replace: true);
+                }
+
+                return;
+            }
+
+            lastReason = DriveAccessBlockReason.None;
+
+            if (isOnDriveLogin && lastBlockedPath is string returnPath)
+            {
+                Navigation.NavigateTo(returnPath, replace: true);
+                lastBlockedPath = null;
+            }
+            else if (!isOnDriveLogin)
+            {
+                lastBlockedPath = null;
+            }
+        }
+        finally
+        {
+            _evaluationLock.Release();
+        }
+    }
+
+    private static string NormalizePath(string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath))
+        {
+            return "/";
+        }
+
+        return relativePath.StartsWith("/") ? relativePath : $"/{relativePath}";
+    }
+
+    private static string BuildLoginUrl(DriveAccessBlockReason reason, string? returnPath)
+    {
+        var reasonQuery = reason == DriveAccessBlockReason.Offline ? "offline" : "drive";
+        var loginUrl = $"/drive-login?reason={reasonQuery}";
+
+        if (!string.IsNullOrWhiteSpace(returnPath) && !returnPath.StartsWith("/drive-login", StringComparison.OrdinalIgnoreCase))
+        {
+            loginUrl += $"&returnUrl={Uri.EscapeDataString(returnPath)}";
+        }
+
+        return loginUrl;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        
+        _disposed = true;
+        CloudBackupService.StatusChanged -= OnDriveStatusChanged;
+        Connectivity.ConnectivityChanged -= OnConnectivityChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+        _evaluationLock.Dispose();
+    }
+}

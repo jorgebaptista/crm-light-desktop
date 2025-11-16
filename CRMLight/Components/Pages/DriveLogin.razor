@@ -1,0 +1,195 @@
+@page "/drive-login"
+@using CRMLight.Services.GoogleDrive
+@using Microsoft.Extensions.Logging
+@using Microsoft.Extensions.Localization
+@using Microsoft.Maui.Networking
+@using System.Web
+@implements IDisposable
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+@inject ICloudBackupService CloudBackupService
+@inject NavigationManager Navigation
+@inject ILogger<DriveLogin> Logger
+@inject ISnackbar Snackbar
+
+<PageTitle>@L["DriveAccessRequired"] - @L["BrandName"]</PageTitle>
+
+<MudStack Class="pa-6" Spacing="4">
+    <MudPaper Class="pa-5" Elevation="2">
+        <MudStack Spacing="3">
+            <SectionSubtitle Icon="@Icons.Material.Filled.CloudOff">@L["DriveAccessRequired"]</SectionSubtitle>
+            <MudText Typo="Typo.body1">@L["DriveAccessRequiredDescription"]</MudText>
+
+            @if (!string.IsNullOrWhiteSpace(warningMessage))
+            {
+                <MudAlert Severity="Severity.Warning">
+                    @warningMessage
+                </MudAlert>
+            }
+
+            @if (!hasInternet)
+            {
+                <MudAlert Severity="Severity.Error">
+                    @L["InternetConnectionRequired"]
+                </MudAlert>
+            }
+
+            <MudStack Row="true" Spacing="1">
+                <MudChip T="string"
+                         Color="@(hasInternet ? Color.Success : Color.Error)"
+                         Icon="@(hasInternet ? Icons.Material.Filled.Wifi : Icons.Material.Filled.WifiOff)">
+                    @(hasInternet ? L["Online"] : L["Offline"])
+                </MudChip>
+                <MudChip T="string"
+                         Color="@(CloudBackupService.IsConnected ? Color.Success : Color.Error)"
+                         Icon="@(CloudBackupService.IsConnected ? Icons.Material.Filled.CloudDone : Icons.Material.Filled.CloudOff)">
+                    @(CloudBackupService.IsConnected ? L["DriveConnected"] : L["DriveDisconnected"])
+                </MudChip>
+            </MudStack>
+
+            <MudStack Row="true" Spacing="2">
+                <MudButton Color="Color.Primary"
+                           Variant="Variant.Filled"
+                           Disabled="isConnecting || !hasInternet"
+                           OnClick="ConnectAsync"
+                           StartIcon="@Icons.Material.Filled.CloudUpload">
+                    @if (isConnecting)
+                    {
+                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+                    }
+                    @L["ConnectToGoogleDrive"]
+                </MudButton>
+                <MudButton Color="Color.Secondary"
+                           Variant="Variant.Outlined"
+                           Disabled="!CanResume"
+                           OnClick="ResumeAsync"
+                           StartIcon="@Icons.Material.Filled.ArrowForward">
+                    @L["ReturnToApp"]
+                </MudButton>
+            </MudStack>
+
+            <MudText Typo="Typo.caption" Class="text-muted">
+                @L["DriveLoginHelp"]
+            </MudText>
+        </MudStack>
+    </MudPaper>
+</MudStack>
+
+@code {
+    private volatile bool hasInternet;
+    private bool isConnecting;
+    private string? warningMessage;
+    private string? returnUrl;
+
+    protected override void OnInitialized()
+    {
+        hasInternet = Connectivity.Current.NetworkAccess == NetworkAccess.Internet;
+        ParseQuery();
+        Connectivity.ConnectivityChanged += OnConnectivityChanged;
+        CloudBackupService.StatusChanged += OnDriveStatusChanged;
+    }
+
+    private void ParseQuery()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        var query = HttpUtility.ParseQueryString(uri.Query);
+
+        var reason = query["reason"];
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            warningMessage = reason switch
+            {
+                "offline" => L["NoInternetConnection"],
+                _ => L["DriveReconnectRequired"]
+            };
+        }
+
+        var rawReturn = query["returnUrl"];
+        if (!string.IsNullOrWhiteSpace(rawReturn) && IsValidReturnUrl(rawReturn))
+        {
+            returnUrl = rawReturn;
+        }
+    }
+
+    private static bool IsValidReturnUrl(string url)
+    {
+        // Only allow app-relative paths to prevent open redirect vulnerability
+        // Must start with / and not contain a scheme (http://, https://, etc.)
+        return url.StartsWith("/") && !url.Contains("://") && !url.StartsWith("//");
+    }
+
+    private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
+    {
+        hasInternet = e.NetworkAccess == NetworkAccess.Internet;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void OnDriveStatusChanged(object? sender, EventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ConnectAsync()
+    {
+        if (isConnecting || !hasInternet)
+        {
+            return;
+        }
+
+        isConnecting = true;
+        StateHasChanged();
+
+        try
+        {
+            var success = await CloudBackupService.ConnectAsync();
+            if (success)
+            {
+                Snackbar.Add(L["DriveConnectSuccess"], Severity.Success);
+                await ResumeAsync();
+            }
+            else
+            {
+                Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            Logger.LogError(ex, "Google Drive connection failed from DriveLogin (InvalidOperationException)");
+            Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
+        }
+        catch (TimeoutException ex)
+        {
+            Logger.LogError(ex, "Google Drive connection failed from DriveLogin (TimeoutException)");
+            Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unexpected error during Google Drive connection from DriveLogin");
+            Snackbar.Add(L["DriveConnectFailed"], Severity.Error);
+        }
+        finally
+        {
+            isConnecting = false;
+            StateHasChanged();
+        }
+    }
+
+    private Task ResumeAsync()
+    {
+        if (!CanResume)
+        {
+            return Task.CompletedTask;
+        }
+
+        var target = string.IsNullOrWhiteSpace(returnUrl) ? "/" : returnUrl;
+        Navigation.NavigateTo(target, replace: true);
+        return Task.CompletedTask;
+    }
+
+    private bool CanResume => hasInternet && CloudBackupService.IsConnected;
+
+    public void Dispose()
+    {
+        Connectivity.ConnectivityChanged -= OnConnectivityChanged;
+        CloudBackupService.StatusChanged -= OnDriveStatusChanged;
+    }
+}
