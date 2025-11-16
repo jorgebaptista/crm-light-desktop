@@ -292,7 +292,24 @@ jobs:
           Write-Host "⚠️ MSIX package built (unsigned)"
         }
 
-    # Clean up certificate filee
+    # Build portable version (backup distribution method)
+    - name: Build Portable Version
+      shell: pwsh
+      run: |
+        Write-Host "📦 Building portable version..."
+        
+        dotnet publish $env:Project_Path `
+          -f net9.0-windows10.0.19041.0 `
+          -c $env:Configuration `
+          -r $env:RuntimeIdentifier `
+          --self-contained true `
+          -p:PublishSingleFile=false `
+          -p:PublishTrimmed=false `
+          --no-restore
+        
+        Write-Host "✅ Portable version built"
+
+    # Clean up certificate file
     - name: Remove Certificate File
       if: always()
       shell: pwsh
@@ -338,6 +355,27 @@ jobs:
         
         echo "MSIX_PATH=$newPath" >> $env:GITHUB_OUTPUT
         echo "MSIX_NAME=$newName" >> $env:GITHUB_OUTPUT
+        
+        # Create portable ZIP package
+        Write-Host "📦 Creating portable ZIP package..."
+        $publishPath = "CRMLight/bin/$env:Configuration/net9.0-windows10.0.19041.0/$env:RuntimeIdentifier/publish"
+        $zipName = "CRMLight-v$version-portable-x64.zip"
+        $zipPath = Join-Path (Split-Path $newPath) $zipName
+        
+        Compress-Archive -Path "$publishPath\*" -DestinationPath $zipPath -Force
+        Write-Host "✅ Created portable ZIP: $zipName"
+        
+        echo "ZIP_PATH=$zipPath" >> $env:GITHUB_OUTPUT
+        echo "ZIP_NAME=$zipName" >> $env:GITHUB_OUTPUT
+        
+        # Copy certificate installer script to release folder
+        Write-Host "📜 Copying certificate installer script..."
+        $scriptSource = ".github/scripts/install-certificate.ps1"
+        $scriptPath = Join-Path (Split-Path $newPath) "install-certificate.ps1"
+        Copy-Item $scriptSource $scriptPath -Force
+        Write-Host "✅ Copied: install-certificate.ps1"
+        
+        echo "SCRIPT_PATH=$scriptPath" >> $env:GITHUB_OUTPUT
 
     # Generate release notes
     - name: Generate Release Notes
@@ -365,7 +403,22 @@ jobs:
         
         ## 📦 Installation
         
-        Download and install the MSIX package below. You may need to trust the certificate first (see instructions in repository README).
+        ### Option 1: MSIX Installer (Recommended)
+        
+        **First-time setup:**
+        1. Download `install-certificate.ps1` and `CRMLight-v$version-x64.msix`
+        2. Right-click `install-certificate.ps1` → **Run as Administrator**
+        3. Follow the prompts to install the certificate (one-time only)
+        4. Double-click the `.msix` file to install CRMLight
+        
+        **Future updates:**
+        - Just download and install new `.msix` file (certificate already trusted!)
+        
+        ### Option 2: Portable Version (No Installation)
+        
+        1. Download `CRMLight-v$version-portable-x64.zip`
+        2. Extract all files to a folder
+        3. Run `CRMLight.exe`
         
         ## 📝 Changes
         
@@ -398,6 +451,8 @@ jobs:
         prerelease: false
         files: |
           ${{ steps.assets.outputs.MSIX_PATH }}
+          ${{ steps.assets.outputs.ZIP_PATH }}
+          ${{ steps.assets.outputs.SCRIPT_PATH }}
         token: ${{ secrets.GITHUB_TOKEN }}
 
     # Upload artifacts (for workflow debugging)
@@ -405,8 +460,11 @@ jobs:
       uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: msix-package-v${{ steps.version.outputs.VERSION }}
-        path: ${{ steps.assets.outputs.MSIX_PATH }}
+        name: release-v${{ steps.version.outputs.VERSION }}
+        path: |
+          ${{ steps.assets.outputs.MSIX_PATH }}
+          ${{ steps.assets.outputs.ZIP_PATH }}
+          ${{ steps.assets.outputs.SCRIPT_PATH }}
         retention-days: 30
 
     # Summary
