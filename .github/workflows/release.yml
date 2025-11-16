@@ -245,18 +245,23 @@ jobs:
         [IO.File]::WriteAllBytes($certPath, $pfxBytes)
         
         Write-Host "📥 Installing certificate to Windows Certificate Store..."
-        # Import to user store with NoRoot (typical for self-signed certs)
+        # Import to BOTH Personal (My) store for signing AND Root store for trust
         # Use password if provided, otherwise empty string (for password-less certs)
         $password = if ($env:CERTIFICATE_PASSWORD) { $env:CERTIFICATE_PASSWORD } else { "" }
-        certutil -user -q -p "$password" -importpfx "$certPath" NoRoot
         
-        if ($LASTEXITCODE -eq 0) {
-          Write-Host "✅ Certificate imported to Windows certificate store"
-          echo "CERT_IMPORTED=true" >> $env:GITHUB_OUTPUT
-        } else {
-          Write-Host "❌ Certificate import failed"
+        # Import to Personal (My) store - needed for signing
+        certutil -user -q -p "$password" -importpfx "My" "$certPath"
+        
+        if ($LASTEXITCODE -ne 0) {
+          Write-Host "❌ Certificate import to Personal store failed"
           exit 1
         }
+        
+        # Also import to Root store for trust (ignore errors if already there)
+        certutil -user -q -p "$password" -importpfx "Root" "$certPath" | Out-Null
+        
+        Write-Host "✅ Certificate imported to Windows certificate stores"
+        echo "CERT_IMPORTED=true" >> $env:GITHUB_OUTPUT
 
     # Build and sign MSIX package (production approach)
     - name: Build and Sign MSIX Package
