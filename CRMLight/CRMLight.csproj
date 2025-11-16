@@ -45,8 +45,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- App Icon - Cool Runners -->
-        <MauiIcon Include="Resources\AppIcon\appicon.ico" Color="#FF6B7D" />
+        <!-- App Icon - Cool Runners (SVG for proper MSIX packaging) -->
+        <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#FF6B7D" />
 
         <!-- Splash Screen with Club Colors -->
         <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#FF6B7D" BaseSize="128,128" />
