@@ -31,7 +31,7 @@ jobs:
       Solution_Name: CRMLight\CRMLight.sln
       Project_Path: CRMLight\CRMLight.csproj
       Configuration: Release
-      Platform: x64
+      RuntimeIdentifier: win-x64
 
     steps:
     - name: Checkout
@@ -166,7 +166,15 @@ jobs:
 
     # Restore NuGet packages
     - name: Restore Dependencies
-      run: dotnet restore ${{ env.Solution_Name }}
+      shell: pwsh
+      run: |
+        # Restore solution first (without runtime)
+        dotnet restore ${{ env.Solution_Name }}
+        
+        # Restore MAUI project with win-x64 runtime for MSIX packaging
+        dotnet restore ${{ env.Project_Path }} -r ${{ env.RuntimeIdentifier }}
+        
+        Write-Host "✅ Dependencies restored"
 
     # Enable MSIX packaging
     - name: Enable MSIX Packaging
@@ -239,7 +247,7 @@ jobs:
         $msbuildArgs = @(
           $env:Project_Path
           "/p:Configuration=$env:Configuration"
-          "/p:Platform=$env:Platform"
+          "/p:RuntimeIdentifier=$env:RuntimeIdentifier"
           "/p:UapAppxPackageBuildMode=SideloadOnly"
           "/p:AppxBundle=Never"
           "/p:GenerateAppxPackageOnBuild=true"
