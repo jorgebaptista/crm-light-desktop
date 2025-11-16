@@ -427,3 +427,5 @@ credentials.json
 *.env
 
 nul
+
+optimizations/
