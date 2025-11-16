@@ -240,9 +240,16 @@ jobs:
           exit 0
         }
         $pfxBytes = [System.Convert]::FromBase64String($env:CERTIFICATE_BASE64)
+        
+        # Save to both workspace root AND project directory
         $certPath = "GitHubActions.pfx"
         [IO.File]::WriteAllBytes($certPath, $pfxBytes)
-        Write-Host "✅ Certificate decoded to: $certPath"
+        Write-Host "✅ Certificate saved to workspace: $certPath"
+        
+        # Also copy to project directory where MSBuild looks for it
+        $projectCertPath = "CRMLight\GitHubActions.pfx"
+        [IO.File]::WriteAllBytes($projectCertPath, $pfxBytes)
+        Write-Host "✅ Certificate copied to project: $projectCertPath"
 
     # Build MSIX package
     - name: Build MSIX Package
@@ -274,14 +281,17 @@ jobs:
         
         Write-Host "✅ MSIX package published"
 
-    # Remove certificate
+    # Remove certificate files
     - name: Remove Certificate
       if: always()
       shell: pwsh
       run: |
-        if (Test-Path "GitHubActions.pfx") {
-          Remove-Item "GitHubActions.pfx" -Force
-          Write-Host "✅ Certificate removed"
+        $certPaths = @("GitHubActions.pfx", "CRMLight\GitHubActions.pfx")
+        foreach ($certPath in $certPaths) {
+          if (Test-Path $certPath) {
+            Remove-Item $certPath -Force
+            Write-Host "✅ Removed: $certPath"
+          }
         }
 
     # Find and rename MSIX package
