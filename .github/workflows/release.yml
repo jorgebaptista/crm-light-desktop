@@ -191,8 +191,9 @@ jobs:
         }
         
         # Remove WindowsPackageType=None if it exists
-        if ($propertyGroup.WindowsPackageType) {
-          $propertyGroup.RemoveChild($propertyGroup.WindowsPackageType)
+        $windowsPackageType = $propertyGroup.SelectSingleNode("WindowsPackageType")
+        if ($windowsPackageType) {
+          $propertyGroup.RemoveChild($windowsPackageType) | Out-Null
         }
         
         # Update version info
