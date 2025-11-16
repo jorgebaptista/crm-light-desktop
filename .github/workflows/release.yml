@@ -245,30 +245,28 @@ jobs:
     - name: Build MSIX Package
       shell: pwsh
       run: |
-        Write-Host "🔨 Building MSIX package..."
+        Write-Host "🔨 Publishing MSIX package..."
         
         $publishArgs = @(
           "publish"
           $env:Project_Path
-          "-c"
-          $env:Configuration
           "-f"
           "net9.0-windows10.0.19041.0"
-          "-r"
-          $env:RuntimeIdentifier
-          "/p:GenerateAppxPackageOnBuild=true"
-          "/p:AppxPackageSigningEnabled=false"
-          "/p:UapAppxPackageBuildMode=SideloadOnly"
+          "-c"
+          $env:Configuration
+          "-p:RuntimeIdentifierOverride=$($env:RuntimeIdentifier)"
         )
         
+        # Add certificate if available (optional for testing)
         if (Test-Path "GitHubActions.pfx") {
-          $publishArgs += "/p:AppxPackageSigningEnabled=true"
-          $publishArgs += "/p:PackageCertificateKeyFile=GitHubActions.pfx"
+          Write-Host "📜 Using certificate for signing"
+          $publishArgs += "-p:AppxPackageSigningEnabled=true"
+          $publishArgs += "-p:PackageCertificateKeyFile=GitHubActions.pfx"
         }
         
         dotnet @publishArgs
         
-        Write-Host "✅ MSIX package built"
+        Write-Host "✅ MSIX package published"
 
     # Remove certificate
     - name: Remove Certificate
@@ -285,37 +283,34 @@ jobs:
       id: assets
       shell: pwsh
       run: |
-        # Search in both common locations
-        $searchPaths = @(
-          "CRMLight/bin/$env:Configuration/net9.0-windows10.0.19041.0/$env:RuntimeIdentifier/publish",
-          "CRMLight/bin/$env:Configuration/net9.0-windows10.0.19041.0/$env:RuntimeIdentifier",
-          "AppPackages"
-        )
+        Write-Host "📦 Locating MSIX package..."
+
+        $appPackagesPath = "CRMLight/bin/$env:Configuration/net9.0-windows10.0.19041.0/$env:RuntimeIdentifier/AppPackages"
         
-        $msixFiles = @()
-        foreach ($path in $searchPaths) {
-          if (Test-Path $path) {
-            $found = Get-ChildItem -Path $path -Filter "*.msix" -Recurse -ErrorAction SilentlyContinue
-            if ($found) {
-              $msixFiles += $found
-              Write-Host "Found MSIX in: $path"
-              break
-            }
-          }
-        }
+        Write-Host "  Searching in: $appPackagesPath"
         
-        if ($msixFiles.Count -eq 0) {
-          Write-Error "No MSIX package found! Searched in: $($searchPaths -join ', ')"
+        if (-not (Test-Path $appPackagesPath)) {
+          Write-Host "❌ AppPackages directory not found at: $appPackagesPath"
           exit 1
         }
         
-        $msix = $msixFiles[0]
+        $msixFile = Get-ChildItem -Path $appPackagesPath -Filter "*.msix" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        
+        if (-not $msixFile) {
+          Write-Host "❌ No MSIX file found in AppPackages"
+          Get-ChildItem -Path $appPackagesPath -Recurse | ForEach-Object { Write-Host "  Found: $($_.FullName)" }
+          exit 1
+        }
+        
+        Write-Host "  ✅ Found MSIX: $($msixFile.FullName)"
+        
+        # Rename to release-friendly name
         $version = "${{ steps.version.outputs.VERSION }}"
         $newName = "CRMLight-v$version-x64.msix"
-        $newPath = Join-Path $msix.DirectoryName $newName
+        $newPath = Join-Path (Split-Path $msixFile.FullName) $newName
         
-        Move-Item $msix.FullName $newPath -Force
-        Write-Host "✅ Renamed MSIX: $newName"
+        Move-Item $msixFile.FullName $newPath -Force
+        Write-Host "✅ Renamed to: $newName"
         
         echo "MSIX_PATH=$newPath" >> $env:GITHUB_OUTPUT
         echo "MSIX_NAME=$newName" >> $env:GITHUB_OUTPUT
