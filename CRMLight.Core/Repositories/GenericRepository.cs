@@ -1,4 +1,5 @@
 using CRMLight.Core.Data;
+using CRMLight.Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 
@@ -22,9 +23,9 @@ namespace CRMLight.Core.Repositories
         public async Task<T?> GetByIdUntrackedAsync(int id)
         {
             var idProperty = typeof(T).GetProperty("ID");
-            if (idProperty == null) return null;
-
-            return await _dbSet.AsNoTracking()
+            return idProperty == null
+                ? null
+                : await _dbSet.AsNoTracking()
                 .FirstOrDefaultAsync(e => EF.Property<int>(e, "ID") == id);
         }
 
@@ -57,15 +58,53 @@ namespace CRMLight.Core.Repositories
             return (entity, true);
         }
 
+        /// <summary>
+        /// Deletes an entity. If entity implements ISoftDeletable, performs soft delete.
+        /// Otherwise, performs hard delete.
+        /// </summary>
         public async Task<T?> DeleteAsync(int id)
         {
             var entity = await GetByIdAsync(id);
             if (entity != null)
             {
-                _dbSet.Remove(entity);
+                if (entity is ISoftDeletable softDeletable)
+                {
+                    // Soft delete: set deletion timestamp
+                    softDeletable.DeletedAt = DateTime.UtcNow;
+                    softDeletable.DeletedBy = "System"; // TODO: Get from auth context when available
+                    _dbSet.Update(entity);
+                }
+                else
+                {
+                    // Hard delete for non-soft-deletable entities
+                    _dbSet.Remove(entity);
+                }
                 await _context.SaveChangesAsync();
             }
             return entity;
+        }
+
+        /// <summary>
+        /// Restores a soft-deleted entity (if it implements ISoftDeletable).
+        /// </summary>
+        public async Task<T?> RestoreAsync(int id)
+        {
+            // Need to query with IgnoreQueryFilters to find soft-deleted records
+            var entity = await _dbSet
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(e => EF.Property<int>(e, "ID") == id);
+
+            if (entity is ISoftDeletable softDeletable && softDeletable.DeletedAt != null)
+            {
+                // Restore: clear deletion fields
+                softDeletable.DeletedAt = null;
+                softDeletable.DeletedBy = null;
+                _dbSet.Update(entity);
+                await _context.SaveChangesAsync();
+                return entity;
+            }
+
+            return null;
         }
 
         public async Task<bool> ExistsAsync(Expression<Func<T, bool>> predicate)

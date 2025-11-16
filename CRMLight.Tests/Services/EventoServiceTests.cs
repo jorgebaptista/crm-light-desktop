@@ -3,786 +3,268 @@ using CRMLight.Core.Models;
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CRMLight.Tests.Services;
 
-public class EventoServiceTests
+public class EventoServiceTests : IDisposable
 {
-    private static EventoService CreateService(AppDbContext db)
+    private readonly AppDbContext _db;
+    private readonly Microsoft.Data.Sqlite.SqliteConnection _conn;
+
+    public EventoServiceTests()
     {
-        var eventoRepo = new GenericRepository<Evento>(db);
-        var eventoSocioRepo = new GenericRepository<EventoSocio>(db);
-        var eventoClienteRepo = new GenericRepository<EventoCliente>(db);
-        return new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db);
-    }
-
-    #region Basic CRUD Tests
-
-    [Fact]
-    public async Task GetAllEventosAsync_WithNoData_ReturnsEmptyList()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var result = await service.GetAllEventosAsync();
-
-        Assert.Empty(result);
+        (_db, _conn) = TestDbContextFactory.CreateInMemorySqliteDb();
     }
 
     [Fact]
-    public async Task GetAllEventosAsync_WithMultipleEvents_ReturnsAll()
+    public async Task AddPersonParticipantAsync_ReactivatesVoidedParticipant()
     {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
+        var repoEvento = new GenericRepository<Evento>(_db);
+        var txService = new TransactionService(_db, NullLogger<TransactionService>.Instance);
+        var receiptRepo = new GenericRepository<Receipt>(_db);
+        var receiptService = new ReceiptService(_db, receiptRepo, txService, NullLogger<ReceiptService>.Instance);
+        var svc = new EventoService(repoEvento, _db, txService, receiptService, NullLogger<EventoService>.Instance);
 
-        await service.AddEventoAsync(new Evento { TipoEvento = "Event 1", DataEvento = DateTime.Today });
-        await service.AddEventoAsync(new Evento { TipoEvento = "Event 2", DataEvento = DateTime.Today.AddDays(1) });
-        await service.AddEventoAsync(new Evento { TipoEvento = "Event 3", DataEvento = DateTime.Today.AddDays(2) });
+        var ev = await repoEvento.CreateAsync(new Evento { NomeEvento = "Teste", TipoEvento = "Corrida", DataEvento = DateTime.Today });
+        var person = new Person { NomeCompleto = "Joao", Status = PersonStatus.Socio };
+        _db.Persons.Add(person);
+        await _db.SaveChangesAsync();
 
-        var result = await service.GetAllEventosAsync();
-
-        Assert.Equal(3, result.Count);
-    }
-
-    [Fact]
-    public async Task AddEventoAsync_SavesSuccessfully()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = new Evento
+        var oldReceipt = await receiptRepo.CreateAsync(new Receipt
         {
-            TipoEvento = "Test Event",
-            DataEvento = DateTime.Today,
-            PrecoSocio = 1000,
-            PrecoCliente = 1500
+            PersonId = person.ID,
+            AmountCents = 1000,
+            IssueDate = DateTime.Today,
+            Number = "2025-0001",
+            Place = "Club"
+        });
+
+        var existing = new EventoPerson
+        {
+            EventoId = ev.ID,
+            PersonId = person.ID,
+            IsVoided = true,
+            VoidedReason = "Teste",
+            ReceiptId = oldReceipt.ID
         };
+        _db.EventoPersons.Add(existing);
+        await _db.SaveChangesAsync();
 
-        var result = await service.AddEventoAsync(evento);
+        var result = await svc.AddPersonParticipantAsync(ev.ID, person.ID, receipt: null);
 
-        Assert.NotEqual(0, result.ID);
-        Assert.Equal("Test Event", result.TipoEvento);
+        Assert.False(result.IsVoided);
+        Assert.Equal(existing.Id, result.Id);
+        Assert.Null(result.ReceiptId);
+        Assert.True(result.TransactionId.HasValue);
+        var count = await _db.EventoPersons.CountAsync(ep => ep.EventoId == ev.ID && ep.PersonId == person.ID);
+        Assert.Equal(1, count);
     }
 
     [Fact]
-    public async Task GetEventoByIdAsync_ExistingEvent_ReturnsEvent()
+    public async Task AddPersonParticipantAsync_ReactivatedParticipantUsesNewReceiptWhenProvided()
     {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today });
-
-        var result = await service.GetEventoByIdAsync(evento.ID);
-
-        Assert.NotNull(result);
-        Assert.Equal(evento.ID, result.ID);
-        Assert.Equal("Test", result.TipoEvento);
-    }
-
-    [Fact]
-    public async Task GetEventoByIdAsync_NonExistingEvent_ReturnsNull()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var result = await service.GetEventoByIdAsync(999);
-
-        Assert.Null(result);
-    }
-
-    [Fact]
-    public async Task UpdateEventoAsync_ExistingEvent_UpdatesSuccessfully()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Original", DataEvento = DateTime.Today });
-
-        var allEventos = await service.GetAllEventosAsync();
-        var eventoToUpdate = allEventos.First();
-        eventoToUpdate.TipoEvento = "Updated";
-        eventoToUpdate.PrecoSocio = 2000;
-
-        var (updated, wasUpdated) = await service.UpdateEventoAsync(eventoToUpdate);
-
-        Assert.True(wasUpdated);
-        Assert.Equal("Updated", updated.TipoEvento);
-        Assert.Equal(2000, updated.PrecoSocio);
-    }
-
-    [Fact]
-    public async Task UpdateEventoAsync_NoChanges_ReturnsFalse()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today, PrecoSocio = 1000 });
-
-        var allEventos = await service.GetAllEventosAsync();
-        var eventoToUpdate = allEventos.First();
-
-        var (updated, wasUpdated) = await service.UpdateEventoAsync(eventoToUpdate);
-
-        Assert.False(wasUpdated);
-        Assert.Equal("Test", updated.TipoEvento);
-    }
-
-    [Fact]
-    public async Task DeleteEventoAsync_ExistingEvent_DeletesSuccessfully()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "To Delete", DataEvento = DateTime.Today });
-
-        var deleted = await service.DeleteEventoAsync(evento.ID);
-        var result = await service.GetEventoByIdAsync(evento.ID);
-
-        Assert.NotNull(deleted);
-        Assert.Null(result);
-    }
-
-    [Fact]
-    public async Task DeleteEventoAsync_NonExistingEvent_ReturnsNull()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var deleted = await service.DeleteEventoAsync(999);
-
-        Assert.Null(deleted);
-    }
-
-    #endregion Basic CRUD Tests
-
-    #region Participant Management Tests
-
-    [Fact]
-    public async Task GetSociosForEventoAsync_WithNoParticipants_ReturnsEmptyList()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today });
-
-        var result = await service.GetSociosForEventoAsync(evento.ID);
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public async Task GetClientesForEventoAsync_WithNoParticipants_ReturnsEmptyList()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today });
-
-        var result = await service.GetClientesForEventoAsync(evento.ID);
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public async Task AddSocioToEventoAsync_NewParticipant_AddsSuccessfully()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var socio = new Socio { NomeCompleto = "Test Socio" };
-        db.Socios.Add(socio);
-        var evento = new Evento { TipoEvento = "Test", DataEvento = DateTime.Today };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync();
-
-        await service.AddSocioToEventoAsync(evento.ID, socio.ID);
-        var result = await service.GetSociosForEventoAsync(evento.ID);
-
-        Assert.Single(result);
-        Assert.Equal("Test Socio", result[0].NomeCompleto);
-    }
-
-    [Fact]
-    public async Task AddSocioToEventoAsync_DuplicateParticipant_DoesNotDuplicate()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var socio = new Socio { NomeCompleto = "Test Socio" };
-        db.Socios.Add(socio);
-        var evento = new Evento { TipoEvento = "Test", DataEvento = DateTime.Today };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync();
-
-        await service.AddSocioToEventoAsync(evento.ID, socio.ID);
-        await service.AddSocioToEventoAsync(evento.ID, socio.ID); // Add again
-        var result = await service.GetSociosForEventoAsync(evento.ID);
-
-        Assert.Single(result); // Should only have one
-    }
-
-    [Fact]
-    public async Task AddClienteToEventoAsync_NewParticipant_AddsSuccessfully()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var cliente = new Cliente { NomeCompleto = "Test Cliente" };
-        db.Clientes.Add(cliente);
-        var evento = new Evento { TipoEvento = "Test", DataEvento = DateTime.Today };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync();
-
-        await service.AddClienteToEventoAsync(evento.ID, cliente.ID);
-        var result = await service.GetClientesForEventoAsync(evento.ID);
-
-        Assert.Single(result);
-        Assert.Equal("Test Cliente", result[0].NomeCompleto);
-    }
-
-    [Fact]
-    public async Task AddClienteToEventoAsync_DuplicateParticipant_DoesNotDuplicate()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var cliente = new Cliente { NomeCompleto = "Test Cliente" };
-        db.Clientes.Add(cliente);
-        var evento = new Evento { TipoEvento = "Test", DataEvento = DateTime.Today };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync();
-
-        await service.AddClienteToEventoAsync(evento.ID, cliente.ID);
-        await service.AddClienteToEventoAsync(evento.ID, cliente.ID); // Add again
-        var result = await service.GetClientesForEventoAsync(evento.ID);
-
-        Assert.Single(result); // Should only have one
-    }
-
-    [Fact]
-    public async Task RemoveSocioFromEventoAsync_ExistingParticipant_RemovesSuccessfully()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var socio = new Socio { NomeCompleto = "Test Socio" };
-        db.Socios.Add(socio);
-        var evento = new Evento { TipoEvento = "Test", DataEvento = DateTime.Today };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync();
-
-        await service.AddSocioToEventoAsync(evento.ID, socio.ID);
-        await service.RemoveSocioFromEventoAsync(evento.ID, socio.ID);
-        var result = await service.GetSociosForEventoAsync(evento.ID);
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public async Task RemoveSocioFromEventoAsync_NonExistingParticipant_DoesNothing()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = new Evento { TipoEvento = "Test", DataEvento = DateTime.Today };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync();
-
-        // Should not throw
-        await service.RemoveSocioFromEventoAsync(evento.ID, 999);
-        var result = await service.GetSociosForEventoAsync(evento.ID);
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public async Task RemoveClienteFromEventoAsync_ExistingParticipant_RemovesSuccessfully()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var cliente = new Cliente { NomeCompleto = "Test Cliente" };
-        db.Clientes.Add(cliente);
-        var evento = new Evento { TipoEvento = "Test", DataEvento = DateTime.Today };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync();
-
-        await service.AddClienteToEventoAsync(evento.ID, cliente.ID);
-        await service.RemoveClienteFromEventoAsync(evento.ID, cliente.ID);
-        var result = await service.GetClientesForEventoAsync(evento.ID);
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public async Task RemoveClienteFromEventoAsync_NonExistingParticipant_DoesNothing()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = new Evento { TipoEvento = "Test", DataEvento = DateTime.Today };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync();
-
-        // Should not throw
-        await service.RemoveClienteFromEventoAsync(evento.ID, 999);
-        var result = await service.GetClientesForEventoAsync(evento.ID);
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public async Task ManageParticipants_AddsAndRemovesCorrectly()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        // Create test data
-        var socio = new Socio { NomeCompleto = "Test Socio" };
-        var cliente = new Cliente { NomeCompleto = "Test Cliente" };
-        db.Socios.Add(socio);
-        db.Clientes.Add(cliente);
-
-        var evento = new Evento
+        var repoEvento = new GenericRepository<Evento>(_db);
+        var txService = new TransactionService(_db, NullLogger<TransactionService>.Instance);
+        var receiptRepo = new GenericRepository<Receipt>(_db);
+        var receiptService = new ReceiptService(_db, receiptRepo, txService, NullLogger<ReceiptService>.Instance);
+        var svc = new EventoService(repoEvento, _db, txService, receiptService, NullLogger<EventoService>.Instance);
+
+        var ev = await repoEvento.CreateAsync(new Evento { NomeEvento = "Reativar", TipoEvento = "Prova", DataEvento = DateTime.Today });
+        var person = new Person { NomeCompleto = "Maria", Status = PersonStatus.Cliente };
+        _db.Persons.Add(person);
+        await _db.SaveChangesAsync();
+
+        var existing = new EventoPerson { EventoId = ev.ID, PersonId = person.ID, IsVoided = true };
+        _db.EventoPersons.Add(existing);
+        await _db.SaveChangesAsync();
+
+        var newReceipt = await receiptRepo.CreateAsync(new Receipt
         {
-            TipoEvento = "Test Event",
-            DataEvento = DateTime.Today,
-            PrecoSocio = 1000,
-            PrecoCliente = 1500
+            PersonId = person.ID,
+            AmountCents = 2000,
+            IssueDate = DateTime.Today,
+            Number = "2025-0002",
+            Place = "Club"
+        });
+
+        var result = await svc.AddPersonParticipantAsync(ev.ID, person.ID, newReceipt);
+
+        Assert.False(result.IsVoided);
+        Assert.Equal(newReceipt.ID, result.ReceiptId);
+        Assert.True(result.TransactionId.HasValue);
+    }
+
+    [Fact]
+    public async Task GetEventTransactionsAsync_Notes_IncludeVoidedReasons()
+    {
+        var repoEvento = new GenericRepository<Evento>(_db);
+        var txService = new TransactionService(_db, NullLogger<TransactionService>.Instance);
+        var receiptRepo = new GenericRepository<Receipt>(_db);
+        var receiptService = new ReceiptService(_db, receiptRepo, txService, NullLogger<ReceiptService>.Instance);
+        var svc = new EventoService(repoEvento, _db, txService, receiptService, NullLogger<EventoService>.Instance);
+
+        var ev = await repoEvento.CreateAsync(new Evento { NomeEvento = "Evento", TipoEvento = "Corrida", DataEvento = DateTime.Today });
+        var p = new Person { NomeCompleto = "Ana", Status = PersonStatus.Cliente };
+        _db.Persons.Add(p);
+        await _db.SaveChangesAsync();
+
+        var txPart = new Transaction { TransactionDate = DateTime.Today, Type = TransactionType.EventIncome, Description = "Registo", IncomeCents = 1000, EventoId = ev.ID, PersonId = p.ID };
+        _db.Transactions.Add(txPart);
+        await _db.SaveChangesAsync();
+        var ep = new EventoPerson { EventoId = ev.ID, PersonId = p.ID, TransactionId = txPart.ID, IsVoided = true, VoidedReason = "Desistiu" };
+        _db.EventoPersons.Add(ep);
+
+        var lanc = new EventoLancamento { EventoId = ev.ID, Nome = "Patrocínio", Detalhes = "Empresa X", Receita = 2000, Despesa = 0, DataLancamento = DateTime.Today, IsVoided = true, VoidedReason = "Erro" };
+        _db.EventoLancamentos.Add(lanc);
+        await _db.SaveChangesAsync();
+        var txIncome = new Transaction { TransactionDate = lanc.DataLancamento, Type = TransactionType.EventIncome, Description = lanc.Nome, IncomeCents = lanc.Receita, EventoLancamentoId = lanc.ID, EventoId = ev.ID };
+        _db.Transactions.Add(txIncome);
+        await _db.SaveChangesAsync();
+
+        var list = await svc.GetEventTransactionsAsync(ev.ID);
+
+        var partRow = list.FirstOrDefault(t => t.Type == "Participant");
+        Assert.NotNull(partRow);
+        Assert.Equal("Desistiu", partRow!.Notes);
+
+        var incomeRow = list.FirstOrDefault(t => t.Type == "Income");
+        Assert.NotNull(incomeRow);
+        Assert.Contains("Empresa X", incomeRow!.Notes);
+        Assert.Contains("Erro", incomeRow.Notes);
+    }
+
+    [Fact]
+    public async Task GetEventTransactionsAsync_IncomeIncludesReceiptInfo()
+    {
+        var repoEvento = new GenericRepository<Evento>(_db);
+        var txService = new TransactionService(_db, NullLogger<TransactionService>.Instance);
+        var receiptRepo = new GenericRepository<Receipt>(_db);
+        var receiptService = new ReceiptService(_db, receiptRepo, txService, NullLogger<ReceiptService>.Instance);
+        var svc = new EventoService(repoEvento, _db, txService, receiptService, NullLogger<EventoService>.Instance);
+
+        var ev = await repoEvento.CreateAsync(new Evento { NomeEvento = "Serviço", TipoEvento = "Doação", DataEvento = DateTime.Today });
+        var donor = new Person { NomeCompleto = "Empresa XYZ", Status = PersonStatus.Cliente, Email = "contato@example.invalid", NIF = "123456789" };
+        _db.Persons.Add(donor);
+        await _db.SaveChangesAsync();
+
+        var receipt = await receiptRepo.CreateAsync(new Receipt
+        {
+            PersonId = donor.ID,
+            AmountCents = 5000,
+            IssueDate = DateTime.Today,
+            Number = "2025-0500",
+            Reference = "Patrocínio",
+            Place = "Sede"
+        });
+
+        var attachment = new Attachment
+        {
+            Type = AttachmentType.Receipt,
+            FileName = "recibo.pdf",
+            FilePath = "C:\\temp\\recibo.pdf",
+            ContentType = "application/pdf",
+            FileSizeBytes = 128,
+            CreatedUtc = DateTime.UtcNow,
+            ReceiptId = receipt.ID
         };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync();
+        _db.Attachments.Add(attachment);
+        await _db.SaveChangesAsync();
 
-        // Add participants
-        await service.AddSocioToEventoAsync(evento.ID, socio.ID);
-        await service.AddClienteToEventoAsync(evento.ID, cliente.ID);
+        receipt.AttachmentId = attachment.ID;
+        receipt.Attachment = attachment;
+        await receiptRepo.UpdateAsync(receipt);
 
-        // Verify they were added
-        var eventoSocios = await service.GetSociosForEventoAsync(evento.ID);
-        var eventoClientes = await service.GetClientesForEventoAsync(evento.ID);
-
-        Assert.Single(eventoSocios);
-        Assert.Single(eventoClientes);
-        Assert.Equal("Test Socio", eventoSocios.First().NomeCompleto);
-        Assert.Equal("Test Cliente", eventoClientes.First().NomeCompleto);
-
-        // Remove participants
-        await service.RemoveSocioFromEventoAsync(evento.ID, socio.ID);
-        await service.RemoveClienteFromEventoAsync(evento.ID, cliente.ID);
-
-        // Verify they were removed
-        var emptyEventoSocios = await service.GetSociosForEventoAsync(evento.ID);
-        var emptyEventoClientes = await service.GetClientesForEventoAsync(evento.ID);
-
-        Assert.Empty(emptyEventoSocios);
-        Assert.Empty(emptyEventoClientes);
-    }
-
-    [Fact]
-    public async Task ManageParticipants_MultipleParticipants_WorksCorrectly()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var socio1 = new Socio { NomeCompleto = "Socio 1" };
-        var socio2 = new Socio { NomeCompleto = "Socio 2" };
-        var socio3 = new Socio { NomeCompleto = "Socio 3" };
-        db.Socios.AddRange(socio1, socio2, socio3);
-
-        var evento = new Evento { TipoEvento = "Test", DataEvento = DateTime.Today };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync();
-
-        await service.AddSocioToEventoAsync(evento.ID, socio1.ID);
-        await service.AddSocioToEventoAsync(evento.ID, socio2.ID);
-        await service.AddSocioToEventoAsync(evento.ID, socio3.ID);
-
-        var result = await service.GetSociosForEventoAsync(evento.ID);
-
-        Assert.Equal(3, result.Count);
-        Assert.Contains(result, s => s.NomeCompleto == "Socio 1");
-        Assert.Contains(result, s => s.NomeCompleto == "Socio 2");
-        Assert.Contains(result, s => s.NomeCompleto == "Socio 3");
-    }
-
-    #endregion Participant Management Tests
-
-    #region EventoTipo Tests
-
-    [Fact]
-    public async Task GetAllEventoTiposAsync_WithNoData_ReturnsEmptyList()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var result = await service.GetAllEventoTiposAsync();
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public async Task GetAllEventoTiposAsync_WithData_ReturnsOrderedList()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        await service.EnsureEventoTipoExistsAsync("Zebra");
-        await service.EnsureEventoTipoExistsAsync("Apple");
-        await service.EnsureEventoTipoExistsAsync("Banana");
-
-        var result = await service.GetAllEventoTiposAsync();
-
-        Assert.Equal(3, result.Count);
-        Assert.Equal("Apple", result[0]);
-        Assert.Equal("Banana", result[1]);
-        Assert.Equal("Zebra", result[2]);
-    }
-
-    [Fact]
-    public async Task EnsureEventoTipoExistsAsync_NewTipo_CreatesSuccessfully()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        await service.EnsureEventoTipoExistsAsync("Treino");
-        var result = await service.GetAllEventoTiposAsync();
-
-        Assert.Single(result);
-        Assert.Equal("Treino", result[0]);
-    }
-
-    [Fact]
-    public async Task EnsureEventoTipoExistsAsync_ExistingTipo_DoesNotDuplicate()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        await service.EnsureEventoTipoExistsAsync("Treino");
-        await service.EnsureEventoTipoExistsAsync("Treino"); // Add again
-        await service.EnsureEventoTipoExistsAsync("treino"); // Different case
-        var result = await service.GetAllEventoTiposAsync();
-
-        Assert.Single(result); // Should only have one
-    }
-
-    [Fact]
-    public async Task EnsureEventoTipoExistsAsync_NullOrWhitespace_DoesNothing()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        await service.EnsureEventoTipoExistsAsync(null);
-        await service.EnsureEventoTipoExistsAsync("");
-        await service.EnsureEventoTipoExistsAsync("   ");
-        var result = await service.GetAllEventoTiposAsync();
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public async Task EnsureEventoTipoExistsAsync_TrimsWhitespace()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        await service.EnsureEventoTipoExistsAsync("  Treino  ");
-        var result = await service.GetAllEventoTiposAsync();
-
-        Assert.Single(result);
-        Assert.Equal("Treino", result[0]); // Should be trimmed
-    }
-
-    #endregion EventoTipo Tests
-
-    #region Lancamento Tests
-
-    [Fact]
-    public async Task GetLancamentosAsync_WithNoData_ReturnsEmptyList()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today });
-
-        var result = await service.GetLancamentosAsync(evento.ID);
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public async Task AddLancamentoAsync_SavesSuccessfully()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today });
-
-        var lancamento = new EventoLancamento
+        var lanc = new EventoLancamento
         {
-            EventoId = evento.ID,
-            Nome = "Test Lancamento",
+            EventoId = ev.ID,
+            Nome = "Patrocínio Empresa XYZ",
             Receita = 5000,
             Despesa = 0,
-            DataLancamento = DateTime.Today
+            DataLancamento = DateTime.Today,
+            ReceiptId = receipt.ID,
+            ReceiptPersonId = donor.ID
         };
+        _db.EventoLancamentos.Add(lanc);
+        await _db.SaveChangesAsync();
 
-        var result = await service.AddLancamentoAsync(lancamento);
-
-        Assert.NotEqual(0, result.ID);
-        Assert.Equal("Test Lancamento", result.Nome);
-    }
-
-    [Fact]
-    public async Task GetLancamentosAsync_OrdersByDateAndId()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today });
-
-        await service.AddLancamentoAsync(new EventoLancamento
+        var transaction = new Transaction
         {
-            EventoId = evento.ID,
-            Nome = "Third",
-            Receita = 1000,
-            DataLancamento = DateTime.Today.AddDays(2)
-        });
-
-        await service.AddLancamentoAsync(new EventoLancamento
-        {
-            EventoId = evento.ID,
-            Nome = "First",
-            Receita = 1000,
-            DataLancamento = DateTime.Today
-        });
-
-        await service.AddLancamentoAsync(new EventoLancamento
-        {
-            EventoId = evento.ID,
-            Nome = "Second",
-            Receita = 1000,
-            DataLancamento = DateTime.Today.AddDays(1)
-        });
-
-        var result = await service.GetLancamentosAsync(evento.ID);
-
-        Assert.Equal(3, result.Count);
-        Assert.Equal("First", result[0].Nome);
-        Assert.Equal("Second", result[1].Nome);
-        Assert.Equal("Third", result[2].Nome);
-    }
-
-    [Fact]
-    public async Task UpdateLancamentoAsync_ExistingLancamento_UpdatesSuccessfully()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today });
-        await service.AddLancamentoAsync(new EventoLancamento
-        {
-            EventoId = evento.ID,
-            Nome = "Original",
-            Receita = 1000,
-            DataLancamento = DateTime.Today
-        });
-
-        // Get fresh reference to avoid tracking issues
-        var lancamentos = await service.GetLancamentosAsync(evento.ID);
-        var lancamento = lancamentos[0];
-
-        lancamento.Nome = "Updated";
-        lancamento.Receita = 2000;
-
-        var (updated, wasUpdated) = await service.UpdateLancamentoAsync(lancamento);
-
-        Assert.True(wasUpdated);
-        Assert.Equal("Updated", updated.Nome);
-        Assert.Equal(2000, updated.Receita);
-    }
-
-    [Fact]
-    public async Task UpdateLancamentoAsync_NoChanges_ReturnsFalse()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today });
-        var lancamento = await service.AddLancamentoAsync(new EventoLancamento
-        {
-            EventoId = evento.ID,
-            Nome = "Test",
-            Receita = 1000,
-            DataLancamento = DateTime.Today
-        });
-
-        var (updated, wasUpdated) = await service.UpdateLancamentoAsync(lancamento);
-
-        Assert.False(wasUpdated);
-        Assert.Equal("Test", updated.Nome);
-    }
-
-    [Fact]
-    public async Task UpdateLancamentoAsync_NonExistingLancamento_CreatesNew()
-    {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today });
-        var lancamento = new EventoLancamento
-        {
-            ID = 999,
-            EventoId = evento.ID,
-            Nome = "New",
-            Receita = 1000
+            TransactionDate = DateTime.Today,
+            Type = TransactionType.EventIncome,
+            Description = "Patrocínio",
+            IncomeCents = 5000,
+            ExpenseCents = 0,
+            EventoId = ev.ID,
+            EventoLancamentoId = lanc.ID,
+            ReceiptId = receipt.ID,
+            PersonId = donor.ID
         };
+        _db.Transactions.Add(transaction);
+        await _db.SaveChangesAsync();
 
-        var (updated, wasUpdated) = await service.UpdateLancamentoAsync(lancamento);
+        var list = await svc.GetEventTransactionsAsync(ev.ID);
+        var incomeRow = list.First(t => t.Type == "Income");
 
-        Assert.True(wasUpdated);
-        // Note: Service doesn't reset ID, so it keeps the provided ID
-        Assert.Equal(999, updated.ID);
-        Assert.Equal("New", updated.Nome);
+        Assert.Equal(receipt.ID, incomeRow.ReceiptId);
+        Assert.Equal(receipt.Number, incomeRow.ReceiptNumber);
+        Assert.True(incomeRow.HasAttachment);
+        Assert.NotNull(incomeRow.AttachmentPath);
+        Assert.Equal(donor.ID, incomeRow.PersonId);
     }
 
     [Fact]
-    public async Task DeleteLancamentoAsync_ExistingLancamento_DeletesSuccessfully()
+    public async Task GetReceiptIdForLancamentoAsync_ReturnsReceiptId_WhenPresent()
     {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
+        var repoEvento = new GenericRepository<Evento>(_db);
+        var txService = new TransactionService(_db, NullLogger<TransactionService>.Instance);
+        var receiptRepo = new GenericRepository<Receipt>(_db);
+        var receiptService = new ReceiptService(_db, receiptRepo, txService, NullLogger<ReceiptService>.Instance);
+        var svc = new EventoService(repoEvento, _db, txService, receiptService, NullLogger<EventoService>.Instance);
 
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test", DataEvento = DateTime.Today });
-        var lancamento = await service.AddLancamentoAsync(new EventoLancamento
+        var ev = await repoEvento.CreateAsync(new Evento { NomeEvento = "Patrocinio", TipoEvento = "Doacao", DataEvento = DateTime.Today });
+        var receipt = await receiptRepo.CreateAsync(new Receipt
         {
-            EventoId = evento.ID,
-            Nome = "To Delete",
-            Receita = 1000
+            AmountCents = 1500,
+            IssueDate = DateTime.Today,
+            Number = "2025-0100"
         });
 
-        await service.DeleteLancamentoAsync(lancamento.ID);
-        var result = await service.GetLancamentosAsync(evento.ID);
+        var lanc = new EventoLancamento
+        {
+            EventoId = ev.ID,
+            Nome = "Apoio Empresa",
+            Receita = 1500,
+            Despesa = 0,
+            DataLancamento = DateTime.Today,
+            ReceiptId = receipt.ID
+        };
+        _db.EventoLancamentos.Add(lanc);
+        await _db.SaveChangesAsync();
 
-        Assert.Empty(result);
+        var receiptId = await svc.GetReceiptIdForLancamentoAsync(lanc.ID);
+
+        Assert.Equal(receipt.ID, receiptId);
     }
 
     [Fact]
-    public async Task DeleteLancamentoAsync_NonExistingLancamento_DoesNothing()
+    public async Task GetReceiptIdForLancamentoAsync_ReturnsNull_WhenLancamentoMissing()
     {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
+        var repoEvento = new GenericRepository<Evento>(_db);
+        var txService = new TransactionService(_db, NullLogger<TransactionService>.Instance);
+        var receiptRepo = new GenericRepository<Receipt>(_db);
+        var receiptService = new ReceiptService(_db, receiptRepo, txService, NullLogger<ReceiptService>.Instance);
+        var svc = new EventoService(repoEvento, _db, txService, receiptService, NullLogger<EventoService>.Instance);
 
-        // Should not throw
-        await service.DeleteLancamentoAsync(999);
+        var receiptId = await svc.GetReceiptIdForLancamentoAsync(9999);
+
+        Assert.Null(receiptId);
     }
 
-    [Fact]
-    public async Task Lancamentos_CompleteWorkflow_WorksCorrectly()
+    public void Dispose()
     {
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-        var service = CreateService(db);
-
-        var evento = await service.AddEventoAsync(new Evento { TipoEvento = "Test Event", DataEvento = DateTime.Today });
-
-        // Add multiple lancamentos
-        var receita1 = await service.AddLancamentoAsync(new EventoLancamento
-        {
-            EventoId = evento.ID,
-            Nome = "Inscrições",
-            Receita = 50000,
-            Despesa = 0
-        });
-
-        var receita2 = await service.AddLancamentoAsync(new EventoLancamento
-        {
-            EventoId = evento.ID,
-            Nome = "Patrocínio",
-            Receita = 30000,
-            Despesa = 0
-        });
-
-        var despesa1 = await service.AddLancamentoAsync(new EventoLancamento
-        {
-            EventoId = evento.ID,
-            Nome = "Medalhas",
-            Receita = 0,
-            Despesa = 20000
-        });
-
-        var despesa2 = await service.AddLancamentoAsync(new EventoLancamento
-        {
-            EventoId = evento.ID,
-            Nome = "Autocarro",
-            Receita = 0,
-            Despesa = 15000
-        });
-
-        // Get all lancamentos
-        var lancamentos = await service.GetLancamentosAsync(evento.ID);
-
-        Assert.Equal(4, lancamentos.Count);
-
-        // Calculate balance
-        var totalReceita = lancamentos.Sum(l => l.Receita);
-        var totalDespesa = lancamentos.Sum(l => l.Despesa);
-        var saldo = totalReceita - totalDespesa;
-
-        Assert.Equal(80000, totalReceita); // 50000 + 30000
-        Assert.Equal(35000, totalDespesa); // 20000 + 15000
-        Assert.Equal(45000, saldo);
-
-        // Update one lancamento
-        receita1.Receita = 55000;
-        await service.UpdateLancamentoAsync(receita1);
-
-        // Delete one lancamento
-        await service.DeleteLancamentoAsync(despesa2.ID);
-
-        // Verify final state
-        var finalLancamentos = await service.GetLancamentosAsync(evento.ID);
-        Assert.Equal(3, finalLancamentos.Count);
-
-        var finalReceita = finalLancamentos.Sum(l => l.Receita);
-        var finalDespesa = finalLancamentos.Sum(l => l.Despesa);
-
-        Assert.Equal(85000, finalReceita); // 55000 + 30000
-        Assert.Equal(20000, finalDespesa); // Only medalhas
+        _db.Dispose();
+        _conn.Dispose();
     }
-
-    #endregion Lancamento Tests
 }

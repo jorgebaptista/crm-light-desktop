@@ -1,12 +1,13 @@
-﻿using System.Text;
-using CRMLight.Core.Models;
+﻿using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Core.Utils;
+using CRMLight.Services.Env;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using QuestPDF.Fluent;
-using QColors = QuestPDF.Helpers.Colors;
 using QuestPDF.Infrastructure;
+using System.Text;
+using QColors = QuestPDF.Helpers.Colors;
 
 namespace CRMLight.Services.Pdf;
 
@@ -15,10 +16,9 @@ public class ReceiptPdfService(
     CRMLight.Services.Env.ClubProfileSettingsStore clubStore,
     IStringLocalizer<CRMLight.Resources.Strings> localizer,
     ILogger<ReceiptPdfService>? logger = null,
-    CRMLight.Services.Env.PathRules? paths = null)
+    CRMLight.Services.Env.PathRules? paths = null) : IReceiptPdfService
 {
     public record ReceiptRequest(
-        Socio Socio,
         int AmountCents,
         string Reference,
         string Place,
@@ -29,7 +29,8 @@ public class ReceiptPdfService(
         string? StampImagePath = null,
         string? FooterNote = null,
         string? WatermarkText = null,
-        string? VoidMotive = null);
+        string? VoidMotive = null,
+        Person? Person = null);
 
     private readonly IDatabasePathProvider _dbPathProvider = dbPathProvider;
     private readonly CRMLight.Services.Env.ClubProfileSettingsStore _clubStore = clubStore;
@@ -39,6 +40,9 @@ public class ReceiptPdfService(
 
     public async Task<string> GenerateSocioReceiptAsync(ReceiptRequest request, CancellationToken ct = default)
     {
+        if (request.Person == null)
+            throw new ArgumentException("Person is required", nameof(request));
+
         QuestPDF.Settings.License = LicenseType.Community;
         QuestPDF.Settings.EnableDebugging = false; // Disable debug borders
 
@@ -46,13 +50,13 @@ public class ReceiptPdfService(
         var baseDir = _dbPathProvider.GetDatabaseDirectory();
         var anexosDir = _paths.GetReceiptsDir(request.IssueDate.Year);
 
-        var safeName = SanitizeFileName(request.Socio.NomeCompleto);
+        var safeName = SanitizeFileName(request.Person.NomeCompleto);
         var receiptIdPart = request.ReceiptId.HasValue ? $"_R{request.ReceiptId.Value}" : "";
         var suffix = !string.IsNullOrWhiteSpace(request.WatermarkText) ? "_ANULADO" : "";
-        var fileName = $"Recibo_Socio{request.Socio.ID}_{safeName}{receiptIdPart}_{request.IssueDate:yyyyMMdd_HHmmss}{suffix}.pdf";
+        var fileName = $"Recibo_Person{request.Person.ID}_{safeName}{receiptIdPart}_{request.IssueDate:yyyyMMdd_HHmmss}{suffix}.pdf";
         var filePath = Path.Combine(anexosDir, fileName);
 
-        _logger?.LogInformation("Generating receipt PDF for socio {SocioId} at {FilePath}", request.Socio.ID, filePath);
+        _logger?.LogInformation("Generating receipt PDF for person {PersonId} at {FilePath}", request.Person.ID, filePath);
 
         // Build document
         var euroFormatted = MoneyUtils.FormatEuro(request.AmountCents);
@@ -172,7 +176,7 @@ public class ReceiptPdfService(
 
                 if (!string.IsNullOrWhiteSpace(request.WatermarkText))
                 {
-                    page.Background().AlignCenter().AlignMiddle().Rotate(-30).Text(request.WatermarkText!)
+                    page.Foreground().AlignCenter().AlignMiddle().Rotate(-30).Text(request.WatermarkText!)
                         .FontSize(96)
                         .Bold()
                         .FontColor(QColors.Grey.Lighten2);
@@ -183,7 +187,7 @@ public class ReceiptPdfService(
                     // Logo left
                     row.ConstantItem(headerLogoWidth).AlignLeft().AlignMiddle().Element(e =>
                     {
-                        var logoPath = _clubStore.GetPackagedLogoPath();
+                        var logoPath = ClubProfileSettingsStore.GetPackagedLogoPath();
                         if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
                         {
                             e.Image(logoPath).FitWidth();
@@ -235,9 +239,9 @@ public class ReceiptPdfService(
                         col.Item().PaddingBottom(fieldGap);
                     }
 
-                    Line(receivedFromLabel, request.Socio.NomeCompleto);
-                    Line(addressLabel, request.Socio.Morada ?? string.Empty);
-                    Line(taxShortLabel, request.Socio.NIF ?? string.Empty);
+                    Line(receivedFromLabel, request.Person.NomeCompleto);
+                    Line(addressLabel, request.Person.Morada ?? string.Empty);
+                    Line(taxShortLabel, request.Person.NIF ?? string.Empty);
                     // Capitalize the first letter of amount label (e.g., "A quantia de")
                     var amountLabelCap = !string.IsNullOrEmpty(amountTextLabel) ? char.ToUpper(amountTextLabel[0]) + amountTextLabel[1..] : amountTextLabel;
                     Line(amountLabelCap, amountText);
@@ -342,5 +346,11 @@ public class ReceiptPdfService(
         foreach (var ch in input)
             sb.Append(invalid.Contains(ch) ? '_' : ch);
         return sb.ToString();
+    }
+
+    public async Task<string> GeneratePersonReceiptAsync(ReceiptRequest request, CancellationToken ct = default)
+    {
+        // Both methods now use Person directly - just delegate
+        return await GenerateSocioReceiptAsync(request, ct);
     }
 }

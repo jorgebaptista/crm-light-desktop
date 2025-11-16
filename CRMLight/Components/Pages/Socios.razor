@@ -1,21 +1,33 @@
 @page "/socios"
-@inject CRMLight.Core.ViewModels.SociosViewModel ViewModel
+@inject CRMLight.Core.ViewModels.PersonsViewModel ViewModel
 @inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject NavigationManager Nav
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components
 @using Microsoft.Extensions.Logging
+@using CRMLight.Core.Models
 @inject CRMLight.Services.BirthdayMessageService BirthdayMessageService
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
-@inject CRMLight.Core.Services.SocioService SocioService
+@inject CRMLight.Core.Services.PersonService PersonService
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
+@inject CRMLight.Services.CsvExportService CsvExportService
 @using System.Diagnostics
 @using Microsoft.Maui.ApplicationModel
 @using CRMLight.Core.Utils
+@using System.Text
+@using System.IO
 
 <div class="d-flex align-center justify-end mb-2">
+    <MudButton Color="Color.Primary" 
+               Variant="Variant.Filled" 
+               StartIcon="@Icons.Material.Filled.FileDownload"
+               OnClick="ExportCsv"
+               Disabled="@(!ViewModel.PersonsFiltered.Any())"
+               Class="me-2">
+        @L["ExportCsv"]
+    </MudButton>
     <MudChip T="string" Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small" Class="me-2">@L["FilterBirthdaysOnly"]</MudChip>
     <MudTooltip Text="@L["BirthdaysThisWeek"]">
         <MudSwitch Value="ViewModel.ShowBirthdaysThisWeek"
@@ -26,17 +38,22 @@
 </div>
 
 
-<CrudPage TEntity="Socio"
-          Items="@ViewModel.SociosFiltered"
-          OnLoad="@LoadSocios"
-          OnAdd="@AddSocio"
-          OnUpdate="@UpdateSocio"
-          OnDelete="@DeleteSocio"
-          GetId="@(s => s.ID)"
-          GetDisplayName="@(s => s.NomeCompleto)"
-          GetSearchableFields="@CRMLight.Core.Utils.SearchUtils.SocioFields"
-          DefaultSortBy="@(new Func<Socio, object>(s => IsBirthdayToday(s) ? 0 : 1))"
-          RowClass="@GetSocioRowClass"
+<CrudPage TEntity="Person"
+          Items="@ViewModel.PersonsFiltered"
+          OnLoad="@LoadPersons"
+          OnAdd="@AddPerson"
+          OnUpdate="@UpdatePerson"
+          OnDelete="@DeletePerson"
+          GetId="@(p => p.ID)"
+          GetDisplayName="@(p => p.NomeCompleto)"
+          GetSearchableFields="@CRMLight.Core.Utils.SearchUtils.PersonFields"
+          DefaultSortBy="@(new Func<Person, object>(p => {
+              if (!p.DataNascimento.HasValue) return 1;
+              var d = p.DataNascimento.Value;
+              var today = DateTime.Today;
+              return (d.Month == today.Month && d.Day == today.Day) ? 0 : 1;
+          }))"
+          RowClass="@GetPersonRowClass"
           Title="@L["MembersManagement"]"
           Subtitle="@L["ManageMemberInformation"]"
           AddButtonText="@L["AddMember"]"
@@ -49,13 +66,13 @@
           AddSuccessMessage="@L["MemberAddedSuccessfully"]"
           UpdateSuccessMessage="@L["MemberUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["MemberDeletedSuccessfully"]"
-          CurrentEntity="currentSocio"
+          CurrentEntity="currentPerson"
           CurrentEntityChanged="OnCurrentEntityChanged"
           @ref="crudPageRef">
     <AfterSearch>
         @if (ViewModel.ShowBirthdaysThisWeek)
         {
-            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-2" Style="cursor: pointer;" @onclick="@(() => OnBirthdaysWeekToggled(false))">
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-2 cursor-pointer" @onclick="@(() => OnBirthdaysWeekToggled(false))">
                 <MudIcon Icon="@Icons.Material.Filled.Cake" Class="me-2" />
                 @L["BirthdayFilterActiveInfo"]
             </MudAlert>
@@ -63,41 +80,42 @@
     </AfterSearch>
     <TableHeaders>
         <MudTh>
-            <MudTableSortLabel T="Socio" SortBy="s => s.ID">@L["ID"]</MudTableSortLabel>
+            <MudTableSortLabel T="Person" SortBy="p => p.ID">@L["ID"]</MudTableSortLabel>
         </MudTh>
         <MudTh>
-            <MudTableSortLabel T="Socio" SortBy="s => s.NomeCompleto">@L["FullName"]</MudTableSortLabel>
+            <MudTableSortLabel T="Person" SortBy="p => p.NomeCompleto">@L["FullName"]</MudTableSortLabel>
         </MudTh>
         <MudTh>
-            <MudTableSortLabel T="Socio" SortBy="s => s.DataNascimento">@L["BirthDate"]</MudTableSortLabel>
+            <MudTableSortLabel T="Person" SortBy="p => p.Status">@L["Status"]</MudTableSortLabel>
         </MudTh>
         <MudTh>
-            <MudTableSortLabel T="Socio" SortBy="s => s.Telemovel">@L["Phone"]</MudTableSortLabel>
+            <MudTableSortLabel T="Person" SortBy="p => p.DataNascimento">@L["BirthDate"]</MudTableSortLabel>
         </MudTh>
         <MudTh>
-            <MudTableSortLabel T="Socio" SortBy="s => s.DataVencimentoQuotas">@L["FeeDueDate"]</MudTableSortLabel>
+            <MudTableSortLabel T="Person" SortBy="p => p.Telemovel">@L["Phone"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Person" SortBy="p => p.DataVencimentoQuotas">@L["FeeDueDate"]</MudTableSortLabel>
         </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
         <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => crudPageRef?.ToggleExpand(context.ID))" />
-        <MudTd DataLabel="@L["FullName"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+        <MudTd DataLabel="@L["FullName"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             <MudText Class="fw-semibold">
                 @context.NomeCompleto
-                @if (IsBirthdayToday(context))
-                {
-                    <MudIcon Icon="@Icons.Material.Filled.Cake" Color="Color.Secondary" Class="ms-1" />
-                }
+                <BirthdayIndicator BirthDate="@context.DataNascimento" />
             </MudText>
         </MudTd>
-        <MudTd DataLabel="@L["BirthDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+        <MudTd DataLabel="@L["Status"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            <PersonStatusChip Status="context.Status" />
+        </MudTd>
+        <MudTd DataLabel="@L["BirthDate"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             @(context.DataNascimento?.ToString("dd/MM/yyyy"))
         </MudTd>
-        <MudTd DataLabel="@L["Phone"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
-        <MudTd DataLabel="@L["FeeDueDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
-            <MudChip T="string" Color="@GetQuotaDueDateColor(context)">
-                @(context.DataVencimentoQuotas?.ToString("dd/MM/yyyy"))
-            </MudChip>
+        <MudTd DataLabel="@L["Phone"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
+        <MudTd DataLabel="@L["FeeDueDate"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            <QuotaDueDateChip DueDate="@context.DataVencimentoQuotas" />
         </MudTd>
     </TableRow>
     <ExtraActions Context="context">
@@ -123,12 +141,20 @@
                            OnClick="@(() => OpenRenewDialog(context))" />
         </MudTooltip>
 
+        <MudTooltip Text="@L["DemoteToClient"]" Placement="Placement.Bottom">
+            <MudIconButton Icon="@Icons.Material.Filled.PersonRemove"
+                           Color="Color.Error"
+                           Size="Size.Small"
+                           Disabled="@(context.Status == PersonStatus.Cliente)"
+                           OnClick="@(() => OpenDemoteDialog(context))" />
+        </MudTooltip>
+
         <MudTooltip Text="@L["ViewReceipt"]" Placement="Placement.Bottom">
             <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf"
                            Color="Color.Primary"
                            Size="Size.Small"
                            Disabled="@(!HasAnyReceipt(context.ID))"
-                           OnClick="@(() => OpenLatestReceiptForSocio(context))" />
+                           OnClick="@(() => OpenLatestReceiptForPerson(context))" />
         </MudTooltip>
     </ExtraActions>
     <ExpandableContent>
@@ -136,7 +162,7 @@
             <EntityDetailSectionHeader Label="@L["PersonalInformation"]" Icon="@Icons.Material.Filled.Person" />
 
             <MudItem xs="12" md="4">
-                <EntityDetailField Label="@L["FeeType"]" Value="@L[context.TipoQuota.GetResourceKey()]" />
+                <EntityDetailField Label="@L["FeeType"]" Value="@(context.TipoQuota.HasValue ? L[context.TipoQuota.Value.GetResourceKey()] : L["NotAvailableShort"])" />
             </MudItem>
 
             <MudItem xs="12" md="4">
@@ -169,7 +195,7 @@
                 <EntityDetailField Label="@L["IBAN"]">
                     <ValueContent>
                         <div class="d-flex align-center">
-                            <MudText Typo="Typo.body2" Class="fw-semibold" Style="font-family: monospace; flex-grow: 1;">
+                            <MudText Typo="Typo.body2" Class="fw-semibold font-mono" Style="flex-grow: 1;">
                                 @(!string.IsNullOrEmpty(context.IBAN) ? context.IBAN : L["NotAvailableShort"])
                             </MudText>
                             <CopyIconButton Text="@context.IBAN" />
@@ -181,13 +207,7 @@
             <MudItem xs="12" md="6">
                 <EntityDetailField Label="@L["MembershipStatus"]">
                     <ValueContent>
-                        <MudChip T="string"
-                                 Size="Size.Small"
-                                 Color="@GetMembershipStatusColor(context)"
-                                 Icon="@GetMembershipStatusIcon(context)"
-                                 Style="display: inline-flex; width: auto;">
-                            @GetMembershipStatusText(context)
-                        </MudChip>
+                        <MembershipStatusChip Person="@context" />
                     </ValueContent>
                 </EntityDetailField>
             </MudItem>
@@ -195,7 +215,7 @@
             <EntityDetailSectionHeader Label="@L["Receipts"]" Icon="@Icons.Material.Filled.ReceiptLong" />
             <MudItem xs="12">
                 @{
-                    receiptsBySocioId.TryGetValue(context.ID, out var receipts);
+                    receiptsByPersonId.TryGetValue(context.ID, out var receipts);
                     receipts ??= new List<Receipt>();
                 }
                 @if (receipts.Count == 0)
@@ -208,7 +228,7 @@
                         <MudSpacer />
                         <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@(() => Nav.NavigateTo($"/recibos?socioId={context.ID}"))">@L["ViewAll"]</MudButton>
                     </MudStack>
-                    <MudTable T="Receipt" Items="@receipts" Dense="true">
+                    <MudTable T="Receipt" Items="@receipts" dense>
                         <HeaderContent>
                             <MudTh>@L["Number"]</MudTh>
                             <MudTh>@L["Date"]</MudTh>
@@ -221,7 +241,7 @@
                                 @r.Number
                                 @if (r.IsVoided)
                                 {
-                                    <MudChip T="string" Size="MudBlazor.Size.Small" Color="Color.Error" Variant="Variant.Outlined" Class="ms-2">@L["Voided"]</MudChip>
+                                    <StatusChip IsVoided="true" />
                                 }
                             </MudTd>
                             <MudTd>@r.IssueDate.ToString("dd/MM/yyyy")</MudTd>
@@ -234,22 +254,17 @@
                             </MudTd>
                             <MudTd>
                                 <MudStack Row="true" Spacing="1">
-                                    <MudTooltip Text="@(CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r) ? L["Open"] : L["ReceiptPdfNotFound"])">
-                                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" 
-                                                       Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r))"
-                                                       OnClick="@(() => ShowOpenReceiptDialog(r))" />
-                                    </MudTooltip>
-                                    <MudTooltip Text="@(CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptInDrive(r) ? L["OpenInDrive"] : L["ReceiptNotInDrive"])">
-                                        <MudIconButton Icon="@Icons.Material.Filled.Cloud" 
-                                                       Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptInDrive(r))" 
-                                                       OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(r))" />
-                                    </MudTooltip>
-                                    <MudTooltip Text="@L["EditRenewal"]">
-                                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Disabled="@r.IsVoided" OnClick="@(() => OpenEditReceiptDialog(r))" />
-                                    </MudTooltip>
-                                    <MudTooltip Text="@L["VoidReceipt"]">
-                                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" Disabled="@r.IsVoided" OnClick="@(() => OpenVoidReceiptDialog(r))" />
-                                    </MudTooltip>
+                                    <OpenReceiptButton 
+                                        Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptFile(r))"
+                                        OnClick="@(() => ShowOpenReceiptDialog(r))" />
+                                    <CloudDriveButton 
+                                        Disabled="@(!CRMLight.Services.Pdf.ReceiptManager.CanOpenReceiptInDrive(r))" 
+                                        OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(r))" />
+                                    <EditButton Disabled="@r.IsVoided" 
+                                                OnClick="@(() => OpenEditReceiptDialog(r))" 
+                                                TooltipKey="EditRenewal" />
+                                    <VoidButton Disabled="@r.IsVoided" 
+                                                OnClick="@(() => OpenVoidReceiptDialog(r))" />
                                 </MudStack>
                             </MudTd>
                         </RowTemplate>
@@ -259,82 +274,31 @@
         </EntityDetailCard>
     </ExpandableContent>
     <FormContent>
-        <MudStack Spacing="3">
-            <MudTextField @bind-Value="currentSocio.NomeCompleto" 
-                          Label="@L["FullName"]" 
-                          Required="true"
-                          RequiredError="@L["RequiredFieldName"].Value"
-                          Variant="Variant.Outlined"
-                          Immediate="true" />
-            
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentSocio.CartaoCidadao" 
-                                  Label="@L["CitizenCard"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentSocio.NIF" 
-                                  Label="@L["NIF"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-            </MudGrid>
-            
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudDatePicker @bind-Date="currentSocio.DataNascimento" 
-                                   Label="@L["BirthDate"]"
-                                   Variant="Variant.Outlined"
-                                   DateFormat="dd/MM/yyyy"
-                                   Editable="true" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentSocio.Telemovel" 
-                                  Label="@L["Phone"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-            </MudGrid>
-            
-            <MudTextField @bind-Value="currentSocio.Morada" 
-                          Label="@L["Address"]"
-                          Variant="Variant.Outlined"
-                          Lines="2" />
-            
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <EmailTextField @bind-Value="currentSocio.Email" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentSocio.IBAN" 
-                                  Label="@L["IBAN"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-            </MudGrid>
-        </MudStack>
+        <PersonFormFields Person="@currentPerson" />
     </FormContent>
 </CrudPage>
 
 @code {
-    private Socio currentSocio = new();
-    private CrudPage<Socio> crudPageRef = null!;
+    private Person currentPerson = new() { Status = PersonStatus.Socio };
+    private CrudPage<Person> crudPageRef = null!;
     [SupplyParameterFromQuery(Name = "birthdaysWeek")] public bool? BirthdaysWeekQuery { get; set; }
     [SupplyParameterFromQuery(Name = "focusId")] public int? FocusId { get; set; }
-    private int? highlightedSocioId;
+    private int? highlightedPersonId;
     private int? pendingFocusId;
 
     // Add to event dialog state
     private bool showAddToEventDialog { get; set; }
     private int? selectedEventId;
-    private Socio? socioToAdd;
+    private Person? personToAdd;
     private List<Evento> availableEvents = new();
 
     // Renewal dialog state
     private bool showRenewDialog;
-    private Socio? socioToRenew;
+    private Person? personToRenew;
     private decimal? renewAmountEuro;
     private string? renewReference;
     private TipoQuota renewSelectedQuotaType = TipoQuota.Semestral;
-    private bool showOpenFolderDialog;
+    private bool showOpenReceiptDialog;
     private string? lastReceiptPath;
     private string? lastDriveId;
     private bool isGeneratingReceipt;
@@ -344,12 +308,12 @@
     private DateTime? renewStartDate;
     private DateTime? renewNewDuePreview;
 
-    // Receipts cache by socio
-    private readonly Dictionary<int, List<Receipt>> receiptsBySocioId = new();
+    // Receipts cache by person
+    private readonly Dictionary<int, List<Receipt>> receiptsByPersonId = new();
 
     private bool showReceiptDialog;
     private Receipt? editingReceipt;
-    private Socio? receiptDialogSocio;
+    private Person? receiptDialogPerson;
     private decimal? receiptAmountEuro;
     private string? receiptReference;
     private TipoQuota receiptQuotaType = TipoQuota.Semestral;
@@ -359,58 +323,84 @@
     private DateTime? receiptNewDuePreview;
     private bool isEditMode; // true = editing existing receipt, false = creating new
 
-    // Void receipt dialog (Socio page)
+    // Void receipt dialog
     private bool showVoidReceiptDialog;
     private Receipt? voidReceipt;
-    private string? voidMotive;
     private bool isVoidingReceiptBusy;
 
-    private async Task LoadSocios(List<Socio> items)
+    // Demote socio dialog
+    private bool showDemoteDialog;
+    private Person? demoteTarget;
+    private bool isDemotingBusy;
+
+    private async Task LoadPersons(List<Person> items)
     {
-        await ViewModel.LoadSociosAsync();
+        // Reconcile membership statuses before loading for display
+        try
+        {
+            await PersonService.AutoDemoteOverdueMembersAsync(gracePeriodDays: 0);
+            await PersonService.ArchiveLongTermInactiveMembersAsync(daysThreshold: 30);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Membership reconciliation failed; continuing to load list");
+        }
+
+        await ViewModel.LoadAllMembersAsync(); // Load both Socios and Inactive members
         // apply filter from query (if present) or existing toggle state
         ViewModel.ShowBirthdaysThisWeek = BirthdaysWeekQuery ?? ViewModel.ShowBirthdaysThisWeek;
         ViewModel.ApplyFilter();
-        // Prefetch receipts for all loaded socios (kept small in this app)
+        // Prefetch receipts for all loaded persons (kept small in this app)
         try
         {
-            var ids = ViewModel.Socios.Select(s => s.ID).ToList();
-            var map = await ReceiptService.GetBySocioIdsAsync(ids);
-            receiptsBySocioId.Clear();
-            foreach (var kv in map) receiptsBySocioId[kv.Key] = kv.Value;
+            var ids = ViewModel.AllPersons.Select(p => p.ID).ToList();
+            var map = await ReceiptService.GetByPersonIdsAsync(ids);
+            receiptsByPersonId.Clear();
+            foreach (var kv in map) receiptsByPersonId[kv.Key] = kv.Value;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load receipts for persons");
+            // Continue loading - receipt data is not critical for displaying persons
+        }
+        
         if (FocusId.HasValue)
         {
-            highlightedSocioId = FocusId.Value;
+            highlightedPersonId = FocusId.Value;
             pendingFocusId = FocusId.Value; // defer paging until after render
         }
 
         StateHasChanged();
     }
 
-    private async Task OpenAddToEventDialogAsync(Socio socio)
+    private async Task OpenAddToEventDialogAsync(Person person)
     {
-        socioToAdd = socio;
+        personToAdd = person;
         selectedEventId = null;
-        availableEvents = await EventoService.GetAllEventosAsync();
+        // Only show events where this person is NOT already registered
+        availableEvents = await EventoService.GetAvailableEventosForPersonAsync(person.ID);
         showAddToEventDialog = true;
     }
 
     private async Task ConfirmAddToEventAsync()
     {
-        if (socioToAdd is null || !selectedEventId.HasValue) return;
-        await EventoService.AddSocioToEventoAsync(selectedEventId.Value, socioToAdd.ID);
+        if (personToAdd is null || !selectedEventId.HasValue) return;
+        // Use the new method that supports transactions and receipts
+        await EventoService.AddPersonParticipantAsync(selectedEventId.Value, personToAdd.ID, receipt: null);
         Snackbar.Add(L["AddedToEventSuccessfully"], Severity.Success);
         showAddToEventDialog = false;
     }
 
-    private async Task AddSocio(Socio socio)
+    private async Task AddPerson(Person person)
     {
-        await ViewModel.AddSocioAsync(socio);
+        // Create person as Cliente first (default status)
+        // They will be promoted to Socio when receipt is generated
+        person.Status = PersonStatus.Cliente;
+        
+        await ViewModel.AddPersonAsync(person);
         
         isEditMode = false;
-        receiptDialogSocio = socio;
+        receiptDialogPerson = person;
         
         // Auto-populate amount from settings based on default quota type
         var settings = ClubSettings.Get();
@@ -426,14 +416,14 @@
         StateHasChanged();
     }
 
-    private async Task<(Socio, bool)> UpdateSocio(Socio socio)
+    private async Task<(Person, bool)> UpdatePerson(Person person)
     {
-        return await ViewModel.UpdateSocioAsync(socio);
+        return await ViewModel.UpdatePersonAsync(person);
     }
 
-    private async Task DeleteSocio(int id)
+    private async Task DeletePerson(int id)
     {
-        await ViewModel.DeleteSocioAsync(id);
+        await ViewModel.DeletePersonAsync(id);
         StateHasChanged();
     }
 
@@ -446,7 +436,11 @@
             {
                 crudPageRef.GoToEntity(pendingFocusId.Value);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Failed to navigate to socio {SocioId}", pendingFocusId.Value);
+                // Non-critical UI navigation failure - continue silently
+            }
             finally
             {
                 pendingFocusId = null;
@@ -462,108 +456,77 @@
         return Task.CompletedTask;
     }
 
-    private int? GetDaysUntilDue(Socio socio)
+    private int? GetDaysUntilDue(Person person)
     {
-        if (!socio.DataVencimentoQuotas.HasValue)
+        if (!person.DataVencimentoQuotas.HasValue)
             return null;
-        return (socio.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
+        return (person.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
     }
 
-    private bool IsBirthdayToday(Socio socio)
-    {
-        if (!socio.DataNascimento.HasValue) return false;
-        var d = socio.DataNascimento.Value;
-        var today = DateTime.Today;
-        return d.Month == today.Month && d.Day == today.Day;
-    }
-
-    private string GetSocioRowClass(Socio socio)
+    private string GetPersonRowClass(Person person)
     {
         var classes = new List<string>();
-        if (IsBirthdayToday(socio)) classes.Add("birthday-row");
-        if (highlightedSocioId.HasValue && socio.ID == highlightedSocioId.Value) classes.Add("highlight-row");
+        
+        // Check if birthday is today
+        if (person.DataNascimento.HasValue)
+        {
+            var d = person.DataNascimento.Value;
+            var today = DateTime.Today;
+            if (d.Month == today.Month && d.Day == today.Day)
+            {
+                classes.Add("birthday-row");
+            }
+        }
+        
+        if (highlightedPersonId.HasValue && person.ID == highlightedPersonId.Value) 
+            classes.Add("highlight-row");
+        
         return string.Join(' ', classes);
     }
 
     /// <summary>
     /// Determines the color for the quota due date chip based on time until due date
     /// </summary>
-    /// <param name="socio">The socio to evaluate</param>
+    /// <param name="person">The person to evaluate</param>
     /// <returns>Color.Error for past due, Color.Warning for 1 month before, Color.Default otherwise</returns>
-    private Color GetQuotaDueDateColor(Socio socio)
+    private void OpenBirthdayEmail(Person person)
     {
-        var days = GetDaysUntilDue(socio);
-        if (!days.HasValue) return Color.Default;
-        if (days.Value < 0) return Color.Error;
-        if (days.Value <= 30) return Color.Warning;
-        return Color.Default;
-    }
-
-    private Color GetMembershipStatusColor(Socio socio)
-    {
-        var days = GetDaysUntilDue(socio);
-        if (!days.HasValue) return Color.Default;
-        if (days.Value < 0) return Color.Error;
-        if (days.Value <= 30) return Color.Warning;
-        return Color.Success;
-    }
-
-    private string GetMembershipStatusIcon(Socio socio)
-    {
-        var days = GetDaysUntilDue(socio);
-        if (!days.HasValue) return Icons.Material.Filled.Help;
-        if (days.Value < 0) return Icons.Material.Filled.Error;
-        if (days.Value <= 30) return Icons.Material.Filled.Warning;
-        return Icons.Material.Filled.CheckCircle;
-    }
-
-    private string GetMembershipStatusText(Socio socio)
-    {
-        var days = GetDaysUntilDue(socio);
-        if (!days.HasValue) return L["Unknown"];
-        if (days.Value < 0) return $"{L["Overdue"]} ({Math.Abs(days.Value)} {L["Days"]})";
-        if (days.Value == 0) return L["DueToday"];
-        if (days.Value <= 30) return $"{L["ExpiringSoon"]} ({days.Value} {L["Days"]})";
-        return L["Active"];
-    }
-
-    private void OpenBirthdayEmail(Socio socio)
-    {
-        var href = BirthdayMessageService.BuildEmailHref(socio);
+        var href = BirthdayMessageService.BuildEmailHref(person);
         if (!string.IsNullOrWhiteSpace(href))
         {
             Nav.NavigateTo(href);
         }
     }
 
-    private Task OnCurrentEntityChanged(Socio socio)
+    private Task OnCurrentEntityChanged(Person person)
     {
-        currentSocio = socio;
+        currentPerson = person;
         StateHasChanged();
         return Task.CompletedTask;
     }
 
     [Inject] private CRMLight.Services.Pdf.ReceiptManager ReceiptManager { get; set; } = null!;
     [Inject] private CRMLight.Core.Services.SocioRenewalService RenewalService { get; set; } = null!;
+
     [Inject] private ILogger<Socios> Logger { get; set; } = null!;
 
-    private void OpenRenewDialog(Socio socio)
+    private void OpenRenewDialog(Person person)
     {
-        socioToRenew = socio;
+        personToRenew = person;
         
         // Auto-populate amount from settings based on current quota type
         var settings = ClubSettings.Get();
-        var defaultCents = settings.GetDefaultQuotaAmount(socio.TipoQuota);
+        var defaultCents = settings.GetDefaultQuotaAmount(person.TipoQuota ?? TipoQuota.Semestral);
         
-        // Use socio's custom value if they have one, otherwise use default from settings
-        renewAmountEuro = socio.ValorQuotas.HasValue ? socio.ValorQuotas.Value / 100.0m : defaultCents / 100.0m;
+        // Use person's custom value if they have one, otherwise use default from settings
+        renewAmountEuro = person.ValorQuotas.HasValue ? person.ValorQuotas.Value / 100.0m : defaultCents / 100.0m;
         
-        var quotaName = L[socio.TipoQuota.GetResourceKey()];
+        var quotaName = L[(person.TipoQuota ?? TipoQuota.Semestral).GetResourceKey()];
         var year = DateTime.Today.Year;
         renewReference = $"Quota {quotaName} {year}";
-        renewSelectedQuotaType = socio.TipoQuota;
+        renewSelectedQuotaType = person.TipoQuota ?? TipoQuota.Semestral;
         
-        renewActiveWarning = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > DateTime.Today;
+        renewActiveWarning = person.DataVencimentoQuotas.HasValue && person.DataVencimentoQuotas.Value.Date > DateTime.Today;
         renewAcknowledgeProceed = false;
         renewStartDateEnabled = false;
         renewStartDate = DateTime.Today;
@@ -576,10 +539,10 @@
     {
         isEditMode = true;
         editingReceipt = r;
-        receiptDialogSocio = currentSocio;
+        receiptDialogPerson = currentPerson;
         receiptAmountEuro = r.AmountCents / 100.0m;
         receiptReference = r.Reference;
-        receiptQuotaType = QuotaTypeExtensions.DetectFromReference(r.Reference) ?? currentSocio.TipoQuota;
+        receiptQuotaType = QuotaTypeExtensions.DetectFromReference(r.Reference) ?? currentPerson.TipoQuota ?? TipoQuota.Semestral;
         receiptStartDateEnabled = false;
         receiptStartDate = r.IssueDate.Date;
         UpdateReceiptPreview();
@@ -590,14 +553,15 @@
     {
         if (isEditMode)
         {
-            if (editingReceipt is null || receiptDialogSocio is null) { showReceiptDialog = false; return; }
+            if (editingReceipt is null || receiptDialogPerson is null) { showReceiptDialog = false; return; }
             try
             {
                 isReceiptDialogBusy = true;
                 
-                // Fetch a fresh, untracked socio instance to avoid EF Core tracking issues
-                var socio = await SocioService.GetSocioByIdUntrackedAsync(editingReceipt.SocioId);
-                if (socio is null) { showReceiptDialog = false; return; }
+                // Fetch a fresh person instance
+                if (!editingReceipt.PersonId.HasValue) { showReceiptDialog = false; return; }
+                var person = await PersonService.GetPersonByIdAsync(editingReceipt.PersonId.Value);
+                if (person is null) { showReceiptDialog = false; return; }
                 
                 var newAmountCents = (int)Math.Round((receiptAmountEuro ?? 0m) * 100m);
                 
@@ -609,15 +573,15 @@
                     receiptQuotaType, 
                     receiptStartDateEnabled ? receiptStartDate : null);
 
-                // Update currentSocio to reflect the changes in the UI
-                if (currentSocio.ID == result.updatedSocio.ID)
+                // Update currentPerson to reflect the changes in the UI
+                if (currentPerson.ID == result.updatedPerson.ID)
                 {
-                    currentSocio.TipoQuota = result.updatedSocio.TipoQuota;
-                    currentSocio.DataVencimentoQuotas = result.updatedSocio.DataVencimentoQuotas;
+                    currentPerson.TipoQuota = result.updatedPerson.TipoQuota;
+                    currentPerson.DataVencimentoQuotas = result.updatedPerson.DataVencimentoQuotas;
                 }
 
-                await RebuildReceiptsCacheForSocioAsync(socio.ID);
-                await ViewModel.LoadSociosAsync();
+                await RebuildReceiptsCacheForPersonAsync(person.ID);
+                await ViewModel.LoadActiveMembersAsync();
                 StateHasChanged();
                 Snackbar.Add(L["ReceiptRegenerated"], Severity.Success);
             }
@@ -633,26 +597,38 @@
         }
         else
         {
-            // Create mode: generate first receipt for new socio
-            if (receiptDialogSocio is null) { showReceiptDialog = false; return; }
+            // Create mode: generate first receipt for new person
+            if (receiptDialogPerson is null) { showReceiptDialog = false; return; }
             try
             {
                 isReceiptDialogBusy = true;
+                
                 var amountCents = (int)Math.Round((receiptAmountEuro ?? 0m) * 100m);
                 var now = receiptStartDate ?? DateTime.Now;
                 
-                var result = await ReceiptManager.CreateForSocioAsync(receiptDialogSocio, amountCents, receiptReference ?? string.Empty, string.Empty, now, true);
+                var promotedPerson = await PersonService.PromoteToSocioAsync(
+                    receiptDialogPerson.ID,
+                    dataAdesao: now,
+                    tipoQuota: receiptQuotaType,
+                    valorQuotasCustom: amountCents
+                );
+                
+                receiptDialogPerson = promotedPerson;
+                
+                var result = await ReceiptManager.CreateForPersonAsync(promotedPerson, amountCents, receiptReference ?? string.Empty, string.Empty, now, true);
                 lastReceiptPath = result.filePath;
-                lastDriveId = result.receipt.DriveFileId;
+                lastDriveId = result.receipt.Attachment?.DriveFileId;
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
-                showOpenFolderDialog = true;
+                showOpenReceiptDialog = true;
                 
                 // Refresh receipts cache
-                await RebuildReceiptsCacheForSocioAsync(receiptDialogSocio.ID);
+                await RebuildReceiptsCacheForPersonAsync(promotedPerson.ID);
+                
+                await ViewModel.LoadActiveMembersAsync();
             }
             catch (Exception ex)
             {
-                Logger.LogError(ex, "Failed to generate receipt for socio {SocioId}", receiptDialogSocio.ID);
+                Logger.LogError(ex, "Failed to generate receipt for person {PersonId}", receiptDialogPerson.ID);
                 Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
             }
             finally
@@ -690,55 +666,36 @@
 
     private void UpdateReceiptPreview()
     {
-        try
+        if (receiptDialogPerson is null || (isEditMode && editingReceipt is null))
         {
-            if (receiptDialogSocio is null)
-            {
-                receiptNewDuePreview = null;
-                return;
-            }
-            
-            if (isEditMode && editingReceipt is null)
-            {
-                receiptNewDuePreview = null;
-                return;
-            }
-            
-            var tempSocio = new Socio 
-            { 
-                DataVencimentoQuotas = receiptDialogSocio.DataVencimentoQuotas,
-                TipoQuota = receiptDialogSocio.TipoQuota
-            };
-            
-            // Rollback if in edit mode
-            if (isEditMode && tempSocio.DataVencimentoQuotas.HasValue)
-            {
-                tempSocio.DataVencimentoQuotas = CRMLight.Core.Services.SocioService.RollbackQuotaPeriod(tempSocio);
-            }
-            
-            var start = (receiptStartDateEnabled && receiptStartDate.HasValue) 
-                ? receiptStartDate.Value.Date 
-                : (isEditMode ? editingReceipt!.IssueDate.Date : DateTime.Today);
-                
-            var baseAdd = (tempSocio.DataVencimentoQuotas.HasValue && tempSocio.DataVencimentoQuotas.Value.Date > start) 
-                ? tempSocio.DataVencimentoQuotas.Value 
-                : start;
-            receiptNewDuePreview = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, receiptQuotaType);
+            receiptNewDuePreview = null;
+            return;
         }
-        catch { receiptNewDuePreview = null; }
+
+        var startDate = (receiptStartDateEnabled && receiptStartDate.HasValue) 
+            ? receiptStartDate.Value.Date 
+            : (isEditMode ? editingReceipt!.IssueDate.Date : DateTime.Today);
+
+        receiptNewDuePreview = CRMLight.Services.ReceiptDueDateCalculator.CalculateNewDueDate(
+            receiptDialogPerson.DataVencimentoQuotas,
+            receiptQuotaType,
+            startDate,
+            rollbackFirst: isEditMode
+        );
+
         StateHasChanged();
     }
 
     private void OpenVoidReceiptDialog(Receipt r)
     {
         voidReceipt = r;
-        voidMotive = null; // Reset motive each time
         showVoidReceiptDialog = true;
     }
 
-    private async Task ConfirmVoidReceiptAsync()
+    private async Task ConfirmVoidReceiptAsync((Receipt? receipt, string reason) args)
     {
-        if (voidReceipt is null || currentSocio is null || string.IsNullOrWhiteSpace(voidMotive)) 
+        var (receipt, voidMotive) = args;
+        if (receipt is null || currentPerson is null || string.IsNullOrWhiteSpace(voidMotive)) 
         { 
             showVoidReceiptDialog = false; 
             return; 
@@ -747,34 +704,35 @@
         {
             isVoidingReceiptBusy = true;
             
-            // Fetch a fresh, untracked socio instance to avoid EF Core tracking issues
-            var socio = await SocioService.GetSocioByIdUntrackedAsync(voidReceipt.SocioId);
-            if (socio is null) { showVoidReceiptDialog = false; return; }
+            // Fetch a fresh person instance
+            if (!receipt.PersonId.HasValue) { showVoidReceiptDialog = false; return; }
+            var person = await PersonService.GetPersonByIdAsync(receipt.PersonId.Value);
+            if (person is null) { showVoidReceiptDialog = false; return; }
             
             // Always stamp and void with motive
-            await ReceiptManager.StampAsVoidedAsync(voidReceipt.ID, "ANULADO", voidMotive);
-            await ReceiptService.MarkVoidedAsync(voidReceipt.ID, $"Manual void via Socio UI: {voidMotive}");
+            await ReceiptManager.StampAsVoidedAsync(receipt.ID, "ANULADO", voidMotive);
+            await ReceiptService.MarkVoidedAsync(receipt.ID, $"Manual void via Person UI: {voidMotive}");
 
             // Always roll back membership per quota type
-            if (socio.DataVencimentoQuotas.HasValue)
+            if (person.DataVencimentoQuotas.HasValue)
             {
-                socio.DataVencimentoQuotas = CRMLight.Core.Services.SocioService.RollbackQuotaPeriod(socio);
-                await SocioService.UpdateSocioAsync(socio);
+                var updated = await PersonService.RollbackQuotaPeriodAndSaveAsync(person);
                 
-                // Update currentSocio to reflect the changes in the UI
-                if (currentSocio.ID == socio.ID)
+                // Update currentPerson to reflect the changes in the UI
+                if (currentPerson.ID == updated.ID)
                 {
-                    currentSocio.DataVencimentoQuotas = socio.DataVencimentoQuotas;
+                    currentPerson.DataVencimentoQuotas = updated.DataVencimentoQuotas;
                 }
             }
 
-            await RebuildReceiptsCacheForSocioAsync(socio.ID);
-            await ViewModel.LoadSociosAsync();
+            await RebuildReceiptsCacheForPersonAsync(person.ID);
+            await ViewModel.LoadActiveMembersAsync();
             StateHasChanged();
             Snackbar.Add(L["ReceiptVoided"], Severity.Warning);
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Error voiding receipt {ReceiptId} for person {PersonId}", receipt?.ID, currentPerson?.ID);
             Snackbar.Add(L["UnexpectedError"], Severity.Error);
         }
         finally
@@ -786,7 +744,7 @@
 
     private async Task ConfirmRenewAsync()
     {
-        if (socioToRenew is null)
+        if (personToRenew is null)
         {
             showRenewDialog = false;
             return;
@@ -797,34 +755,36 @@
             var now = DateTime.Now;
             isGeneratingReceipt = true;
             // Apply quota type and amount changes before renew
-            socioToRenew.TipoQuota = renewSelectedQuotaType;
-            socioToRenew.ValorQuotas = (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
+            personToRenew.TipoQuota = renewSelectedQuotaType;
+            personToRenew.ValorQuotas = (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
 
             // If membership still active, require explicit confirmation
-            var isActive = socioToRenew.DataVencimentoQuotas.HasValue && socioToRenew.DataVencimentoQuotas.Value.Date > DateTime.Today;
+            var isActive = personToRenew.DataVencimentoQuotas.HasValue && personToRenew.DataVencimentoQuotas.Value.Date > DateTime.Today;
             if (isActive && !renewAcknowledgeProceed)
             {
                 Snackbar.Add(L["MustConfirmProceedActive"], Severity.Warning);
                 isGeneratingReceipt = false;
                 return;
             }
-            var (updated, newDue) = await RenewalService.RenewAsync(socioToRenew, now);
+            
+            // Use RenewPersonAsync instead of RenewAsync (legacy)
+            var (updatedPerson, newDue) = await RenewalService.RenewPersonAsync(personToRenew, now);
 
             // Always generate a receipt for renewals
             try
             {
-                var amountCents = updated.ValorQuotas ?? (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
-                var result = await ReceiptManager.CreateForSocioAsync(updated, amountCents, renewReference ?? string.Empty, string.Empty, now, true);
+                var amountCents = updatedPerson.ValorQuotas ?? (int)Math.Round((renewAmountEuro ?? 0m) * 100m);
+                var result = await ReceiptManager.CreateForPersonAsync(updatedPerson, amountCents, renewReference ?? string.Empty, string.Empty, now, true);
                 lastReceiptPath = result.filePath;
-                lastDriveId = result.receipt.DriveFileId;
+                lastDriveId = result.receipt.Attachment?.DriveFileId;
                 Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
-                showOpenFolderDialog = true;
-                // refresh cache for receipts of this socio
-                await RebuildReceiptsCacheForSocioAsync(updated.ID);
+                showOpenReceiptDialog = true;
+                // refresh cache for receipts of this person
+                await RebuildReceiptsCacheForPersonAsync(updatedPerson.ID);
             }
             catch (Exception ex)
             {
-                Logger.LogError(ex, "Failed to generate receipt PDF for socio {SocioId}", socioToRenew.ID);
+                Logger.LogError(ex, "Failed to generate receipt PDF for person {PersonId}", personToRenew.ID);
                 Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
             }
 
@@ -832,32 +792,16 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to renew membership for socio {SocioId}", socioToRenew.ID);
+            Logger.LogError(ex, "Failed to renew membership for person {PersonId}", personToRenew.ID);
             Snackbar.Add(L["UnexpectedError"], Severity.Error);
         }
         finally
         {
             showRenewDialog = false;
-            await ViewModel.LoadSociosAsync();
+            await ViewModel.LoadActiveMembersAsync();
             isGeneratingReceipt = false;
             StateHasChanged();
         }
-    }
-
-    private Task OpenReceiptDirect()
-    {
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(lastReceiptPath) && File.Exists(lastReceiptPath))
-                Process.Start(new ProcessStartInfo { FileName = lastReceiptPath, UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to open receipt direct");
-            Snackbar.Add(L["UnexpectedError"], Severity.Error);
-        }
-        finally { showOpenFolderDialog = false; }
-        return Task.CompletedTask;
     }
 
     private void ShowOpenReceiptDialog(Receipt r)
@@ -868,32 +812,65 @@
             return;
         }
         
-        lastReceiptPath = r.FilePath;
-        lastDriveId = r.DriveFileId;
-        showOpenFolderDialog = true;
+        lastReceiptPath = r.Attachment?.FilePath;
+        lastDriveId = r.Attachment?.DriveFileId;
+        showOpenReceiptDialog = true;
     }
 
-    private async Task RebuildReceiptsCacheForSocioAsync(int socioId)
+    private async Task RebuildReceiptsCacheForPersonAsync(int personId)
     {
         try
         {
-            var list = await ReceiptService.GetBySocioAsync(socioId);
-            receiptsBySocioId[socioId] = list;
+            var list = await ReceiptService.GetByPersonAsync(personId);
+            receiptsByPersonId[personId] = list;
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to rebuild receipts cache for socio {SocioId}", socioId);
+            Logger.LogError(ex, "Failed to rebuild receipts cache for person {PersonId}", personId);
         }
     }
 
-    private bool HasAnyReceipt(int socioId)
+    private bool HasAnyReceipt(int personId)
     {
-        return receiptsBySocioId.TryGetValue(socioId, out var list) && list.Count > 0;
+        return receiptsByPersonId.TryGetValue(personId, out var list) && list.Count > 0;
     }
 
-    private void OpenLatestReceiptForSocio(Socio socio)
+    private void OpenDemoteDialog(Person person)
     {
-        if (!receiptsBySocioId.TryGetValue(socio.ID, out var list) || list.Count == 0) return;
+        demoteTarget = person;
+        showDemoteDialog = true;
+    }
+
+    private async Task ConfirmDemoteAsync(string? reason)
+    {
+        if (demoteTarget is null) { showDemoteDialog = false; return; }
+        
+        try
+        {
+            isDemotingBusy = true;
+            var finalReason = string.IsNullOrWhiteSpace(reason) ? L["DefaultDemotionReason"].Value : reason!;
+            
+            await PersonService.DemoteToClienteAsync(demoteTarget.ID, finalReason);
+            Snackbar.Add(L["MemberDemotedSuccessfully"].Value, Severity.Success);
+            
+            await ViewModel.LoadAllMembersAsync(); // Reload to refresh the list
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to demote person {PersonId}", demoteTarget.ID);
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            isDemotingBusy = false;
+            showDemoteDialog = false;
+        }
+    }
+
+    private void OpenLatestReceiptForPerson(Person person)
+    {
+        if (!receiptsByPersonId.TryGetValue(person.ID, out var list) || list.Count == 0) return;
         var latest = list.FirstOrDefault(); // Already ordered by descending ID from service
         if (latest is null) return;
         
@@ -903,9 +880,9 @@
             return;
         }
         
-        lastReceiptPath = latest.FilePath;
-        lastDriveId = latest.DriveFileId;
-        showOpenFolderDialog = true;
+        lastReceiptPath = latest.Attachment?.FilePath;
+        lastDriveId = latest.Attachment?.DriveFileId;
+        showOpenReceiptDialog = true;
     }
 
     private void OnRenewQuotaTypeChanged(TipoQuota t)
@@ -936,21 +913,94 @@
 
     private void UpdateRenewPreview()
     {
+        if (personToRenew is null)
+        {
+            renewNewDuePreview = null;
+            return;
+        }
+
+        var startDate = (renewStartDateEnabled && renewStartDate.HasValue) 
+            ? renewStartDate.Value.Date 
+            : DateTime.Today;
+
+        renewNewDuePreview = CRMLight.Services.ReceiptDueDateCalculator.CalculateNewDueDate(
+            personToRenew.DataVencimentoQuotas,
+            renewSelectedQuotaType,
+            startDate,
+            rollbackFirst: false
+        );
+
+        StateHasChanged();
+    }
+
+    private async Task ExportCsv()
+    {
         try
         {
-            if (socioToRenew is null)
+            var items = ViewModel.PersonsFiltered.OrderBy(s => s.ID).ToList();
+            if (!items.Any())
             {
-                renewNewDuePreview = null;
+                Snackbar.Add(L["NoDataToExport"], Severity.Warning);
                 return;
             }
 
-            var tempDue = socioToRenew.DataVencimentoQuotas;
-            var start = (renewStartDateEnabled && renewStartDate.HasValue) ? renewStartDate.Value.Date : DateTime.Today;
-            var baseAdd = (tempDue.HasValue && tempDue.Value.Date > start) ? tempDue.Value : start;
-            renewNewDuePreview = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(baseAdd, renewSelectedQuotaType);
+            var rows = new List<string>
+            {
+                CsvExportHelper.CreateHeaderRow(
+                    L["ID"],
+                    L["FullName"],
+                    L["Status"],
+                    L["Email"],
+                    L["Phone"],
+                    L["BirthDate"],
+                    L["MembershipStartDate"],
+                    L["FeeDueDate"],
+                    L["FeeType"],
+                    L["NIF"],
+                    L["CitizenCard"],
+                    L["Address"],
+                    L["IBAN"]
+                )
+            };
+
+            foreach (var member in items)
+            {
+                var statusKey = member.Status switch
+                {
+                    PersonStatus.Socio => "Socio",
+                    PersonStatus.Cliente => "Cliente",
+                    PersonStatus.Inactive => "Inactive",
+                    _ => "Unknown"
+                };
+
+                rows.Add(CsvExportHelper.CreateDataRow(
+                    member.ID,
+                    member.NomeCompleto,
+                    L[statusKey],
+                    member.Email,
+                    member.Telemovel,
+                    CsvExportHelper.FormatNullableDateCsv(member.DataNascimento),
+                    CsvExportHelper.FormatNullableDateCsv(member.DataAdesao),
+                    CsvExportHelper.FormatNullableDateCsv(member.DataVencimentoQuotas),
+                    member.TipoQuota.HasValue ? L[member.TipoQuota.Value.GetResourceKey()] : "",
+                    member.NIF,
+                    member.CartaoCidadao,
+                    member.Morada,
+                    member.IBAN
+                ));
+            }
+
+            var csv = CsvExportService.BuildCsvDocument(rows);
+            var filePath = await CsvExportService.ExportToCsvAsync(csv, "Socios", items.Count, "members");
+            
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            CsvExportService.OpenExportDirectory(filePath);
         }
-        catch { renewNewDuePreview = null; }
-        StateHasChanged();
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to export members CSV");
+            Snackbar.Add(L["ExportFailed"], Severity.Error);
+        }
     }
 }
 
@@ -972,7 +1022,7 @@
         <MudStack Spacing="3">
             @if (renewActiveWarning)
             {
-                <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined">
+                <MudAlert Severity="Severity.Warning" dense Variant="Variant.Outlined">
                     <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="me-1" />
                     @L["MembershipStillActiveWarning"]
                 </MudAlert>
@@ -1025,22 +1075,11 @@
     </DialogActions>
 </MudDialog>
 
-<!-- Open Folder Prompt -->
-<MudDialog @bind-Visible="showOpenFolderDialog">
-    <DialogContent>
-        <SectionSubtitle Typo="Typo.h6">@L["ReceiptGenerated"]</SectionSubtitle>
-        <MudText>@(lastReceiptPath)</MudText>
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="@(() => showOpenFolderDialog = false)">@L["Close"]</MudButton>
-        @if (!string.IsNullOrWhiteSpace(lastDriveId))
-        {
-            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(async () => await ReceiptManager.OpenReceiptInDriveAsync(new Receipt { DriveFileId = lastDriveId }))">@L["ViewInDrive"]</MudButton>
-        }
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@OpenReceiptDirect">@L["OpenReceipt"]</MudButton>
-    </DialogActions>
-    
-</MudDialog>
+<!-- Open Receipt Dialog (After Generation) - Shared Component -->
+<OpenReceiptDialog 
+    @bind-Visible="showOpenReceiptDialog"
+    FilePath="@lastReceiptPath"
+    DriveFileId="@lastDriveId" />
 
 @* Auto-generation replaces the old create-receipt dialog *@
 
@@ -1067,12 +1106,31 @@
                OnCancel="@(() => showReceiptDialog = false)" />
 
 <!-- Void Receipt Dialog (Socio page) -->
-<VoidReceiptDialog 
+<VoidDialog TEntity="Receipt"
     @bind-Visible="showVoidReceiptDialog"
-    Receipt="@voidReceipt"
-    @bind-Motive="voidMotive"
+    Entity="@voidReceipt"
+    Title="@L["VoidReceipt"]"
+    WarningMessage="@L["ConfirmVoidReceipt"]"
     IsBusy="@isVoidingReceiptBusy"
     OnConfirm="@ConfirmVoidReceiptAsync"
-    OnCancel="@(() => showVoidReceiptDialog = false)" />
+    OnCancel="@(() => showVoidReceiptDialog = false)">
+    <EntityDetailsSection>
+        @if (voidReceipt is not null)
+        {
+            <MudText Typo="Typo.caption">@L["Number"]: @voidReceipt.Number</MudText>
+            <MudText Typo="Typo.caption">@L["Date"]: @voidReceipt.IssueDate.ToString("dd/MM/yyyy")</MudText>
+            <MudText Typo="Typo.caption">@L["Amount"]: @MoneyUtils.FormatEuro(voidReceipt.AmountCents)</MudText>
+            <MudText Typo="Typo.caption">@L["Reference"]: @voidReceipt.Reference</MudText>
+        }
+    </EntityDetailsSection>
+</VoidDialog>
 
+<!-- Demote Socio Dialog -->
+<DemoteSocioConfirmDialog 
+    @bind-Visible="showDemoteDialog"
+    Person="@(demoteTarget ?? new Person())"
+    RequireReason="@(demoteTarget?.Status == PersonStatus.Socio && !(demoteTarget?.IsQuotaOverdue ?? false))"
+    IsBusy="@isDemotingBusy"
+    OnConfirm="@ConfirmDemoteAsync"
+    OnCancel="@(() => showDemoteDialog = false)" />
 

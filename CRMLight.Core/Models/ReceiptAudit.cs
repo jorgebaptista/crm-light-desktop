@@ -23,4 +23,3 @@ public class ReceiptAudit
 
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 }
-

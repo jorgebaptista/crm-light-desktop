@@ -1,0 +1,65 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+@if (ReceiptId.HasValue)
+{
+    <MudIconButton 
+        Icon="@Icons.Material.Filled.Receipt"
+        Size="Size.Small"
+        Color="Color.Primary"
+        title="@L["ViewReceipt"]"
+        OnClick="HandleViewClick" />
+}
+else if (!IsVoided && ShowGenerateButton)
+{
+    <MudIconButton 
+        Icon="@Icons.Material.Filled.RequestPage"
+        Size="Size.Small"
+        Color="Color.Secondary"
+        title="@L["GenerateReceipt"]"
+        OnClick="HandleGenerateClick" />
+}
+
+@code {
+    /// <summary>
+    /// The receipt ID (null if no receipt exists)
+    /// </summary>
+    [Parameter]
+    public int? ReceiptId { get; set; }
+
+    /// <summary>
+    /// Whether the item/participant is voided
+    /// </summary>
+    [Parameter]
+    public bool IsVoided { get; set; }
+
+    /// <summary>
+    /// Whether to show the "Generate Receipt" button when no receipt exists
+    /// </summary>
+    [Parameter]
+    public bool ShowGenerateButton { get; set; } = true;
+
+    /// <summary>
+    /// Callback when View Receipt is clicked
+    /// </summary>
+    [Parameter]
+    public EventCallback OnViewReceipt { get; set; }
+
+    /// <summary>
+    /// Callback when Generate Receipt is clicked
+    /// </summary>
+    [Parameter]
+    public EventCallback OnGenerateReceipt { get; set; }
+
+    private async Task HandleViewClick()
+    {
+        if (ReceiptId.HasValue)
+        {
+            await OnViewReceipt.InvokeAsync();
+        }
+    }
+
+    private async Task HandleGenerateClick()
+    {
+        await OnGenerateReceipt.InvokeAsync();
+    }
+}

@@ -1,19 +1,36 @@
 @page "/clientes"
-@inject CRMLight.Core.ViewModels.ClientesViewModel ViewModel
+@inject CRMLight.Core.ViewModels.PersonsViewModel ViewModel
 @inject ISnackbar Snackbar
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
 @inject CRMLight.Core.Services.EventoService EventoService
+@inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
+@inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
+@inject CRMLight.Services.CsvExportService CsvExportService
+@using Microsoft.Extensions.Logging
 @using System.ComponentModel.DataAnnotations
+@using System.Text
+@using System.IO
+@using CRMLight.Core.Utils
 
-<CrudPage TEntity="Cliente"
-          Items="@ViewModel.Clientes"
-          OnLoad="@LoadClientes"
-          OnAdd="@AddCliente"
-          OnUpdate="@UpdateCliente"
-          OnDelete="@DeleteCliente"
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.FlexEnd" Class="mb-2">
+    <MudButton Color="Color.Primary" 
+               Variant="Variant.Filled" 
+               StartIcon="@Icons.Material.Filled.FileDownload"
+               OnClick="ExportCsv"
+               Disabled="@(!ViewModel.PersonsFiltered.Any())">
+        @L["ExportCsv"]
+    </MudButton>
+</MudStack>
+
+<CrudPage TEntity="Person"
+          Items="@ViewModel.PersonsFiltered"
+          OnLoad="@LoadPersons"
+          OnAdd="@AddPerson"
+          OnUpdate="@UpdatePerson"
+          OnDelete="@DeletePerson"
           GetId="@(c => c.ID)"
           GetDisplayName="@(c => c.NomeCompleto)"
-          GetSearchableFields="@CRMLight.Core.Utils.SearchUtils.ClienteFields"
+          GetSearchableFields="@CRMLight.Core.Utils.SearchUtils.PersonFields"
           CanEdit="@(c => c.ID > 0)"
           CanDelete="@(c => c.ID > 0)"
           Title="@L["ClientsManagement"]"
@@ -28,32 +45,38 @@
           AddSuccessMessage="@L["ClientAddedSuccessfully"]"
           UpdateSuccessMessage="@L["ClientUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["ClientDeletedSuccessfully"]"
-          @bind-CurrentEntity="currentCliente"
+          @bind-CurrentEntity="currentPerson"
           @ref="crudPageRef">
     <TableHeaders>
         <MudTh>
-            <MudTableSortLabel T="Cliente" SortBy="c => c.ID">@L["ID"]</MudTableSortLabel>
+            <MudTableSortLabel T="Person" SortBy="c => c.ID">@L["ID"]</MudTableSortLabel>
+        </MudTh>
+            <MudTh>
+                <MudTableSortLabel T="Person" SortBy="c => c.NomeCompleto">@L["FullName"]</MudTableSortLabel>
+            </MudTh>
+            <MudTh>
+                <MudTableSortLabel T="Person" SortBy="c => c.Status">@L["Status"]</MudTableSortLabel>
+            </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Person" SortBy="c => c.DataNascimento">@L["BirthDate"]</MudTableSortLabel>
         </MudTh>
         <MudTh>
-            <MudTableSortLabel T="Cliente" SortBy="c => c.NomeCompleto">@L["FullName"]</MudTableSortLabel>
-        </MudTh>
-        <MudTh>
-            <MudTableSortLabel T="Cliente" SortBy="c => c.DataNascimento">@L["BirthDate"]</MudTableSortLabel>
-        </MudTh>
-        <MudTh>
-            <MudTableSortLabel T="Cliente" SortBy="c => c.Telemovel">@L["Phone"]</MudTableSortLabel>
+            <MudTableSortLabel T="Person" SortBy="c => c.Telemovel">@L["Phone"]</MudTableSortLabel>
         </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
         <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => crudPageRef?.ToggleExpand(context.ID))" />
-        <MudTd DataLabel="@L["FullName"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
-            <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
-        </MudTd>
-        <MudTd DataLabel="@L["BirthDate"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+            <MudTd DataLabel="@L["FullName"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+                <MudText Class="fw-semibold">@context.NomeCompleto</MudText>
+            </MudTd>
+            <MudTd DataLabel="@L["Status"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
+                <PersonStatusChip Status="context.Status" />
+            </MudTd>
+        <MudTd DataLabel="@L["BirthDate"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">
             @(context.DataNascimento?.ToString("dd/MM/yyyy"))
         </MudTd>
-        <MudTd DataLabel="@L["Phone"]" Style="cursor: pointer;" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
+        <MudTd DataLabel="@L["Phone"]" Class="cursor-pointer" @onclick="@(() => crudPageRef?.ToggleExpand(context.ID))">@context.Telemovel</MudTd>
     </TableRow>
     <ExpandableContent>
         <EntityDetailCard>
@@ -81,7 +104,7 @@
                 <EntityDetailField Label="@L["IBAN"]">
                     <ValueContent>
                         <div class="d-flex align-center">
-                            <MudText Typo="Typo.body2" Class="fw-semibold" Style="font-family: monospace; flex-grow: 1;">
+                            <MudText Typo="Typo.body2" Class="fw-semibold font-mono" Style="flex-grow: 1;">
                                 @(!string.IsNullOrEmpty(context.IBAN) ? context.IBAN : L["NotAvailableShort"])
                             </MudText>
                             <CopyIconButton Text="@context.IBAN" />
@@ -92,67 +115,16 @@
         </EntityDetailCard>
     </ExpandableContent>
     <FormContent>
-        <MudStack Spacing="3">
-            <MudTextField @bind-Value="currentCliente.NomeCompleto" 
-                          Label="@L["FullName"]" 
-                          Required="true"
-                          RequiredError="@L["RequiredFieldName"].Value"
-                          Variant="Variant.Outlined"
-                          Immediate="true" />
-            
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentCliente.CartaoCidadao" 
-                                  Label="@L["CitizenCard"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentCliente.NIF" 
-                                  Label="@L["NIF"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-            </MudGrid>
-            
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudDatePicker @bind-Date="currentCliente.DataNascimento" 
-                                   Label="@L["BirthDate"]"
-                                   Variant="Variant.Outlined"
-                                   DateFormat="dd/MM/yyyy"
-                                   Editable="true" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentCliente.Telemovel" 
-                                  Label="@L["Phone"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-            </MudGrid>
-            
-            <MudTextField @bind-Value="currentCliente.Morada" 
-                          Label="@L["Address"]"
-                          Variant="Variant.Outlined"
-                          Lines="2" />
-            
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <EmailTextField @bind-Value="currentCliente.Email" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudTextField @bind-Value="currentCliente.IBAN" 
-                                  Label="@L["IBAN"]"
-                                  Variant="Variant.Outlined" />
-                </MudItem>
-            </MudGrid>
-        </MudStack>
+        <PersonFormFields Person="@currentPerson" />
     </FormContent>
     <ExtraActions>
         @if (context.ID > 0)
         {
-            <MudTooltip Text="@L["ConvertToMember"]" Placement="Placement.Bottom">
+            <MudTooltip Text="@L["PromoteToMember"]" Placement="Placement.Bottom">
                 <MudIconButton Icon="@Icons.Material.Filled.SwitchAccount"
                                Color="Color.Secondary"
                                Size="Size.Small"
-                               OnClick="@(() => OpenConvertDialog(context))" />
+                               OnClick="@(() => OpenPromoteDialog(context))" />
             </MudTooltip>
 
             <MudTooltip Text="@L["AddToEvent"]" Placement="Placement.Bottom">
@@ -166,212 +138,321 @@
 </CrudPage>
 
 @code {
-    private Cliente currentCliente = new();
-    private CrudPage<Cliente> crudPageRef = null!;
-    // Convert to Socio state
-    private bool showConvertDialog = false;
-    private bool isConverting = false;
-    private Cliente? convertingCliente;
-    private Socio conversionSocio = new() { DataAdesao = DateTime.Today, TipoQuota = TipoQuota.Semestral };
-    private bool convert_isCustomDueDateEnabled = false;
-    private decimal? convert_valorQuotasEuro;
+    [Inject] private ILogger<Clientes> Logger { get; set; } = null!;
+    
+    private Person currentPerson = new() { Status = PersonStatus.Cliente };
+    private CrudPage<Person> crudPageRef = null!;
+    
+    // Promote to Socio state
+    private bool showPromoteDialog = false;
+    private bool isPromoting = false;
+    private Person? personToPromote;
+    private string promotionReference = string.Empty;
+    private DateTime? promotionDataAdesao = DateTime.Today;
+    private TipoQuota promotionTipoQuota = TipoQuota.Semestral;
+    private bool promote_isCustomDueDateEnabled = false;
+    private decimal? promote_valorQuotasEuro;
+    private DateTime? customDueDate;
+    
+    // Receipt dialog state (for showing "Open Receipt" after promotion)
+    private bool showOpenReceiptDialog = false;
+    private string? lastReceiptPath;
+    private string? lastDriveId;
 
     // Add to event dialog state
     private bool addToEventDialogVisible;
     private int? addToEventSelectedId;
-    private Cliente? addToEventCliente;
+    private Person? addToEventPerson;
     private List<Evento> addToEventEvents = new();
 
-    private async Task LoadClientes(List<Cliente> items)
+    private async Task LoadPersons(List<Person> items)
     {
         await ViewModel.LoadClientesAsync();
         StateHasChanged();
     }
 
-    private async Task AddCliente(Cliente cliente)
+    private async Task AddPerson(Person person)
     {
-        await ViewModel.AddClienteAsync(cliente);
+        await ViewModel.AddPersonAsync(person);
         StateHasChanged();
     }
 
-    private async Task<(Cliente, bool)> UpdateCliente(Cliente cliente)
+    private async Task<(Person, bool)> UpdatePerson(Person person)
     {
-        return await ViewModel.UpdateClienteAsync(cliente);
+        return await ViewModel.UpdatePersonAsync(person);
     }
 
-    private async Task DeleteCliente(int id)
+    private async Task DeletePerson(int id)
     {
-        await ViewModel.DeleteClienteAsync(id);
+        await ViewModel.DeletePersonAsync(id);
         StateHasChanged();
     }
 
-    private async Task OpenAddToEventDialogAsync(Cliente cliente)
+    private async Task OpenAddToEventDialogAsync(Person person)
     {
-        addToEventCliente = cliente;
+        addToEventPerson = person;
         addToEventSelectedId = null;
-        addToEventEvents = await EventoService.GetAllEventosAsync();
+        // Only show events where this person is NOT already registered
+        addToEventEvents = await EventoService.GetAvailableEventosForPersonAsync(person.ID);
         addToEventDialogVisible = true;
     }
 
-    private async Task ConfirmAddClienteToEventAsync()
+    private async Task ConfirmAddPersonToEventAsync()
     {
-        if (addToEventCliente is null || !addToEventSelectedId.HasValue) return;
-        await EventoService.AddClienteToEventoAsync(addToEventSelectedId.Value, addToEventCliente.ID);
+        if (addToEventPerson is null || !addToEventSelectedId.HasValue) return;
+        // Use the new Person-based method
+        await EventoService.AddPersonParticipantAsync(addToEventSelectedId.Value, addToEventPerson.ID, receipt: null);
         Snackbar.Add(L["AddedToEventSuccessfully"], Severity.Success);
         addToEventDialogVisible = false;
     }
 
     
 
-    // Conversion helpers
-    private void OpenConvertDialog(Cliente cliente)
+    // Promotion helpers
+    private void OpenPromoteDialog(Person person)
     {
-        convertingCliente = cliente;
-        // Prefill conversion socio from cliente
-        conversionSocio = new Socio
-        {
-            NomeCompleto = cliente.NomeCompleto,
-            CartaoCidadao = cliente.CartaoCidadao,
-            NIF = cliente.NIF,
-            DataNascimento = cliente.DataNascimento,
-            Morada = cliente.Morada,
-            Telemovel = cliente.Telemovel,
-            Email = cliente.Email,
-            IBAN = cliente.IBAN,
-            DataAdesao = DateTime.Today,
-            TipoQuota = TipoQuota.Semestral
-        };
-        convert_valorQuotasEuro = null;
-        convert_isCustomDueDateEnabled = false;
-        showConvertDialog = true;
+        personToPromote = person;
+        promotionDataAdesao = DateTime.Today;
+        promotionTipoQuota = TipoQuota.Semestral;
+        
+        // Auto-populate reference and amount from settings
+        var year = DateTime.Today.Year;
+        promotionReference = $"Quota {L[promotionTipoQuota.GetResourceKey()]} {year}";
+        var settings = ClubSettings.Get();
+        promote_valorQuotasEuro = settings.GetDefaultQuotaAmount(promotionTipoQuota) / 100.0m;
+        
+        promote_isCustomDueDateEnabled = false;
+        customDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(promotionDataAdesao.Value, promotionTipoQuota);
+        showPromoteDialog = true;
     }
 
-    private void OnConvertQuotaTypeChanged(TipoQuota newType)
+    private void OnPromoteQuotaTypeChanged(TipoQuota newType)
     {
-        conversionSocio.TipoQuota = newType;
-        if (!convert_isCustomDueDateEnabled)
-        {
-            conversionSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(conversionSocio.DataAdesao, newType);
-        }
+        promotionTipoQuota = newType;
+        
+        // Auto-update reference and amount from settings when quota type changes
+        var year = DateTime.Today.Year;
+        promotionReference = $"Quota {L[newType.GetResourceKey()]} {year}";
+        var settings = ClubSettings.Get();
+        promote_valorQuotasEuro = settings.GetDefaultQuotaAmount(newType) / 100.0m;
+        
+        UpdatePromoteDuePreview();
     }
 
-    private void OnConvertCustomDueDateToggled(bool isCustom)
+    private void OnPromoteStartDateEnabledChanged(bool enabled)
     {
-        convert_isCustomDueDateEnabled = isCustom;
-        if (!isCustom)
+        promote_isCustomDueDateEnabled = enabled;
+        UpdatePromoteDuePreview();
+    }
+
+    private void OnPromoteStartDateChanged(DateTime? date)
+    {
+        promotionDataAdesao = date;
+        UpdatePromoteDuePreview();
+    }
+
+    private void UpdatePromoteDuePreview()
+    {
+        if (!promotionDataAdesao.HasValue)
         {
-            conversionSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(conversionSocio.DataAdesao, conversionSocio.TipoQuota);
+            customDueDate = null;
+            return;
         }
+
+        if (promote_isCustomDueDateEnabled)
+        {
+            // Keep custom due date as is
+            return;
+        }
+
+        // Auto-calculate due date
+        customDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(promotionDataAdesao.Value, promotionTipoQuota);
     }
 
     // due-date logic centralized in Core.Utils.DateUtils.CalculateQuotaDueDate
 
-    private async Task ConfirmConvertToSocio()
+    private async Task ConfirmPromoteToSocio()
     {
-        if (convertingCliente is null) return;
-        isConverting = true;
+        if (personToPromote is null || !promotionDataAdesao.HasValue) return;
+        isPromoting = true;
         try
         {
-            if (convert_valorQuotasEuro.HasValue)
+            int? valorQuotasCents = null;
+            if (promote_valorQuotasEuro.HasValue)
             {
-                conversionSocio.ValorQuotas = (int)(convert_valorQuotasEuro.Value * 100);
+                valorQuotasCents = (int)(promote_valorQuotasEuro.Value * 100);
             }
-            if (!convert_isCustomDueDateEnabled)
+            var dueDate = promote_isCustomDueDateEnabled && customDueDate.HasValue
+                ? customDueDate.Value
+                : CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(promotionDataAdesao.Value, promotionTipoQuota);
+            
+            // Promote the person to Socio
+            var promotedPerson = await ViewModel.PromoteToSocioAsync(
+                personToPromote.ID,
+                promotionDataAdesao.Value,
+                promotionTipoQuota,
+                valorQuotasCents
+            );
+            
+            // Generate receipt for the promotion (same workflow as renewal)
+            try
             {
-                conversionSocio.DataVencimentoQuotas = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(conversionSocio.DataAdesao, conversionSocio.TipoQuota);
+                var settings = ClubSettings.Get();
+                var amountCents = valorQuotasCents ?? settings.GetDefaultQuotaAmount(promotionTipoQuota);
+                var result = await ReceiptManager.CreateForPersonAsync(
+                    promotedPerson,
+                    amountCents,
+                    promotionReference ?? string.Empty,
+                    string.Empty,
+                    DateTime.Now,
+                    forceNew: true
+                );
+                Logger.LogInformation("Generated receipt {ReceiptId} for person promotion {PersonId}", result.receipt.ID, promotedPerson.ID);
+                
+                // Store receipt details for "Open Receipt" dialog
+                lastReceiptPath = result.filePath;
+                lastDriveId = result.receipt.Attachment?.DriveFileId;
+                
+                Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
+                showOpenReceiptDialog = true; // Show the "Open Receipt" dialog
             }
-            await ViewModel.ConvertClienteToSocioAsync(convertingCliente, conversionSocio);
-            Snackbar.Add(L["ConvertedSuccessfully"], Severity.Success);
-            showConvertDialog = false;
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to generate receipt for person promotion {PersonId}", personToPromote.ID);
+                Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
+            }
+            
+            Snackbar.Add(L["PromotedSuccessfully"], Severity.Success);
+            showPromoteDialog = false;
+            
+            // Reload the list to remove the promoted person from Clientes page
+            await ViewModel.LoadClientesAsync();
             StateHasChanged();
         }
         finally
         {
-            isConverting = false;
+            isPromoting = false;
         }
     }
 
-    private void CloseConvertDialog()
+    private void ClosePromoteDialog()
     {
-        showConvertDialog = false;
+        showPromoteDialog = false;
+    }
+
+    private async Task ExportCsv()
+    {
+        try
+        {
+            var items = ViewModel.PersonsFiltered.OrderBy(c => c.ID).ToList();
+            if (!items.Any())
+            {
+                Snackbar.Add(L["NoDataToExport"], Severity.Warning);
+                return;
+            }
+
+            var rows = new List<string>
+            {
+                CsvExportHelper.CreateHeaderRow(
+                    L["ID"],
+                    L["Status"],
+                    L["FullName"],
+                    L["CitizenCard"],
+                    L["NIF"],
+                    L["Email"],
+                    L["Phone"],
+                    L["BirthDate"],
+                    L["Address"],
+                    L["IBAN"]
+                )
+            };
+
+            foreach (var client in items)
+            {
+                rows.Add(CsvExportHelper.CreateDataRow(
+                    client.ID,
+                    L[client.Status.ToString()],
+                    client.NomeCompleto,
+                    client.CartaoCidadao,
+                    client.NIF,
+                    client.Email,
+                    client.Telemovel,
+                    CsvExportHelper.FormatNullableDateCsv(client.DataNascimento),
+                    client.Morada,
+                    client.IBAN
+                ));
+            }
+
+            var csv = CsvExportService.BuildCsvDocument(rows);
+            var filePath = await CsvExportService.ExportToCsvAsync(csv, "Clientes", items.Count, "clients");
+            
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            CsvExportService.OpenExportDirectory(filePath);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to export clients CSV");
+            Snackbar.Add(L["ExportFailed"], Severity.Error);
+        }
     }
 }
 
-<!-- Convert to Socio Dialog -->
-<MudDialog @bind-Visible="showConvertDialog" Options="new DialogOptions { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium }">
-    <DialogContent>
-        <SectionSubtitle Typo="Typo.h6">@L["ConvertToMember"]</SectionSubtitle>
-        <MudForm>
-            <MudText Typo="Typo.subtitle2" Class="mb-2">@conversionSocio.NomeCompleto</MudText>
+<!-- Promote to Socio Dialog - Shared Component -->
+<RenewMembershipDialog @bind-Visible="showPromoteDialog"
+                       Title="@($"{L["PromoteToMember"]}: {personToPromote?.NomeCompleto}")"
+                       ConfirmButtonText="@L["Promote"]"
+                       ShowActiveWarning="false"
+                       AcknowledgeProceed="false"
+                       @bind-Reference="promotionReference"
+                       @bind-AmountEuro="promote_valorQuotasEuro"
+                       SelectedQuotaType="@promotionTipoQuota"
+                       SelectedQuotaTypeChanged="@OnPromoteQuotaTypeChanged"
+                       @bind-StartDateEnabled="promote_isCustomDueDateEnabled"
+                       StartDate="@promotionDataAdesao"
+                       StartDateChanged="@OnPromoteStartDateChanged"
+                       NewDuePreview="@customDueDate"
+                       IsBusy="@isPromoting"
+                       OnConfirmClicked="@ConfirmPromoteToSocio"
+                       OnCancelClicked="@(() => showPromoteDialog = false)" />
 
-            <MudGrid>
-                <MudItem xs="12" md="6">
-                    <MudDatePicker @bind-Date="conversionSocio.DataAdesao"
-                                   Label="@L["JoinDate"]"
-                                   Variant="Variant.Outlined"
-                                   DateFormat="dd/MM/yyyy"
-                                   Editable="true" />
-                </MudItem>
-                <MudItem xs="12" md="6">
-                    <MudSelect Value="conversionSocio.TipoQuota"
-                               ValueChanged="@(EventCallback.Factory.Create<TipoQuota>(this, OnConvertQuotaTypeChanged))"
-                               Label="@L["FeeType"]"
-                               Variant="Variant.Outlined"
-                               For="@(() => conversionSocio.TipoQuota)">
-                        <MudSelectItem Value="@(TipoQuota.Semestral)">@L["Semestral"]</MudSelectItem>
-                        <MudSelectItem Value="@(TipoQuota.Anual)">@L["Annual"]</MudSelectItem>
-                        <MudSelectItem Value="@(TipoQuota.Bianual)">@L["Bianual"]</MudSelectItem>
-                    </MudSelect>
-                </MudItem>
-            </MudGrid>
-
-            <MudStack Spacing="2" Class="mt-3">
-                <MudSwitch Value="convert_isCustomDueDateEnabled"
-                           ValueChanged="@(EventCallback.Factory.Create<bool>(this, OnConvertCustomDueDateToggled))"
-                           Label="@L["CustomizeDueDate"]"
-                           Color="Color.Primary"
-                           For="@(() => convert_isCustomDueDateEnabled)" />
-
-                <MudDatePicker @bind-Date="conversionSocio.DataVencimentoQuotas"
-                               Label="@L["FeeDueDate"]"
-                               Variant="Variant.Outlined"
-                               DateFormat="dd/MM/yyyy"
-                               ReadOnly="@(!convert_isCustomDueDateEnabled)"
-                               Editable="true" />
-            </MudStack>
-
-            <MudNumericField T="decimal?"
-                             @bind-Value="convert_valorQuotasEuro"
-                             Label="@L["FeeAmountEuro"]"
-                             Adornment="Adornment.End"
-                             AdornmentText="?"
-                             Variant="Variant.Outlined" />
-        </MudForm>
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="@(EventCallback.Factory.Create(this, CloseConvertDialog))" Class="px-6">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(EventCallback.Factory.Create(this, ConfirmConvertToSocio))" Disabled="@isConverting" Class="px-6">
-            @if (isConverting)
-            {
-                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                <MudText Class="ms-2">@L["Converting"]</MudText>
-            }
-            else
-            {
-                <MudText>@L["Convert"]</MudText>
-            }
-        </MudButton>
-    </DialogActions>
-</MudDialog>
-
-<!-- Add to Event Dialog (Cliente) -->
+<!-- Add to Event Dialog (Person) -->
 <AddToEventDialog Visible="@addToEventDialogVisible"
                   VisibleChanged="@(v => addToEventDialogVisible = v)"
                   Eventos="@addToEventEvents"
                   SelectedEventoId="@addToEventSelectedId"
                   SelectedEventoIdChanged="@(v => addToEventSelectedId = v)"
-                  OnConfirm="@ConfirmAddClienteToEventAsync"
+                  OnConfirm="@ConfirmAddPersonToEventAsync"
                   OnCancel="@(() => addToEventDialogVisible = false)"
                   EventoFormatter="@(e => $"{e.NomeEvento} ({e.DataEvento:dd/MM/yyyy})")" />
+
+<!-- Open Receipt Dialog (after successful promotion) -->
+<MudDialog @bind-Visible="showOpenReceiptDialog" Options="new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small }">
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudText Typo="Typo.h6">@L["ReceiptGenerated"]</MudText>
+            <MudText Typo="Typo.body2">@L["WouldYouLikeToOpenTheReceipt"]</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => showOpenReceiptDialog = false)">@L["Close"]</MudButton>
+        @if (!string.IsNullOrEmpty(lastDriveId))
+        {
+            <MudButton Color="Color.Info" 
+                       Variant="Variant.Filled" 
+                       Href="@($"https://drive.google.com/file/d/{lastDriveId}/view")" 
+                       Target="_blank">
+                @L["OpenInDrive"]
+            </MudButton>
+        }
+        @if (!string.IsNullOrEmpty(lastReceiptPath) && System.IO.File.Exists(lastReceiptPath))
+        {
+            <MudButton Color="Color.Primary" 
+                       Variant="Variant.Filled" 
+                       OnClick="@(() => { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(lastReceiptPath) { UseShellExecute = true }); showOpenReceiptDialog = false; })">
+                @L["OpenReceipt"]
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
 
 

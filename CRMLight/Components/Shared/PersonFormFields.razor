@@ -1,0 +1,65 @@
+@using CRMLight.Core.Models
+@using MudBlazor
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudStack Spacing="3">
+    <MudTextField @bind-Value="Person.NomeCompleto" 
+                  Label="@L["FullName"]" 
+                  Required="true"
+                  RequiredError="@L["RequiredFieldName"].Value"
+                  Variant="Variant.Outlined"
+                  Immediate="true" />
+    
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudTextField @bind-Value="Person.CartaoCidadao" 
+                          Label="@L["CitizenCard"]"
+                          Variant="Variant.Outlined" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField @bind-Value="Person.NIF" 
+                          Label="@L["NIF"]"
+                          Variant="Variant.Outlined" />
+        </MudItem>
+    </MudGrid>
+    
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudDatePicker @bind-Date="Person.DataNascimento" 
+                           Label="@L["BirthDate"]"
+                           Variant="Variant.Outlined"
+                           DateFormat="dd/MM/yyyy"
+                           Editable="true" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField @bind-Value="Person.Telemovel" 
+                          Label="@L["Phone"]"
+                          Variant="Variant.Outlined" />
+        </MudItem>
+    </MudGrid>
+    
+    <MudTextField @bind-Value="Person.Morada" 
+                  Label="@L["Address"]"
+                  Variant="Variant.Outlined"
+                  Lines="2" />
+    
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <EmailTextField @bind-Value="Person.Email" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudTextField @bind-Value="Person.IBAN" 
+                          Label="@L["IBAN"]"
+                          Variant="Variant.Outlined" />
+        </MudItem>
+    </MudGrid>
+</MudStack>
+
+@code {
+    /// <summary>
+    /// The Person entity to bind form fields to.
+    /// This component handles all common person fields (name, contact info, etc.)
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Person Person { get; set; } = null!;
+}

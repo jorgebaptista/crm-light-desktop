@@ -1,3 +1,4 @@
+using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
@@ -6,6 +7,12 @@ namespace CRMLight.Tests.Services;
 
 public class EquipmentServiceTests
 {
+    private static EquipmentService CreateService(AppDbContext db)
+    {
+        var transactionService = new TransactionService(db);
+        return new EquipmentService(db, transactionService);
+    }
+
     [Fact]
     public async Task GetAllItemsAsync_WithNoData_ReturnsEmptyList()
     {
@@ -13,7 +20,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         // Act
         var items = await service.GetAllItemsAsync();
@@ -29,7 +36,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item1 = new EquipmentItem { Name = "Zebra Item" };
         var item2 = new EquipmentItem { Name = "Apple Item" };
@@ -56,12 +63,11 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem
         {
             Name = "Test Item",
-            Sku = "SKU001",
             DefaultPriceCents = 2500,
             PriceSocioCents = 2000,
             PriceClienteCents = 3000,
@@ -75,7 +81,6 @@ public class EquipmentServiceTests
         // Assert
         Assert.NotEqual(0, added.ID);
         Assert.Equal("Test Item", added.Name);
-        Assert.Equal("SKU001", added.Sku);
         Assert.Equal(2500, added.DefaultPriceCents);
         Assert.Equal(2000, added.PriceSocioCents);
         Assert.Equal(3000, added.PriceClienteCents);
@@ -83,13 +88,13 @@ public class EquipmentServiceTests
     }
 
     [Fact]
-    public async Task AddItemAsync_WithInitialStock_CreatesStockEntry()
+    public async Task AddItemAsync_DoesNotCreateStockEntryAutomatically()
     {
         // Arrange
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem
         {
@@ -102,9 +107,7 @@ public class EquipmentServiceTests
         var stockEntries = await service.GetStockEntriesAsync(added.ID);
 
         // Assert
-        Assert.Single(stockEntries);
-        Assert.Equal(25, stockEntries[0].QuantityChange);
-        Assert.Contains("Initial stock", stockEntries[0].Notes ?? "");
+        Assert.Empty(stockEntries);
     }
 
     [Fact]
@@ -114,7 +117,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem
         {
@@ -145,7 +148,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item", DefaultPriceCents = 1000 };
         await service.AddItemAsync(item);
@@ -165,7 +168,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { ID = 999, Name = "Non-existing" };
 
@@ -186,7 +189,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "To Delete" };
         await service.AddItemAsync(item);
@@ -200,52 +203,13 @@ public class EquipmentServiceTests
     }
 
     [Fact]
-    public async Task AddSaleAsync_WithAttributes_SavesCorrectly()
-    {
-        // Arrange
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var service = new EquipmentService(db);
-
-        var item = new EquipmentItem { Name = "Test Item" };
-        await service.AddItemAsync(item);
-
-        var sale = new EquipmentSale
-        {
-            ItemId = item.ID,
-            Quantity = 3,
-            UnitPriceCents = 1500,
-            Notes = "Test sale"
-        };
-
-        var attributes = new List<(string Name, string Value)>
-        {
-            ("Size", "Large"),
-            ("Color", "Blue")
-        };
-
-        // Act
-        await service.AddSaleAsync(sale, attributes);
-        var sales = await service.GetSalesForItemAsync(item.ID);
-
-        // Assert
-        Assert.Single(sales);
-        Assert.Equal(3, sales[0].Quantity);
-        Assert.Equal(1500, sales[0].UnitPriceCents);
-        Assert.Equal(2, sales[0].Attributes.Count);
-        Assert.Contains(sales[0].Attributes, a => a.Value == "Large");
-        Assert.Contains(sales[0].Attributes, a => a.Value == "Blue");
-    }
-
-    [Fact]
     public async Task AddSaleAsync_WithoutAttributes_SavesCorrectly()
     {
         // Arrange
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
@@ -258,13 +222,12 @@ public class EquipmentServiceTests
         };
 
         // Act
-        await service.AddSaleAsync(sale, []);
+        await service.AddSaleAsync(sale);
         var sales = await service.GetSalesForItemAsync(item.ID);
 
         // Assert
         Assert.Single(sales);
         Assert.Equal(5, sales[0].Quantity);
-        Assert.Empty(sales[0].Attributes);
     }
 
     [Fact]
@@ -274,13 +237,13 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
 
         var sale = new EquipmentSale { ItemId = item.ID, Quantity = 2, UnitPriceCents = 1000 };
-        await service.AddSaleAsync(sale, []);
+        await service.AddSaleAsync(sale);
 
         var sales = await service.GetSalesForItemAsync(item.ID);
         var saleId = sales[0].ID;
@@ -300,7 +263,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
@@ -308,8 +271,8 @@ public class EquipmentServiceTests
         var sale1 = new EquipmentSale { ItemId = item.ID, Quantity = 2, UnitPriceCents = 1000 };
         var sale2 = new EquipmentSale { ItemId = item.ID, Quantity = 3, UnitPriceCents = 1500 };
 
-        await service.AddSaleAsync(sale1, []);
-        await service.AddSaleAsync(sale2, []);
+        await service.AddSaleAsync(sale1);
+        await service.AddSaleAsync(sale2);
 
         // Act
         var sales = await service.GetSalesForItemAsync(item.ID);
@@ -327,20 +290,40 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
 
         // Act
-        await service.AddStockEntryAsync(item.ID, 50, "New shipment");
+        var entry = await service.AddStockEntryAsync(item.ID, 50, "New shipment", 2500, null);
         var entries = await service.GetStockEntriesAsync(item.ID);
 
         // Assert
-        // When InitialStock is 0, no initial stock entry is created
         Assert.Single(entries);
         Assert.Equal(50, entries[0].QuantityChange);
+        Assert.Equal(2500, entries[0].CostCents);
         Assert.Equal("New shipment", entries[0].Notes);
+    }
+
+    [Fact]
+    public async Task AddStockEntryAsync_WithCost_CreatesTransaction()
+    {
+        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
+        await using var _ = conn;
+
+        var service = CreateService(db);
+
+        var item = new EquipmentItem { Name = "Cost Item" };
+        await service.AddItemAsync(item);
+
+        var entry = await service.AddStockEntryAsync(item.ID, 10, "Purchase", 3200, null);
+
+        Assert.NotNull(entry.TransactionId);
+        var transaction = await db.Transactions.FindAsync(entry.TransactionId!.Value);
+        Assert.NotNull(transaction);
+        Assert.Equal(TransactionType.EquipmentPurchase, transaction!.Type);
+        Assert.Equal(3200, transaction.ExpenseCents);
     }
 
     [Fact]
@@ -350,20 +333,59 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
-        var item = new EquipmentItem { Name = "Test Item", InitialStock = 10 };
+        var item = new EquipmentItem { Name = "Test Item" };
         await service.AddItemAsync(item);
 
-        await service.AddStockEntryAsync(item.ID, 20, "Entry 1");
-        await service.AddStockEntryAsync(item.ID, 15, "Entry 2");
+        await service.AddStockEntryAsync(item.ID, 10, "Initial", 0, null);
+        await service.AddStockEntryAsync(item.ID, 20, "Entry 1", 0, null);
+        await service.AddStockEntryAsync(item.ID, 15, "Entry 2", 0, null);
 
         // Act
         var entries = await service.GetStockEntriesAsync(item.ID);
 
         // Assert
-        Assert.Equal(3, entries.Count); // Initial + 2 new
-        Assert.Equal(45, entries.Sum(e => e.QuantityChange)); // 10 + 20 + 15
+        Assert.Equal(3, entries.Count);
+        Assert.Equal(45, entries.Sum(e => e.QuantityChange));
+    }
+
+    [Fact]
+    public async Task GetStockEntriesAsync_IncludesAttachments()
+    {
+        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
+        await using var _ = conn;
+
+        var service = CreateService(db);
+
+        var item = new EquipmentItem { Name = "Item", InitialStock = 0 };
+        await service.AddItemAsync(item);
+
+        var entry = await service.AddStockEntryAsync(item.ID, 5, "Invoice", 0, null);
+
+        var attachment = new Attachment
+        {
+            Type = AttachmentType.StockInvoice,
+            FileName = "invoice.pdf",
+            FilePath = "C:\\files\\invoice.pdf",
+            ContentType = "application/pdf",
+            FileSizeBytes = 128,
+            CreatedUtc = DateTime.UtcNow,
+            StockEntryId = entry.ID
+        };
+
+        db.Attachments.Add(attachment);
+        await db.SaveChangesAsync();
+
+        entry.AttachmentId = attachment.ID;
+        await db.SaveChangesAsync();
+
+        // Act
+        var entries = await service.GetStockEntriesAsync(item.ID);
+
+        // Assert
+        Assert.NotNull(entries.First().Attachment);
+        Assert.Equal("invoice.pdf", entries.First().Attachment!.FileName);
     }
 
     [Fact]
@@ -373,7 +395,7 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
         var item1 = new EquipmentItem { Name = "Item 1" };
         var item2 = new EquipmentItem { Name = "Item 2" };
@@ -384,15 +406,16 @@ public class EquipmentServiceTests
         var sale2 = new EquipmentSale { ItemId = item1.ID, Quantity = 3, UnitPriceCents = 1000 };
         var sale3 = new EquipmentSale { ItemId = item2.ID, Quantity = 7, UnitPriceCents = 1000 };
 
-        await service.AddSaleAsync(sale1, []);
-        await service.AddSaleAsync(sale2, []);
-        await service.AddSaleAsync(sale3, []);
+        await service.AddSaleAsync(sale1);
+        await service.AddSaleAsync(sale2);
+        await service.AddSaleAsync(sale3);
+        await service.VoidSaleAsync(sale2.ID, "Test void");
 
         // Act
         var soldByItem = await service.GetSoldByItemAsync();
 
         // Assert
-        Assert.Equal(8, soldByItem[item1.ID]); // 5 + 3
+        Assert.Equal(5, soldByItem[item1.ID]); // voided sale excluded
         Assert.Equal(7, soldByItem[item2.ID]);
     }
 
@@ -403,133 +426,85 @@ public class EquipmentServiceTests
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
 
-        var service = new EquipmentService(db);
+        var service = CreateService(db);
 
-        var item1 = new EquipmentItem { Name = "Item 1", InitialStock = 20 };
-        var item2 = new EquipmentItem { Name = "Item 2", InitialStock = 30 };
+        var item1 = new EquipmentItem { Name = "Item 1" };
+        var item2 = new EquipmentItem { Name = "Item 2" };
         await service.AddItemAsync(item1);
         await service.AddItemAsync(item2);
 
-        await service.AddStockEntryAsync(item1.ID, 10, "Restock");
-        await service.AddStockEntryAsync(item2.ID, 5, "Restock");
+        await service.AddStockEntryAsync(item1.ID, 20, "Initial", 0, null);
+        await service.AddStockEntryAsync(item1.ID, 10, "Restock", 0, null);
+        await service.AddStockEntryAsync(item2.ID, 30, "Initial", 0, null);
+        await service.AddStockEntryAsync(item2.ID, 5, "Restock", 0, null);
 
         // Act
         var stockByItem = await service.GetStockTotalByItemAsync();
 
         // Assert
-        Assert.Equal(30, stockByItem[item1.ID]); // 20 + 10
-        Assert.Equal(35, stockByItem[item2.ID]); // 30 + 5
+        Assert.Equal(30, stockByItem[item1.ID]);
+        Assert.Equal(35, stockByItem[item2.ID]);
     }
 
     [Fact]
-    public async Task EnsureAttributeDefinitionExistsAsync_NewDefinition_Creates()
+    public async Task GetFinancialSnapshotByItemAsync_ComputesBalancesCorrectly()
     {
-        // Arrange
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
+        var service = CreateService(db);
 
-        var service = new EquipmentService(db);
-
-        // Act
-        await service.EnsureAttributeDefinitionExistsAsync("Size");
-        await service.EnsureAttributeDefinitionExistsAsync("Color");
-
-        var definitions = await service.GetAttributeDefinitionsAsync();
-
-        // Assert
-        Assert.Equal(2, definitions.Count);
-        Assert.Contains("Size", definitions);
-        Assert.Contains("Color", definitions);
-    }
-
-    [Fact]
-    public async Task EnsureAttributeDefinitionExistsAsync_ExistingDefinition_DoesNotDuplicate()
-    {
-        // Arrange
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var service = new EquipmentService(db);
-
-        // Act
-        await service.EnsureAttributeDefinitionExistsAsync("Size");
-        await service.EnsureAttributeDefinitionExistsAsync("size"); // Different case
-        await service.EnsureAttributeDefinitionExistsAsync("Size"); // Same case
-
-        var definitions = await service.GetAttributeDefinitionsAsync();
-
-        // Assert
-        Assert.Single(definitions); // Should only have one
-    }
-
-    [Fact]
-    public async Task EnsureAttributeDefinitionExistsAsync_NullOrWhitespace_DoesNothing()
-    {
-        // Arrange
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var service = new EquipmentService(db);
-
-        // Act
-        await service.EnsureAttributeDefinitionExistsAsync(null);
-        await service.EnsureAttributeDefinitionExistsAsync("");
-        await service.EnsureAttributeDefinitionExistsAsync("   ");
-
-        var definitions = await service.GetAttributeDefinitionsAsync();
-
-        // Assert
-        Assert.Empty(definitions);
-    }
-
-    [Fact]
-    public async Task GetAttributeValueSuggestionsAsync_ReturnsDistinctValues()
-    {
-        // Arrange
-        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var service = new EquipmentService(db);
-
-        var item = new EquipmentItem { Name = "Test Item" };
+        var item = new EquipmentItem { Name = "T-Shirt" };
         await service.AddItemAsync(item);
 
-        var sale1 = new EquipmentSale { ItemId = item.ID, Quantity = 1, UnitPriceCents = 1000 };
-        var sale2 = new EquipmentSale { ItemId = item.ID, Quantity = 1, UnitPriceCents = 1000 };
-        var sale3 = new EquipmentSale { ItemId = item.ID, Quantity = 1, UnitPriceCents = 1000 };
+        await service.AddStockEntryAsync(item.ID, 10, "Initial", 5000, null);
+        await service.AddStockEntryAsync(item.ID, 5, "Restock", 3000, null);
+        await service.AddStockEntryAsync(item.ID, -2, "Damaged", 0, null);
 
-        await service.AddSaleAsync(sale1, [("Size", "Small")]);
-        await service.AddSaleAsync(sale2, [("Size", "Medium")]);
-        await service.AddSaleAsync(sale3, [("Size", "Small")]); // Duplicate
+        var sale = new EquipmentSale { ItemId = item.ID, Quantity = 8, UnitPriceCents = 1500 };
+        await service.AddSaleAsync(sale);
 
-        // Act
-        var suggestions = await service.GetAttributeValueSuggestionsAsync(item.ID, "Size");
+        var snapshots = await service.GetFinancialSnapshotByItemAsync();
+        var snapshot = snapshots[item.ID];
 
-        // Assert
-        Assert.Equal(2, suggestions.Count); // Should be distinct
-        Assert.Contains("Small", suggestions);
-        Assert.Contains("Medium", suggestions);
+        Assert.Equal(15, snapshot.TotalStockAdded);
+        Assert.Equal(-2, snapshot.StockAdjustmentDelta);
+        Assert.Equal(8, snapshot.TotalSold);
+        Assert.Equal(8000, snapshot.TotalStockCostCents);
+        Assert.Equal(12000, snapshot.TotalRevenueCents);
+        Assert.Equal(4000, snapshot.NetCents);
+        Assert.Equal(5, snapshot.StockOnHand);
     }
 
     [Fact]
-    public async Task GetAttributeDefinitionsAsync_ReturnsOrderedList()
+    public async Task GetFinancialSnapshotByItemAsync_IgnoresVoidedRecords()
     {
-        // Arrange
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
         await using var _ = conn;
+        var service = CreateService(db);
 
-        var service = new EquipmentService(db);
+        var item = new EquipmentItem { Name = "Cap" };
+        await service.AddItemAsync(item);
 
-        await service.EnsureAttributeDefinitionExistsAsync("Zebra");
-        await service.EnsureAttributeDefinitionExistsAsync("Apple");
-        await service.EnsureAttributeDefinitionExistsAsync("Banana");
+        await service.AddStockEntryAsync(item.ID, 10, "Initial", 5000, null);
+        var entryToVoid = await service.AddStockEntryAsync(item.ID, 5, "Restock", 2500, null);
 
-        // Act
-        var definitions = await service.GetAttributeDefinitionsAsync();
+        var sale1 = new EquipmentSale { ItemId = item.ID, Quantity = 4, UnitPriceCents = 1000 };
+        var sale2 = new EquipmentSale { ItemId = item.ID, Quantity = 3, UnitPriceCents = 900 };
 
-        // Assert
-        Assert.Equal("Apple", definitions[0]);
-        Assert.Equal("Banana", definitions[1]);
-        Assert.Equal("Zebra", definitions[2]);
+        await service.AddSaleAsync(sale1);
+        await service.AddSaleAsync(sale2);
+
+        await service.VoidSaleAsync(sale1.ID, "Returned");
+        await service.VoidStockEntryAsync(entryToVoid.ID, "Invoice error");
+
+        var snapshot = (await service.GetFinancialSnapshotByItemAsync())[item.ID];
+
+        Assert.Equal(10, snapshot.TotalStockAdded);
+        Assert.Equal(0, snapshot.StockAdjustmentDelta);
+        Assert.Equal(3, snapshot.TotalSold);
+        Assert.Equal(5000, snapshot.TotalStockCostCents);
+        Assert.Equal(2700, snapshot.TotalRevenueCents);
+        Assert.Equal(-2300, snapshot.NetCents);
+        Assert.Equal(7, snapshot.StockOnHand);
     }
 }

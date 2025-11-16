@@ -51,9 +51,6 @@
   <data name="BrandName" xml:space="preserve">
     <value>Cool Runners Loulé</value>
   </data>
-  <data name="AppWindowTitle" xml:space="preserve">
-    <value>Cool Runners Loulé - CRMLight</value>
-  </data>
   <data name="Balance" xml:space="preserve">
     <value>Balanço</value>
   </data>
@@ -68,9 +65,6 @@
   </data>
   <data name="ClientsManagement" xml:space="preserve">
     <value>Gestão de Clientes</value>
-  </data>
-  <data name="AddClient" xml:space="preserve">
-    <value>Adicionar Novo Cliente</value>
   </data>
   <data name="AddNewClient" xml:space="preserve">
     <value>Adicionar Novo Cliente</value>
@@ -99,9 +93,6 @@
   <data name="ConfirmDelete" xml:space="preserve">
     <value>Confirmar Eliminação</value>
   </data>
-  <data name="ConfirmDeleteClient" xml:space="preserve">
-    <value>Tem a certeza que quer eliminar o cliente</value>
-  </data>
   <data name="ConfirmDeleteGeneric" xml:space="preserve">
     <value>Tem a certeza que quer eliminar</value>
   </data>
@@ -120,26 +111,14 @@
   <data name="AddMember" xml:space="preserve">
     <value>Adicionar Novo Sócio</value>
   </data>
-  <data name="ManageMembersAndFees" xml:space="preserve">
-    <value>Gerir informações de sócios e quotas</value>
-  </data>
-  <data name="ManageClients" xml:space="preserve">
-    <value>Gerir informações de clientes</value>
-  </data>
-  <data name="ManageEventsAndParticipants" xml:space="preserve">
-    <value>Gerir eventos e participantes</value>
-  </data>
-  <data name="ViewMembers" xml:space="preserve">
-    <value>Ver Sócios</value>
-  </data>
-  <data name="ViewClients" xml:space="preserve">
-    <value>Ver Clientes</value>
-  </data>
   <data name="ViewEvents" xml:space="preserve">
     <value>Ver Eventos</value>
   </data>
   <data name="FullName" xml:space="preserve">
     <value>Nome Completo</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Estado</value>
   </data>
   <data name="CitizenCard" xml:space="preserve">
     <value>Cartão de Cidadão</value>
@@ -207,14 +186,20 @@
   <data name="ClientPrice" xml:space="preserve">
     <value>Preço Cliente (€)</value>
   </data>
+  <data name="Participant" xml:space="preserve">
+    <value>Participante</value>
+  </data>
   <data name="Participants" xml:space="preserve">
     <value>Participantes</value>
   </data>
+  <data name="Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="ParticipantIncome" xml:space="preserve">
+    <value>Receita de Participantes</value>
+  </data>
   <data name="ManageParticipants" xml:space="preserve">
     <value>Gerir Participantes</value>
-  </data>
-  <data name="Selected" xml:space="preserve">
-    <value>Selecionado</value>
   </data>
   <data name="Name" xml:space="preserve">
     <value>Nome</value>
@@ -224,9 +209,6 @@
   </data>
   <data name="FinancialBalance" xml:space="preserve">
     <value>Balanço Financeiro</value>
-  </data>
-  <data name="FinancialSummary" xml:space="preserve">
-    <value>Resumo Financeiro</value>
   </data>
   <data name="Event" xml:space="preserve">
     <value>Evento</value>
@@ -246,32 +228,32 @@
   <data name="Entries" xml:space="preserve">
     <value>Entradas</value>
   </data>
+  <data name="Category" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="Projected" xml:space="preserve">
+    <value>Projetado</value>
+  </data>
+  <data name="ExportCsv" xml:space="preserve">
+    <value>Exportar CSV</value>
+  </data>
+  <data name="CsvExportedToPath" xml:space="preserve">
+    <value>CSV exportado para {0}</value>
+  </data>
+  <data name="CsvExportFailed" xml:space="preserve">
+    <value>Não foi possível exportar o CSV. Tente novamente.</value>
+  </data>
   <data name="Expenses" xml:space="preserve">
     <value>Despesas</value>
   </data>
   <data name="Quotas" xml:space="preserve">
     <value>Quotas</value>
   </data>
-  <data name="TotalBalance" xml:space="preserve">
-    <value>Saldo Total</value>
-  </data>
-  <data name="AnnualBalance" xml:space="preserve">
-    <value>Balanço Anual</value>
-  </data>
-  <data name="SelectYear" xml:space="preserve">
-    <value>Selecionar Ano</value>
-  </data>
   <data name="Load" xml:space="preserve">
     <value>Carregar</value>
   </data>
   <data name="Year" xml:space="preserve">
     <value>Ano</value>
-  </data>
-  <data name="YearSelection" xml:space="preserve">
-    <value>Seleção de Ano</value>
-  </data>
-  <data name="ChooseYearForFinancialAnalysis" xml:space="preserve">
-    <value>Escolha o ano para análise financeira</value>
   </data>
   <data name="UnexpectedError" xml:space="preserve">
     <value>Erro Inesperado</value>
@@ -284,9 +266,6 @@
   </data>
   <data name="RequiredField" xml:space="preserve">
     <value>O campo {0} é obrigatório.</value>
-  </data>
-  <data name="InvalidEmail" xml:space="preserve">
-    <value>O campo {0} deve ser um endereço de email válido.</value>
   </data>
   <data name="RequiredFieldName" xml:space="preserve">
     <value>O campo Nome Completo é obrigatório.</value>
@@ -312,27 +291,6 @@
   <data name="CurrentBalance" xml:space="preserve">
     <value>Saldo Atual</value>
   </data>
-  <data name="Growth" xml:space="preserve">
-    <value>Crescimento</value>
-  </data>
-  <data name="LoadingData" xml:space="preserve">
-    <value>A carregar dados...</value>
-  </data>
-  <data name="SystemLoadedStats" xml:space="preserve">
-    <value>Sistema carregado com {0} sócios e {1} eventos este mês.</value>
-  </data>
-  <data name="EntriesThisMonth" xml:space="preserve">
-    <value>Entradas este mês</value>
-  </data>
-  <data name="ExpensesThisMonth" xml:space="preserve">
-    <value>Despesas este mês</value>
-  </data>
-  <data name="ViewDetails" xml:space="preserve">
-    <value>Ver Detalhes</value>
-  </data>
-  <data name="RecentActivity" xml:space="preserve">
-    <value>Atividade Recente</value>
-  </data>
   <data name="NotAvailableShort" xml:space="preserve">
     <value>N/D</value>
   </data>
@@ -356,15 +314,6 @@
   </data>
   <data name="FinancialTagline" xml:space="preserve">
     <value>Controlo Financeiro • Transparência • Performance Atlética</value>
-  </data>
-  <data name="NoMovementsFound" xml:space="preserve">
-    <value>Nenhum movimento encontrado</value>
-  </data>
-  <data name="NoFinancialDataForYear" xml:space="preserve">
-    <value>Não foram encontrados dados financeiros para o ano {0}.</value>
-  </data>
-  <data name="TryAnotherYearOrAddMovements" xml:space="preserve">
-    <value>Tente selecionar um ano diferente ou adicione novos movimentos.</value>
   </data>
   <data name="AddMovement" xml:space="preserve">
     <value>Adicionar Movimento</value>
@@ -404,9 +353,6 @@
   </data>
   <data name="LastSuccessfulSync" xml:space="preserve">
     <value>Última sincronização</value>
-  </data>
-  <data name="SyncInProgress" xml:space="preserve">
-    <value>Sincronização em curso...</value>
   </data>
   <data name="DriveConnectSuccess" xml:space="preserve">
     <value>Ligação ao Google Drive efetuada com sucesso.</value>
@@ -456,41 +402,8 @@
   <data name="RemoteChecksum" xml:space="preserve">
     <value>Checksum remoto</value>
   </data>
-  <data name="AdvancedSettings" xml:space="preserve">
-    <value>Definições avançadas</value>
-  </data>
-  <data name="CheckRemoteOnStartup" xml:space="preserve">
-    <value>Verificar se há versão mais recente ao iniciar</value>
-  </data>
-  <data name="MinUploadIntervalSeconds" xml:space="preserve">
-    <value>Intervalo mínimo entre envios</value>
-  </data>
-  <data name="MaxStalenessSeconds" xml:space="preserve">
-    <value>Intervalo máximo entre envios</value>
-  </data>
-  <data name="Seconds" xml:space="preserve">
-    <value>segundos</value>
-  </data>
-  <data name="FileLocation" xml:space="preserve">
-    <value>Localização do ficheiro</value>
-  </data>
-  <data name="MyDriveVisible" xml:space="preserve">
-    <value>Meu Drive (visível)</value>
-  </data>
-  <data name="AppDataHidden" xml:space="preserve">
-    <value>Pasta de dados da aplicação (oculta)</value>
-  </data>
-  <data name="FileName" xml:space="preserve">
-    <value>Nome do ficheiro</value>
-  </data>
-  <data name="DriveSettingsUpdated" xml:space="preserve">
-    <value>Configurações de backup atualizadas.</value>
-  </data>
   <data name="ID" xml:space="preserve">
     <value>ID</value>
-  </data>
-  <data name="DetailedMovementsForYear" xml:space="preserve">
-    <value>Movimentos Detalhados - {0}</value>
   </data>
   <data name="StartupRestoreBanner" xml:space="preserve">
     <value>Restaurado da cloud no arranque às {0}</value>
@@ -510,14 +423,11 @@
   <data name="ExportLocalCopyFailed" xml:space="preserve">
     <value>Não foi possível exportar a cópia local.</value>
   </data>
-  <data name="ExportLogs" xml:space="preserve">
-    <value>Exportar logs</value>
+  <data name="ExportLocalCopyTooltip" xml:space="preserve">
+    <value>Cria uma cópia de segurança da base de dados na pasta de dados da aplicação</value>
   </data>
-  <data name="ExportLogsSuccess" xml:space="preserve">
-    <value>Logs exportados para {0}</value>
-  </data>
-  <data name="ExportLogsFailed" xml:space="preserve">
-    <value>Não foi possível exportar os logs.</value>
+  <data name="RestoreFromCloudTooltip" xml:space="preserve">
+    <value>Descarrega e restaura a base de dados do Google Drive (substitui a base de dados local)</value>
   </data>
   <data name="OpenLogsFolder" xml:space="preserve">
     <value>Abrir pasta dos logs</value>
@@ -547,7 +457,7 @@
     <value>Logs do CRMLight</value>
   </data>
   <data name="EmailLogsMailBody" xml:space="preserve">
-    <value>Por favor, anexa o ZIP que abrimos (&quot;{0}&quot;) e envia.</value>
+    <value>Por favor, anexa o ZIP que abrimos ("{0}") e envia.</value>
   </data>
   <data name="CopyEmail" xml:space="preserve">
     <value>Copiar email</value>
@@ -555,23 +465,23 @@
   <data name="EmailCopied" xml:space="preserve">
     <value>Email de suporte copiado</value>
   </data>
-  <data name="IncludeDiagnostics" xml:space="preserve">
-    <value>Incluir diagnóstico</value>
-  </data>
-  <data name="ForceRelink" xml:space="preserve">
-    <value>Forçar nova ligação</value>
-  </data>
-  <data name="ForceRelinkSuccess" xml:space="preserve">
-    <value>Ligação ao Drive limpa. Liga novamente para criar um novo ficheiro.</value>
-  </data>
-  <data name="ForceRelinkFailed" xml:space="preserve">
-    <value>Não foi possível limpar a ligação ao Drive.</value>
-  </data>
   <data name="RestoreFromCloud" xml:space="preserve">
     <value>Restaurar da cloud</value>
   </data>
-  <data name="DangerZone" xml:space="preserve">
-    <value>Zona de risco</value>
+  <data name="ResetCloudSync" xml:space="preserve">
+    <value>Redefinir sincronização</value>
+  </data>
+  <data name="ResetCloudSyncTooltip" xml:space="preserve">
+    <value>Limpar estado de sincronização para forçar uma sincronização fresca (resolução de problemas)</value>
+  </data>
+  <data name="ResetCloudSyncConfirm" xml:space="preserve">
+    <value>Isto irá limpar o estado de sincronização da cloud e forçar uma sincronização fresca no próximo envio. Continuar?</value>
+  </data>
+  <data name="ResetCloudSyncSuccess" xml:space="preserve">
+    <value>Estado de sincronização redefinido com sucesso</value>
+  </data>
+  <data name="ResetCloudSyncFailed" xml:space="preserve">
+    <value>Falha ao redefinir estado de sincronização</value>
   </data>
   <data name="ConflictDetected" xml:space="preserve">
     <value>Foi detetado um conflito entre a cópia local e a cloud.</value>
@@ -654,18 +564,6 @@
   <data name="NoChangesDetected" xml:space="preserve">
     <value>Nenhuma alteração detetada</value>
   </data>
-  <data name="CustomizeDueDate" xml:space="preserve">
-    <value>Personalizar data de vencimento</value>
-  </data>
-  <data name="AutoCalculated" xml:space="preserve">
-    <value>Calculado automaticamente</value>
-  </data>
-  <data name="ManualOverride" xml:space="preserve">
-    <value>Definido manualmente</value>
-  </data>
-  <data name="DueDateWillBeCalculated" xml:space="preserve">
-    <value>A data de vencimento será calculada automaticamente com base na data de adesão e tipo de quota</value>
-  </data>
   <data name="MembershipStatus" xml:space="preserve">
     <value>Estado da Associação</value>
   </data>
@@ -699,29 +597,11 @@
   <data name="EventName" xml:space="preserve">
     <value>Nome do Evento</value>
   </data>
-  <data name="CreatedDate" xml:space="preserve">
-    <value>Data de Criação</value>
-  </data>
   <data name="EventStatus" xml:space="preserve">
     <value>Estado do Evento</value>
   </data>
-  <data name="EventDetails" xml:space="preserve">
-    <value>Detalhes do Evento</value>
-  </data>
-  <data name="EventScheduledFor" xml:space="preserve">
-    <value>Evento agendado para</value>
-  </data>
-  <data name="FinancialMovements" xml:space="preserve">
-    <value>Movimentos Financeiros</value>
-  </data>
   <data name="Net" xml:space="preserve">
     <value>Saldo</value>
-  </data>
-  <data name="MovementName" xml:space="preserve">
-    <value>Nome</value>
-  </data>
-  <data name="MovementDetails" xml:space="preserve">
-    <value>Detalhes</value>
   </data>
   <data name="Completed" xml:space="preserve">
     <value>Concluído</value>
@@ -805,24 +685,6 @@
   <data name="Notes" xml:space="preserve">
     <value>Notas</value>
   </data>
-  <data name="Attributes" xml:space="preserve">
-    <value>Atributos</value>
-  </data>
-  <data name="AddSale" xml:space="preserve">
-    <value>Adicionar Venda</value>
-  </data>
-  <data name="AttributeName" xml:space="preserve">
-    <value>Nome do Atributo</value>
-  </data>
-  <data name="AttributeValue" xml:space="preserve">
-    <value>Valor do Atributo</value>
-  </data>
-  <data name="AddAttribute" xml:space="preserve">
-    <value>Adicionar atributo</value>
-  </data>
-  <data name="SaveSale" xml:space="preserve">
-    <value>Guardar Venda</value>
-  </data>
   <data name="Summary" xml:space="preserve">
     <value>Resumo</value>
   </data>
@@ -838,26 +700,23 @@
   <data name="Revenue" xml:space="preserve">
     <value>Receita</value>
   </data>
-  <data name="TotalsByAttribute" xml:space="preserve">
-    <value>Totais por atributo</value>
+  <data name="InventoryCost" xml:space="preserve">
+    <value>Custo de inventário</value>
   </data>
-  <data name="SKU" xml:space="preserve">
-    <value>SKU</value>
+  <data name="EquipmentNet" xml:space="preserve">
+    <value>Resultado líquido</value>
   </data>
-  <data name="DefaultPrice" xml:space="preserve">
-    <value>Preço Base (€)</value>
+  <data name="AverageUnitCost" xml:space="preserve">
+    <value>Custo unitário médio</value>
   </data>
   <data name="Comment" xml:space="preserve">
     <value>Comentário</value>
   </data>
-  <data name="SellEquipment" xml:space="preserve">
-    <value>Vender Equipamento</value>
-  </data>
-  <data name="Sell" xml:space="preserve">
-    <value>Vender</value>
-  </data>
   <data name="StockAdjustments" xml:space="preserve">
     <value>Ajustes de Stock</value>
+  </data>
+  <data name="StockEntries" xml:space="preserve">
+    <value>Entradas de stock</value>
   </data>
   <data name="AddStock" xml:space="preserve">
     <value>Adicionar stock</value>
@@ -868,26 +727,131 @@
   <data name="TotalStock" xml:space="preserve">
     <value>Stock Total</value>
   </data>
+  <data name="RecordSale" xml:space="preserve">
+    <value>Registar Venda</value>
+  </data>
+  <data name="VoidSale" xml:space="preserve">
+    <value>Anular Venda</value>
+  </data>
+  <data name="VoidSaleConfirmation" xml:space="preserve">
+    <value>Tem a certeza que pretende anular esta venda? Esta ação não pode ser desfeita e afetará o balanço.</value>
+  </data>
+  <data name="SaleReceipt" xml:space="preserve">
+    <value>Existe recibo da venda</value>
+  </data>
+  <data name="StockAddedSuccessfully" xml:space="preserve">
+    <value>Stock adicionado com sucesso</value>
+  </data>
+  <data name="ErrorAddingStock" xml:space="preserve">
+    <value>Erro ao adicionar stock</value>
+  </data>
+  <data name="AttachInvoice" xml:space="preserve">
+    <value>Anexar Fatura/Recibo</value>
+  </data>
+  <data name="QuantityHelperText" xml:space="preserve">
+    <value>Use números positivos para adicionar stock, negativos para remover</value>
+  </data>
+  <data name="StockNotesPlaceholder" xml:space="preserve">
+    <value>Ex: Compra ao fornecedor X, itens danificados, etc.</value>
+  </data>
+  <data name="StockUnitCost" xml:space="preserve">
+    <value>Custo unitário</value>
+  </data>
+  <data name="StockUnitCostHelper" xml:space="preserve">
+    <value>Indica o valor pago por unidade nesta entrada de stock.</value>
+  </data>
+  <data name="StockUnitCostRequired" xml:space="preserve">
+    <value>É obrigatório indicar o custo unitário ao adicionar stock.</value>
+  </data>
+  <data name="StockTotalCostPreview" xml:space="preserve">
+    <value>Custo total estimado: {0}</value>
+  </data>
+  <data name="StockEntryTotalCost" xml:space="preserve">
+    <value>Custo total</value>
+  </data>
+  <data name="AttachmentSkipReason" xml:space="preserve">
+    <value>Motivo sem anexo: {0}</value>
+  </data>
+  <data name="StockEntryCannotBeVoidedTooltip" xml:space="preserve">
+    <value>Não é possível anular esta entrada porque o stock já foi vendido.</value>
+  </data>
+  <data name="ErrorGeneratingReceipt" xml:space="preserve">
+    <value>Não foi possível gerar o recibo automaticamente. Tenta novamente.</value>
+  </data>
+  <data name="RemovalNoteRequired" xml:space="preserve">
+    <value>É obrigatório indicar uma nota ao remover stock.</value>
+  </data>
+  <data name="InitialStockLocked" xml:space="preserve">
+    <value>O stock inicial não pode ser editado. Use os Ajustes de Stock para alterar quantidades.</value>
+  </data>
+  <data name="AllowPriceOverride" xml:space="preserve">
+    <value>Permitir alterar preço manualmente</value>
+  </data>
+  <data name="FileTooLarge" xml:space="preserve">
+    <value>O ficheiro deve ter menos de 10 MB</value>
+  </data>
+  <data name="AddingStock" xml:space="preserve">
+    <value>A adicionar stock</value>
+  </data>
+  <data name="RemovingStock" xml:space="preserve">
+    <value>A remover stock</value>
+  </data>
+  <data name="Units" xml:space="preserve">
+    <value>unidades</value>
+  </data>
+  <data name="SelectFile" xml:space="preserve">
+    <value>Selecionar Ficheiro</value>
+  </data>
+  <data name="VoidMovement" xml:space="preserve">
+    <value>Anular Movimento</value>
+  </data>
+  <data name="VoidMovementConfirmation" xml:space="preserve">
+    <value>Tem a certeza que deseja anular este movimento? Esta ação não pode ser desfeita e afetará o saldo.</value>
+  </data>
+  <data name="MovementVoided" xml:space="preserve">
+    <value>Movimento anulado com sucesso</value>
+  </data>
+  <data name="AssociatedReceipt" xml:space="preserve">
+    <value>Recibo Associado</value>
+  </data>
+  <data name="AddingRevenue" xml:space="preserve">
+    <value>A adicionar receita</value>
+  </data>
+  <data name="AddingExpense" xml:space="preserve">
+    <value>A adicionar despesa</value>
+  </data>
+  <data name="OptionalDetails" xml:space="preserve">
+    <value>Detalhes adicionais opcionais</value>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>Opcional</value>
+  </data>
+  <data name="VoidStockEntry" xml:space="preserve">
+    <value>Anular Entrada de Stock</value>
+  </data>
+  <data name="VoidStockEntryConfirmation" xml:space="preserve">
+    <value>Tem a certeza que deseja anular esta entrada de stock? Esta ação não pode ser desfeita e afetará os níveis de inventário.</value>
+  </data>
+  <data name="StockEntryVoidedSuccessfully" xml:space="preserve">
+    <value>Entrada de stock anulada com sucesso</value>
+  </data>
+  <data name="ErrorVoidingStockEntry" xml:space="preserve">
+    <value>Erro ao anular entrada de stock</value>
+  </data>
   <data name="CopiedToClipboard" xml:space="preserve">
     <value>Copiado para a área de transferência</value>
   </data>
   <data name="CopyFailed" xml:space="preserve">
     <value>Falha ao copiar</value>
   </data>
-  <data name="Copy" xml:space="preserve">
-    <value>Copiar</value>
+  <data name="PromoteToMember" xml:space="preserve">
+    <value>Promover a Sócio</value>
   </data>
-  <data name="ConvertToMember" xml:space="preserve">
-    <value>Converter para Sócio</value>
+  <data name="Promote" xml:space="preserve">
+    <value>Promover</value>
   </data>
-  <data name="Convert" xml:space="preserve">
-    <value>Converter</value>
-  </data>
-  <data name="Converting" xml:space="preserve">
-    <value>A converter...</value>
-  </data>
-  <data name="ConvertedSuccessfully" xml:space="preserve">
-    <value>Cliente convertido para sócio</value>
+  <data name="PromotedSuccessfully" xml:space="preserve">
+    <value>Pessoa promovida a sócio com sucesso</value>
   </data>
   <data name="BirthdaysToday" xml:space="preserve">
     <value>Aniversários Hoje</value>
@@ -898,11 +862,38 @@
   <data name="UpcomingBirthdays" xml:space="preserve">
     <value>Próximos Aniversários</value>
   </data>
+  <data name="MonthlyIncome" xml:space="preserve">
+    <value>Receitas do mês</value>
+  </data>
+  <data name="MonthlyExpenses" xml:space="preserve">
+    <value>Despesas do mês</value>
+  </data>
+  <data name="NetCashFlow" xml:space="preserve">
+    <value>Fluxo de caixa líquido</value>
+  </data>
+  <data name="OpenBalance" xml:space="preserve">
+    <value>Ver balanço</value>
+  </data>
+  <data name="RecentTransactions" xml:space="preserve">
+    <value>Movimentos recentes</value>
+  </data>
+  <data name="NoRecentTransactions" xml:space="preserve">
+    <value>Sem movimentos nos últimos 30 dias.</value>
+  </data>
+  <data name="UpcomingEvents" xml:space="preserve">
+    <value>Próximos eventos</value>
+  </data>
+  <data name="NoUpcomingEvents" xml:space="preserve">
+    <value>Não existem eventos agendados.</value>
+  </data>
+  <data name="ViewAll" xml:space="preserve">
+    <value>Ver todos</value>
+  </data>
+  <data name="NoUpcomingBirthdays" xml:space="preserve">
+    <value>Sem aniversários próximos.</value>
+  </data>
   <data name="BirthdaysThisWeek" xml:space="preserve">
     <value>Aniversários desta semana</value>
-  </data>
-  <data name="OnlyShowNext7DaysIncludingToday" xml:space="preserve">
-    <value>Mostra os aniversários de hoje e dos próximos 7 dias</value>
   </data>
   <data name="BirthdayEmailTemplate" xml:space="preserve">
     <value>Modelo de email de aniversário</value>
@@ -929,47 +920,26 @@
     <value>Guardado</value>
   </data>
   <!-- Event financial improvements -->
-  <data name="ParticipantRevenue" xml:space="preserve">
-    <value>Participantes</value>
-  </data>
-  <data name="AdditionalRevenue" xml:space="preserve">
-    <value>Receita Adicional</value>
-  </data>
   <data name="TotalExpenses" xml:space="preserve">
     <value>Despesas</value>
   </data>
   <data name="NetBalance" xml:space="preserve">
     <value>Saldo Líquido</value>
   </data>
+  <data name="UnaffectedByFilters" xml:space="preserve">
+    <value>Não afetado por filtros</value>
+  </data>
+  <data name="InitialBalanceExcludedFromStats" xml:space="preserve">
+    <value>Saldo inicial excluído de estatísticas (média, contagens)</value>
+  </data>
   <data name="EventFinances" xml:space="preserve">
     <value>Finanças do Evento</value>
-  </data>
-  <data name="ManageAdditionalMovements" xml:space="preserve">
-    <value>Gerir Movimentos Adicionais</value>
-  </data>
-  <data name="AddFinancialMovement" xml:space="preserve">
-    <value>Adicionar Movimento Financeiro</value>
-  </data>
-  <data name="MovementDescription" xml:space="preserve">
-    <value>Descrição do Movimento</value>
-  </data>
-  <data name="MovementDate" xml:space="preserve">
-    <value>Data do Movimento</value>
-  </data>
-  <data name="ExampleMovementDescription" xml:space="preserve">
-    <value>Exemplo: Custos de transporte, compra de equipamento...</value>
-  </data>
-  <data name="AdditionalNotes" xml:space="preserve">
-    <value>Notas Adicionais</value>
   </data>
   <data name="OptionalAdditionalDetails" xml:space="preserve">
     <value>Detalhes adicionais opcionais...</value>
   </data>
   <data name="NoAdditionalMovementsYet" xml:space="preserve">
     <value>Ainda não há movimentos adicionais. Use o formulário acima para adicionar receitas ou despesas.</value>
-  </data>
-  <data name="NoParticipantsYet" xml:space="preserve">
-    <value>Ainda não há participantes registrados. Clique em "Gerir Participantes" para adicioná-los.</value>
   </data>
   <data name="Description" xml:space="preserve">
     <value>Descrição</value>
@@ -978,14 +948,21 @@
     <value>Despesa</value>
   </data>
   <data name="Movements" xml:space="preserve">
-    <value>movimentos</value>
+    <value>Movimentos</value>
   </data>
-  <data name="All" xml:space="preserve"><value>Todos</value></data>
+  <data name="All" xml:space="preserve">
+    <value>Todos</value>
+  </data>
   <data name="BirthdayEmailSubjectDefault" xml:space="preserve">
     <value>Feliz aniversário, {PrimeiroNome}!</value>
   </data>
   <data name="BirthdayEmailBodyDefault" xml:space="preserve">
-    <value>Olá {PrimeiroNome},&#x0A;&#x0A;Muitos parabéns! Esperamos que tenhas um dia fantástico.&#x0A;&#x0A;Cumprimentos,&#x0A;{Clube}</value>
+    <value>Olá {PrimeiroNome},
+
+Muitos parabéns! Esperamos que tenhas um dia fantástico.
+
+Cumprimentos,
+{Clube}</value>
   </data>
   <!-- Renovação de quotas + recibos -->
   <data name="RenewMembership" xml:space="preserve">
@@ -1000,9 +977,6 @@
   <data name="Reference" xml:space="preserve">
     <value>Referente a</value>
   </data>
-  <data name="Place" xml:space="preserve">
-    <value>Local</value>
-  </data>
   <data name="ReceiptSavedTo" xml:space="preserve">
     <value>Recibo guardado em {0}</value>
   </data>
@@ -1011,9 +985,6 @@
   </data>
   <data name="ReceiptGenerated" xml:space="preserve">
     <value>Recibo Gerado</value>
-  </data>
-  <data name="OpenFolder" xml:space="preserve">
-    <value>Abrir Pasta</value>
   </data>
   <data name="ViewInDrive" xml:space="preserve">
     <value>Ver no Drive</value>
@@ -1027,17 +998,41 @@
   <data name="NoReceiptsYet" xml:space="preserve">
     <value>Ainda não há recibos</value>
   </data>
+  <data name="NoAttachmentsYet" xml:space="preserve">
+    <value>Ainda não há anexos</value>
+  </data>
+  <data name="AllTypes" xml:space="preserve">
+    <value>Todos os Tipos</value>
+  </data>
+  <data name="SystemReceipt" xml:space="preserve">
+    <value>Recibo do Sistema</value>
+  </data>
+  <data name="StockInvoice" xml:space="preserve">
+    <value>Fatura de Stock</value>
+  </data>
+  <data name="TransactionDocument" xml:space="preserve">
+    <value>Documento de Transação</value>
+  </data>
+  <data name="EventDocument" xml:space="preserve">
+    <value>Documento de Evento</value>
+  </data>
+  <data name="RelatedTo" xml:space="preserve">
+    <value>Relacionado com</value>
+  </data>
+  <data name="FileSize" xml:space="preserve">
+    <value>Tamanho do Ficheiro</value>
+  </data>
   <data name="Open" xml:space="preserve">
     <value>Abrir</value>
   </data>
   <data name="OpenInDrive" xml:space="preserve">
     <value>Abrir no Drive</value>
   </data>
-  <data name="ViewAll" xml:space="preserve">
-    <value>Ver todos</value>
-  </data>
   <data name="Generating" xml:space="preserve">
     <value>A gerar</value>
+  </data>
+  <data name="GenerateReceiptConfirmation" xml:space="preserve">
+    <value>Tem a certeza de que deseja gerar um recibo para esta venda?</value>
   </data>
   <data name="Number" xml:space="preserve">
     <value>Número</value>
@@ -1047,9 +1042,6 @@
   </data>
   <data name="Search" xml:space="preserve">
     <value>Pesquisar</value>
-  </data>
-  <data name="AlreadyRenewedOrNotDue" xml:space="preserve">
-    <value>A quota parece ativa ou ainda não está vencida.</value>
   </data>
   <data name="MembershipRenewed" xml:space="preserve">
     <value>Quota renovada</value>
@@ -1066,8 +1058,8 @@
   <data name="Regenerate" xml:space="preserve">
     <value>Regenerar</value>
   </data>
-  <data name="AdjustDueDate" xml:space="preserve">
-    <value>Ajustar data de vencimento</value>
+  <data name="Void" xml:space="preserve">
+    <value>Anular</value>
   </data>
   <data name="VoidReceipt" xml:space="preserve">
     <value>Anular Recibo</value>
@@ -1092,15 +1084,6 @@
   </data>
   <data name="ConfirmVoidReceipt" xml:space="preserve">
     <value>Tens a certeza que queres anular este recibo?</value>
-  </data>
-  <data name="StampAsVoided" xml:space="preserve">
-    <value>Carimbar PDF como anulado</value>
-  </data>
-  <data name="AdjustMembership" xml:space="preserve">
-    <value>Ajustar data de vencimento</value>
-  </data>
-  <data name="Void" xml:space="preserve">
-    <value>Anular</value>
   </data>
   <data name="EditStartDate" xml:space="preserve">
     <value>Editar data de início</value>
@@ -1166,15 +1149,6 @@
   <data name="Generate" xml:space="preserve">
     <value>Gerar</value>
   </data>
-  <data name="Motive" xml:space="preserve">
-    <value>Motivo</value>
-  </data>
-  <data name="RequiredFieldMotive" xml:space="preserve">
-    <value>O campo Motivo é obrigatório.</value>
-  </data>
-  <data name="VoidMotiveHelp" xml:space="preserve">
-    <value>Introduza a razão para anular este recibo (obrigatório para auditoria)</value>
-  </data>
   <data name="CannotEditStartDateWhenActive" xml:space="preserve">
     <value>Não é possível editar a data de início quando a quota ainda está ativa</value>
   </data>
@@ -1224,4 +1198,369 @@
   <data name="UsingDefaultPricingFromSettings" xml:space="preserve">
     <value>A usar preços padrão das Definições. Clique no ícone de cadeado para editar manualmente.</value>
   </data>
+  <!-- Transaction description templates -->
+  <!-- Event participant management -->
+  <data name="AddParticipant" xml:space="preserve">
+    <value>Adicionar Participante</value>
+  </data>
+  <data name="VoidParticipant" xml:space="preserve">
+    <value>Anular Participante</value>
+  </data>
+  <data name="VoidParticipantConfirmation" xml:space="preserve">
+    <value>Tem a certeza de que pretende anular o registo deste participante? Isto irá remover a transação do balanço e anular qualquer recibo associado.</value>
+  </data>
+  <data name="ParticipantAdded" xml:space="preserve">
+    <value>Participante adicionado com sucesso</value>
+  </data>
+  <data name="ParticipantVoided" xml:space="preserve">
+    <value>Registo do participante anulado</value>
+  </data>
+  <data name="ParticipantAlreadyRegistered" xml:space="preserve">
+    <value>Esta pessoa já está registada como participante neste evento</value>
+  </data>
+  <data name="EventParticipantReceipt" xml:space="preserve">
+    <value>Recibo de Participante em Evento</value>
+  </data>
+  <data name="VoidReason" xml:space="preserve">
+    <value>Motivo da Anulação</value>
+  </data>
+  <data name="VoidReasonRequired" xml:space="preserve">
+    <value>Por favor forneça um motivo para anular este participante</value>
+  </data>
+  <data name="SelectParticipant" xml:space="preserve">
+    <value>Selecionar Participante</value>
+  </data>
+  <data name="ParticipantPrice" xml:space="preserve">
+    <value>Preço do Participante</value>
+  </data>
+  <data name="ReceiptRecipient" xml:space="preserve">
+    <value>Destinatário do Recibo</value>
+  </data>
+  <data name="OrEnterManualRecipient" xml:space="preserve">
+    <value>Ou introduz os dados manualmente</value>
+  </data>
+  <data name="ManualRecipientName" xml:space="preserve">
+    <value>Nome do destinatário</value>
+  </data>
+  <data name="ParticipantSelectionRequired" xml:space="preserve">
+    <value>Seleciona ou introduz o destinatário para gerar o recibo.</value>
+  </data>
+  <data name="NoReceipt" xml:space="preserve">
+    <value>Sem Recibo</value>
+  </data>
+  <data name="ParticipantStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="WillBeVoided" xml:space="preserve">
+    <value>O recibo também será marcado como anulado</value>
+  </data>
+  <data name="Attach" xml:space="preserve">
+    <value>Anexar</value>
+  </data>
+  <data name="AttachFile" xml:space="preserve">
+    <value>Anexar Ficheiro</value>
+  </data>
+  <data name="OptionalFileDescription" xml:space="preserve">
+    <value>Descrição opcional do ficheiro</value>
+  </data>
+  <data name="FileAttachedSuccessfully" xml:space="preserve">
+    <value>Ficheiro anexado com sucesso</value>
+  </data>
+  <data name="ErrorAttachingFile" xml:space="preserve">
+    <value>Erro ao anexar ficheiro</value>
+  </data>
+  <data name="MovementAddedSuccessfully" xml:space="preserve">
+    <value>Movimento adicionado com sucesso</value>
+  </data>
+  <data name="ErrorAddingMovement" xml:space="preserve">
+    <value>Erro ao adicionar movimento</value>
+  </data>
+  <data name="QuotaOverdueTooltip" xml:space="preserve">
+    <value>Quotas em atraso; preço de cliente</value>
+  </data>
+  <data name="DemoteToClient" xml:space="preserve">
+    <value>Rebaixar para cliente</value>
+  </data>
+  <data name="ConfirmDemotion" xml:space="preserve">
+    <value>Confirmar rebaixamento</value>
+  </data>
+  <data name="ActiveQuotaRequireReason" xml:space="preserve">
+    <value>Quota ativa — por favor indique o motivo</value>
+  </data>
+  <data name="ConfirmDemotionText" xml:space="preserve">
+    <value>Prosseguir para rebaixar esta pessoa para cliente?</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="MemberDemotedSuccessfully" xml:space="preserve">
+    <value>Membro rebaixado com sucesso</value>
+  </data>
+  <data name="DefaultDemotionReason" xml:space="preserve">
+    <value>Rebaixamento por quotas em atraso</value>
+  </data>
+  <data name="ConfirmDemoteActiveToClienteText" xml:space="preserve">
+    <value>Isto irá rebaixar o membro ativo para o estado Cliente. Todos os dados de associação (tipo de quota, datas de vencimento) serão apagados. Por favor forneça um motivo.</value>
+  </data>
+  <data name="ConfirmDemoteOverdueToClienteText" xml:space="preserve">
+    <value>Este membro tem quotas em atraso. O rebaixamento irá movê-lo para o estado Cliente e apagar todos os dados de associação.</value>
+  </data>
+  <data name="ConfirmArchiveToClienteText" xml:space="preserve">
+    <value>Isto irá arquivar este membro inativo e movê-lo para o estado Cliente. Todos os dados de associação serão apagados.</value>
+  </data>
+  <data name="ExplainWhyDemoting" xml:space="preserve">
+    <value>Explique porque está a rebaixar este membro ativo</value>
+  </data>
+  <data name="RequiredFieldReason" xml:space="preserve">
+    <value>O motivo é obrigatório</value>
+  </data>
+  <data name="Processing" xml:space="preserve">
+    <value>A processar...</value>
+  </data>
+  <!-- Balance Page Enhancements -->
+  <data name="FilterOptions" xml:space="preserve">
+    <value>Opções de Filtro</value>
+  </data>
+  <data name="YearView" xml:space="preserve">
+    <value>Vista Anual</value>
+  </data>
+  <data name="DateRange" xml:space="preserve">
+    <value>Intervalo de Datas</value>
+  </data>
+  <data name="QuickFilters" xml:space="preserve">
+    <value>Filtros Rápidos</value>
+  </data>
+  <data name="EndDate" xml:space="preserve">
+    <value>Data Final</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Limpar</value>
+  </data>
+  <data name="ShowingDaysOfData" xml:space="preserve">
+    <value>A mostrar {0} dias de dados</value>
+  </data>
+  <data name="CurrentMonth" xml:space="preserve">
+    <value>Mês Atual</value>
+  </data>
+  <data name="LastMonth" xml:space="preserve">
+    <value>Mês Passado</value>
+  </data>
+  <data name="CurrentQuarter" xml:space="preserve">
+    <value>Trimestre Atual</value>
+  </data>
+  <data name="Last90Days" xml:space="preserve">
+    <value>Últimos 90 Dias</value>
+  </data>
+  <data name="YearToDate" xml:space="preserve">
+    <value>Acumulado do Ano</value>
+  </data>
+  <data name="TransactionsFromTo" xml:space="preserve">
+    <value>Transações de {0} a {1}</value>
+  </data>
+  <data name="TransactionsForYear" xml:space="preserve">
+    <value>Transações de {0}</value>
+  </data>
+  <data name="ViewAllTransactionsForSelectedYear" xml:space="preserve">
+    <value>Ver todas as transações do ano selecionado</value>
+  </data>
+  <data name="TotalIncome" xml:space="preserve">
+    <value>Receita Total</value>
+  </data>
+  <data name="AvgTransaction" xml:space="preserve">
+    <value>Transação Média</value>
+  </data>
+  <data name="TotalTransactions" xml:space="preserve">
+    <value>{0} transações</value>
+  </data>
+  <data name="TransactionsCount" xml:space="preserve">
+    <value>{0} transações</value>
+  </data>
+  <data name="AverageTransactionValue" xml:space="preserve">
+    <value>Valor Médio das Transações</value>
+  </data>
+  <data name="SearchTransactions" xml:space="preserve">
+    <value>Pesquisar transações...</value>
+  </data>
+  <data name="ShowingFilteredResults" xml:space="preserve">
+    <value>A mostrar {0} de {1} transações</value>
+  </data>
+  <data name="ShowingTransactionsCount" xml:space="preserve">
+    <value>A mostrar {0} de {1} transações</value>
+  </data>
+  <data name="ClearFilters" xml:space="preserve">
+    <value>Limpar Filtros</value>
+  </data>
+  <data name="NoTransactionsFound" xml:space="preserve">
+    <value>Nenhuma Transação Encontrada</value>
+  </data>
+  <data name="NoTransactionsBetweenDates" xml:space="preserve">
+    <value>Nenhuma transação encontrada entre {0} e {1}</value>
+  </data>
+  <data name="NoTransactionsMatchingSearch" xml:space="preserve">
+    <value>Nenhuma transação corresponde a "{0}"</value>
+  </data>
+  <data name="NoTransactionsInYear" xml:space="preserve">
+    <value>Nenhuma transação encontrada para {0}</value>
+  </data>
+  <data name="ResetFilters" xml:space="preserve">
+    <value>Redefinir Filtros</value>
+  </data>
+  <data name="LoadingTransactions" xml:space="preserve">
+    <value>A Carregar Transações</value>
+  </data>
+  <data name="TransactionDetails" xml:space="preserve">
+    <value>Detalhes da Transação</value>
+  </data>
+  <data name="FinancialDetails" xml:space="preserve">
+    <value>Detalhes Financeiros</value>
+  </data>
+  <data name="PersonDetails" xml:space="preserve">
+    <value>Detalhes da Pessoa</value>
+  </data>
+  <data name="PersonName" xml:space="preserve">
+    <value>Nome da Pessoa</value>
+  </data>
+  <data name="ReceiptInformation" xml:space="preserve">
+    <value>Informações do Recibo</value>
+  </data>
+  <data name="ReceiptNumber" xml:space="preserve">
+    <value>Número do Recibo</value>
+  </data>
+  <data name="EquipmentDetails" xml:space="preserve">
+    <value>Detalhes do Equipamento</value>
+  </data>
+  <data name="Item" xml:space="preserve">
+    <value>Item</value>
+  </data>
+  <data name="Income" xml:space="preserve">
+    <value>Receita</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Atualizar</value>
+  </data>
+  <data name="BalanceAtThisTime" xml:space="preserve">
+    <value>Saldo neste momento</value>
+  </data>
+  <data name="PaymentMethod" xml:space="preserve">
+    <value>Método de Pagamento</value>
+  </data>
+  <data name="Attachments" xml:space="preserve">
+    <value>Anexos</value>
+  </data>
+  <data name="SortBy" xml:space="preserve">
+    <value>Ordenar Por</value>
+  </data>
+  <data name="PagerInfoFormat" xml:space="preserve">
+    <value>{first_item}-{last_item} de {all_items}</value>
+  </data>
+  <!-- Manual Transactions -->
+  <data name="AddManualTransaction" xml:space="preserve">
+    <value>Adicionar Transação Manual</value>
+  </data>
+  <data name="TransactionType" xml:space="preserve">
+    <value>Tipo de Transação</value>
+  </data>
+  <data name="InitialBalance" xml:space="preserve">
+    <value>Saldo Inicial</value>
+  </data>
+  <data name="CashDeposit" xml:space="preserve">
+    <value>Depósito em Dinheiro</value>
+  </data>
+  <data name="CashWithdrawal" xml:space="preserve">
+    <value>Levantamento em Dinheiro</value>
+  </data>
+  <data name="BankTransfer" xml:space="preserve">
+    <value>Transferência Bancária</value>
+  </data>
+  <data name="Correction" xml:space="preserve">
+    <value>Correção / Ajuste</value>
+  </data>
+  <data name="TransactionAmount" xml:space="preserve">
+    <value>Valor da Transação (€)</value>
+  </data>
+  <data name="TransactionDate" xml:space="preserve">
+    <value>Data da Transação</value>
+  </data>
+  <data name="TransactionDescription" xml:space="preserve">
+    <value>Descrição da Transação</value>
+  </data>
+  <data name="TransactionDescriptionPlaceholder" xml:space="preserve">
+    <value>Ex: Saldo inicial para 2025, Dinheiro recebido de sócio, Transferência bancária de patrocinador...</value>
+  </data>
+  <data name="ExternalReference" xml:space="preserve">
+    <value>Referência Externa</value>
+  </data>
+  <data name="ExternalReferencePlaceholder" xml:space="preserve">
+    <value>ID de transação bancária, número de talão de depósito, etc.</value>
+  </data>
+  <data name="AttachmentOptional" xml:space="preserve">
+    <value>Anexo (Opcional)</value>
+  </data>
+  <data name="AttachProofOfPayment" xml:space="preserve">
+    <value>Anexe comprovativo de pagamento, recibo ou extrato bancário</value>
+  </data>
+  <data name="AttachmentRequired" xml:space="preserve">
+    <value>Anexo Obrigatório</value>
+  </data>
+  <data name="NoAttachmentReason" xml:space="preserve">
+    <value>Motivo para não anexar documento</value>
+  </data>
+  <data name="NoAttachmentReasonPlaceholder" xml:space="preserve">
+    <value>Ex: Documento original perdido, transação em dinheiro, sem recibo disponível...</value>
+  </data>
+  <data name="WillSkipAttachment" xml:space="preserve">
+    <value>Saltar anexo - explicar porquê</value>
+  </data>
+  <data name="ManualTransactionAdded" xml:space="preserve">
+    <value>Transação manual adicionada com sucesso</value>
+  </data>
+  <data name="ErrorAddingManualTransaction" xml:space="preserve">
+    <value>Erro ao adicionar transação manual</value>
+  </data>
+  <data name="RequiredFieldDescription" xml:space="preserve">
+    <value>A descrição é obrigatória para fins de auditoria</value>
+  </data>
+  <data name="RequiredFieldAmount" xml:space="preserve">
+    <value>O valor é obrigatório</value>
+  </data>
+  <data name="AmountCannotBeZero" xml:space="preserve">
+    <value>O valor não pode ser zero</value>
+  </data>
+  <data name="PositiveForIncome" xml:space="preserve">
+    <value>Use valor positivo para receita, negativo para despesa</value>
+  </data>
+  <data name="AttachmentOrReasonRequired" xml:space="preserve">
+    <value>Anexe um documento ou forneça um motivo para não o fazer</value>
+  </data>
+  <data name="InitialBalanceDescription" xml:space="preserve">
+    <value>Define o saldo inicial para um ano ou ao começar a usar o sistema</value>
+  </data>
+  <data name="CashDepositDescription" xml:space="preserve">
+    <value>Registe dinheiro recebido ou depositado na conta do clube</value>
+  </data>
+  <data name="CashWithdrawalDescription" xml:space="preserve">
+    <value>Registe dinheiro levantado ou pago da conta do clube</value>
+  </data>
+  <data name="BankTransferDescription" xml:space="preserve">
+    <value>Registe transferências bancárias, depósitos diretos ou transferências eletrónicas</value>
+  </data>
+  <data name="CorrectionDescription" xml:space="preserve">
+    <value>Ajuste o saldo para corrigir erros ou reconciliar discrepâncias (use notas para explicar)</value>
+  </data>
+  <data name="ManualTransactions" xml:space="preserve">
+    <value>Transações Manuais</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>Outros</value>
+  </data>
+  <data name="NoTransactionsInSelectedCategories" xml:space="preserve">
+    <value>Nenhuma transação encontrada nas categorias selecionadas</value>
+  </data>
+  <data name="PositiveCashFlow" xml:space="preserve">
+    <value>Fluxo de caixa positivo</value>
+  </data>
+  <data name="NegativeCashFlow" xml:space="preserve">
+    <value>Fluxo de caixa negativo</value>
+  </data>
 </root>
+

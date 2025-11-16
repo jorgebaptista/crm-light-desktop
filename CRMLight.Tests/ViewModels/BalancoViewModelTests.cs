@@ -1,5 +1,4 @@
 using CRMLight.Core.Models;
-using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Core.ViewModels;
 using CRMLight.Tests.TestHelpers;
@@ -11,162 +10,105 @@ public class BalancoViewModelTests
     [Fact]
     public async Task LoadBalancoAsync_WithNoData_ReturnsEmptyList()
     {
-        // Arrange
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var balancoService = new BalancoService(db);
-        var viewModel = new BalancoViewModel(balancoService);
-
-        // Act
-        await viewModel.LoadBalancoAsync(2025);
-
-        // Assert
-        Assert.Empty(viewModel.BalancoItems);
-        Assert.Equal(0, viewModel.TotalReceitas);
-        Assert.Equal(0, viewModel.TotalDespesas);
-        Assert.Equal(0, viewModel.SaldoTotal);
+        try
+        {
+            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db), db));
+            await vm.LoadBalancoAsync(DateTime.Today.Year);
+            Assert.Empty(vm.BalancoItems);
+            Assert.Equal(0, vm.TotalReceitas);
+            Assert.Equal(0, vm.TotalDespesas);
+            Assert.Equal(0, vm.SaldoTotal);
+        }
+        finally { conn.Dispose(); db.Dispose(); }
     }
 
     [Fact]
     public async Task LoadBalancoAsync_WithData_CalculatesCorrectTotals()
     {
-        // Arrange
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        var socioRepo = new GenericRepository<Socio>(db);
-        var eventoRepo = new GenericRepository<Evento>(db);
-        var eventoSocioRepo = new GenericRepository<EventoSocio>(db);
-        var eventoClienteRepo = new GenericRepository<EventoCliente>(db);
-        var eventoService = new EventoService(eventoRepo, eventoSocioRepo, eventoClienteRepo, db);
-
-        // Add test data: socios with quotas and events with lancamentos
-        var socio1 = new Socio
+        try
         {
-            NomeCompleto = "Member 1",
-            ValorQuotas = 2500, // €25
-            DataAdesao = new DateTime(2025, 1, 15),
-            DataVencimentoQuotas = new DateTime(2025, 6, 1)
-        };
-        var socio2 = new Socio
-        {
-            NomeCompleto = "Member 2",
-            ValorQuotas = 3000, // €30
-            DataAdesao = new DateTime(2025, 2, 10),
-            DataVencimentoQuotas = new DateTime(2025, 12, 1)
-        };
+            var year = DateTime.Today.Year;
+            db.Transactions.AddRange(
+                new Transaction { TransactionDate = new DateTime(year, 1, 1), Type = TransactionType.EventIncome, Description = "A", IncomeCents = 1000 },
+                new Transaction { TransactionDate = new DateTime(year, 1, 2), Type = TransactionType.EventExpense, Description = "B", ExpenseCents = 300 },
+                new Transaction { TransactionDate = new DateTime(year, 1, 3), Type = TransactionType.QuotaPayment, Description = "C", IncomeCents = 200 }
+            );
+            await db.SaveChangesAsync();
 
-        db.Socios.Add(socio1);
-        db.Socios.Add(socio2);
-        await db.SaveChangesAsync();
+            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db), db));
+            await vm.LoadBalancoAsync(year);
 
-        var evento = new Evento
-        {
-            TipoEvento = "Test Event",
-            DataEvento = new DateTime(2025, 3, 15),
-            PrecoSocio = 1000,
-            PrecoCliente = 1500
-        };
-        await eventoService.AddEventoAsync(evento);
-
-        var lancamento = new EventoLancamento
-        {
-            EventoId = evento.ID,
-            Nome = "Test Income",
-            Receita = 5000, // €50
-            Despesa = 2000, // €20
-            DataLancamento = new DateTime(2025, 3, 15)
-        };
-        await eventoService.AddLancamentoAsync(lancamento);
-
-        var balancoService = new BalancoService(db);
-        var viewModel = new BalancoViewModel(balancoService);
-
-        // Act
-        await viewModel.LoadBalancoAsync(2025);
-
-        // Assert
-        Assert.NotEmpty(viewModel.BalancoItems);
-        Assert.True(viewModel.TotalReceitas > 0);
-        Assert.True(viewModel.TotalDespesas >= 0);
-        Assert.Equal(viewModel.TotalReceitas - viewModel.TotalDespesas, viewModel.SaldoTotal);
+            Assert.Equal(1200, vm.TotalReceitas);
+            Assert.Equal(300, vm.TotalDespesas);
+            Assert.Equal(900, vm.SaldoTotal);
+            Assert.Equal(3, vm.BalancoItems.Count);
+        }
+        finally { conn.Dispose(); db.Dispose(); }
     }
 
     [Fact]
     public async Task PropertyChanged_WhenBalancoItemsUpdated_RaisesMultipleEvents()
     {
-        // Arrange
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
+        try
+        {
+            var year = DateTime.Today.Year;
+            db.Transactions.Add(new Transaction { TransactionDate = new DateTime(year, 1, 1), Type = TransactionType.EventIncome, IncomeCents = 100 });
+            await db.SaveChangesAsync();
 
-        var balancoService = new BalancoService(db);
-        var viewModel = new BalancoViewModel(balancoService);
+            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db), db));
+            var events = new List<string>();
+            vm.PropertyChanged += (_, e) => events.Add(e.PropertyName!);
 
-        var changedProperties = new List<string?>();
-        viewModel.PropertyChanged += (sender, e) => changedProperties.Add(e.PropertyName);
+            await vm.LoadBalancoAsync(year);
 
-        // Act
-        await viewModel.LoadBalancoAsync(2025);
-
-        // Assert
-        Assert.Contains("BalancoItems", changedProperties);
-        Assert.Contains("TotalReceitas", changedProperties);
-        Assert.Contains("TotalDespesas", changedProperties);
-        Assert.Contains("SaldoTotal", changedProperties);
+            Assert.Contains(nameof(BalancoViewModel.BalancoItems), events);
+            Assert.Contains(nameof(BalancoViewModel.TotalReceitas), events);
+            Assert.Contains(nameof(BalancoViewModel.TotalDespesas), events);
+            Assert.Contains(nameof(BalancoViewModel.SaldoTotal), events);
+        }
+        finally { conn.Dispose(); db.Dispose(); }
     }
 
     [Fact]
     public async Task TotalReceitas_SumsAllReceitasFromBalancoItems()
     {
-        // Arrange
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
-
-        // Add multiple socios with quotas
-        var socio1 = new Socio
+        try
         {
-            NomeCompleto = "Member 1",
-            ValorQuotas = 5000,
-            DataAdesao = new DateTime(2025, 1, 15),
-            DataVencimentoQuotas = new DateTime(2025, 6, 1)
-        };
-        var socio2 = new Socio
-        {
-            NomeCompleto = "Member 2",
-            ValorQuotas = 3000,
-            DataAdesao = new DateTime(2025, 3, 20),
-            DataVencimentoQuotas = new DateTime(2025, 12, 1)
-        };
+            var year = DateTime.Today.Year;
+            db.Transactions.AddRange(
+                new Transaction { TransactionDate = new DateTime(year, 1, 1), Type = TransactionType.EventIncome, Description = "A", IncomeCents = 100 },
+                new Transaction { TransactionDate = new DateTime(year, 1, 2), Type = TransactionType.QuotaPayment, Description = "B", IncomeCents = 50 }
+            );
+            await db.SaveChangesAsync();
 
-        db.Socios.Add(socio1);
-        db.Socios.Add(socio2);
-        await db.SaveChangesAsync();
-
-        var balancoService = new BalancoService(db);
-        var viewModel = new BalancoViewModel(balancoService);
-
-        // Act
-        await viewModel.LoadBalancoAsync(2025);
-
-        // Assert - at least quota values should be in receitas
-        Assert.True(viewModel.TotalReceitas >= 8000); // At least €80 from quotas
+            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db), db));
+            await vm.LoadBalancoAsync(year);
+            Assert.Equal(150, vm.TotalReceitas);
+        }
+        finally { conn.Dispose(); db.Dispose(); }
     }
 
     [Fact]
     public async Task SaldoTotal_IsReceitasMinusDespesas()
     {
-        // Arrange
         var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
-        await using var _ = conn;
+        try
+        {
+            var year = DateTime.Today.Year;
+            db.Transactions.AddRange(
+                new Transaction { TransactionDate = new DateTime(year, 1, 1), Type = TransactionType.EventIncome, Description = "A", IncomeCents = 100 },
+                new Transaction { TransactionDate = new DateTime(year, 1, 2), Type = TransactionType.EventExpense, Description = "B", ExpenseCents = 60 }
+            );
+            await db.SaveChangesAsync();
 
-        var balancoService = new BalancoService(db);
-        var viewModel = new BalancoViewModel(balancoService);
-
-        await viewModel.LoadBalancoAsync(2025);
-
-        // Act & Assert
-        var expectedSaldo = viewModel.TotalReceitas - viewModel.TotalDespesas;
-        Assert.Equal(expectedSaldo, viewModel.SaldoTotal);
+            var vm = new BalancoViewModel(new BalancoService(new TransactionService(db), db));
+            await vm.LoadBalancoAsync(year);
+            Assert.Equal(40, vm.SaldoTotal);
+        }
+        finally { conn.Dispose(); db.Dispose(); }
     }
 }

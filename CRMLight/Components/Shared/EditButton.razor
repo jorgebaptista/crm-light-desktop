@@ -1,0 +1,49 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<IconActionButton Icon="@Icons.Material.Filled.Edit"
+                  Color="Color.Default"
+                  Size="@Size"
+                  Disabled="@Disabled"
+                  OnClick="@OnClick"
+                  TooltipText="@(TooltipKey != null ? L[TooltipKey] : L["Edit"])"
+                  TooltipPlacement="@TooltipPlacement"
+                  Class="@Class" />
+
+@code {
+    /// <summary>
+    /// Whether the button is disabled
+    /// </summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>
+    /// The click handler (opens edit dialog)
+    /// </summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClick { get; set; }
+
+    /// <summary>
+    /// The size of the button
+    /// </summary>
+    [Parameter]
+    public Size Size { get; set; } = Size.Small;
+
+    /// <summary>
+    /// Tooltip placement
+    /// </summary>
+    [Parameter]
+    public Placement TooltipPlacement { get; set; } = Placement.Bottom;
+
+    /// <summary>
+    /// Additional CSS classes
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// Localization key for tooltip. Defaults to "Edit" if not specified.
+    /// Use "EditRenewal" for renewal-specific contexts.
+    /// </summary>
+    [Parameter]
+    public string? TooltipKey { get; set; }
+}

@@ -1,24 +1,35 @@
 @using MudBlazor
 
-<MudPaper Class="pa-4 text-center" Elevation="2">
-    <MudIcon Icon="@Icon" 
-             Color="@IconColor" 
-             Size="Size.Large" 
-             Class="mb-2" />
-    @if (IsLoading)
-    {
-        <MudProgressCircular Size="Size.Small" Indeterminate="true" />
-    }
-    else
-    {
-        <MudText Typo="Typo.h4" Class="fw-bold mb-1">@Value</MudText>
-    }
-    <MudText Typo="Typo.body2" Color="Color.Secondary">@Label</MudText>
-    @if (!IsLoading && ShowProgress)
-    {
-        <MudProgressLinear Color="@ProgressColor" Value="@ProgressValue" Class="mt-2" />
-    }
-</MudPaper>
+<MudCard Elevation="2" Class="pa-4" Style="height: 100%;">
+    <MudStack Spacing="2" Style="height: 100%;" Justify="Justify.SpaceBetween">
+        <MudStack Row="true" AlignItems="AlignItems.Start" Justify="Justify.SpaceBetween">
+            <MudIcon Icon="@Icon" 
+                     Color="@IconColor" 
+                     Size="Size.Large" />
+        </MudStack>
+        <MudStack Spacing="1">
+            @if (IsLoading)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                <MudText Typo="Typo.h5" Class="fw-bold">@Value</MudText>
+            }
+            <MudText Typo="Typo.body2" Color="Color.Default">@Label</MudText>
+            @if (!IsLoading && ShowProgress)
+            {
+                <MudProgressLinear Color="@ProgressColor" Value="@ProgressValue" Class="mt-1" Size="Size.Small" />
+            }
+            @if (ExtraContent is not null)
+            {
+                <div class="mt-1">
+                    @ExtraContent
+                </div>
+            }
+        </MudStack>
+    </MudStack>
+</MudCard>
 
 @code {
     [Parameter] public string Icon { get; set; } = string.Empty;
@@ -29,4 +40,5 @@
     [Parameter] public bool ShowProgress { get; set; } = true;
     [Parameter] public Color ProgressColor { get; set; } = Color.Primary;
     [Parameter] public double ProgressValue { get; set; }
+    [Parameter] public RenderFragment? ExtraContent { get; set; }
 }

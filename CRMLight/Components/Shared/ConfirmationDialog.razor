@@ -1,0 +1,136 @@
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@Title</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            @if (!string.IsNullOrWhiteSpace(Message))
+            {
+                <MudAlert Severity="@MessageSeverity">
+                    @Message
+                </MudAlert>
+            }
+
+            @ContentSection
+        </MudStack>
+    </DialogContent>
+    
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Color="Color.Default" Disabled="@IsBusy">
+            @CancelButtonText
+        </MudButton>
+        <MudButton 
+            OnClick="OnConfirmClick" 
+            Color="@ConfirmButtonColor" 
+            Variant="Variant.Filled"
+            Disabled="@IsBusy">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                @if (!string.IsNullOrWhiteSpace(LoadingText))
+                {
+                    <MudText Class="ms-2">@LoadingText</MudText>
+                }
+            }
+            else
+            {
+                @ConfirmButtonText
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>
+    /// Controls the visibility of the dialog
+    /// </summary>
+    [Parameter]
+    public bool Visible { get; set; }
+
+    /// <summary>
+    /// Event callback when visibility changes
+    /// </summary>
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    /// <summary>
+    /// Dialog title
+    /// </summary>
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Optional message to display (shown in MudAlert)
+    /// </summary>
+    [Parameter]
+    public string? Message { get; set; }
+
+    /// <summary>
+    /// Severity of the message alert (default: Info)
+    /// </summary>
+    [Parameter]
+    public Severity MessageSeverity { get; set; } = Severity.Info;
+
+    /// <summary>
+    /// Custom content section (use RenderFragment to display entity-specific details)
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ContentSection { get; set; }
+
+    /// <summary>
+    /// Whether the operation is in progress
+    /// </summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>
+    /// Text for the cancel button (default: uses localized "Cancel")
+    /// </summary>
+    [Parameter]
+    public string? CancelButtonText { get; set; }
+
+    /// <summary>
+    /// Text for the confirm button
+    /// </summary>
+    [Parameter]
+    public string ConfirmButtonText { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Text to display while loading (shown with spinner)
+    /// </summary>
+    [Parameter]
+    public string? LoadingText { get; set; }
+
+    /// <summary>
+    /// Color of the confirm button (default: Primary)
+    /// </summary>
+    [Parameter]
+    public Color ConfirmButtonColor { get; set; } = Color.Primary;
+
+    /// <summary>
+    /// Event callback when confirm is clicked
+    /// </summary>
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    /// <summary>
+    /// Event callback when cancel is clicked
+    /// </summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private string CancelText => CancelButtonText ?? L["Cancel"];
+
+    private async Task OnConfirmClick()
+    {
+        await OnConfirm.InvokeAsync();
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+}

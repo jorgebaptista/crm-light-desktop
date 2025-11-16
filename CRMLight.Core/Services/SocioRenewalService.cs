@@ -5,29 +5,58 @@ using Microsoft.Extensions.Logging;
 
 namespace CRMLight.Core.Services;
 
-public class SocioRenewalService(IGenericRepository<Socio> repo, ILogger<SocioRenewalService>? logger = null)
+/// <summary>
+/// Service for renewing member (Person with Status=Socio) quotas.
+/// Works with unified Person model.
+/// </summary>
+public class SocioRenewalService(
+    IGenericRepository<Person> personRepo,
+    ILogger<SocioRenewalService>? logger = null)
 {
-    private readonly IGenericRepository<Socio> _repo = repo;
+    private readonly IGenericRepository<Person> _personRepo = personRepo;
     private readonly ILogger<SocioRenewalService>? _logger = logger;
 
-    public async Task<(Socio socio, DateTime? newDueDate)> RenewAsync(Socio socio, DateTime now)
+    /// <summary>
+    /// Renews a Person's membership (must have Status = Socio).
+    /// Extends DataVencimentoQuotas by one quota period from the later of (current due date, today).
+    /// </summary>
+    public async Task<(Person person, DateTime? newDueDate)> RenewPersonAsync(Person person, DateTime now)
     {
-        ArgumentNullException.ThrowIfNull(socio);
+        ArgumentNullException.ThrowIfNull(person);
 
-        var baseDate = socio.DataVencimentoQuotas.HasValue && socio.DataVencimentoQuotas.Value.Date > now.Date
-            ? socio.DataVencimentoQuotas.Value
+        if (person.Status != PersonStatus.Socio)
+        {
+            throw new InvalidOperationException($"Cannot renew person {person.ID}: Status is {person.Status}, must be Socio");
+        }
+
+        if (person.TipoQuota == null)
+        {
+            throw new InvalidOperationException($"Cannot renew person {person.ID}: TipoQuota is not set");
+        }
+
+        var baseDate = person.DataVencimentoQuotas.HasValue && person.DataVencimentoQuotas.Value.Date > now.Date
+            ? person.DataVencimentoQuotas.Value
             : now;
 
-        var newDue = DateUtils.CalculateQuotaDueDate(baseDate, socio.TipoQuota);
+        var newDue = DateUtils.CalculateQuotaDueDate(baseDate, person.TipoQuota.Value);
 
         _logger?.LogInformation(
-            "Renewing membership for socio {SocioId} - PrevDue: {PrevDue}, BaseDate: {BaseDate}, NewDue: {NewDue}, TipoQuota: {TipoQuota}",
-            socio.ID, socio.DataVencimentoQuotas, baseDate, newDue, socio.TipoQuota);
+            "Renewing membership for person {PersonId} ({Name}) - PrevDue: {PrevDue}, BaseDate: {BaseDate}, NewDue: {NewDue}, TipoQuota: {TipoQuota}",
+            person.ID, person.NomeCompleto, person.DataVencimentoQuotas, baseDate, newDue, person.TipoQuota);
 
-        socio.DataVencimentoQuotas = newDue;
-        await _repo.UpdateAsync(socio);
+        person.DataVencimentoQuotas = newDue;
+        person.ModifiedUtc = DateTime.UtcNow;
 
-        return (socio, newDue);
+        // If person was Inactive, reactivate them to Socio status
+        if (person.Status == PersonStatus.Inactive)
+        {
+            person.Status = PersonStatus.Socio;
+            person.DataSuspensao = null;
+            _logger?.LogInformation("Reactivated person {PersonId} ({Name}) from Inactive to Socio", person.ID, person.NomeCompleto);
+        }
+
+        await _personRepo.UpdateAsync(person);
+
+        return (person, newDue);
     }
 }
-

@@ -26,9 +26,20 @@ public class BalancoViewModel(BalancoService balancoService) : INotifyPropertyCh
     public int TotalDespesas => BalancoItems.Sum(b => b.Despesas);
     public int SaldoTotal => TotalReceitas - TotalDespesas;
 
+    /// <summary>
+    /// Loads balance data for a specific year.
+    /// </summary>
     public async Task LoadBalancoAsync(int year)
     {
         BalancoItems = await balancoService.GetBalancoAnualAsync(year);
+    }
+
+    /// <summary>
+    /// Loads balance data for a specific date range.
+    /// </summary>
+    public async Task LoadBalancoByDateRangeAsync(DateTime startDate, DateTime endDate)
+    {
+        BalancoItems = await balancoService.GetBalancoByDateRangeAsync(startDate, endDate);
     }
 
     protected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)

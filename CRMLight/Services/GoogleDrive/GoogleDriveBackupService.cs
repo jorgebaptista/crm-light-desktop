@@ -1,4 +1,5 @@
-﻿using CRMLight.Core.Services;
+﻿using CRMLight.Core.Configuration;
+using CRMLight.Core.Services;
 using Google;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
@@ -91,7 +92,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     // Uploads an arbitrary file to Drive under a nested folder path inside My Drive.
     // Returns the created file id or null if not connected.
-    public async Task<string?> UploadAttachmentAsync(string localPath, IEnumerable<string> folderSegments, CancellationToken cancellationToken = default)
+    public virtual async Task<string?> UploadAttachmentAsync(string localPath, IEnumerable<string> folderSegments, CancellationToken cancellationToken = default)
     {
         if (!File.Exists(localPath))
             throw new FileNotFoundException("Attachment file not found", localPath);
@@ -288,6 +289,17 @@ public class GoogleDriveBackupService : ICloudBackupService
             // Fetch remote metadata to decide action by MD5
             var remoteMeta = await GetDriveFileMetadataAsync(service, fileId, cancellationToken);
 
+            // If the file was deleted on Drive, create a new one
+            if (remoteMeta is null)
+            {
+                logger.LogInformation("Remote file no longer exists. Creating new backup file on Drive.");
+                fileId = await EnsureDriveFileAsync(service, cancellationToken);
+                state.FileId = fileId;
+                stateStore.Save(state);
+                // Re-fetch metadata for the new file
+                remoteMeta = await GetDriveFileMetadataAsync(service, fileId, cancellationToken);
+            }
+
             // Soft-lock: respect another machine's lease; otherwise acquire our own before push/pull
             if (HasValidLockFromAnotherMachine(remoteMeta, out _))
             {
@@ -303,7 +315,22 @@ public class GoogleDriveBackupService : ICloudBackupService
                 return;
             }
 
-            await SetSoftLockAsync(service, fileId, TimeSpan.FromSeconds(90), cancellationToken);
+            // Try to acquire soft lock; if file vanished, bail and retry will create new file
+            try
+            {
+                await SetSoftLockAsync(service, fileId, TimeSpan.FromSeconds(90), cancellationToken);
+            }
+            catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.NotFound)
+            {
+                logger.LogWarning("File vanished while trying to acquire lock. Will retry on next sync.");
+                state.FileId = null;
+                stateStore.Save(state);
+                TryDeleteSnapshot(snapshot.Path);
+                lastSnapshot = null;
+                UpdateStatus(CloudBackupConnectionState.Connected, CloudBackupSyncState.Idle);
+                return;
+            }
+
             var lockAcquired = true;
             var remoteMd5 = remoteMeta?.Md5Checksum;
             var priorRemoteMd5 = state.LastRemoteMd5;
@@ -608,6 +635,30 @@ public class GoogleDriveBackupService : ICloudBackupService
         UpdateStatus();
     }
 
+    /// <summary>
+    /// Resets the cloud sync state, clearing cached file ID to force a fresh sync.
+    /// Useful for troubleshooting sync issues after database deletions or migrations.
+    /// </summary>
+    public Task ResetSyncStateAsync(CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation("Resetting cloud sync state - will force fresh sync on next upload");
+
+        // Clear the cached file ID to force EnsureDriveFileAsync to search/create
+        state.FileId = null;
+        state.LastRemoteMd5 = null;
+        state.LastRemoteEtag = null;
+        state.LastRemoteModifiedUtc = null;
+        state.LastRemoteSizeBytes = null;
+        state.LastLocalSnapshotMd5 = null;
+        state.LastError = null;
+        state.HasPendingChanges = false;
+        state.ConsecutiveFailures = 0;
+        stateStore.Save(state);
+
+        UpdateStatus();
+        return Task.CompletedTask;
+    }
+
     private void TryDeleteSnapshot(string path)
     {
         try
@@ -621,73 +672,6 @@ public class GoogleDriveBackupService : ICloudBackupService
         {
             logger.LogDebug(ex, "Failed to delete snapshot {SnapshotPath}", path);
         }
-    }
-
-    public Task UpdateCheckRemoteOnStartupAsync(bool enabled)
-    {
-        state.CheckRemoteOnStartup = enabled;
-        stateStore.Save(state);
-        UpdateStatus();
-        return Task.CompletedTask;
-    }
-
-    public Task UpdateMinUploadIntervalAsync(int seconds)
-    {
-        state.MinUploadIntervalSeconds = Math.Max(5, seconds);
-        stateStore.Save(state);
-        UpdateStatus();
-        return Task.CompletedTask;
-    }
-
-    public Task UpdateMaxStalenessSecondsAsync(int seconds)
-    {
-        state.MaxStalenessSeconds = Math.Max(0, seconds);
-        stateStore.Save(state);
-        UpdateStatus();
-        return Task.CompletedTask;
-    }
-
-    public Task UpdateFileLocationAsync(CloudBackupFileLocation location)
-    {
-        if (state.FileLocation != location)
-        {
-            state.FileLocation = location;
-            state.FileId = null; // force relink in new location
-            state.LastRemoteMd5 = null;
-            state.LastRemoteModifiedUtc = null;
-            state.LastRemoteSizeBytes = null;
-            stateStore.Save(state);
-            UpdateStatus();
-        }
-
-        return Task.CompletedTask;
-    }
-
-    public Task UpdateFileNameAsync(string fileName)
-    {
-        if (string.IsNullOrWhiteSpace(fileName))
-        {
-            return Task.CompletedTask;
-        }
-
-        var sanitized = fileName.Trim();
-        if (!sanitized.EndsWith(".db", StringComparison.OrdinalIgnoreCase))
-        {
-            sanitized += ".db";
-        }
-
-        if (!string.Equals(state.FileName, sanitized, StringComparison.OrdinalIgnoreCase))
-        {
-            state.FileName = sanitized;
-            state.FileId = null;
-            state.LastRemoteMd5 = null;
-            state.LastRemoteModifiedUtc = null;
-            state.LastRemoteSizeBytes = null;
-            stateStore.Save(state);
-            UpdateStatus();
-        }
-
-        return Task.CompletedTask;
     }
 
     public CloudBackupConfiguration GetConfiguration() => new(
@@ -728,9 +712,22 @@ public class GoogleDriveBackupService : ICloudBackupService
                 }
             }
 
+            // Validate downloaded file before accepting it (especially for main database)
             if (isMainDatabase)
             {
-                await ReplaceFileWithRetryAsync(tempPath, targetPath, cancellationToken);
+                try
+                {
+                    ValidateDownloadedDatabase(tempPath);
+                    await ReplaceFileWithRetryAsync(tempPath, targetPath, cancellationToken);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    // Validation failed - delete the downloaded file and rethrow
+                    // This ensures we don't leave an invalid file in place
+                    logger.LogWarning(ex, "Database validation failed, rejecting download");
+                    try { if (IOFile.Exists(tempPath)) IOFile.Delete(tempPath); } catch { }
+                    throw;
+                }
             }
             else
             {
@@ -810,8 +807,14 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     private static async Task<FileStream> OpenSnapshotStreamWithRetryAsync(string path, CancellationToken cancellationToken)
     {
-        const int maxAttempts = 20;
-        const int baseDelayMs = 50;
+        // File lock retry configuration - short delays since locks are typically brief
+        var retryConfig = new RetryConfiguration
+        {
+            MaxAttempts = 20,
+            BaseDelayMs = 50,
+            MaxDelayMs = 2000
+        };
+
         int attempts = 0;
         while (true)
         {
@@ -819,21 +822,96 @@ public class GoogleDriveBackupService : ICloudBackupService
             {
                 return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             }
-            catch (IOException) when (attempts < maxAttempts)
+            catch (IOException) when (attempts < retryConfig.MaxAttempts)
             {
                 attempts++;
-                await Task.Delay(baseDelayMs * attempts, cancellationToken);
+                await Task.Delay(retryConfig.GetDelay(attempts), cancellationToken);
                 continue;
             }
         }
+    }
+
+    /// <summary>
+    /// Validates that a downloaded database file is not empty and appears to be a valid SQLite database.
+    /// Throws InvalidOperationException if validation fails.
+    /// </summary>
+    private void ValidateDownloadedDatabase(string filePath)
+    {
+        var fileInfo = new FileInfo(filePath);
+
+        // Check 1: File must exist and not be empty
+        if (!fileInfo.Exists || fileInfo.Length == 0)
+        {
+            logger.LogError("Downloaded database file is empty or missing: {Path}", filePath);
+            throw new InvalidOperationException(
+                "Downloaded database file is empty. This may indicate the file was deleted on Google Drive. " +
+                "A new database will be initialized instead.");
+        }
+
+        // Check 2: File should be at least 1KB (SQLite header + minimal tables)
+        // An empty SQLite database with no tables is still ~8KB
+        if (fileInfo.Length < 1024)
+        {
+            logger.LogWarning(
+                "Downloaded database file is suspiciously small ({Size} bytes): {Path}. " +
+                "This likely indicates an incomplete or corrupted file.",
+                fileInfo.Length, filePath);
+            throw new InvalidOperationException(
+                $"Downloaded database file is too small ({fileInfo.Length} bytes). " +
+                "This may indicate a corrupted or incomplete download. A new database will be initialized instead.");
+        }
+
+        // Check 3: Verify SQLite magic header bytes
+        try
+        {
+            var header = new byte[16];
+            using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                var bytesRead = fs.Read(header, 0, 16);
+                if (bytesRead < 16)
+                {
+                    throw new InvalidOperationException("File is too small to contain SQLite header");
+                }
+            }
+
+            // SQLite files start with "SQLite format 3\0"
+            var expectedMagic = new byte[] { 0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0x66, 0x6f, 0x72, 0x6d, 0x61, 0x74, 0x20, 0x33, 0x00 };
+            for (int i = 0; i < 16; i++)
+            {
+                if (header[i] != expectedMagic[i])
+                {
+                    logger.LogError(
+                        "Downloaded file does not have SQLite magic header. Expected byte {Index}=0x{Expected:X2}, got 0x{Actual:X2}",
+                        i, expectedMagic[i], header[i]);
+                    throw new InvalidOperationException(
+                        "Downloaded file is not a valid SQLite database (invalid header). " +
+                        "A new database will be initialized instead.");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not InvalidOperationException)
+        {
+            logger.LogError(ex, "Error validating downloaded database file: {Path}", filePath);
+            throw new InvalidOperationException(
+                "Failed to validate downloaded database file. A new database will be initialized instead.", ex);
+        }
+
+        logger.LogInformation(
+            "Downloaded database file validated successfully: {Path}, Size: {Size} bytes",
+            filePath, fileInfo.Length);
     }
 
     private static async Task ReplaceFileWithRetryAsync(string tempPath, string targetPath, CancellationToken cancellationToken)
     {
         // Ensure all pooled Microsoft.Data.Sqlite connections are closed before replacing the file
         // to avoid Windows file locking issues.
-        const int maxAttempts = 40;
-        const int baseDelayMs = 50;
+        var retryConfig = new RetryConfiguration
+        {
+            MaxAttempts = 40,
+            BaseDelayMs = 50,
+            MaxDelayMs = 2000
+        };
+
         int attempts = 0;
 
         while (true)
@@ -854,10 +932,10 @@ public class GoogleDriveBackupService : ICloudBackupService
                 }
                 return;
             }
-            catch (IOException) when (attempts < maxAttempts)
+            catch (IOException) when (attempts < retryConfig.MaxAttempts)
             {
                 attempts++;
-                await Task.Delay(baseDelayMs * attempts, cancellationToken);
+                await Task.Delay(retryConfig.GetDelay(attempts), cancellationToken);
                 continue;
             }
         }
@@ -1199,9 +1277,10 @@ public class GoogleDriveBackupService : ICloudBackupService
                     await Task.Delay(wait.Value);
                     await UploadDatabaseAsync(CancellationToken.None);
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Retry failures will be handled by subsequent scheduling.
+                    // Background retry failures are logged and will be rescheduled on next change
+                    logger.LogWarning(ex, "Scheduled retry upload failed after {DelaySeconds}s", wait.Value.TotalSeconds);
                 }
             });
         }

@@ -1,0 +1,82 @@
+@using CRMLight.Core.Models
+@using MudBlazor
+@using Microsoft.Extensions.Logging
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
+@inject Microsoft.Extensions.Logging.ILogger<OpenReceiptDialog> Logger
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["ReceiptGenerated"]</SectionSubtitle>
+        <MudText>@FilePath</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="HandleClose">@L["Close"]</MudButton>
+        @if (!string.IsNullOrWhiteSpace(DriveFileId))
+        {
+            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="OpenInDrive">
+                @L["ViewInDrive"]
+            </MudButton>
+        }
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="OpenDirect">
+            @L["OpenReceipt"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public string? FilePath { get; set; }
+    [Parameter] public string? DriveFileId { get; set; }
+
+    private async Task HandleClose()
+    {
+        Visible = false;
+        await VisibleChanged.InvokeAsync(false);
+    }
+
+    private async Task OpenDirect()
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(FilePath) && File.Exists(FilePath))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo 
+                { 
+                    FileName = FilePath, 
+                    UseShellExecute = true 
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open receipt direct");
+        }
+        finally 
+        { 
+            await HandleClose();
+        }
+    }
+
+    private async Task OpenInDrive()
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(DriveFileId))
+            {
+                await ReceiptManager.OpenReceiptInDriveAsync(new Receipt { 
+                    Attachment = new CRMLight.Core.Models.Attachment { DriveFileId = DriveFileId }
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open receipt in drive");
+        }
+        finally
+        {
+            await HandleClose();
+        }
+    }
+}

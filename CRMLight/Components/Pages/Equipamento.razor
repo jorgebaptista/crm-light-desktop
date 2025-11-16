@@ -1,9 +1,38 @@
 @page "/equipamento"
+@using CRMLight.Components.Shared
+@using CRMLight.Services.Files
+@using System
+@using Microsoft.Extensions.Logging
+@using System.Text
+@using System.IO
+@using CRMLight.Core.Utils
+@using CRMLight.Core.Models
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.Forms
 @inject CRMLight.Core.ViewModels.EquipmentViewModel ViewModel
 @inject CRMLight.Core.Services.EventoService EventoService
+@inject CRMLight.Core.Services.ReceiptService ReceiptService
+@inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
+@inject CRMLight.Services.Env.ClubProfileSettingsStore ClubProfileStore
+@inject CRMLight.Services.CsvExportService CsvExportService
+@inject CRMLight.Core.Data.AppDbContext DbContext
+@inject CRMLight.Services.GoogleDrive.GoogleDriveBackupService DriveService
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject MudBlazor.ISnackbar Snackbar
+@inject ILogger<Equipamento> Logger
+@inject FileAccessService FileAccessService
 
 <PageTitle>@L["Equipment"] - @L["BrandName"]</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.FlexEnd" Class="mb-2">
+    <MudButton Color="Color.Primary" 
+               Variant="Variant.Filled" 
+               StartIcon="@Icons.Material.Filled.FileDownload"
+               OnClick="ExportCsv"
+               Disabled="@(!ViewModel.Items.Any())">
+        @L["ExportCsv"]
+    </MudButton>
+</MudStack>
 
 <CrudPage TEntity="CRMLight.Core.Models.EquipmentItem"
           Items="@ViewModel.Items"
@@ -29,167 +58,375 @@
           @bind-CurrentEntity="currentItem"
           @ref="crudPageRef">
     <TableHeaders>
-        <MudTh><MudTableSortLabel T="CRMLight.Core.Models.EquipmentItem" SortBy="i => i.ID">ID</MudTableSortLabel></MudTh>
-        <MudTh><MudTableSortLabel T="CRMLight.Core.Models.EquipmentItem" SortBy="i => i.Name">@L["Name"]</MudTableSortLabel></MudTh>
-        <MudTh>@L["Stock"]</MudTh>
+        <MudTh>
+            <MudTableSortLabel T="CRMLight.Core.Models.EquipmentItem" SortBy="i => i.ID">@L["ID"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="CRMLight.Core.Models.EquipmentItem" SortBy="i => i.Name">@L["Name"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            <MudTableSortLabel T="CRMLight.Core.Models.EquipmentItem" SortBy="@(i => ViewModel.GetStockLeftForItem(i.ID))">@L["Stock"]</MudTableSortLabel>
+        </MudTh>
+        <MudTh>
+            @L["Balance"]
+        </MudTh>
     </TableHeaders>
     <TableRow>
+        @{
+            var financials = ViewModel.GetFinancialsForItem(context.ID);
+            var stockLeft = ViewModel.GetStockLeftForItem(context.ID);
+        }
         <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => ExpandAndLoad(context.ID))" />
-        <MudTd DataLabel="@L["Name"]" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))">@context.Name</MudTd>
-        <MudTd DataLabel="@L["Stock"]" Style="cursor: pointer;" @onclick="@(() => ExpandAndLoad(context.ID))">@ViewModel.GetStockLeftForItem(context.ID)</MudTd>
+        <MudTd DataLabel="@L["Name"]" Class="cursor-pointer" @onclick="@(() => ExpandAndLoad(context.ID))">@context.Name</MudTd>
+        <MudTd DataLabel="@L["Stock"]" Class="cursor-pointer" @onclick="@(() => ExpandAndLoad(context.ID))">
+            <MudChip T="string"
+                     Size="Size.Small"
+                     Color="@(stockLeft > 0 ? Color.Primary : Color.Warning)"
+                     Icon="@Icons.Material.Filled.Inventory2">
+                @stockLeft
+            </MudChip>
+        </MudTd>
+        <MudTd DataLabel="@L["Balance"]" Class="cursor-pointer" @onclick="@(() => ExpandAndLoad(context.ID))">
+            <MudChip T="string"
+                     Size="Size.Small"
+                     Color="@(financials.NetCents >= 0 ? Color.Success : Color.Error)"
+                     Icon="@(financials.NetCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
+                @MoneyUtils.FormatEuro(financials.NetCents)
+            </MudChip>
+        </MudTd>
     </TableRow>
     <ExpandableContent>
         <EntityDetailCard>
             <MudGrid>
-                    <MudItem xs="12" md="8">
-                        <EntityDetailSectionHeader Label="@L["Sales"]" Icon="@Icons.Material.Filled.PointOfSale" WrapInItem="false" />
-                        <MudTable Items="@ViewModel.Sales" Dense="true" Hover="true" Class="mb-2">
-                            <HeaderContent>
-                                <MudTh>@L["When"]</MudTh>
-                                <MudTh>@L["Quantity"]</MudTh>
-                                <MudTh>@L["UnitPrice"]</MudTh>
-                                <MudTh>@L["Buyer"]</MudTh>
-                                <MudTh>@L["Event"]</MudTh>
-                                <MudTh>@L["Attributes"]</MudTh>
-                                <MudTh>@L["Actions"]</MudTh>
-                            </HeaderContent>
-                            <RowTemplate Context="s">
-                                <MudTd>@s.When.ToString("dd/MM/yyyy")</MudTd>
-                                <MudTd>@s.Quantity</MudTd>
-                                <MudTd>@(CRMLight.Core.Utils.MoneyUtils.FormatEuro(s.UnitPriceCents))</MudTd>
-                                <MudTd>@(s.Socio?.NomeCompleto ?? s.Cliente?.NomeCompleto ?? "-")</MudTd>
-                                <MudTd>@(s.Evento?.NomeEvento ?? "-")</MudTd>
-                                <MudTd>
-                                    @foreach (var a in s.Attributes)
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Secondary">@a.Definition.Name: @a.Value</MudChip>
-                                    }
-                                </MudTd>
-                                <MudTd>
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeleteSale(s.ID))" />
-                                </MudTd>
-                            </RowTemplate>
-                        </MudTable>
+                @* Summary Section - Horizontal at the top *@
+                <MudItem xs="12">
+                    <EntityDetailSectionHeader Label="@L["Summary"]" Icon="@Icons.Material.Filled.Summarize" WrapInItem="false" />
+                </MudItem>
+                
+                <MudItem xs="12">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" md="3">
+                            <StatCard Icon="@Icons.Material.Filled.Inventory2"
+                                      IconColor="Color.Primary"
+                                      Value="@ViewModel.TotalStockAdded.ToString()"
+                                      Label="@L["TotalStock"]"
+                                      ShowProgress="false" />
+                        </MudItem>
+                        <MudItem xs="12" md="3">
+                            <StatCard Icon="@Icons.Material.Filled.ShoppingCart"
+                                      IconColor="Color.Info"
+                                      Value="@ViewModel.TotalSold.ToString()"
+                                      Label="@L["TotalSold"]"
+                                      ShowProgress="false" />
+                        </MudItem>
+                        <MudItem xs="12" md="3">
+                            <StatCard Icon="@Icons.Material.Filled.Inventory"
+                                      IconColor="Color.Success"
+                                      Value="@ViewModel.StockLeft.ToString()"
+                                      Label="@L["StockLeft"]"
+                                      ShowProgress="false" />
+                        </MudItem>
+                        <MudItem xs="12" md="3">
+                            <StatCard Icon="@Icons.Material.Filled.CompareArrows"
+                                      IconColor="Color.Warning"
+                                      Value="@FormatSignedQuantity(ViewModel.StockAdjustmentDelta)"
+                                      Label="@L["StockAdjustments"]"
+                                      ShowProgress="false" />
+                        </MudItem>
+                    </MudGrid>
+                </MudItem>
 
-                        <SectionSubtitle Text="@L["AddSale"]" Class="mb-2" />
-                        <MudGrid Class="mb-2">
-                            <MudItem xs="6" md="2">
-                                <MudNumericField T="int" @bind-Value="saleQuantity" Label="@L["Quantity"]" Variant="Variant.Outlined" Min="1" />
-                            </MudItem>
-                            <MudItem xs="6" md="2">
-                                <MudNumericField T="decimal?" @bind-Value="saleUnitPriceEuro" Label="@L["UnitPrice"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
-                            </MudItem>
-                            <MudItem xs="12" md="3">
-                                <MudSelect T="string" Value="@buyerType" ValueChanged="@OnBuyerTypeChanged" Label="@L["BuyerType"]" Variant="Variant.Outlined">
-                                    <MudSelectItem Value="@("socio")">@L["Member"]</MudSelectItem>
-                                    <MudSelectItem Value="@("cliente")">@L["Client"]</MudSelectItem>
-                                </MudSelect>
-                            </MudItem>
-                            <MudItem xs="12" md="3">
-                                @if (buyerType == "socio")
+                <MudItem xs="12">
+                    <MudGrid Spacing="2" Class="mt-1">
+                        <MudItem xs="12" md="3">
+                            <MoneyStatCard Icon="@Icons.Material.Filled.Warehouse"
+                                           IconColor="Color.Info"
+                                           ValueCents="ViewModel.TotalPurchaseCostCents"
+                                           Label="@L["InventoryCost"]"
+                                           ShowProgress="false" />
+                        </MudItem>
+                        <MudItem xs="12" md="3">
+                            <MoneyStatCard Icon="@Icons.Material.Filled.AttachMoney"
+                                           IconColor="Color.Success"
+                                           ValueCents="ViewModel.TotalRevenueCents"
+                                           Label="@L["Revenue"]"
+                                           ShowProgress="false" />
+                        </MudItem>
+                        <MudItem xs="12" md="3">
+                            <MoneyStatCard Icon="@(ViewModel.NetResultCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
+                                           IconColor="@(ViewModel.NetResultCents >= 0 ? Color.Success : Color.Error)"
+                                           ValueCents="ViewModel.NetResultCents"
+                                           Label="@L["EquipmentNet"]"
+                                           ShowProgress="false" />
+                        </MudItem>
+                        <MudItem xs="12" md="3">
+                            <StatCard Icon="@Icons.Material.Filled.Straighten"
+                                      IconColor="Color.Info"
+                                      Value="@GetAverageUnitCostDisplay()"
+                                      Label="@L["AverageUnitCost"]"
+                                      ShowProgress="false" />
+                        </MudItem>
+                    </MudGrid>
+                </MudItem>
+
+                @* Sales Section - Full width *@
+                <MudItem xs="12" Class="mt-4">
+                    <EntityDetailSectionHeader Label="@L["Sales"]" Icon="@Icons.Material.Filled.PointOfSale" WrapInItem="false" />
+                    
+                    <MudButton Color="Color.Primary" 
+                               Variant="Variant.Filled" 
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="@(() => ShowRecordSaleDialog())"
+                               Class="mb-3">
+                        @L["RecordSale"]
+                    </MudButton>
+
+                    <MudTable Items="@ViewModel.Sales" dense Hover="true" Class="mb-2">
+                        <HeaderContent>
+                            <MudTh>@L["Date"]</MudTh>
+                            <MudTh>@L["Quantity"]</MudTh>
+                            <MudTh>@L["Amount"]</MudTh>
+                            <MudTh>@L["Buyer"]</MudTh>
+                            <MudTh>@L["Event"]</MudTh>
+                            <MudTh>@L["Receipt"]</MudTh>
+                            <MudTh>@L["Status"]</MudTh>
+                            <MudTh>@L["Actions"]</MudTh>
+                        </HeaderContent>
+                        <RowTemplate Context="s">
+                            <MudTd>@s.When.ToString("dd/MM/yyyy")</MudTd>
+                            <MudTd>@s.Quantity</MudTd>
+                            <MudTd>@(CRMLight.Core.Utils.MoneyUtils.FormatEuro(s.UnitPriceCents * s.Quantity))</MudTd>
+                            <MudTd>@(s.Person?.NomeCompleto ?? "-")</MudTd>
+                            <MudTd>@(s.Evento?.TipoEvento ?? "-")</MudTd>
+                            <MudTd>
+                                <ReceiptStatusChip 
+                                    ReceiptId="@s.ReceiptId"
+                                    ReceiptNumber="@s.Receipt?.Number"
+                                    IsVoided="@s.IsVoided" />
+                            </MudTd>
+                            <MudTd>
+                                <StatusChip IsVoided="@s.IsVoided" />
+                            </MudTd>
+                            <MudTd>
+                                <MudStack Row="true" Spacing="1">
+                                    <ReceiptActionButtons 
+                                        ReceiptId="@s.ReceiptId"
+                                        IsVoided="@s.IsVoided"
+                                        OnViewReceipt="@(() => ViewReceipt(s.ReceiptId!.Value))"
+                                        OnGenerateReceipt="@(() => GenerateReceiptLater(s))" />
+                                    <VoidButton Disabled="@s.IsVoided" 
+                                                OnClick="@(() => ShowVoidSaleDialog(s))" />
+                                </MudStack>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudItem>
+
+                @* Stock Adjustments Section - Full width *@
+                <MudItem xs="12" Class="mt-4">
+                    <EntityDetailSectionHeader Label="@L["StockEntries"]" Icon="@Icons.Material.Filled.Inventory" WrapInItem="false" />
+                    
+                    <MudButton Color="Color.Primary" 
+                               Variant="Variant.Filled" 
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="@ShowAddStockDialog"
+                               Class="mb-3">
+                        @L["AddStock"]
+                    </MudButton>
+
+                    <MudTable Items="@ViewModel.StockEntries" dense Hover="true" Class="mb-2">
+                        <HeaderContent>
+                            <MudTh>@L["Date"]</MudTh>
+                            <MudTh>@L["Change"]</MudTh>
+                            <MudTh>@L["StockUnitCost"]</MudTh>
+                            <MudTh>@L["StockEntryTotalCost"]</MudTh>
+                            <MudTh>@L["Notes"]</MudTh>
+                            <MudTh>@L["Attachment"]</MudTh>
+                            <MudTh>@L["Status"]</MudTh>
+                            <MudTh>@L["Actions"]</MudTh>
+                        </HeaderContent>
+                        <RowTemplate Context="e">
+                            <MudTd>@e.When.ToString("dd/MM/yyyy")</MudTd>
+                            <MudTd>
+                                <MudText Color="@(e.QuantityChange > 0 ? Color.Success : Color.Error)">
+                                    @(e.QuantityChange > 0 ? $"+{e.QuantityChange}" : e.QuantityChange.ToString())
+                                </MudText>
+                            </MudTd>
+                            <MudTd>
+                                @FormatUnitCost(e)
+                            </MudTd>
+                            <MudTd>
+                                @if (e.CostCents > 0)
                                 {
-                                    <MudAutocomplete T="CRMLight.Core.Models.Socio" @bind-Value="selectedSocio" Variant="Variant.Outlined" Label="@L["Member"]" ToStringFunc="s => s?.NomeCompleto ?? string.Empty" SearchFunc="@SearchSocio" />
+                                    @MoneyUtils.FormatEuro(e.CostCents)
                                 }
                                 else
                                 {
-                                    <MudAutocomplete T="CRMLight.Core.Models.Cliente" @bind-Value="selectedCliente" Variant="Variant.Outlined" Label="@L["Client"]" ToStringFunc="c => c?.NomeCompleto ?? string.Empty" SearchFunc="@SearchCliente" />
+                                    <MudText Typo="Typo.caption">-</MudText>
                                 }
-                            </MudItem>
-                            <MudItem xs="12" md="2">
-                                <MudAutocomplete T="CRMLight.Core.Models.Evento" @bind-Value="selectedEvento" Variant="Variant.Outlined" Label="@L["Event"]" ToStringFunc="e => e?.TipoEvento ?? string.Empty" SearchFunc="@SearchEvento" />
-                            </MudItem>
-                            <MudItem xs="12">
-                                <MudTextField @bind-Value="saleNotes" Label="@L["Notes"]" Variant="Variant.Outlined" />
-                            </MudItem>
-                        </MudGrid>
-
-                        <SectionSubtitle Text="@L["Attributes"]" />
-                        @foreach (var (idx, row) in attributeRows.Select((r, i) => (i, r)))
-                        {
-                            <MudGrid Class="mb-2">
-                                <MudItem xs="12" md="4">
-                                    <MudAutocomplete T="string" @bind-Value="row.Name" Label="@L["AttributeName"]" Variant="Variant.Outlined" SearchFunc="@SearchAttributeDef" Immediate="true" CoerceText="true" />
-                                </MudItem>
-                                <MudItem xs="12" md="6">
-                                    <MudAutocomplete T="string" @bind-Value="row.Value" Label="@L["AttributeValue"]" Variant="Variant.Outlined" SearchFunc="@((string q, CancellationToken ct) => SearchAttributeValue(row.Name ?? string.Empty, q, ct))" Immediate="true" CoerceText="true" />
-                                </MudItem>
-                                <MudItem xs="12" md="2" Class="d-flex align-items-end">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveAttributeRow(idx))" />
-                                </MudItem>
-                            </MudGrid>
-                        }
-                        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Add" OnClick="AddAttributeRow">@L["AddAttribute"]</MudButton>
-
-                        <div class="mt-3">
-                            <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Check" OnClick="AddSale">@L["SaveSale"]</MudButton>
-                        </div>
-                    </MudItem>
-                    <MudItem xs="12" md="4">
-                        <EntityDetailSectionHeader Label="@L["Summary"]" Icon="@Icons.Material.Filled.Summarize" WrapInItem="false" />
-                        <EntityDetailField Label="@L["TotalStock"]" Value="@ViewModel.StockEntries.Sum(e => e.QuantityChange).ToString()" />
-                        <EntityDetailField Label="@L["TotalSold"]" Value="@ViewModel.TotalSold.ToString()" />
-                        <EntityDetailField Label="@L["StockLeft"]" Value="@ViewModel.StockLeft.ToString()" />
-                        <EntityDetailField Label="@L["Revenue"]" Value="@MoneyUtils.FormatEuro(ViewModel.TotalRevenueCents)" />
-
-                        <MudDivider Class="my-2" />
-                        <SectionSubtitle Text="@L["TotalsByAttribute"]" Class="mb-1" />
-                        @foreach (var def in ViewModel.AttributeTotals)
-                        {
-                            <SectionSubtitle Text="@def.Key" Class="mt-2" />
-                            <MudStack>
-                                @foreach (var kv in def.Value)
+                            </MudTd>
+                            <MudTd>
+                                @{
+                                    var hasNotes = !string.IsNullOrWhiteSpace(e.Notes);
+                                    var hasReason = !string.IsNullOrWhiteSpace(e.NoAttachmentReason);
+                                }
+                                @if (hasNotes)
                                 {
-                                    <MudText>- @kv.Key: <b>@kv.Value</b></MudText>
+                                    <MudText Typo="Typo.body2">@e.Notes</MudText>
                                 }
-                            </MudStack>
-                        }
-                    </MudItem>
-                    <MudItem xs="12" md="4" Class="mt-4">
-                        <SectionSubtitle Typo="Typo.h6" Text="@L["StockAdjustments"]" Class="mb-2" />
-                        <MudTable Items="@ViewModel.StockEntries" Dense="true" Hover="true" Class="mb-2">
-                            <HeaderContent>
-                                <MudTh>@L["When"]</MudTh>
-                                <MudTh>@L["Change"]</MudTh>
-                                <MudTh>@L["Notes"]</MudTh>
-                            </HeaderContent>
-                            <RowTemplate Context="e">
-                                <MudTd>@e.When.ToString("dd/MM/yyyy")</MudTd>
-                                <MudTd>@e.QuantityChange</MudTd>
-                                <MudTd>@e.Notes</MudTd>
-                            </RowTemplate>
-                        </MudTable>
-
-                        <MudText Typo="Typo.subtitle2" Class="mb-1">@L["AddStock"]</MudText>
-                        <MudGrid>
-                            <MudItem xs="6">
-                                <MudNumericField T="int" @bind-Value="stockAddQty" Label="@L["Quantity"]" Variant="Variant.Outlined" />
-                            </MudItem>
-                            <MudItem xs="6">
-                                <MudTextField @bind-Value="stockAddNotes" Label="@L["Notes"]" Variant="Variant.Outlined" />
-                            </MudItem>
-                            <MudItem xs="12">
-                                <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="AddStockEntry" StartIcon="@Icons.Material.Filled.Add">@L["AddStock"]</MudButton>
-                            </MudItem>
-                        </MudGrid>
-                    </MudItem>
+                                @if (hasReason)
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="me-1" />
+                                        @string.Format(L["AttachmentSkipReason"], e.NoAttachmentReason)
+                                    </MudText>
+                                }
+                                @if (!hasNotes && !hasReason)
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Default">-</MudText>
+                                }
+                            </MudTd>
+                            <MudTd>
+                                @if (!string.IsNullOrEmpty(e.Attachment?.FilePath))
+                                {
+                                    <MudChip T="string" 
+                                             Size="Size.Small" 
+                                             Icon="@Icons.Material.Filled.AttachFile"
+                                             OnClick="@(() => OpenStockAttachment(e))">
+                                        @System.IO.Path.GetFileName(e.Attachment.FilePath)
+                                    </MudChip>
+                                }
+                                else
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Default">-</MudText>
+                                }
+                            </MudTd>
+                            <MudTd>
+                                <StatusChip IsVoided="@e.IsVoided" />
+                            </MudTd>
+                            <MudTd>
+                                <MudStack Row="true" Spacing="1">
+                                    @if (!e.IsVoided && string.IsNullOrEmpty(e.Attachment?.FilePath) && string.IsNullOrEmpty(e.Attachment?.DriveFileId))
+                                    {
+                                        <AttachFileButton OnClick="@(() => ShowAttachFileToStockDialog(e))" />
+                                    }
+                                    @if (!string.IsNullOrEmpty(e.Attachment?.FilePath) || !string.IsNullOrEmpty(e.Attachment?.DriveFileId))
+                                    {
+                                        <MudIconButton Icon="@Icons.Material.Filled.FileOpen"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="@(() => OpenStockAttachment(e))"
+                                                       title="@L["Open"]" />
+                                    }
+                                    @{
+                                        var canVoidEntry = CanVoidStockEntry(e);
+                                        var buttonDisabled = e.IsVoided || !canVoidEntry;
+                                        var showTooltip = !canVoidEntry && !e.IsVoided;
+                                        RenderFragment buttonFragment = builder =>
+                                        {
+                                            builder.OpenComponent<VoidButton>(0);
+                                            builder.AddAttribute(1, "Disabled", buttonDisabled);
+                                            builder.AddAttribute(2, "OnClick", EventCallback.Factory.Create(this, () => ShowVoidStockEntryDialog(e)));
+                                            builder.CloseComponent();
+                                        };
+                                        if (showTooltip)
+                                        {
+                                            <MudTooltip Text="@L["StockEntryCannotBeVoidedTooltip"]">
+                                                <div>@buttonFragment</div>
+                                            </MudTooltip>
+                                        }
+                                        else
+                                        {
+                                            @buttonFragment
+                                        }
+                                    }
+                                </MudStack>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudItem>
             </MudGrid>
         </EntityDetailCard>
     </ExpandableContent>
     <FormContent>
         <MudStack Spacing="2">
             <MudTextField @bind-Value="currentItem.Name" Label="@L["Name"]" Required="true" Variant="Variant.Outlined" />
+            @if (!IsEditingItem)
+            {
+                <MudPaper Class="pa-3 mb-2" Elevation="0">
+                    <MudStack Spacing="2">
+                        <MudText Typo="Typo.subtitle2">@($"{L["InitialStock"].Value} - {L["Details"].Value}")</MudText>
+                        <MudGrid>
+                            <MudItem xs="12" md="6">
+                                <MudNumericField T="int" @bind-Value="currentItem.InitialStock" Label="@L["InitialStock"]" Variant="Variant.Outlined" Min="0" />
+                            </MudItem>
+                            <MudItem xs="12" md="6">
+                                <MudNumericField T="decimal?" @bind-Value="initialStockUnitCostEuro" Label="@L["StockUnitCost"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" HelperText="@L["StockUnitCostHelper"]" Min="0" />
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                    @string.Format(L["StockTotalCostPreview"], GetInitialStockTotalCostPreview())
+                                </MudText>
+                            </MudItem>
+                        </MudGrid>
+                        <MudText Typo="Typo.body2">
+                            <MudIcon Icon="@Icons.Material.Filled.AttachFile" Size="MudBlazor.Size.Small" Class="me-1" />
+                            @L["AttachmentRequired"]
+                        </MudText>
+                        <MudCheckBox T="bool"
+                                     @bind-Value="InitialStockSkipAttachment"
+                                     Label="@L["WillSkipAttachment"]"
+                                     Color="Color.Primary" />
+                        @if (InitialStockSkipAttachment)
+                        {
+                            <MudTextField T="string"
+                                          @bind-Value="initialStockNoAttachmentReason"
+                                          Label="@L["NoAttachmentReason"]"
+                                          Variant="Variant.Outlined"
+                                          Lines="2"
+                                          Required="true"
+                                          RequiredError="@L["AttachmentOrReasonRequired"]"
+                                          Placeholder="@L["NoAttachmentReasonPlaceholder"]" />
+                        }
+                        <MudFileUpload T="IBrowserFile"
+                                       Accept=".pdf,.jpg,.jpeg,.png"
+                                       FilesChanged="OnInitialStockFileSelected"
+                                       MaximumFileCount="1"
+                                       Disabled="InitialStockSkipAttachment">
+                            <ActivatorContent>
+                                <MudButton Variant="Variant.Outlined"
+                                           Color="Color.Primary"
+                                           StartIcon="@Icons.Material.Filled.AttachFile"
+                                           FullWidth="true"
+                                           Disabled="InitialStockSkipAttachment">
+                                    @(initialStockAttachment != null ? initialStockAttachment.Name : L["SelectFile"])
+                                </MudButton>
+                            </ActivatorContent>
+                        </MudFileUpload>
+                        @if (initialStockAttachment != null && !InitialStockSkipAttachment)
+                        {
+                            <MudChip T="string"
+                                     Icon="@Icons.Material.Filled.Description"
+                                     Color="Color.Primary"
+                                     OnClose="RemoveInitialStockFile">
+                                @initialStockAttachment.Name (@FileValidation.FormatFileSize(initialStockAttachment.Size))
+                            </MudChip>
+                        }
+                        @if (!string.IsNullOrEmpty(initialStockAttachmentError))
+                        {
+                            <MudAlert Severity="Severity.Error" Dense="true">@initialStockAttachmentError</MudAlert>
+                        }
+                    </MudStack>
+                </MudPaper>
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">@L["InitialStockLocked"]</MudAlert>
+            }
             <MudGrid>
-                <MudItem xs="12" md="4">
-                    <MudTextField @bind-Value="currentItem.Sku" Label="@L["SKU"]" Variant="Variant.Outlined" />
-                </MudItem>
-                <MudItem xs="12" md="4">
+                <MudItem xs="12" md="6">
                     <MudNumericField T="decimal?" @bind-Value="priceSocioEuro" Label="@L["MemberPrice"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
                 </MudItem>
-                <MudItem xs="12" md="4">
+                <MudItem xs="12" md="6">
                     <MudNumericField T="decimal?" @bind-Value="priceClienteEuro" Label="@L["ClientPrice"]" Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined" />
-                </MudItem>
-                <MudItem xs="12" md="4">
-                    <MudNumericField T="int" @bind-Value="currentItem.InitialStock" Label="@L["InitialStock"]" Variant="Variant.Outlined" Min="0" />
                 </MudItem>
             </MudGrid>
             <MudTextField @bind-Value="currentItem.Comment" Label="@L["Comment"]" Variant="Variant.Outlined" Lines="3" />
@@ -197,27 +434,203 @@
     </FormContent>
 </CrudPage>
 
+<RecordSaleDialog Visible="@showRecordSaleDialog"
+                  VisibleChanged="@((bool v) => showRecordSaleDialog = v)"
+                  Item="@ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId)"
+                  AvailablePersons="@ViewModel.Persons"
+                  AvailableEventos="@ViewModel.Eventos"
+                  IsBusy="@isRecordingSale"
+                  OnConfirm="@HandleRecordSale"
+                  OnCancel="@(() => showRecordSaleDialog = false)" />
+
+<VoidDialog TEntity="EquipmentSale"
+            @bind-Visible="showVoidSaleDialog"
+            Entity="@saleToVoid"
+            Title="@L["VoidSale"]"
+            WarningMessage="@L["VoidSaleConfirmation"]"
+            IsBusy="@isVoidingSale"
+            OnConfirm="@HandleVoidSaleTuple"
+            OnCancel="@(() => showVoidSaleDialog = false)">
+    <EntityDetailsSection>
+        @if (saleToVoid != null)
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Item"]:</strong> @saleToVoid.Item?.Name
+            </MudText>
+            <MudText Typo="Typo.body1">
+                <strong>@L["Buyer"]:</strong> @(saleToVoid.Person?.NomeCompleto ?? "-")
+            </MudText>
+            <MudText Typo="Typo.body1">
+                <strong>@L["Quantity"]:</strong> @saleToVoid.Quantity
+            </MudText>
+            <MudText Typo="Typo.body1">
+                <strong>@L["UnitPrice"]:</strong> @MoneyUtils.FormatEuro(saleToVoid.UnitPriceCents)
+            </MudText>
+            <MudText Typo="Typo.body1">
+                <strong>@L["Total"]:</strong> @MoneyUtils.FormatEuro(saleToVoid.UnitPriceCents * saleToVoid.Quantity)
+            </MudText>
+            @if (saleToVoid.ReceiptId.HasValue)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Warning">
+                    @L["SaleReceipt"] - @L["WillBeVoided"]
+                </MudText>
+            }
+        }
+    </EntityDetailsSection>
+</VoidDialog>
+
+<AddStockDialog Visible="@showAddStockDialog"
+                VisibleChanged="@((bool v) => showAddStockDialog = v)"
+                Item="@ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId)"
+                IsBusy="@isAddingStock"
+                OnConfirm="@HandleAddStock"
+                OnCancel="@(() => showAddStockDialog = false)" />
+
+<VoidDialog TEntity="EquipmentStockEntry"
+            @bind-Visible="showVoidStockEntryDialog"
+            Entity="@stockEntryToVoid"
+            Title="@L["VoidStockEntry"]"
+            WarningMessage="@L["VoidStockEntryConfirmation"]"
+            AlertDense="true"
+            IsBusy="@isVoidingStockEntry"
+            OnConfirm="@HandleVoidStockEntryTuple"
+            OnCancel="@(() => showVoidStockEntryDialog = false)">
+    <EntityDetailsSection>
+        @if (stockEntryToVoid != null)
+        {
+            <MudCard Outlined="true">
+                <MudCardContent>
+                    <MudStack Spacing="2">
+                        <EntityDetailField Label="@L["Item"]" Value="@stockEntryToVoid.Item?.Name" />
+                        <EntityDetailField Label="@L["When"]" Value="@stockEntryToVoid.When.ToString("g")" />
+                        <EntityDetailField Label="@L["Quantity"]">
+                            <ValueContent>
+                                <MudText Color="@(stockEntryToVoid.QuantityChange > 0 ? Color.Success : Color.Error)">
+                                    @(stockEntryToVoid.QuantityChange > 0 ? $"+{stockEntryToVoid.QuantityChange}" : stockEntryToVoid.QuantityChange.ToString())
+                                </MudText>
+                            </ValueContent>
+                        </EntityDetailField>
+                        @if (!string.IsNullOrEmpty(stockEntryToVoid.Notes))
+                        {
+                            <EntityDetailField Label="@L["Notes"]" Value="@stockEntryToVoid.Notes" />
+                        }
+                        @if (!string.IsNullOrEmpty(stockEntryToVoid.NoAttachmentReason))
+                        {
+                            <EntityDetailField Label="@L["NoAttachmentReason"]" Value="@stockEntryToVoid.NoAttachmentReason" />
+                        }
+                        @if (!string.IsNullOrEmpty(stockEntryToVoid.Attachment?.FilePath))
+                        {
+                            <EntityDetailField Label="@L["Attachment"]" Value="@stockEntryToVoid.Attachment.FilePath" />
+                        }
+                    </MudStack>
+                </MudCardContent>
+            </MudCard>
+        }
+    </EntityDetailsSection>
+</VoidDialog>
+
+<AttachFileDialog Visible="@showAttachFileDialog"
+                  VisibleChanged="@((bool v) => showAttachFileDialog = v)"
+                  Title="@L["AttachFile"]"
+                  Description="@L["AttachInvoice"]"
+                  IsBusy="@isAttachingFile"
+                  OnConfirm="@HandleAttachFileToStock"
+                  OnCancel="@(() => showAttachFileDialog = false)" />
+
+<ConfirmationDialog Visible="@showGenerateReceiptDialog"
+                    VisibleChanged="@((bool v) => showGenerateReceiptDialog = v)"
+                    Title="@L["GenerateReceipt"]"
+                    Message="@L["GenerateReceiptConfirmation"]"
+                    MessageSeverity="Severity.Info"
+                    ConfirmButtonText="@L["Generate"]"
+                    LoadingText="@L["Generating"]"
+                    IsBusy="@isGeneratingReceipt"
+                    OnConfirm="@HandleGenerateReceiptConfirmed"
+                    OnCancel="@(() => showGenerateReceiptDialog = false)">
+    <ContentSection>
+        @if (saleToGenerateReceipt != null)
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Item"]:</strong> @saleToGenerateReceipt.Item?.Name
+            </MudText>
+
+            <MudText Typo="Typo.body1">
+                <strong>@L["Buyer"]:</strong> @(saleToGenerateReceipt.Person?.NomeCompleto ?? "-")
+            </MudText>
+
+            <MudText Typo="Typo.body1">
+                <strong>@L["Quantity"]:</strong> @saleToGenerateReceipt.Quantity
+            </MudText>
+
+            <MudText Typo="Typo.body1">
+                <strong>@L["UnitPrice"]:</strong> @MoneyUtils.FormatEuro(saleToGenerateReceipt.UnitPriceCents)
+            </MudText>
+
+            <MudText Typo="Typo.body1">
+                <strong>@L["Total"]:</strong> @MoneyUtils.FormatEuro(saleToGenerateReceipt.UnitPriceCents * saleToGenerateReceipt.Quantity)
+            </MudText>
+        }
+    </ContentSection>
+</ConfirmationDialog>
+
+<OpenReceiptDialog @bind-Visible="showOpenReceiptDialog"
+                   FilePath="@lastReceiptPath"
+                   DriveFileId="@lastDriveId" />
+
 @code {
     private CRMLight.Core.Models.EquipmentItem currentItem = new();
+    private bool IsEditingItem => currentItem?.ID > 0;
     private CrudPage<CRMLight.Core.Models.EquipmentItem> crudPageRef = null!;
     private int? currentExpandedId;
 
     // Item form helpers
-        private decimal? priceSocioEuro;
+    private decimal? priceSocioEuro;
     private decimal? priceClienteEuro;
 
-    // Sale draft
-    private int saleQuantity = 1;
-    private decimal? saleUnitPriceEuro;
-    private string buyerType = "socio";
-    private CRMLight.Core.Models.Socio? selectedSocio;
-    private CRMLight.Core.Models.Cliente? selectedCliente;
-    private CRMLight.Core.Models.Evento? selectedEvento;
-    private string? saleNotes;
-
-    private List<AttributeRow> attributeRows = new();
-    private int stockAddQty;
-    private string? stockAddNotes;
+    // Dialog state
+    private bool showRecordSaleDialog;
+    private bool isRecordingSale;
+    private bool showVoidSaleDialog;
+    private bool isVoidingSale;
+    private CRMLight.Core.Models.EquipmentSale? saleToVoid;
+    private bool showAddStockDialog;
+    private bool isAddingStock;
+    private bool showVoidStockEntryDialog;
+    private bool isVoidingStockEntry;
+    private CRMLight.Core.Models.EquipmentStockEntry? stockEntryToVoid;
+    private bool showAttachFileDialog;
+    private bool isAttachingFile;
+    private CRMLight.Core.Models.EquipmentStockEntry? stockEntryToAttach;
+    private decimal? initialStockUnitCostEuro;
+    private bool initialStockSkipAttachment;
+    private bool InitialStockSkipAttachment
+    {
+        get => initialStockSkipAttachment;
+        set
+        {
+            if (initialStockSkipAttachment == value) return;
+            initialStockSkipAttachment = value;
+            if (value)
+            {
+                initialStockAttachment = null;
+                initialStockAttachmentError = null;
+            }
+            else
+            {
+                initialStockNoAttachmentReason = null;
+            }
+        }
+    }
+    private string? initialStockNoAttachmentReason;
+    private IBrowserFile? initialStockAttachment;
+    private string? initialStockAttachmentError;
+    private bool showGenerateReceiptDialog;
+    private bool isGeneratingReceipt;
+    private CRMLight.Core.Models.EquipmentSale? saleToGenerateReceipt;
+    private bool showOpenReceiptDialog;
+    private string? lastReceiptPath;
+    private string? lastDriveId;
+    private Dictionary<int, bool> stockEntryVoidabilityCache = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -230,21 +643,54 @@
         StateHasChanged();
     }
 
-    
+    private async Task ReloadItemDetailsAsync(int itemId)
+    {
+        await ViewModel.LoadSalesAsync(itemId);
+        stockEntryVoidabilityCache.Clear();
+    }
 
     private async Task<CRMLight.Core.Models.EquipmentItem> AddItem(CRMLight.Core.Models.EquipmentItem item)
     {
-                if (priceSocioEuro.HasValue)
+        if (priceSocioEuro.HasValue)
             item.PriceSocioCents = (int)(priceSocioEuro.Value * 100);
         if (priceClienteEuro.HasValue)
             item.PriceClienteCents = (int)(priceClienteEuro.Value * 100);
+
+        var initialQuantity = item.InitialStock;
+        if (!ValidateInitialStockInputs(initialQuantity))
+        {
+            throw new InvalidOperationException(L["StockUnitCostRequired"]);
+        }
+
+        item.InitialStock = 0;
         var added = await ViewModel.AddItemAsync(item);
+
+        if (initialQuantity > 0)
+        {
+            var costCents = CalculateStockCostCents(initialQuantity, initialStockUnitCostEuro);
+
+            var entry = await ViewModel.AddStockAsync(
+                added.ID,
+                initialQuantity,
+                L["InitialStock"].Value,
+                costCents,
+                InitialStockSkipAttachment,
+                initialStockNoAttachmentReason,
+                DateTime.UtcNow);
+
+            if (!InitialStockSkipAttachment && initialStockAttachment is not null)
+            {
+                await AttachFileToStockEntryAsync(entry.ID, initialStockAttachment, L["InitialStock"].Value);
+            }
+        }
+
+        ResetInitialStockInputs();
         return added;
     }
 
     private async Task<(CRMLight.Core.Models.EquipmentItem, bool)> UpdateItem(CRMLight.Core.Models.EquipmentItem item)
     {
-                if (priceSocioEuro.HasValue)
+        if (priceSocioEuro.HasValue)
             item.PriceSocioCents = (int)(priceSocioEuro.Value * 100);
         if (priceClienteEuro.HasValue)
             item.PriceClienteCents = (int)(priceClienteEuro.Value * 100);
@@ -257,151 +703,640 @@
         await ViewModel.DeleteItemAsync(id);
     }
 
+    private bool ValidateInitialStockInputs(int quantity)
+    {
+        if (quantity <= 0)
+        {
+            return true;
+        }
+
+        if (!initialStockUnitCostEuro.HasValue || initialStockUnitCostEuro.Value < 0)
+        {
+            Snackbar.Add(L["StockUnitCostRequired"].Value, Severity.Warning);
+            return false;
+        }
+
+        if (!InitialStockSkipAttachment && initialStockAttachment is null)
+        {
+            Snackbar.Add(L["AttachmentOrReasonRequired"].Value, Severity.Warning);
+            return false;
+        }
+
+        if (InitialStockSkipAttachment && string.IsNullOrWhiteSpace(initialStockNoAttachmentReason))
+        {
+            Snackbar.Add(L["AttachmentOrReasonRequired"].Value, Severity.Warning);
+            return false;
+        }
+
+        return true;
+    }
+
+    private string FormatSignedQuantity(int quantity)
+        => quantity > 0 ? $"+{quantity}" : quantity.ToString();
+
+    private string GetAverageUnitCostDisplay()
+    {
+        if (ViewModel.TotalStockAdded <= 0 || ViewModel.TotalPurchaseCostCents <= 0)
+        {
+            return L["NotAvailableShort"];
+        }
+
+        var avgCents = (int)Math.Round((double)ViewModel.TotalPurchaseCostCents / ViewModel.TotalStockAdded, MidpointRounding.AwayFromZero);
+        return MoneyUtils.FormatEuro(avgCents);
+    }
+
+    private string FormatUnitCost(EquipmentStockEntry entry)
+    {
+        if (entry.QuantityChange <= 0 || entry.CostCents <= 0)
+        {
+            return "-";
+        }
+
+        var unitCostCents = (int)Math.Round((double)entry.CostCents / entry.QuantityChange, MidpointRounding.AwayFromZero);
+        return MoneyUtils.FormatEuro(unitCostCents);
+    }
+
+    private string GetInitialStockTotalCostPreview()
+    {
+        var quantity = currentItem.InitialStock;
+        if (quantity <= 0)
+        {
+            return L["NotAvailableShort"];
+        }
+
+        var cents = CalculateStockCostCents(quantity, initialStockUnitCostEuro);
+        return cents > 0 ? MoneyUtils.FormatEuro(cents) : L["NotAvailableShort"];
+    }
+
+    private static int CalculateStockCostCents(int quantity, decimal? unitCostEuro)
+    {
+        if (!unitCostEuro.HasValue || quantity <= 0)
+        {
+            return 0;
+        }
+
+        return (int)Math.Round(Math.Abs(quantity) * unitCostEuro.Value * 100, MidpointRounding.AwayFromZero);
+    }
+
+    private void ResetInitialStockInputs()
+    {
+        currentItem.InitialStock = 0;
+        initialStockUnitCostEuro = null;
+        InitialStockSkipAttachment = false;
+        initialStockNoAttachmentReason = null;
+        initialStockAttachment = null;
+        initialStockAttachmentError = null;
+    }
+
+    private bool CanVoidStockEntry(EquipmentStockEntry entry)
+    {
+        if (entry.IsVoided)
+        {
+            return false;
+        }
+
+        if (entry.QuantityChange <= 0)
+        {
+            return true;
+        }
+
+        if (stockEntryVoidabilityCache.TryGetValue(entry.ID, out var cached))
+        {
+            return cached;
+        }
+
+        var orderedEntries = ViewModel.StockEntries
+            .Where(e => !e.IsVoided)
+            .OrderBy(e => e.When)
+            .ThenBy(e => e.ID)
+            .ToList();
+
+        var soldRemaining = ViewModel.Sales.Where(s => !s.IsVoided).Sum(s => s.Quantity);
+
+        foreach (var item in orderedEntries)
+        {
+            if (item.ID == entry.ID)
+            {
+                var canVoid = soldRemaining <= 0;
+                stockEntryVoidabilityCache[entry.ID] = canVoid;
+                return canVoid;
+            }
+
+            soldRemaining -= item.QuantityChange;
+        }
+
+        stockEntryVoidabilityCache[entry.ID] = true;
+        return true;
+    }
+
+    private void OnInitialStockFileSelected(IBrowserFile? file)
+    {
+        initialStockAttachmentError = null;
+        initialStockAttachment = file;
+
+        if (file != null && !FileValidation.IsFileSizeValid(file.Size))
+        {
+            initialStockAttachmentError = L["FileTooLarge"];
+            initialStockAttachment = null;
+        }
+    }
+
+    private void RemoveInitialStockFile()
+    {
+        initialStockAttachment = null;
+        initialStockAttachmentError = null;
+    }
+
     private async Task ExpandAndLoad(int itemId)
     {
         currentExpandedId = itemId;
         crudPageRef?.ToggleExpand(itemId);
         await ViewModel.LoadSalesAsync(itemId);
-        ResetSaleDraftFromItem();
         StateHasChanged();
     }
 
-    private void ResetSaleDraftFromItem()
+    private void ShowRecordSaleDialog()
     {
-        var item = ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId);
-        saleUnitPriceEuro = GetDefaultPriceEuroForBuyer(item, buyerType);
-        saleQuantity = 1;
-        buyerType = "socio";
-        selectedSocio = null;
-        selectedCliente = null;
-        selectedEvento = null;
-        saleNotes = null;
-        attributeRows.Clear();
+        showRecordSaleDialog = true;
     }
 
-    private decimal? GetDefaultPriceEuroForBuyer(CRMLight.Core.Models.EquipmentItem? item, string buyer)
+    private void ShowVoidSaleDialog(CRMLight.Core.Models.EquipmentSale sale)
     {
-        if (item is null) return null;
-        int? cents = buyer == "socio" ? item.PriceSocioCents ?? item.DefaultPriceCents : item.PriceClienteCents ?? item.DefaultPriceCents;
-        return cents.HasValue ? cents.Value / 100.0M : null;
+        saleToVoid = sale;
+        showVoidSaleDialog = true;
     }
 
-    private void AddAttributeRow() => attributeRows.Add(new AttributeRow());
-    private void RemoveAttributeRow(int index)
+    private async Task HandleRecordSale(RecordSaleDialog.SaleData saleData)
     {
-        if (index >= 0 && index < attributeRows.Count) attributeRows.RemoveAt(index);
-    }
-
-    private Task<IEnumerable<CRMLight.Core.Models.Socio>> SearchSocio(string value, CancellationToken _)
-    {
-        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
-        var items = string.IsNullOrEmpty(q) ? ViewModel.Socios : ViewModel.Socios.Where(s => (s.NomeCompleto ?? "").ToLowerInvariant().Contains(q)).ToList();
-        return Task.FromResult<IEnumerable<CRMLight.Core.Models.Socio>>(items);
-    }
-    private Task<IEnumerable<CRMLight.Core.Models.Cliente>> SearchCliente(string value, CancellationToken _)
-    {
-        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
-        var items = string.IsNullOrEmpty(q) ? ViewModel.Clientes : ViewModel.Clientes.Where(c => (c.NomeCompleto ?? "").ToLowerInvariant().Contains(q)).ToList();
-        return Task.FromResult<IEnumerable<CRMLight.Core.Models.Cliente>>(items);
-    }
-    private Task<IEnumerable<CRMLight.Core.Models.Evento>> SearchEvento(string value, CancellationToken _)
-    {
-        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
-        var items = string.IsNullOrEmpty(q) ? ViewModel.Eventos : ViewModel.Eventos.Where(e => (e.TipoEvento ?? "").ToLowerInvariant().Contains(q)).ToList();
-        return Task.FromResult<IEnumerable<CRMLight.Core.Models.Evento>>(items);
-    }
-
-    private Task<IEnumerable<string>> SearchAttributeDef(string value, CancellationToken _)
-    {
-        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
-        IEnumerable<string> items = ViewModel.AttributeDefinitions;
-        if (!string.IsNullOrEmpty(q)) items = items.Where(x => x.ToLowerInvariant().Contains(q));
-        return Task.FromResult(items);
-    }
-
-    private async Task<IEnumerable<string>> SearchAttributeValue(string defName, string value, CancellationToken _)
-    {
-        if (string.IsNullOrWhiteSpace(defName)) return [];
-        var suggestions = await ViewModel.GetValueSuggestionsAsync(defName);
-        var q = (value ?? string.Empty).Trim().ToLowerInvariant();
-        IEnumerable<string> items = suggestions;
-        if (!string.IsNullOrEmpty(q)) items = items.Where(x => x.ToLowerInvariant().Contains(q));
-        return items;
-    }
-
-    private async Task AddSale()
-    {
-        if (currentExpandedId is null) return;
-        var item = ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId);
-        if (item is null) return;
-
-        var unitPriceCents = saleUnitPriceEuro.HasValue ? (int)(saleUnitPriceEuro.Value * 100) : (item.DefaultPriceCents ?? 0);
-        if (unitPriceCents < 0 || saleQuantity <= 0) return;
-
-        var sale = new CRMLight.Core.Models.EquipmentSale
+        try
         {
-            Quantity = saleQuantity,
-            UnitPriceCents = unitPriceCents,
-            Notes = saleNotes,
-            SocioId = buyerType == "socio" ? selectedSocio?.ID : null,
-            ClienteId = buyerType == "cliente" ? selectedCliente?.ID : null,
-            EventoId = selectedEvento?.ID
-        };
+            isRecordingSale = true;
+            StateHasChanged();
 
-        // Ensure attribute definitions exist
-        foreach (var r in attributeRows)
-        {
-            await ViewModel.EnsureDefinitionExistsAsync(r.Name);
-        }
-
-        var attrs = attributeRows
-            .Where(r => !string.IsNullOrWhiteSpace(r.Name) && !string.IsNullOrWhiteSpace(r.Value))
-            .Select(r => (r.Name!.Trim(), r.Value!.Trim()))
-            .ToList();
-
-        await ViewModel.AddSaleAsync(sale, attrs);
-        if (selectedEvento is not null)
-        {
-            var receita = sale.Quantity * sale.UnitPriceCents;
-            await EventoService.AddLancamentoAsync(new CRMLight.Core.Models.EventoLancamento
+            var sale = new CRMLight.Core.Models.EquipmentSale
             {
-                EventoId = selectedEvento.ID,
-                Nome = $"Venda - {item.Name}",
-                Receita = receita,
-                Despesa = 0
-            });
+                ItemId = currentExpandedId!.Value,
+                Quantity = saleData.Quantity,
+                UnitPriceCents = saleData.UnitPriceCents,
+                Notes = saleData.Notes,
+                PersonId = saleData.Person?.ID,
+                EventoId = saleData.Evento?.ID
+            };
+
+            await ViewModel.AddSaleAsync(sale);
+
+            // Add event transaction if event was selected
+            if (saleData.Evento is not null)
+            {
+                var item = ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId);
+                var receita = sale.Quantity * sale.UnitPriceCents;
+                await EventoService.AddLancamentoAsync(new CRMLight.Core.Models.EventoLancamento
+                {
+                    EventoId = saleData.Evento.ID,
+                    Nome = $"Venda - {item?.Name ?? "Equipment"}",
+                    Receita = receita,
+                    Despesa = 0
+                });
+            }
+
+            showRecordSaleDialog = false;
+            
+            // Auto-generate receipt if checkbox was selected
+            if (saleData.GenerateReceipt && saleData.Person != null)
+            {
+                var createdSaleId = sale.ID;
+
+                await ReloadItemDetailsAsync(currentExpandedId!.Value);
+
+                var newSale = ViewModel.Sales.FirstOrDefault(s => s.ID == createdSaleId);
+                if (newSale == null)
+                {
+                    Logger.LogWarning("Could not locate newly created sale {SaleId} for receipt generation", createdSaleId);
+                    Snackbar.Add(L["ErrorGeneratingReceipt"], Severity.Warning);
+                }
+                else
+                {
+                    saleToGenerateReceipt = newSale;
+                    await HandleGenerateReceiptConfirmed();
+                }
+            }
+            
+            StateHasChanged();
         }
-        ResetSaleDraftFromItem();
-        StateHasChanged();
+        finally
+        {
+            isRecordingSale = false;
+        }
     }
 
-    private async Task DeleteSale(int saleId)
+    private async Task HandleVoidSaleTuple((EquipmentSale? sale, string reason) args)
     {
-        await ViewModel.DeleteSaleAsync(saleId);
-        StateHasChanged();
+        if (args.sale == null) return;
+        await HandleVoidSale((args.sale.ID, args.reason));
     }
 
-    private async Task AddStockEntry()
+    private async Task HandleVoidSale((int saleId, string reason) data)
     {
-        if (currentExpandedId is null || stockAddQty == 0) return;
-        await ViewModel.AddStockAsync(currentExpandedId.Value, stockAddQty, stockAddNotes);
-        stockAddQty = 0; stockAddNotes = null;
-        StateHasChanged();
+        try
+        {
+            isVoidingSale = true;
+            StateHasChanged();
+
+            // CRITICAL: Stamp receipt with ANULADO watermark BEFORE voiding the sale
+            // This ensures the PDF is regenerated and uploaded to Drive with the watermark
+            if (saleToVoid?.ReceiptId.HasValue == true)
+            {
+                await ReceiptManager.StampAsVoidedAsync(saleToVoid.ReceiptId.Value, "ANULADO", data.reason);
+            }
+
+            await ViewModel.VoidSaleAsync(data.saleId, data.reason);
+            
+            // Reload sales list to refresh UI with updated receipt status
+            if (saleToVoid?.ItemId != null)
+            {
+                await ReloadItemDetailsAsync(saleToVoid.ItemId);
+            }
+            
+            showVoidSaleDialog = false;
+            Snackbar.Add(L["SaleVoidedSuccessfully"], MudBlazor.Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error voiding equipment sale {SaleId}", data.saleId);
+            Snackbar.Add($"{L["ErrorVoidingSale"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isVoidingSale = false;
+        }
     }
 
-    private void OnBuyerTypeChanged(string newType)
+    private void ShowAddStockDialog()
     {
-        buyerType = newType;
-        var item = ViewModel.Items.FirstOrDefault(i => i.ID == currentExpandedId);
-        saleUnitPriceEuro = GetDefaultPriceEuroForBuyer(item, buyerType);
-        StateHasChanged();
+        showAddStockDialog = true;
     }
 
-    private class AttributeRow
+    private void ShowVoidStockEntryDialog(CRMLight.Core.Models.EquipmentStockEntry entry)
     {
-        public string? Name { get; set; }
-        public string? Value { get; set; }
+        stockEntryToVoid = entry;
+        showVoidStockEntryDialog = true;
+    }
+
+    private void ShowAttachFileToStockDialog(CRMLight.Core.Models.EquipmentStockEntry entry)
+    {
+        stockEntryToAttach = entry;
+        showAttachFileDialog = true;
+    }
+
+    private async Task HandleAttachFileToStock(AttachFileDialog.FileAttachmentData data)
+    {
+        if (stockEntryToAttach == null) return;
+
+        try
+        {
+            isAttachingFile = true;
+            StateHasChanged();
+
+            Logger.LogInformation("Attaching file {FileName} to stock entry {EntryId}", 
+                data.File.Name, stockEntryToAttach.ID);
+
+            await AttachFileToStockEntryAsync(stockEntryToAttach.ID, data.File, data.Description);
+
+            showAttachFileDialog = false;
+            Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
+            
+            await ReloadItemDetailsAsync(stockEntryToAttach.ItemId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error attaching file to stock entry {EntryId}", stockEntryToAttach?.ID);
+            Snackbar.Add($"{L["ErrorAttachingFile"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isAttachingFile = false;
+            stockEntryToAttach = null;
+            StateHasChanged();
+        }
+    }
+
+    private async Task AttachFileToStockEntryAsync(int stockEntryId, IBrowserFile file, string? description)
+    {
+        var entry = await DbContext.Set<EquipmentStockEntry>()
+            .Include(e => e.Item)
+            .FirstOrDefaultAsync(e => e.ID == stockEntryId);
+
+        if (entry == null)
+        {
+            Logger.LogWarning("Stock entry {EntryId} not found when attaching file", stockEntryId);
+            return;
+        }
+
+        var attachmentsDir = Path.Combine(FileSystem.AppDataDirectory, "attachments", "stock");
+        Directory.CreateDirectory(attachmentsDir);
+        
+        var sanitizedFileName = $"{entry.ID}_{DateTime.Now:yyyyMMddHHmmss}_{Path.GetFileName(file.Name)}";
+        var filePath = Path.Combine(attachmentsDir, sanitizedFileName);
+        
+        using (var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
+        using (var fileStream = File.Create(filePath))
+        {
+            await stream.CopyToAsync(fileStream);
+        }
+
+        Logger.LogInformation("File saved to {FilePath} for stock entry {EntryId}", filePath, entry.ID);
+
+        string? driveFileId = null;
+        try
+        {
+            driveFileId = await DriveService.UploadAttachmentAsync(
+                filePath,
+                new[] { "Equipment", "Stock", entry.ItemId.ToString() },
+                CancellationToken.None);
+
+            if (!string.IsNullOrEmpty(driveFileId))
+            {
+                Logger.LogInformation("File uploaded to Drive with ID: {DriveFileId}", driveFileId);
+            }
+        }
+        catch (Exception driveEx)
+        {
+            Logger.LogWarning(driveEx, "Failed to upload attachment to Google Drive, but file saved locally");
+        }
+
+        var attachment = new CRMLight.Core.Models.Attachment
+        {
+            Type = CRMLight.Core.Models.AttachmentType.StockInvoice,
+            FileName = sanitizedFileName,
+            FilePath = filePath,
+            FileSizeBytes = file.Size,
+            ContentType = file.ContentType,
+            Description = description,
+            DriveFileId = driveFileId,
+            StockEntryId = entry.ID,
+            TransactionId = entry.TransactionId,
+            CreatedUtc = DateTime.UtcNow
+        };
+        DbContext.Attachments.Add(attachment);
+        await DbContext.SaveChangesAsync();
+
+        entry.AttachmentId = attachment.ID;
+        entry.Attachment = attachment;
+        await DbContext.SaveChangesAsync();
+    }
+
+    private async Task OpenStockAttachment(CRMLight.Core.Models.EquipmentStockEntry entry)
+    {
+        try
+        {
+            await FileAccessService.OpenFileAsync(
+                entry.Attachment?.FilePath, 
+                entry.Attachment?.DriveFileId, 
+                $"Stock invoice for {entry.Item?.Name ?? "item"}");
+            Logger.LogInformation("Opened stock attachment for entry {EntryId}", entry.ID);
+        }
+        catch (FileNotFoundException)
+        {
+            Snackbar.Add($"{L["FileNotFound"]}: {Path.GetFileName(entry.Attachment?.FilePath ?? "unknown")}", MudBlazor.Severity.Warning);
+            Logger.LogWarning("Stock attachment file not found: {FilePath}", entry.Attachment?.FilePath);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open stock attachment: {FilePath}", entry.Attachment?.FilePath);
+            Snackbar.Add(L["UnexpectedError"], MudBlazor.Severity.Error);
+        }
+    }
+
+    private async Task HandleAddStock(AddStockDialog.StockData stockData)
+    {
+        try
+        {
+            isAddingStock = true;
+            StateHasChanged();
+
+            if (stockData.Quantity > 0 && (!stockData.UnitCostEuro.HasValue || stockData.UnitCostEuro.Value < 0))
+            {
+                Snackbar.Add(L["StockUnitCostRequired"].Value, MudBlazor.Severity.Warning);
+                return;
+            }
+
+            if (stockData.Quantity < 0 && string.IsNullOrWhiteSpace(stockData.Notes))
+            {
+                Snackbar.Add(L["RemovalNoteRequired"].Value, MudBlazor.Severity.Warning);
+                return;
+            }
+
+            var costCents = CalculateStockCostCents(stockData.Quantity, stockData.UnitCostEuro);
+            var when = stockData.When.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(stockData.When, DateTimeKind.Local)
+                : stockData.When;
+
+            var entry = await ViewModel.AddStockAsync(
+                currentExpandedId!.Value,
+                stockData.Quantity,
+                stockData.Notes,
+                costCents,
+                stockData.SkipAttachment,
+                stockData.NoAttachmentReason,
+                when);
+
+            if (!stockData.SkipAttachment && stockData.AttachmentFile != null)
+            {
+                await AttachFileToStockEntryAsync(entry.ID, stockData.AttachmentFile, stockData.Notes);
+            }
+
+            await ReloadItemDetailsAsync(currentExpandedId!.Value);
+
+            showAddStockDialog = false;
+            Snackbar.Add(L["StockAddedSuccessfully"], MudBlazor.Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"{L["ErrorAddingStock"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isAddingStock = false;
+        }
+    }
+
+    private async Task HandleVoidStockEntryTuple((EquipmentStockEntry? entry, string reason) args)
+    {
+        if (args.entry == null) return;
+        await HandleVoidStockEntry((args.entry.ID, args.reason));
+    }
+
+    private async Task HandleVoidStockEntry((int entryId, string reason) data)
+    {
+        try
+        {
+            isVoidingStockEntry = true;
+            StateHasChanged();
+
+            await ViewModel.VoidStockEntryAsync(data.entryId, data.reason);
+
+            if (stockEntryToVoid?.ItemId != null)
+            {
+                await ReloadItemDetailsAsync(stockEntryToVoid.ItemId);
+            }
+
+            showVoidStockEntryDialog = false;
+            Snackbar.Add(L["StockEntryVoidedSuccessfully"], MudBlazor.Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"{L["ErrorVoidingStockEntry"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isVoidingStockEntry = false;
+        }
+    }
+
+    private async Task ViewReceipt(int receiptId)
+    {
+        try
+        {
+            var receipt = await ReceiptService.GetByIdAsync(receiptId);
+            if (receipt != null)
+            {
+                await ReceiptManager.OpenReceiptInDriveAsync(receipt);
+            }
+            else
+            {
+                Snackbar.Add("Receipt not found", MudBlazor.Severity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error viewing receipt {ReceiptId}", receiptId);
+            Snackbar.Add($"Error: {ex.Message}", MudBlazor.Severity.Error);
+        }
+    }
+
+    private void GenerateReceiptLater(EquipmentSale sale)
+    {
+        if (sale.Person == null)
+        {
+            Snackbar.Add("Receipt requires a buyer (Person)", MudBlazor.Severity.Warning);
+            return;
+        }
+
+        saleToGenerateReceipt = sale;
+        showGenerateReceiptDialog = true;
+    }
+
+    private async Task HandleGenerateReceiptConfirmed()
+    {
+        if (saleToGenerateReceipt == null) return;
+
+        try
+        {
+            isGeneratingReceipt = true;
+            StateHasChanged();
+
+            var totalCents = saleToGenerateReceipt.UnitPriceCents * saleToGenerateReceipt.Quantity;
+            var item = ViewModel.Items.FirstOrDefault(i => i.ID == saleToGenerateReceipt.ItemId);
+            var reference = $"Venda Equipamento - {item?.Name ?? "Item"}";
+
+            // Create receipt using CreateForSocioAsync
+            if (saleToGenerateReceipt.PersonId == null || saleToGenerateReceipt.Person == null)
+            {
+                throw new InvalidOperationException("Cannot generate receipt without Person");
+            }
+            
+            var result = await ReceiptManager.CreateForSocioAsync(
+                saleToGenerateReceipt.Person,
+                totalCents,
+                reference,
+                ClubProfileStore.Get().DefaultPlace,
+                DateTime.UtcNow,
+                forceNew: true); // CRITICAL: Force new receipt for each equipment sale
+
+            // Update sale with receipt ID
+            await ViewModel.UpdateSaleReceiptAsync(saleToGenerateReceipt.ID, result.receipt.ID);
+
+            // Store receipt info for success dialog
+            lastReceiptPath = result.filePath;
+            lastDriveId = result.receipt.Attachment?.DriveFileId;
+
+            // Reload sales to show updated receipt status
+            await ReloadItemDetailsAsync(saleToGenerateReceipt.ItemId);
+
+            // Show success dialog
+            showOpenReceiptDialog = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error generating receipt for equipment sale {SaleId}", saleToGenerateReceipt?.ID);
+            Snackbar.Add($"Error: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isGeneratingReceipt = false;
+            showGenerateReceiptDialog = false;
+            saleToGenerateReceipt = null;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ExportCsv()
+    {
+        try
+        {
+            var items = ViewModel.Items.OrderBy(i => i.ID).ToList();
+            if (!items.Any())
+            {
+                Snackbar.Add(L["NoDataToExport"], Severity.Warning);
+                return;
+            }
+
+            var rows = new List<string>
+            {
+                CsvExportHelper.CreateHeaderRow(
+                    L["ID"],
+                    L["Name"],
+                    L["StockLeft"],
+                    L["Revenue"],
+                    L["Balance"]
+                )
+            };
+
+            foreach (var item in items)
+            {
+                var stockLeft = ViewModel.GetStockLeftForItem(item.ID);
+                var financials = ViewModel.GetFinancialsForItem(item.ID);
+
+                rows.Add(CsvExportHelper.CreateDataRow(
+                    item.ID,
+                    item.Name,
+                    stockLeft,
+                    MoneyUtils.FormatEuro(financials.TotalRevenueCents),
+                    MoneyUtils.FormatEuro(financials.NetCents)
+                ));
+            }
+
+            var csv = CsvExportService.BuildCsvDocument(rows);
+            var filePath = await CsvExportService.ExportToCsvAsync(csv, "Equipamento", items.Count, "equipment items");
+            
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            CsvExportService.OpenExportDirectory(filePath);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to export equipment CSV");
+            Snackbar.Add(L["ExportFailed"], Severity.Error);
+        }
     }
 }
+
+
+
+
+
+
 
 

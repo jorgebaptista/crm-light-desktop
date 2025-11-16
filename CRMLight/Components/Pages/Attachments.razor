@@ -1,0 +1,293 @@
+@page "/anexos"
+@using CRMLight.ViewModels
+@using CRMLight.Core.Utils
+@using CRMLight.Services.Files
+@using Microsoft.Extensions.Logging
+@using MudBlazor
+@using CRMLight.Components.Shared
+@inject AttachmentsViewModel ViewModel
+@inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
+@inject FileAccessService FileAccessService
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+@inject ILogger<Attachments> Logger
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudStack Class="pa-4" Spacing="3">
+    <MudText Typo="Typo.h4">@L["Attachments"]</MudText>
+
+    <MudGrid Class="mb-2">
+        <MudItem xs="12" md="4">
+            <MudTextField @bind-Value="search" Label="@L["Search"]" Variant="Variant.Outlined" 
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudSelect T="string" @bind-Value="typeFilterString" Label="@L["Type"]" Variant="Variant.Outlined">
+                <MudSelectItem T="string" Value="@("")">@L["AllTypes"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@nameof(AttachmentType.Receipt)">@L["SystemReceipt"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@nameof(AttachmentType.StockInvoice)">@L["StockInvoice"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@nameof(AttachmentType.TransactionDocument)">@L["TransactionDocument"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@nameof(AttachmentType.EventDocument)">@L["EventDocument"]</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudDateRangePicker @bind-DateRange="range" Label="@L["Date"]" Variant="Variant.Outlined" />
+        </MudItem>
+        <MudItem xs="12" md="2" Class="d-flex align-center justify-end">
+            <MudIconButton Icon="@Icons.Material.Filled.Refresh" 
+                           Color="Color.Primary" 
+                           OnClick="LoadAttachmentsAsync"
+                           title="@L["Refresh"]" />
+        </MudItem>
+    </MudGrid>
+
+    @if (isLoading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (!allAttachments.Any())
+    {
+        <MudPaper Class="pa-8 text-center" Elevation="0">
+            <MudIcon Icon="@Icons.Material.Filled.AttachFile" Size="Size.Large" Color="Color.Default" Class="mb-4" />
+            <MudText Typo="Typo.h6" Color="Color.Default">@L["NoAttachmentsYet"]</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <MudPaper Class="pa-0" Elevation="2">
+            <MudTable T="AttachmentInfo" Items="@Filtered" Dense="false" Hover="true" RowsPerPage="15">
+                <HeaderContent>
+                    <MudTh>@L["Type"]</MudTh>
+                    <MudTh>@L["FileName"]</MudTh>
+                    <MudTh>@L["Date"]</MudTh>
+                    <MudTh>@L["RelatedTo"]</MudTh>
+                    <MudTh>@L["Description"]</MudTh>
+                    <MudTh>@L["FileSize"]</MudTh>
+                    <MudTh>@L["Actions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@L["Type"]">
+                        @GetTypeLabel(context.Type)
+                        @if (context.IsVoided)
+                        {
+                            <StatusChip IsVoided="true" />
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@L["FileName"]">
+                        @if (context.Type == AttachmentType.Receipt && !string.IsNullOrEmpty(context.ReceiptNumber))
+                        {
+                            <MudText Typo="Typo.body2">@context.ReceiptNumber</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Default">@context.FileName</MudText>
+                        }
+                        else
+                        {
+                            @context.FileName
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@L["Date"]">@context.Date.ToString("dd/MM/yyyy")</MudTd>
+                    <MudTd DataLabel="@L["RelatedTo"]">
+                        @if (context.RelatedEntity != null)
+                        {
+                            <MudStack Spacing="0">
+                                <MudText Typo="Typo.body2">@context.RelatedEntity.DisplayName</MudText>
+                                @if (!string.IsNullOrEmpty(context.RelatedEntity.SecondaryInfo))
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Default">@context.RelatedEntity.SecondaryInfo</MudText>
+                                }
+                            </MudStack>
+                        }
+                        else if (!string.IsNullOrEmpty(context.PersonName))
+                        {
+                            <MudText Typo="Typo.body2">@context.PersonName</MudText>
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Default">-</MudText>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@L["Description"]">
+                        @if (context.Type == AttachmentType.Receipt && context.AmountCents.HasValue)
+                        {
+                            <MudText Typo="Typo.body2">@MoneyUtils.FormatEuro(context.AmountCents.Value)</MudText>
+                            @if (!string.IsNullOrEmpty(context.Description))
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Default">@context.Description</MudText>
+                            }
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body2">@(context.Description ?? "-")</MudText>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@L["FileSize"]">
+                        @if (context.FileSizeBytes.HasValue)
+                        {
+                            @FormatFileSize(context.FileSizeBytes.Value)
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Default">-</MudText>
+                        }
+                    </MudTd>
+                    <MudTd>
+                        <MudStack Row="true" Spacing="1">
+                            <MudIconButton Icon="@Icons.Material.Filled.FileOpen" 
+                                           Size="Size.Small" 
+                                           Color="Color.Primary"
+                                           OnClick="@(() => OpenAttachment(context))"
+                                           title="@L["Open"]" />
+                            @if (!string.IsNullOrEmpty(context.DriveFileId))
+                            {
+                                <CloudDriveButton OnClick="@(() => OpenInDrive(context.DriveFileId))" />
+                            }
+                        </MudStack>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudPaper>
+    }
+</MudStack>
+
+@code {
+    private List<AttachmentInfo> allAttachments = new();
+    private string? search;
+    private string typeFilterString = string.Empty;
+    private MudBlazor.DateRange? range;
+    private bool isLoading = true;
+
+    private AttachmentType? TypeFilter => string.IsNullOrEmpty(typeFilterString) 
+        ? null 
+        : Enum.Parse<AttachmentType>(typeFilterString);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAttachmentsAsync();
+    }
+
+    private async Task LoadAttachmentsAsync()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+            
+            allAttachments = await ViewModel.LoadAllAttachmentsAsync();
+            
+            Logger.LogInformation("Loaded {Count} attachments", allAttachments.Count);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load attachments");
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private IEnumerable<AttachmentInfo> Filtered
+    {
+        get
+        {
+            var filtered = allAttachments.AsEnumerable();
+
+            // Filter by search term
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                filtered = filtered.Where(Match);
+            }
+
+            // Filter by type
+            if (TypeFilter.HasValue)
+            {
+                filtered = filtered.Where(a => a.Type == TypeFilter.Value);
+            }
+
+            // Filter by date range
+            filtered = filtered.Where(InRange);
+
+            return filtered;
+        }
+    }
+
+    private bool Match(AttachmentInfo a)
+    {
+        var s = search!.Trim();
+        return (a.FileName?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (a.Description?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (a.PersonName?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (a.RelatedEntity?.DisplayName?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (a.ReceiptNumber?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false)
+            || a.Date.ToString("dd/MM/yyyy").Contains(s, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool InRange(AttachmentInfo a)
+    {
+        if (range is null) return true;
+        var from = range.Start?.Date;
+        var to = range.End?.Date;
+        var d = a.Date.Date;
+        if (from.HasValue && d < from.Value) return false;
+        if (to.HasValue && d > to.Value) return false;
+        return true;
+    }
+
+    private string GetTypeLabel(AttachmentType type) => type switch
+    {
+        AttachmentType.Receipt => L["SystemReceipt"],
+        AttachmentType.StockInvoice => L["StockInvoice"],
+        AttachmentType.TransactionDocument => L["TransactionDocument"],
+        AttachmentType.EventDocument => L["EventDocument"],
+        _ => type.ToString()
+    };
+
+    private string FormatFileSize(long bytes)
+    {
+        const long KB = 1024;
+        const long MB = KB * 1024;
+        
+        if (bytes >= MB)
+            return $"{bytes / (double)MB:F2} MB";
+        if (bytes >= KB)
+            return $"{bytes / (double)KB:F2} KB";
+        return $"{bytes} B";
+    }
+
+    private async Task OpenAttachment(AttachmentInfo attachment)
+    {
+        try
+        {
+            await FileAccessService.OpenFileAsync(
+                attachment.FilePath,
+                attachment.DriveFileId,
+                $"Attachment: {attachment.FileName}");
+            Logger.LogInformation("Opened attachment: {FileName}", attachment.FileName);
+        }
+        catch (FileNotFoundException)
+        {
+            Snackbar.Add($"{L["FileNotFound"]}: {attachment.FileName}", Severity.Warning);
+            Logger.LogWarning("File not found: {FilePath}", attachment.FilePath);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open attachment: {FileName}", attachment.FileName);
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
+    }
+
+    private async Task OpenInDrive(string driveFileId)
+    {
+        try
+        {
+            await FileAccessService.OpenInDriveAsync(driveFileId, "Attachment");
+            Logger.LogInformation("Opened Drive file: {DriveFileId}", driveFileId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open Drive file: {DriveFileId}", driveFileId);
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
+    }
+}

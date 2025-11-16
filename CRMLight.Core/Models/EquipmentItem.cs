@@ -10,8 +10,6 @@ namespace CRMLight.Core.Models
         [Required]
         public string Name { get; set; } = string.Empty;
 
-        public string? Sku { get; set; }
-
         // Prices in cents
         public int? DefaultPriceCents { get; set; }
 

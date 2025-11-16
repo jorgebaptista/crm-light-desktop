@@ -14,7 +14,17 @@ namespace CRMLight.Core.Repositories
 
         Task<(T entity, bool wasUpdated)> UpdateAsync(T entity);
 
+        /// <summary>
+        /// Deletes an entity. If entity implements ISoftDeletable, performs soft delete.
+        /// Otherwise, performs hard delete.
+        /// </summary>
         Task<T?> DeleteAsync(int id);
+
+        /// <summary>
+        /// Restores a soft-deleted entity (if it implements ISoftDeletable).
+        /// Returns null if entity doesn't exist or isn't soft-deleted.
+        /// </summary>
+        Task<T?> RestoreAsync(int id);
 
         Task<bool> ExistsAsync(Expression<Func<T, bool>> predicate);
     }

@@ -51,10 +51,8 @@ public static class QuotaTypeExtensions
         if (string.IsNullOrWhiteSpace(reference)) return null;
 
         var normalized = reference.Trim().ToLowerInvariant();
-        if (normalized.Contains("bianual")) return TipoQuota.Bianual;
-        if (normalized.Contains("anual")) return TipoQuota.Anual;
-        if (normalized.Contains("semestral")) return TipoQuota.Semestral;
-
-        return null;
+        return normalized.Contains("bianual")
+            ? TipoQuota.Bianual
+            : normalized.Contains("anual") ? TipoQuota.Anual : normalized.Contains("semestral") ? TipoQuota.Semestral : null;
     }
 }

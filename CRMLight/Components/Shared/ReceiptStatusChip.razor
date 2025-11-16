@@ -1,0 +1,40 @@
+@using CRMLight.Core.Models
+@using MudBlazor
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+@if (ReceiptId.HasValue && !IsVoided)
+{
+    <MudChip T="string" Size="Size.Small" Color="Color.Success">
+        #@ReceiptNumber
+    </MudChip>
+}
+else if (ReceiptId.HasValue && IsVoided)
+{
+    <MudChip T="string" Size="Size.Small" Color="Color.Error">
+        #@ReceiptNumber (@L["Voided"])
+    </MudChip>
+}
+else
+{
+    <MudText Typo="Typo.body2" Color="Color.Tertiary">@L["NoReceipt"]</MudText>
+}
+
+@code {
+    /// <summary>
+    /// The receipt ID (null if no receipt exists)
+    /// </summary>
+    [Parameter]
+    public int? ReceiptId { get; set; }
+
+    /// <summary>
+    /// The receipt number to display (e.g., "2025-0001")
+    /// </summary>
+    [Parameter]
+    public string? ReceiptNumber { get; set; }
+
+    /// <summary>
+    /// Whether the receipt/participant is voided
+    /// </summary>
+    [Parameter]
+    public bool IsVoided { get; set; }
+}

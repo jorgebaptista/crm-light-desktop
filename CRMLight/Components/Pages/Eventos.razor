@@ -1,8 +1,35 @@
 @page "/eventos"
 @inject CRMLight.Core.ViewModels.EventosViewModel ViewModel
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+@inject CRMLight.Core.Services.EventoService EventoService
+@inject CRMLight.Core.Services.PersonService PersonService
+@inject CRMLight.Core.Services.ReceiptService ReceiptService
+@inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
+@inject CRMLight.Services.Env.ClubProfileSettingsStore ClubProfileStore
+@inject CRMLight.Services.CsvExportService CsvExportService
+@inject CRMLight.Core.Data.AppDbContext DbContext
+@inject CRMLight.Services.GoogleDrive.GoogleDriveBackupService DriveService
+@inject MudBlazor.ISnackbar Snackbar
+@inject Microsoft.Extensions.Logging.ILogger<Eventos> Logger
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Logging
+@using Microsoft.EntityFrameworkCore
+@using System.Text
+@using System.IO
+@using CRMLight.Core.Utils
+@using CRMLight.Core.Models
+
+<div class="d-flex align-center justify-end mb-2">
+    <MudButton Color="Color.Primary" 
+               Variant="Variant.Filled" 
+               StartIcon="@Icons.Material.Filled.FileDownload"
+               OnClick="ExportCsv"
+               Disabled="@(!ViewModel.Eventos.Any())"
+               Class="me-2">
+        @L["ExportCsv"]
+    </MudButton>
+</div>
 
 <CrudPage TEntity="Evento"
           Items="@ViewModel.Eventos"
@@ -25,11 +52,12 @@
           AddSuccessMessage="@L["EventAddedSuccessfully"]"
           UpdateSuccessMessage="@L["EventUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["EventDeletedSuccessfully"]"
-          @bind-CurrentEntity="currentEvento"
+          CurrentEntity="@currentEvento"
+          CurrentEntityChanged="@OnCurrentEventoChanged"
           @ref="crudPageRef">
     <TableHeaders>
         <MudTh>
-            <MudTableSortLabel T="Evento" SortBy="e => e.ID">ID</MudTableSortLabel>
+            <MudTableSortLabel T="Evento" SortBy="e => e.ID">@L["ID"]</MudTableSortLabel>
         </MudTh>
         <MudTh>
             <MudTableSortLabel T="Evento" SortBy="e => e.NomeEvento">@L["EventName"]</MudTableSortLabel>
@@ -40,34 +68,26 @@
         <MudTh>
             <MudTableSortLabel T="Evento" SortBy="e => e.DataEvento">@L["EventDate"]</MudTableSortLabel>
         </MudTh>
-        <MudTh>@L["Participants"]</MudTh>
-        <MudTh>@L["Balance"]</MudTh>
+        <MudTh>
+            <MudTableSortLabel T="Evento" SortBy="@(e => ViewModel.GetFinancesFor(e.ID).NetBalanceCents)">@L["Balance"]</MudTableSortLabel>
+        </MudTh>
         <MudTh Class="text-center">@L["Actions"]</MudTh>
     </TableHeaders>
     <TableRow>
         <ExpandableIdCell DataLabel="@L["ID"]" IdText="@context.ID.ToString()" OnClick="@EventCallback.Factory.Create(this, () => ToggleExpandAndLoad(context))" />
-        <MudTd DataLabel="@L["EventName"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
+        <MudTd DataLabel="@L["EventName"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             <MudText Class="fw-semibold">@context.NomeEvento</MudText>
         </MudTd>
-        <MudTd DataLabel="@L["EventType"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
+        <MudTd DataLabel="@L["EventType"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             <MudText Class="fw-semibold">@context.TipoEvento</MudText>
         </MudTd>
-        <MudTd DataLabel="@L["EventDate"]" Style="cursor: pointer;" @onclick="@(() => ToggleExpandAndLoad(context))">
+        <MudTd DataLabel="@L["EventDate"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             @context.DataEvento.ToString("dd/MM/yyyy")
         </MudTd>
-        <MudTd>
-            @{ var sc = ViewModel.GetSociosFor(context.ID).Count(s => s.IsSelected); var cc = ViewModel.GetClientesFor(context.ID).Count(c => c.IsSelected); }
-            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Filled.Group">
-                @(sc + cc) @L["Participants"]
-            </MudChip>
-        </MudTd>
-        <MudTd>
+        <MudTd DataLabel="@L["Balance"]" Class="cursor-pointer" @onclick="@(() => ToggleExpandAndLoad(context))">
             @{ 
-                var entries = ViewModel.GetLancamentosFor(context.ID);
-                var parCents = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente);
-                var incCents = entries.Sum(e => e.Receita);
-                var expCents = entries.Sum(e => e.Despesa);
-                var balanceCents = parCents + incCents - expCents;
+                var finances = ViewModel.GetFinancesFor(context.ID);
+                var balanceCents = finances.NetBalanceCents;
             }
             <MudChip T="string" Size="Size.Small" Color="@(balanceCents >= 0 ? Color.Success : Color.Error)" Icon="@(balanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
                 @MoneyUtils.FormatEuro(balanceCents)
@@ -81,275 +101,55 @@
                     <EntityDetailSectionHeader Label="@L["EventInformation"]" Icon="@Icons.Material.Filled.Event" />
 
                     <MudItem xs="12" md="6">
-                        <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["EventStatus"]</MudText>
-                            <MudChip T="string" 
-                                     Size="Size.Small" 
-                                     Color="@GetEventStatusColor(context)"
-                                     Icon="@GetEventStatusIcon(context)"
-                                     Style="display: inline-flex; width: auto;">
-                                @GetEventStatusText(context)
-                            </MudChip>
-                        </MudStack>
+                        <EntityDetailField Label="@L["EventStatus"]">
+                            <ValueContent>
+                                <EventStatusChip Evento="@context" />
+                            </ValueContent>
+                        </EntityDetailField>
                     </MudItem>
 
                     <MudItem xs="12" md="6">
-                        <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["EventDate"]</MudText>
-                            <MudText Typo="Typo.body2" Class="fw-semibold">
-                                @context.DataEvento.ToString("dddd, dd/MM/yyyy")
-                            </MudText>
-                        </MudStack>
+                        <EntityDetailField Label="@L["EventDate"]" 
+                                          Value="@context.DataEvento.ToString("dddd, dd/MM/yyyy")" />
                     </MudItem>
 
                     <MudItem xs="12" md="6">
-                        <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["MemberPrice"]</MudText>
-                            <MudText Typo="Typo.body2" Class="fw-semibold">
-                                @MoneyUtils.FormatEuro(context.PrecoSocio)
-                            </MudText>
-                        </MudStack>
-                    </MudItem>
-                    <MudItem xs="12" md="6">
-                        <MudStack Spacing="1">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["ClientPrice"]</MudText>
-                            <MudText Typo="Typo.body2" Class="fw-semibold">
-                                @MoneyUtils.FormatEuro(context.PrecoCliente)
-                            </MudText>
-                        </MudStack>
+                        <EntityDetailField Label="@L["MemberPrice"]" 
+                                          Value="@MoneyUtils.FormatEuro(context.PrecoSocio)" />
                     </MudItem>
 
-                    <!-- Participants Overview and Management -->
+                    <MudItem xs="12" md="6">
+                        <EntityDetailField Label="@L["ClientPrice"]" 
+                                          Value="@MoneyUtils.FormatEuro(context.PrecoCliente)" />
+                    </MudItem>
+
+                    @* Participant Statistics *@
+                    <MudItem xs="12" md="12">
+                        <EntityDetailField Label="@L["Participants"]">
+                            <ValueContent>
+                                <ParticipantCountChips Participants="@ViewModel.GetParticipantsFor(context.ID)" />
+                            </ValueContent>
+                        </EntityDetailField>
+                    </MudItem>
+
                     <MudItem xs="12">
-                        <EntityDetailSectionHeader Label="@L["Participants"]" Icon="@Icons.Material.Filled.Group" />
-                    </MudItem>
-
-                        @if (ViewModel.GetSociosFor(context.ID).Any(x => x.IsSelected) || ViewModel.GetClientesFor(context.ID).Any(x => x.IsSelected))
-                        {
-                            <MudStack Row="true" Spacing="2" Class="mb-2 align-center">
-                                <MudChip T="string" Color="Color.Secondary" Variant="Variant.Outlined">@L["Members"]: <b class="ms-1">@ViewModel.GetSociosFor(context.ID).Count(s => s.IsSelected)</b></MudChip>
-                                <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">@L["Clients"]: <b class="ms-1">@ViewModel.GetClientesFor(context.ID).Count(c => c.IsSelected)</b></MudChip>
-                                <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined">@L["Entries"]: <b class="ms-1">@MoneyUtils.FormatEuro(ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente))</b></MudChip>
-                            </MudStack>
-                            <MudStack Row="true" Spacing="1" Class="mb-3">
-                                @foreach (var s in ViewModel.GetSociosFor(context.ID).Where(x => x.IsSelected))
-                                {
-                                    <MudChip T="string" Color="Color.Secondary" Size="Size.Small">@s.NomeCompleto</MudChip>
-                                }
-                                @foreach (var c in ViewModel.GetClientesFor(context.ID).Where(x => x.IsSelected))
-                                {
-                                    <MudChip T="string" Color="Color.Primary" Size="Size.Small">@c.NomeCompleto</MudChip>
-                                }
-                            </MudStack>
-                        }
-                        else
-                        {
-                            <MudAlert Severity="Severity.Info" Class="mb-3">
-                                <MudText>@L["NoParticipantsYet"]</MudText>
-                            </MudAlert>
-                        }
-
                         <MudButton Size="Size.Small" 
                                    Variant="Variant.Outlined" Color="Color.Primary"
                                    OnClick="@(() => ManageParticipants(context.ID))" 
                                    StartIcon="@Icons.Material.Filled.People">
                             @L["ManageParticipants"]
                         </MudButton>
-
-                    <!-- Financial Summary Card - Much Clearer UX -->
-                    <MudItem xs="12">
-                        <SectionSubtitle Typo="Typo.h6" Color="Color.Primary">
-                            <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" /> @L["EventFinances"]
-                        </SectionSubtitle>
-                        <MudDivider Class="mb-3" />
-
-                        @{ 
-                            var movements = ViewModel.GetLancamentosFor(context.ID);
-                            var participantRevenueCents = ViewModel.GetParticipantsRevenueCents(context.ID, context.PrecoSocio, context.PrecoCliente);
-                            var additionalRevenueCents = movements.Sum(l => l.Receita);
-                            var totalExpensesCents = movements.Sum(l => l.Despesa);
-                            var totalRevenueCents = participantRevenueCents + additionalRevenueCents;
-                            var netBalanceCents = totalRevenueCents - totalExpensesCents;
-                        }
-
-                        <!-- Financial Summary Cards -->
-                        <MudGrid Class="mb-4">
-                            <MudItem xs="12" md="3">
-                                <MoneyStatCard Icon="@Icons.Material.Filled.Groups"
-                                               IconColor="Color.Secondary"
-                                               ValueCents="participantRevenueCents"
-                                               Label="@L["Participants"]"
-                                               IsLoading="false"
-                                               ProgressColor="Color.Secondary"
-                                               ProgressValue="60" />
-                            </MudItem>
-                            <MudItem xs="12" md="3">
-                                <MoneyStatCard Icon="@Icons.Material.Filled.AttachMoney"
-                                               IconColor="Color.Primary"
-                                               ValueCents="additionalRevenueCents"
-                                               Label="@L["Entries"]"
-                                               IsLoading="false"
-                                               ProgressColor="Color.Primary"
-                                               ProgressValue="55" />
-                            </MudItem>
-                            <MudItem xs="12" md="3">
-                                <MoneyStatCard Icon="@Icons.Material.Filled.ReceiptLong"
-                                               IconColor="Color.Warning"
-                                               ValueCents="totalExpensesCents"
-                                               Label="@L["Expenses"]"
-                                               IsLoading="false"
-                                               ProgressColor="Color.Warning"
-                                               ProgressValue="45" />
-                            </MudItem>
-                            <MudItem xs="12" md="3">
-                                <MoneyStatCard Icon="@(netBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
-                                               IconColor="@(netBalanceCents >= 0 ? Color.Success : Color.Error)"
-                                               ValueCents="netBalanceCents"
-                                               Label="@L["Net"]"
-                                               IsLoading="false"
-                                               ProgressColor="@(netBalanceCents >= 0 ? Color.Success : Color.Error)"
-                                               ProgressValue="75" />
-                            </MudItem>
-                        </MudGrid>
-
-                        <!-- Financial Movements Management -->
-                        <MudExpansionPanels MultiExpansion="false" Elevation="1">
-                            <MudExpansionPanel>
-                                <TitleContent>
-                                    <div style="display: flex; align-items: center">
-                                        <MudIcon Icon="@Icons.Material.Filled.Receipt" class="mr-3"></MudIcon>
-                                        <MudText>@L["ManageAdditionalMovements"]</MudText>
-                                        <MudSpacer />
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Info">
-                                            @movements.Count() @L["Movements"]
-                                        </MudChip>
-                                    </div>
-                                </TitleContent>
-                                <ChildContent>
-                                    <!-- Add New Movement Form -->
-                                    <MudCard Elevation="0" Class="mb-4" Style="background: #f5f5f5;">
-                                        <MudCardContent>
-                                            <MudText Typo="Typo.subtitle1" Class="mb-3">
-                                                <MudIcon Icon="@Icons.Material.Filled.Add" Class="me-2" />
-                                                @L["AddFinancialMovement"]
-                                            </MudText>
-                                            <MudGrid Spacing="2">
-                                                <MudItem xs="12" md="4">
-                                                    <MudTextField @bind-Value="GetDraft(context.ID).Nome" 
-                                                                  Label="@L["MovementDescription"]" 
-                                                                  Variant="Variant.Outlined"
-                                                                  Placeholder="@L["ExampleMovementDescription"]" />
-                                                </MudItem>
-                                                <MudItem xs="12" md="3">
-                                                    <MudNumericField T="decimal?" 
-                                                                     @bind-Value="GetDraft(context.ID).ReceitaEuro" 
-                                                                     Label="@L["Revenue"]" 
-                                                                     Adornment="Adornment.End" 
-                                                                     AdornmentText="€"
-                                                                     Variant="Variant.Outlined"
-                                                                     Placeholder="0,00" />
-                                                </MudItem>
-                                                <MudItem xs="12" md="3">
-                                                    <MudNumericField T="decimal?" 
-                                                                     @bind-Value="GetDraft(context.ID).DespesaEuro" 
-                                                                     Label="@L["Expense"]" 
-                                                                     Adornment="Adornment.End" 
-                                                                     AdornmentText="€"
-                                                                     Variant="Variant.Outlined"
-                                                                     Placeholder="0,00" />
-                                                </MudItem>
-                                                <MudItem xs="12" md="2">
-                                                    <MudDatePicker @bind-Date="GetDraft(context.ID).DataLancamento"
-                                                                   Label="@L["MovementDate"]"
-                                                                   Variant="Variant.Outlined"
-                                                                   DateFormat="dd/MM/yyyy"
-                                                                   Editable="true" />
-                                                </MudItem>
-                                                <MudItem xs="12" md="2" Class="d-flex align-items-end">
-                                                    <MudButton Color="Color.Primary" 
-                                                               Variant="Variant.Filled" 
-                                                               OnClick="@(() => AddLancamento(context.ID))" 
-                                                               StartIcon="@Icons.Material.Filled.Add"
-                                                               FullWidth="true">
-                                                        @L["Add"]
-                                                    </MudButton>
-                                                </MudItem>
-                                                <MudItem xs="12">
-                                                    <MudTextField @bind-Value="GetDraft(context.ID).Detalhes" 
-                                                                  Label="@L["AdditionalNotes"]" 
-                                                                  Variant="Variant.Outlined"
-                                                                  Lines="2"
-                                                                  Placeholder="@L["OptionalAdditionalDetails"]" />
-                                                </MudItem>
-                                            </MudGrid>
-                                        </MudCardContent>
-                                    </MudCard>
-
-                                    <!-- Existing Movements List -->
-                                    @if (movements.Any())
-                                    {
-                                        <MudTable Items="@movements" Dense="true" Hover="true" Class="mb-2">
-                                            <HeaderContent>
-                                                <MudTh>@L["MovementDate"]</MudTh>
-                                                <MudTh>@L["Description"]</MudTh>
-                                                <MudTh>@L["Notes"]</MudTh>
-                                                <MudTh Class="text-center">@L["Revenue"]</MudTh>
-                                                <MudTh Class="text-center">@L["Expense"]</MudTh>
-                                                <MudTh Class="text-center">@L["Actions"]</MudTh>
-                                            </HeaderContent>
-                                            <RowTemplate Context="l">
-                                                <MudTd>
-                                                    @l.DataLancamento.ToString("dd/MM/yyyy")
-                                                </MudTd>
-                                                <MudTd>
-                                                    <MudText Class="fw-semibold">@l.Nome</MudText>
-                                                </MudTd>
-                                                <MudTd>
-                                                    <MudText Typo="Typo.caption">@(string.IsNullOrWhiteSpace(l.Detalhes) ? "-" : l.Detalhes)</MudText>
-                                                </MudTd>
-                                                <MudTd Class="text-center">
-                                                    @if (l.Receita > 0)
-                                                    {
-                                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">
-                                                            @MoneyUtils.FormatEuro(l.Receita)
-                                                        </MudChip>
-                                                    }
-                                                    else
-                                                    {
-                                                        <MudText>-</MudText>
-                                                    }
-                                                </MudTd>
-                                                <MudTd Class="text-center">
-                                                    @if (l.Despesa > 0)
-                                                    {
-                                                        <MudChip T="string" Size="Size.Small" Color="Color.Error">
-                                                            @MoneyUtils.FormatEuro(l.Despesa)
-                                                        </MudChip>
-                                                    }
-                                                    else
-                                                    {
-                                                        <MudText>-</MudText>
-                                                    }
-                                                </MudTd>
-                                                <MudTd Class="text-center">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" 
-                                                                   Color="Color.Error" 
-                                                                   Size="Size.Small" 
-                                                                   OnClick="@(() => DeleteLancamento(l.ID, l.EventoId))" />
-                                                </MudTd>
-                                            </RowTemplate>
-                                        </MudTable>
-                                    }
-                                    else
-                                    {
-                                        <MudAlert Severity="Severity.Info">
-                                            <MudText>@L["NoAdditionalMovementsYet"]</MudText>
-                                        </MudAlert>
-                                    }
-                                </ChildContent>
-                            </MudExpansionPanel>
-                        </MudExpansionPanels>
                     </MudItem>
+
+                    <!-- Financial Summary Component -->
+                    <EventFinancialSummary EventoId="context.ID" 
+                                           ViewModel="ViewModel"
+                                           OnAddMovementClick="@(() => ShowAddLancamentoDialogAsync(context.ID))"
+                                           OnAttachFileClick="@(async (int lancamentoId) => await HandleAttachFileClick(lancamentoId, context.ID))"
+                                           OnGenerateParticipantReceiptClick="@(async (int personId) => await HandleGenerateParticipantReceiptFromTransactions(personId, context.ID))"
+                                           OnGenerateIncomeReceiptClick="@(async (int lancamentoId) => await HandleGenerateIncomeReceiptFromTransactions(lancamentoId, context.ID))"
+                                           OnVoidParticipantClick="@(async (int participantId) => await OpenVoidParticipantFromTransactions(participantId, context.ID))"
+                                          OnVoidLancamentoClick="@( (int lancamentoId) => ShowVoidLancamentoDialogByIdAsync(lancamentoId, context.ID))" />
             </MudGrid>
         </EntityDetailCard>
     </ExpandableContent>
@@ -375,7 +175,7 @@
                               Label="@L["EventType"]"
                               Required="true"
                               RequiredError="@L["RequiredFieldEventType"].Value"
-                              Dense="true"
+                              dense
                               Clearable="true"
                               Strict="false"
                               Immediate="true"
@@ -421,62 +221,313 @@
 <MudDialog @bind-Visible="showParticipantsModal" Options="participantsDialogOptions">
     <DialogContent>
         <SectionSubtitle Typo="Typo.h6">@L["ManageParticipants"]</SectionSubtitle>
-        <MudGrid Class="mt-2">
-            <MudItem xs="12" md="6">
-                <MudText Typo="Typo.subtitle1" Class="mb-2">@L["Members"]</MudText>
-                <MudTable Items="@ViewModel.SociosList" 
-                          Loading="@isLoadingParticipants"
-                          Dense="true"
-                          Hover="true">
-                    <HeaderContent>
-                        <MudTh>@L["Selected"]</MudTh>
-                        <MudTh>@L["Name"]</MudTh>
-                    </HeaderContent>
-                    <RowTemplate>
-                        <MudTd><MudCheckBox @bind-Value="context.IsSelected" /></MudTd>
-                        <MudTd>@context.NomeCompleto</MudTd>
-                    </RowTemplate>
-                </MudTable>
-            </MudItem>
-            <MudItem xs="12" md="6">
-                <MudText Typo="Typo.subtitle1" Class="mb-2">@L["Clients"]</MudText>
-                <MudTable Items="@ViewModel.ClientesList" 
-                          Loading="@isLoadingParticipants"
-                          Dense="true"
-                          Hover="true">
-                    <HeaderContent>
-                        <MudTh>@L["Selected"]</MudTh>
-                        <MudTh>@L["Name"]</MudTh>
-                    </HeaderContent>
-                    <RowTemplate>
-                        <MudTd><MudCheckBox @bind-Value="context.IsSelected" /></MudTd>
-                        <MudTd>@context.NomeCompleto</MudTd>
-                    </RowTemplate>
-                </MudTable>
-            </MudItem>
-        </MudGrid>
+        
+        @if (isLoadingParticipants)
+        {
+            <MudProgressLinear Indeterminate="true" Class="my-4" />
+        }
+        else
+        {
+            <MudStack Spacing="4" Class="mt-4">
+                <!-- Participants Section -->
+                <div>
+                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+                        <MudText Typo="Typo.subtitle1">@L["Participants"]</MudText>
+                        <MudButton 
+                            StartIcon="@Icons.Material.Filled.PersonAdd"
+                            Color="Color.Primary"
+                            Variant="Variant.Outlined"
+                            Size="Size.Small"
+                            OnClick="() => OpenAddPersonDialog()">
+                            @L["AddParticipant"]
+                        </MudButton>
+                    </MudStack>
+                    
+                    @if (currentEventPersonParticipants.Any())
+                    {
+                        <MudTable Items="@currentEventPersonParticipants" dense Hover="true">
+                            <HeaderContent>
+                                <MudTh>@L["Name"]</MudTh>
+                                <MudTh>@L["Type"]</MudTh>
+                                <MudTh>@L["ParticipantPrice"]</MudTh>
+                                <MudTh>@L["Receipt"]</MudTh>
+                                <MudTh>@L["ParticipantStatus"]</MudTh>
+                                <MudTh>@L["Actions"]</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>
+                                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                                        <MudText>@context.Person!.NomeCompleto</MudText>
+                                        <QuotaOverdueBadge Person="context.Person" />
+                                    </MudStack>
+                                </MudTd>
+                                <MudTd>
+                                    @if (context.Person!.IsSocio)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Success">@L["Member"]</MudChip>
+                                    }
+                                    else
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Info">@L["Client"]</MudChip>
+                                    }
+                                </MudTd>
+                                <MudTd>@MoneyUtils.FormatEuro(context.Person!.IsSocio ? currentEvent!.PrecoSocio : currentEvent!.PrecoCliente)</MudTd>
+                                <MudTd>
+                                    <ReceiptStatusChip 
+                                        ReceiptId="@context.ReceiptId"
+                                        ReceiptNumber="@context.Receipt?.Number"
+                                        IsVoided="@context.IsVoided" />
+                                </MudTd>
+                                <MudTd>
+                                    <StatusChip IsVoided="@context.IsVoided" />
+                                </MudTd>
+                                <MudTd>
+                                    <MudStack Row="true" Spacing="1">
+                                        <ReceiptActionButtons 
+                                            ReceiptId="@context.ReceiptId"
+                                            IsVoided="@context.IsVoided"
+                                            OnViewReceipt="@(() => ViewReceipt(context.ReceiptId!.Value))"
+                                            OnGenerateReceipt="@(() => GeneratePersonReceiptLater(context))" />
+                                        <VoidButton 
+                                            Disabled="@context.IsVoided"
+                                            OnClick="@(() => OpenVoidPersonDialog(context))" />
+                                    </MudStack>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    }
+                    else
+                    {
+                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" dense>
+                            @L["NoParticipantsRegistered"]
+                        </MudAlert>
+                    }
+                </div>
+            </MudStack>
+        }
     </DialogContent>
     <DialogActions>
-        <MudButton Color="Color.Primary" 
-                   Variant="Variant.Filled"
-                   OnClick="SaveParticipants" 
-                   Disabled="@isSavingParticipants"
-                   Class="px-6">
-            @if (isSavingParticipants)
-            {
-                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                <MudText Class="ms-2">@L["Save"]</MudText>
-            }
-            else
-            {
-                <MudText>@L["Save"]</MudText>
-            }
-        </MudButton>
-        <MudButton OnClick="CloseParticipantsModal" Class="px-6">@L["Close"]</MudButton>
+        <MudButton OnClick="CloseParticipantsModal" Color="Color.Default">@L["Close"]</MudButton>
     </DialogActions>
 </MudDialog>
 
+<!-- Add Person Participant Dialog -->
+<MudDialog @bind-Visible="showAddPersonDialog" Options="new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true }">
+    <DialogContent>
+        <MudText Typo="Typo.h6" Class="mb-4">@L["AddParticipant"]</MudText>
+        <MudSelect T="Person" @bind-Value="selectedPersonToAdd" Label="@L["SelectParticipant"]" Variant="Variant.Outlined" AnchorOrigin="Origin.BottomCenter">
+            @foreach (var person in availablePersons.Where(p => !currentEventPersonParticipants.Any(ep => ep.PersonId == p.ID && !ep.IsVoided)))
+            {
+                <MudSelectItem Value="@person">
+                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                        <MudText>@person.NomeCompleto (@(person.IsSocio ? L["Member"] : L["Client"]))</MudText>
+                        <QuotaOverdueBadge Person="person" />
+                    </MudStack>
+                </MudSelectItem>
+            }
+        </MudSelect>
+        <MudCheckBox @bind-Value="generateReceiptForNewParticipant" Label="@L["GenerateReceipt"]" Color="Color.Primary" Class="mt-3" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => showAddPersonDialog = false)">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@HandleAddPerson" Disabled="@(isAddingParticipant || selectedPersonToAdd == null)">
+            @if (isAddingParticipant)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <MudText Class="ms-2">@L["Adding"]</MudText>
+            }
+            else
+            {
+                @L["Add"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<!-- Void Participant Dialog -->
+<VoidDialog TEntity="int"
+    @bind-Visible="showVoidDialog"
+    Entity="@voidParticipantId"
+    Title="@L["VoidParticipant"]"
+    WarningMessage="@L["VoidParticipantConfirmation"]"
+    IsBusy="@isVoidingParticipant"
+    OnConfirm="@HandleVoidParticipant"
+    OnCancel="@(() => showVoidDialog = false)">
+    <EntityDetailsSection>
+        <MudText Typo="Typo.body1">
+            <strong>@L["Participant"]:</strong> @voidParticipantName
+        </MudText>
+        @if (voidParticipantHasReceipt)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Warning">
+                @L["EventParticipantReceipt"] - @L["WillBeVoided"]
+            </MudText>
+        }
+    </EntityDetailsSection>
+</VoidDialog>
+
+<!-- Void Lancamento Dialog -->
+<VoidDialog TEntity="EventoLancamento"
+    @bind-Visible="showVoidLancamentoDialog"
+    Entity="@lancamentoToVoid"
+    Title="@L["VoidMovement"]"
+    WarningMessage="@L["VoidMovementConfirmation"]"
+    IsBusy="@isVoidingLancamento"
+    OnConfirm="@HandleVoidLancamento"
+    OnCancel="@(() => showVoidLancamentoDialog = false)">
+    <EntityDetailsSection>
+        @if (lancamentoToVoid != null)
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Description"]:</strong> @lancamentoToVoid.Nome
+            </MudText>
+            @if (lancamentoToVoid.Receita > 0)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Success">
+                    <strong>@L["Revenue"]:</strong> @MoneyUtils.FormatEuro(lancamentoToVoid.Receita)
+                </MudText>
+            }
+            @if (lancamentoToVoid.Despesa > 0)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Error">
+                    <strong>@L["Expense"]:</strong> @MoneyUtils.FormatEuro(lancamentoToVoid.Despesa)
+                </MudText>
+            }
+            @if (lancamentoToVoid.ReceiptId.HasValue)
+            {
+                <MudText Typo="Typo.body2" Color="Color.Warning">
+                    @L["AssociatedReceipt"] - @L["WillBeVoided"]
+                </MudText>
+            }
+        }
+    </EntityDetailsSection>
+</VoidDialog>
+
+<!-- Open Receipt Dialog (After Generation) - Now using shared component -->
+<OpenReceiptDialog 
+    @bind-Visible="showOpenReceiptDialog"
+    FilePath="@lastReceiptPath"
+    DriveFileId="@lastDriveId" />
+
+<!-- Generate Receipt Confirmation Dialog -->
+<ConfirmationDialog 
+    Visible="@showGenerateReceiptDialog"
+    VisibleChanged="@((bool v) => showGenerateReceiptDialog = v)"
+    Title="@L["GenerateReceipt"]"
+    Message="@L["GenerateReceiptConfirmation"]"
+    MessageSeverity="Severity.Info"
+    ConfirmButtonText="@L["Generate"]"
+    LoadingText="@L["Generating"]"
+    IsBusy="@isGeneratingReceipt"
+    OnConfirm="@HandleGenerateParticipantReceiptConfirmed"
+    OnCancel="@(() => { showGenerateReceiptDialog = false; personParticipantForReceipt = null; })">
+    <ContentSection>
+        @if (!string.IsNullOrEmpty(personParticipantForReceipt?.Person?.NomeCompleto))
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Participant"]:</strong> @personParticipantForReceipt.Person.NomeCompleto
+            </MudText>
+        }
+
+        @if (!string.IsNullOrEmpty(currentEvent?.NomeEvento))
+        {
+            <MudText Typo="Typo.body1">
+                <strong>@L["Event"]:</strong> @currentEvent.NomeEvento
+            </MudText>
+        }
+
+        @if (personParticipantForReceipt?.Person != null && currentEvent != null)
+        {
+            int amount = personParticipantForReceipt.Person.IsSocio ? currentEvent.PrecoSocio : currentEvent.PrecoCliente;
+            <MudText Typo="Typo.body1">
+                <strong>@L["Amount"]:</strong> @MoneyUtils.FormatEuro(amount)
+            </MudText>
+        }
+    </ContentSection>
+</ConfirmationDialog>
+
+<MudDialog @bind-Visible="showIncomeReceiptDialog" Options="new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <DialogContent>
+        <MudText Typo="Typo.h6">@L["GenerateReceipt"]</MudText>
+        <MudText Typo="Typo.body2">@incomeReceiptLancamento?.Nome</MudText>
+
+        <MudAutocomplete T="Person"
+                         @bind-Value="incomeReceiptSelectedPerson"
+                         ToStringFunc="@(p => p?.NomeCompleto ?? string.Empty)"
+                         SearchFunc="SearchIncomePerson"
+                         Label="@L["SelectParticipant"]"
+                         Variant="Variant.Outlined"
+                         Dense="true"
+                         Class="mt-3" />
+
+        <MudDivider Class="my-2" />
+        <MudText Typo="Typo.caption">@L["OrEnterManualRecipient"]</MudText>
+
+        <MudTextField T="string"
+                      @bind-Value="incomeReceiptManualName"
+                      Label="@L["ManualRecipientName"]"
+                      Variant="Variant.Outlined" />
+        <MudTextField T="string"
+                      @bind-Value="incomeReceiptManualTaxId"
+                      Label="@L["TaxNumber"]"
+                      Variant="Variant.Outlined" />
+        <MudTextField T="string"
+                      @bind-Value="incomeReceiptManualEmail"
+                      Label="@L["Email"]"
+                      Variant="Variant.Outlined" />
+        <MudTextField T="string"
+                      @bind-Value="incomeReceiptManualAddress"
+                      Label="@L["Address"]"
+                      Variant="Variant.Outlined"
+                      Lines="2" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => showIncomeReceiptDialog = false">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="ConfirmIncomeReceiptAsync" Disabled="@isGeneratingReceipt">
+            @if (isGeneratingReceipt)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                @L["Generate"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+<!-- Loading Overlay for Receipt Generation - Fixed z-index -->
+<MudOverlay Visible="@isAddingParticipant" DarkBackground="true" Absolute="true" ZIndex="9999">
+    <MudPaper Class="pa-6" Elevation="3">
+        <MudStack AlignItems="AlignItems.Center" Spacing="3">
+            <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" />
+            <MudText Typo="Typo.h6">@L["Generating"]...</MudText>
+        </MudStack>
+    </MudPaper>
+</MudOverlay>
+
+<AttachFileDialog Visible="@showAttachFileDialog"
+                  VisibleChanged="@((bool v) => showAttachFileDialog = v)"
+                  Title="@L["AttachFile"]"
+                  Description="@L["AttachInvoice"]"
+                  IsBusy="@isAttachingFile"
+                  OnConfirm="@HandleAttachFileToLancamento"
+                  OnCancel="@(() => showAttachFileDialog = false)" />
+
+<AddLancamentoDialog Visible="@showAddLancamentoDialog"
+                     VisibleChanged="@((bool v) => showAddLancamentoDialog = v)"
+                     Evento="@currentEventForLancamento"
+                     IsBusy="@isAddingLancamento"
+                     Persons="@availablePersons"
+                     OnConfirm="@HandleAddLancamento"
+                     OnCancel="@(() => showAddLancamentoDialog = false)" />
+
+
 @code {
+    protected override async Task OnInitializedAsync()
+    {
+        availablePersons = await PersonService.GetAllPersonsAsync();
+    }
     private Evento currentEvento = new() { DataEvento = DateTime.Today };
     private decimal? precoSocioEuro;
     private decimal? precoClienteEuro;
@@ -488,8 +539,68 @@
     // Participants modal state
     private bool showParticipantsModal = false;
     private bool isLoadingParticipants = false;
-    private bool isSavingParticipants = false;
     private int? currentParticipantsEventId;
+    private Evento? currentEvent;
+    private List<EventoPerson> currentEventPersonParticipants = new();
+    
+    // Add participant dialog
+    private bool showAddPersonDialog = false;
+    private bool isAddingParticipant = false;
+    private List<Person> availablePersons = new();
+
+private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Threading.CancellationToken _)
+    {
+        var query = availablePersons.AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            query = query.Where(p => p.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+        return Task.FromResult(query.Take(10));
+    }
+    private Person? selectedPersonToAdd = null;
+    private bool generateReceiptForNewParticipant = false;
+    
+    // Void participant dialog
+    private bool showVoidDialog = false;
+    private bool isVoidingParticipant = false;
+    private int voidParticipantId = 0;
+    private string voidParticipantName = string.Empty;
+    private bool voidParticipantHasReceipt = false;
+
+    // Void lancamento dialog
+    private bool showVoidLancamentoDialog = false;
+    private bool isVoidingLancamento = false;
+    private EventoLancamento? lancamentoToVoid = null;
+
+    // Receipt generation confirmation
+    private bool showGenerateReceiptDialog = false;
+    private bool isGeneratingReceipt = false;
+    private EventoPerson? personParticipantForReceipt = null;
+
+    // Open receipt dialog (after generation)
+    private bool showOpenReceiptDialog = false;
+    private string? lastReceiptPath = null;
+    private string? lastDriveId = null;
+    
+    // Attach file to lancamento
+    private bool showAttachFileDialog = false;
+    private bool isAttachingFile = false;
+    private EventoLancamento? lancamentoToAttach;
+    
+    // Add lancamento dialog
+    private bool showAddLancamentoDialog = false;
+    private bool isAddingLancamento = false;
+    private Evento? currentEventForLancamento;
+
+    // Income receipt dialog
+    private bool showIncomeReceiptDialog = false;
+    private EventoLancamento? incomeReceiptLancamento;
+    private Transaction? incomeReceiptTransaction;
+    private Person? incomeReceiptSelectedPerson;
+    private string? incomeReceiptManualName;
+    private string? incomeReceiptManualEmail;
+    private string? incomeReceiptManualTaxId;
+    private string? incomeReceiptManualAddress;
     
     private DialogOptions participantsDialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Large };
 
@@ -502,6 +613,8 @@
         {
             await ViewModel.EnsureParticipantsLoadedAsync(evento.ID);
             await ViewModel.LoadLancamentosAsync(evento.ID);
+            await ViewModel.EnsureFinancesLoadedAsync(evento.ID);
+            await ViewModel.EnsureTransactionsLoadedAsync(evento.ID);
         }
         
         StateHasChanged();
@@ -538,14 +651,25 @@
         };
     }
 
-    protected override async Task OnParametersSetAsync()
+    private Task OnCurrentEventoChanged(Evento evento)
     {
-        await base.OnParametersSetAsync();
-        
+        currentEvento = evento;
+        SyncFormFieldsFromEntity();
+        return Task.CompletedTask;
+    }
+
+    private void SyncFormFieldsFromEntity()
+    {
         eventoDate = currentEvento.DataEvento;
         precoSocioEuro = currentEvento.PrecoSocio > 0 ? currentEvento.PrecoSocio / 100.0M : null;
         precoClienteEuro = currentEvento.PrecoCliente > 0 ? currentEvento.PrecoCliente / 100.0M : null;
         tipoEventoText = currentEvento.TipoEvento;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        SyncFormFieldsFromEntity();
     }
 
     private void ConvertFormValuesToEntity(Evento evento)
@@ -569,35 +693,432 @@
     private async Task ManageParticipants(int eventoId)
     {
         currentParticipantsEventId = eventoId;
+        currentEvent = ViewModel.Eventos.FirstOrDefault(e => e.ID == eventoId);
+        if (currentEvent == null) return;
+        
         isLoadingParticipants = true;
         showParticipantsModal = true;
         StateHasChanged();
 
-        await ViewModel.RefreshEventParticipantsAsync(eventoId);
-        await ViewModel.LoadParticipantsAsync(eventoId);
-
+        await LoadParticipantLists(eventoId);
+        
         isLoadingParticipants = false;
+        StateHasChanged();
+    }
+
+    private async Task LoadParticipantLists(int eventoId)
+    {
+        // Load current Person participants
+        currentEventPersonParticipants = await EventoService.GetPersonParticipantsWithDetailsAsync(eventoId);
+        
+        // Load all available persons
+        availablePersons = await PersonService.GetAllPersonsAsync();
+        
+        // Reload ViewModel participants to refresh expandable detail view
+        await ViewModel.LoadParticipantsAsync(eventoId);
+        
         StateHasChanged();
     }
 
     private void CloseParticipantsModal()
     {
         showParticipantsModal = false;
+        currentEventPersonParticipants.Clear();
+        currentEvent = null;
+        currentParticipantsEventId = null;
     }
 
-    private async Task SaveParticipants()
+    private void OpenAddPersonDialog()
     {
-        isSavingParticipants = true;
+        selectedPersonToAdd = null;
+        generateReceiptForNewParticipant = false;
+        showAddPersonDialog = true;
+    }
+
+    private async Task HandleAddPerson()
+    {
+        if (currentEvent == null || !currentParticipantsEventId.HasValue || selectedPersonToAdd == null) return;
+        
+        isAddingParticipant = true;
         StateHasChanged();
 
-        await ViewModel.SaveParticipantsAsync();
-        isSavingParticipants = false;
-        CloseParticipantsModal();
+        try
+        {
+            Receipt? receipt = null;
+            if (generateReceiptForNewParticipant)
+            {
+                // Generate receipt using ReceiptManager
+                int priceCents = selectedPersonToAdd.IsSocio ? currentEvent.PrecoSocio : currentEvent.PrecoCliente;
+                var result = await ReceiptManager.CreateForEventParticipantPersonAsync(
+                    selectedPersonToAdd,
+                    currentEvent,
+                    priceCents,
+                    ClubProfileStore.Get().DefaultPlace,
+                    DateTime.UtcNow
+                );
+                receipt = result.receipt;
+                
+                // Store receipt info for dialog
+                lastReceiptPath = receipt.Attachment?.FilePath;
+                lastDriveId = receipt.Attachment?.DriveFileId;
+            }
+
+            // Add participant with optional receipt
+            await EventoService.AddPersonParticipantAsync(
+                currentParticipantsEventId.Value,
+                selectedPersonToAdd.ID,
+                receipt
+            );
+
+            // Reload participants
+            await LoadParticipantLists(currentParticipantsEventId.Value);
+            
+            // Reload finances and transactions
+            await ViewModel.LoadEventFinancesAsync(currentParticipantsEventId.Value);
+            await ViewModel.LoadEventTransactionsAsync(currentParticipantsEventId.Value);
+            
+            // Show success message
+            Snackbar.Add(L["ParticipantAdded"].Value, Severity.Success);
+            
+            // Show open receipt dialog if receipt was generated
+            if (receipt != null)
+            {
+                showOpenReceiptDialog = true;
+            }
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("already registered"))
+        {
+            Snackbar.Add(L["ParticipantAlreadyRegistered"].Value, Severity.Warning);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error adding person participant");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isAddingParticipant = false;
+            showAddPersonDialog = false;
+            selectedPersonToAdd = null;
+            StateHasChanged();
+        }
+    }
+
+    private void OpenVoidPersonDialog(EventoPerson participant)
+    {
+        voidParticipantId = participant.Id;
+        voidParticipantName = participant.Person!.NomeCompleto;
+        voidParticipantHasReceipt = participant.ReceiptId.HasValue;
+        showVoidDialog = true;
+    }
+
+    private async Task HandleVoidParticipant((int participantId, string reason) args)
+    {
+        if (!currentParticipantsEventId.HasValue) return;
+        
+        isVoidingParticipant = true;
+        StateHasChanged();
+
+        try
+        {
+            // Get participant to check for receipt
+            var participant = currentEventPersonParticipants.FirstOrDefault(p => p.Id == args.participantId);
+            int? receiptId = participant?.ReceiptId;
+            
+            // Void the person participant
+            await EventoService.VoidPersonParticipantAsync(args.participantId, args.reason);
+
+            // Stamp the receipt PDF as voided if it exists
+            if (receiptId.HasValue)
+            {
+                await ReceiptManager.StampAsVoidedAsync(receiptId.Value, "ANULADO", args.reason);
+            }
+
+            // Reload participants
+            await LoadParticipantLists(currentParticipantsEventId.Value);
+            
+            // Reload finances and transactions
+            await ViewModel.LoadEventFinancesAsync(currentParticipantsEventId.Value);
+            await ViewModel.LoadEventTransactionsAsync(currentParticipantsEventId.Value);
+            
+            Snackbar.Add(L["ParticipantVoided"].Value, Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error voiding participant");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isVoidingParticipant = false;
+            showVoidDialog = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ShowVoidLancamentoDialog(EventoLancamento lancamento)
+    {
+        lancamentoToVoid = lancamento;
+        showVoidLancamentoDialog = true;
+    }
+
+    private async Task HandleVoidLancamento((EventoLancamento lancamento, string reason) args)
+    {
+        isVoidingLancamento = true;
+        StateHasChanged();
+
+        try
+        {
+            await EventoService.VoidLancamentoAsync(args.lancamento.ID, args.reason);
+
+            // Stamp the receipt PDF as voided if it exists
+            var receiptId = args.lancamento.ReceiptId;
+            if (!receiptId.HasValue)
+            {
+                receiptId = await EventoService.GetReceiptIdForLancamentoAsync(args.lancamento.ID);
+            }
+
+            if (receiptId.HasValue)
+            {
+                await ReceiptManager.StampAsVoidedAsync(receiptId.Value, "ANULADO", args.reason);
+            }
+            else
+            {
+                Logger.LogInformation("Lancamento {LancamentoId} voided without associated receipt", args.lancamento.ID);
+            }
+
+            // Reload lancamentos for this event
+            await ViewModel.LoadLancamentosAsync(args.lancamento.EventoId);
+            
+            // Reload finances and transactions
+            await ViewModel.LoadEventFinancesAsync(args.lancamento.EventoId);
+            await ViewModel.LoadEventTransactionsAsync(args.lancamento.EventoId);
+            
+            Snackbar.Add(L["MovementVoided"].Value, Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error voiding lancamento");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isVoidingLancamento = false;
+            showVoidLancamentoDialog = false;
+            lancamentoToVoid = null;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ViewReceipt(int receiptId)
+    {
+        try
+        {
+            var receipt = await ReceiptService.GetByIdAsync(receiptId);
+            if (receipt != null)
+            {
+                await ReceiptManager.OpenReceiptInDriveAsync(receipt);
+            }
+            else
+            {
+                Snackbar.Add("Receipt not found", Severity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error viewing receipt");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void GeneratePersonReceiptLater(EventoPerson participant)
+    {
+        personParticipantForReceipt = participant;
+        showGenerateReceiptDialog = true;
+    }
+
+    private async Task HandleGenerateParticipantReceiptConfirmed()
+    {
+        if (personParticipantForReceipt == null) return;
+
+        try
+        {
+            isGeneratingReceipt = true;
+            StateHasChanged();
+
+            await GeneratePersonReceiptAsync(personParticipantForReceipt);
+
+            // Close confirmation dialog
+            showGenerateReceiptDialog = false;
+            personParticipantForReceipt = null;
+
+            // Show success dialog
+            showOpenReceiptDialog = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error generating receipt for event participant");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isGeneratingReceipt = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task GeneratePersonReceiptAsync(EventoPerson participant)
+    {
+        if (currentEvent == null || participant.Person == null) return;
+
+        // Determine price based on person status
+        int priceCents = participant.Person.IsSocio ? currentEvent.PrecoSocio : currentEvent.PrecoCliente;
+
+        // Generate receipt
+        var result = await ReceiptManager.CreateForEventParticipantPersonAsync(
+            participant.Person,
+            currentEvent,
+            priceCents,
+            ClubProfileStore.Get().DefaultPlace,
+            DateTime.UtcNow
+        );
+
+        // Store receipt info for dialog
+        lastReceiptPath = result.receipt.Attachment?.FilePath;
+        lastDriveId = result.receipt.Attachment?.DriveFileId;
+
+        // Update participant with receipt ID
+        await EventoService.UpdatePersonParticipantReceiptAsync(participant.Id, result.receipt.ID);
+
+        // Reload participants
         if (currentParticipantsEventId.HasValue)
         {
-            await ViewModel.LoadParticipantsAsync(currentParticipantsEventId.Value);
+            await LoadParticipantLists(currentParticipantsEventId.Value);
         }
-        StateHasChanged();
+    }
+
+    private async Task HandleGenerateParticipantReceiptFromTransactions(int personId, int eventoId)
+    {
+        try
+        {
+            currentParticipantsEventId = eventoId;
+            currentEvent = ViewModel.Eventos.FirstOrDefault(e => e.ID == eventoId) ?? currentEvent;
+            if (currentEvent == null)
+            {
+                currentEvent = await EventoService.GetEventoByIdAsync(eventoId);
+            }
+
+            var participants = await EventoService.GetPersonParticipantsWithDetailsAsync(eventoId);
+            currentEventPersonParticipants = participants;
+            var participant = participants.FirstOrDefault(p => p.PersonId == personId && !p.IsVoided);
+            if (participant?.Person == null) return;
+
+            GeneratePersonReceiptLater(participant);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error preparing receipt generation from transactions table");
+            Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
+        }
+    }
+
+    private async Task HandleGenerateIncomeReceiptFromTransactions(int lancamentoId, int eventoId)
+    {
+        try
+        {
+            await EnsurePersonsLoadedAsync();
+
+            incomeReceiptLancamento = await DbContext.EventoLancamentos
+                .Include(l => l.Receipt)
+                .FirstOrDefaultAsync(l => l.ID == lancamentoId);
+
+            if (incomeReceiptLancamento == null)
+            {
+                Snackbar.Add(L["UnexpectedError"], Severity.Error);
+                return;
+            }
+
+            incomeReceiptTransaction = await DbContext.Transactions
+                .FirstOrDefaultAsync(t => t.EventoLancamentoId == incomeReceiptLancamento.ID && t.Type == TransactionType.EventIncome);
+
+            if (incomeReceiptTransaction == null)
+            {
+                Snackbar.Add(L["UnexpectedError"], Severity.Error);
+                return;
+            }
+
+            currentEventForLancamento = ViewModel.Eventos.FirstOrDefault(e => e.ID == eventoId) ?? currentEventForLancamento;
+            if (currentEventForLancamento == null)
+            {
+                currentEventForLancamento = await EventoService.GetEventoByIdAsync(eventoId);
+            }
+
+            incomeReceiptSelectedPerson = null;
+            incomeReceiptManualName = null;
+            incomeReceiptManualEmail = null;
+            incomeReceiptManualTaxId = null;
+            incomeReceiptManualAddress = null;
+
+            if (incomeReceiptLancamento.ReceiptPersonId.HasValue)
+            {
+                incomeReceiptSelectedPerson = await PersonService.GetPersonByIdAsync(incomeReceiptLancamento.ReceiptPersonId.Value);
+            }
+
+            showIncomeReceiptDialog = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error preparing income receipt generation");
+            Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
+        }
+    }
+
+    private async Task OpenVoidParticipantFromTransactions(int participantId, int eventoId)
+    {
+        try
+        {
+            currentParticipantsEventId = eventoId;
+            var participants = await EventoService.GetPersonParticipantsWithDetailsAsync(eventoId);
+            currentEventPersonParticipants = participants;
+            var participant = participants.FirstOrDefault(p => p.Id == participantId);
+            if (participant is null) return;
+            OpenVoidPersonDialog(participant);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error preparing participant void from transactions");
+            Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
+        }
+    }
+
+    private async Task ShowVoidLancamentoDialogByIdAsync(int lancamentoId, int eventoId)
+    {
+        try
+        {
+            await ViewModel.LoadLancamentosAsync(eventoId);
+            var lanc = ViewModel.GetLancamentosFor(eventoId).FirstOrDefault(l => l.ID == lancamentoId);
+
+            if (lanc is null)
+            {
+                lanc = await DbContext.EventoLancamentos
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(l => l.ID == lancamentoId);
+            }
+
+            if (lanc is null)
+            {
+                Logger.LogWarning("Could not locate lancamento {LancamentoId} to void", lancamentoId);
+                Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
+                return;
+            }
+
+            ShowVoidLancamentoDialog(lanc);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error preparing lancamento void from transactions");
+            Snackbar.Add(L["UnexpectedError"].Value, Severity.Error);
+        }
     }
 
     private async Task ToggleExpandAndLoad(Evento evento)
@@ -605,6 +1126,8 @@
         crudPageRef?.ToggleExpand(evento.ID);
         await ViewModel.EnsureParticipantsLoadedAsync(evento.ID);
         await ViewModel.LoadLancamentosAsync(evento.ID);
+        await ViewModel.EnsureFinancesLoadedAsync(evento.ID);
+        await ViewModel.EnsureTransactionsLoadedAsync(evento.ID);
         StateHasChanged();
     }
 
@@ -618,13 +1141,21 @@
         return draft;
     }
 
+    private string GetLancamentoAmountLabel(int eventoId)
+    {
+        var draft = GetDraft(eventoId);
+        return draft.Tipo == LancamentoType.Expense ? L["Expense"].Value : L["Revenue"].Value;
+    }
+
     private async Task AddLancamento(int eventoId)
     {
         var d = GetDraft(eventoId);
         var nome = (d.Nome ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(nome)) return;
-        var receita = d.ReceitaEuro.HasValue ? (int)(d.ReceitaEuro.Value * 100) : 0;
-        var despesa = d.DespesaEuro.HasValue ? (int)(d.DespesaEuro.Value * 100) : 0;
+        var amount = d.AmountEuro.HasValue ? (int)(d.AmountEuro.Value * 100) : 0;
+        if (amount <= 0) return;
+        var receita = d.Tipo == LancamentoType.Revenue ? amount : 0;
+        var despesa = d.Tipo == LancamentoType.Expense ? amount : 0;
         var data = d.DataLancamento.HasValue ? d.DataLancamento.Value.Date : DateTime.Today;
         await ViewModel.AddLancamentoAsync(eventoId, nome, d.Detalhes, receita, despesa, data);
         lancDrafts[eventoId] = new LancamentoDraft();
@@ -635,6 +1166,319 @@
     {
         await ViewModel.DeleteLancamentoAsync(eventoId, lancamentoId);
         StateHasChanged();
+    }
+
+    private async Task ShowAddLancamentoDialogAsync(int eventoId)
+    {
+        currentEventForLancamento = ViewModel.Eventos.FirstOrDefault(e => e.ID == eventoId);
+        if (currentEventForLancamento == null)
+        {
+            currentEventForLancamento = await EventoService.GetEventoByIdAsync(eventoId);
+        }
+
+        if (!availablePersons.Any())
+        {
+            availablePersons = await PersonService.GetAllPersonsAsync();
+        }
+
+        showAddLancamentoDialog = true;
+    }
+
+    private async Task HandleAddLancamento(AddLancamentoDialog.MovementData data)
+    {
+        if (currentEventForLancamento == null) return;
+
+        try
+        {
+            isAddingLancamento = true;
+            StateHasChanged();
+
+            var amountCents = (int)(data.AmountEuro * 100);
+            var receita = data.Type == AddLancamentoDialog.MovementType.Revenue ? amountCents : 0;
+            var despesa = data.Type == AddLancamentoDialog.MovementType.Expense ? amountCents : 0;
+
+            // Create the lancamento
+            await ViewModel.AddLancamentoAsync(
+                currentEventForLancamento.ID,
+                data.Name,
+                data.Details,
+                receita,
+                despesa,
+                data.Date.Date
+            );
+
+            // Get the newly created lancamento (it's the most recent one for this event)
+            var lancamentos = await DbContext.EventoLancamentos
+                .Where(l => l.EventoId == currentEventForLancamento.ID)
+                .OrderByDescending(l => l.ID)
+                .ToListAsync();
+            var newLancamento = lancamentos.FirstOrDefault();
+
+            if (newLancamento != null)
+            {
+                var expectedType = data.Type == AddLancamentoDialog.MovementType.Revenue
+                    ? TransactionType.EventIncome
+                    : TransactionType.EventExpense;
+
+                var transaction = await DbContext.Transactions
+                    .Where(t => t.EventoLancamentoId == newLancamento.ID && t.Type == expectedType)
+                    .OrderByDescending(t => t.ID)
+                    .FirstOrDefaultAsync();
+
+                if (transaction == null)
+                {
+                    transaction = new Transaction
+                    {
+                        TransactionDate = data.Date.Date,
+                        Type = expectedType,
+                        Description = $"{data.Name} - {currentEventForLancamento.NomeEvento}",
+                        IncomeCents = receita,
+                        ExpenseCents = despesa,
+                        EventoId = currentEventForLancamento.ID,
+                        EventoLancamentoId = newLancamento.ID,
+                        Notes = data.NoAttachmentReason ?? data.Details,
+                        CreatedUtc = DateTime.UtcNow,
+                        ModifiedUtc = DateTime.UtcNow
+                    };
+
+                    DbContext.Transactions.Add(transaction);
+                    await DbContext.SaveChangesAsync();
+                }
+
+                if (!newLancamento.TransactionId.HasValue)
+                {
+                    newLancamento.TransactionId = transaction.ID;
+                    await DbContext.SaveChangesAsync();
+                }
+
+                if (data.Type == AddLancamentoDialog.MovementType.Revenue && data.GenerateReceipt)
+                {
+                    var place = ClubProfileStore.Get().DefaultPlace;
+                    var receiptPerson = await ResolveReceiptPersonAsync(data);
+                    if (receiptPerson == null)
+                    {
+                        Snackbar.Add(L["ParticipantSelectionRequired"], Severity.Warning);
+                    }
+                    else
+                    {
+                        await GenerateIncomeReceiptAsync(
+                            newLancamento,
+                            transaction,
+                            receiptPerson,
+                            amountCents,
+                            $"{currentEventForLancamento.NomeEvento} - {data.Name}",
+                            place,
+                            data.Date.Date);
+                    }
+                }
+
+                // Handle file attachment if provided
+                if (data.AttachmentFile != null && data.Type == AddLancamentoDialog.MovementType.Expense)
+                {
+                    Logger.LogInformation("Attaching file {FileName} to lancamento {LancamentoId}",
+                        data.AttachmentFile.Name, newLancamento.ID);
+
+                    var attachmentsDir = Path.Combine(FileSystem.AppDataDirectory, "attachments", "eventos");
+                    Directory.CreateDirectory(attachmentsDir);
+
+                    var sanitizedFileName = $"{newLancamento.ID}_{DateTime.Now:yyyyMMddHHmmss}_{Path.GetFileName(data.AttachmentFile.Name)}";
+                    var filePath = Path.Combine(attachmentsDir, sanitizedFileName);
+
+                    using (var stream = data.AttachmentFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
+                    using (var fileStream = File.Create(filePath))
+                    {
+                        await stream.CopyToAsync(fileStream);
+                    }
+
+                    var attachment = new Attachment
+                    {
+                        Type = AttachmentType.TransactionDocument,
+                        TransactionId = transaction.ID,
+                        FileName = data.AttachmentFile.Name,
+                        FilePath = filePath,
+                        ContentType = data.AttachmentFile.ContentType,
+                        FileSizeBytes = data.AttachmentFile.Size,
+                        Description = $"Attachment for {data.Name}"
+                    };
+
+                    DbContext.Attachments.Add(attachment);
+                    await DbContext.SaveChangesAsync();
+
+                    try
+                    {
+                        var driveFileId = await DriveService.UploadAttachmentAsync(
+                            filePath,
+                            new[] { "eventos" }
+                        );
+
+                        if (!string.IsNullOrEmpty(driveFileId))
+                        {
+                            attachment.DriveFileId = driveFileId;
+                            await DbContext.SaveChangesAsync();
+                            Logger.LogInformation("Uploaded attachment to Google Drive: {DriveFileId}", driveFileId);
+                        }
+                    }
+                    catch (Exception driveEx)
+                    {
+                        Logger.LogWarning(driveEx, "Failed to upload attachment to Google Drive, but file saved locally");
+                    }
+                }
+            }
+
+            // Reload finances and transactions
+            await ViewModel.LoadEventFinancesAsync(currentEventForLancamento.ID);
+            await ViewModel.LoadEventTransactionsAsync(currentEventForLancamento.ID);
+            
+            showAddLancamentoDialog = false;
+            Snackbar.Add(L["MovementAddedSuccessfully"], MudBlazor.Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error adding lancamento to event {EventId}", currentEventForLancamento?.ID);
+            Snackbar.Add($"{L["ErrorAddingMovement"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isAddingLancamento = false;
+        }
+    }
+
+    private void ShowAttachFileToLancamentoDialog(EventoLancamento lancamento)
+    {
+        lancamentoToAttach = lancamento;
+        showAttachFileDialog = true;
+    }
+
+    private async Task HandleAttachFileClick(int lancamentoId, int eventoId)
+    {
+        // Find the lancamento
+        var lancamento = await DbContext.EventoLancamentos
+            .FirstOrDefaultAsync(l => l.ID == lancamentoId && l.EventoId == eventoId);
+        
+        if (lancamento != null)
+        {
+            ShowAttachFileToLancamentoDialog(lancamento);
+        }
+    }
+
+    private async Task HandleAttachFileToLancamento(AttachFileDialog.FileAttachmentData data)
+    {
+        if (lancamentoToAttach == null) return;
+
+        try
+        {
+            isAttachingFile = true;
+            StateHasChanged();
+
+            Logger.LogInformation("Attaching file {FileName} to lancamento {LancamentoId}", 
+                data.File.Name, lancamentoToAttach.ID);
+
+            // 1. Save file to local storage
+            var attachmentsDir = Path.Combine(FileSystem.AppDataDirectory, "attachments", "eventos");
+            Directory.CreateDirectory(attachmentsDir);
+            
+            var sanitizedFileName = $"{lancamentoToAttach.ID}_{DateTime.Now:yyyyMMddHHmmss}_{Path.GetFileName(data.File.Name)}";
+            var filePath = Path.Combine(attachmentsDir, sanitizedFileName);
+            
+            using (var stream = data.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024))
+            using (var fileStream = File.Create(filePath))
+            {
+                await stream.CopyToAsync(fileStream);
+            }
+
+            // 2. Reuse existing transaction (fallback to creating one if missing)
+            var expectedType = lancamentoToAttach.Despesa > 0 ? TransactionType.EventExpense : TransactionType.EventIncome;
+            var transaction = await DbContext.Transactions
+                .Where(t => t.EventoLancamentoId == lancamentoToAttach.ID && t.Type == expectedType)
+                .OrderByDescending(t => t.ID)
+                .FirstOrDefaultAsync();
+
+            if (transaction == null)
+            {
+                transaction = new Transaction
+                {
+                    TransactionDate = lancamentoToAttach.DataLancamento,
+                    Type = expectedType,
+                    Description = $"{lancamentoToAttach.Nome} - {currentEvent?.NomeEvento ?? "Evento"}",
+                    IncomeCents = lancamentoToAttach.Receita,
+                    ExpenseCents = lancamentoToAttach.Despesa,
+                    EventoId = lancamentoToAttach.EventoId,
+                    EventoLancamentoId = lancamentoToAttach.ID,
+                    Notes = lancamentoToAttach.Detalhes,
+                    CreatedUtc = DateTime.UtcNow,
+                    ModifiedUtc = DateTime.UtcNow
+                };
+                DbContext.Transactions.Add(transaction);
+                await DbContext.SaveChangesAsync();
+
+                if (!lancamentoToAttach.TransactionId.HasValue)
+                {
+                    lancamentoToAttach.TransactionId = transaction.ID;
+                    await DbContext.SaveChangesAsync();
+                }
+            }
+
+            // 3. Create Attachment record
+            var attachment = new Attachment
+            {
+                Type = AttachmentType.TransactionDocument,
+                TransactionId = transaction.ID,
+                FilePath = filePath,
+                FileName = Path.GetFileName(data.File.Name),
+                Description = data.Description,
+                FileSizeBytes = data.File.Size,
+                CreatedUtc = DateTime.UtcNow
+            };
+            DbContext.Attachments.Add(attachment);
+
+            // 4. Link transaction to lancamento
+            lancamentoToAttach.TransactionId = transaction.ID;
+            await DbContext.SaveChangesAsync();
+
+            Logger.LogInformation("File saved to {FilePath} for lancamento {LancamentoId}, Transaction {TransactionId} created", 
+                filePath, lancamentoToAttach.ID, transaction.ID);
+
+            // 5. Upload to Google Drive (if connected)
+            try
+            {
+                var driveFileId = await DriveService.UploadAttachmentAsync(
+                    filePath,
+                    new[] { "Eventos", currentEvent?.NomeEvento ?? "Unknown", lancamentoToAttach.Nome ?? "Lancamento" },
+                    CancellationToken.None);
+
+                if (!string.IsNullOrEmpty(driveFileId))
+                {
+                    attachment.DriveFileId = driveFileId;
+                    await DbContext.SaveChangesAsync();
+                    Logger.LogInformation("File uploaded to Drive with ID: {DriveFileId}", driveFileId);
+                }
+            }
+            catch (Exception driveEx)
+            {
+                Logger.LogWarning(driveEx, "Failed to upload attachment to Google Drive, but file saved locally");
+                // Don't fail the entire operation if Drive upload fails
+            }
+
+            showAttachFileDialog = false;
+            Snackbar.Add(L["FileAttachedSuccessfully"], MudBlazor.Severity.Success);
+            
+            // Reload event aggregates so UI reflects new attachment immediately
+            await ViewModel.LoadLancamentosAsync(lancamentoToAttach.EventoId);
+            await ViewModel.LoadEventTransactionsAsync(lancamentoToAttach.EventoId);
+            await ViewModel.LoadEventFinancesAsync(lancamentoToAttach.EventoId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error attaching file to lancamento {LancamentoId}", lancamentoToAttach?.ID);
+            Snackbar.Add($"{L["ErrorAttachingFile"]}: {ex.Message}", MudBlazor.Severity.Error);
+        }
+        finally
+        {
+            isAttachingFile = false;
+            lancamentoToAttach = null;
+            StateHasChanged();
+        }
     }
 
     private Task<IEnumerable<string>> SearchTipos(string value, System.Threading.CancellationToken _)
@@ -653,55 +1497,196 @@
         currentEvento.TipoEvento = text;
     }
 
-    private Color GetEventStatusColor(Evento evento)
+    private async Task ExportCsv()
     {
-        var today = DateTime.Today;
-        var eventDate = evento.DataEvento.Date;
-        
-        if (eventDate < today)
-            return Color.Default;    // Past event
-        if (eventDate == today)
-            return Color.Warning;    // Today
-        return Color.Success;        // Future event
-    }
+        try
+        {
+            var items = ViewModel.Eventos.OrderBy(e => e.DataEvento).ThenBy(e => e.ID).ToList();
+            if (!items.Any())
+            {
+                Snackbar.Add(L["NoDataToExport"], Severity.Warning);
+                return;
+            }
 
-    private string GetEventStatusIcon(Evento evento)
-    {
-        var today = DateTime.Today;
-        var eventDate = evento.DataEvento.Date;
-        
-        if (eventDate < today)
-            return Icons.Material.Filled.CheckCircle;
-        if (eventDate == today)
-            return Icons.Material.Filled.Today;
-        return Icons.Material.Filled.Schedule;
-    }
+            var rows = new List<string>
+            {
+                CsvExportHelper.CreateHeaderRow(
+                    L["ID"],
+                    L["EventName"],
+                    L["EventType"],
+                    L["EventDate"],
+                    L["MemberPrice"],
+                    L["ClientPrice"],
+                    L["Participants"],
+                    L["Revenue"],
+                    L["Expenses"],
+                    L["Net"]
+                )
+            };
 
-    private string GetEventStatusText(Evento evento)
-    {
-        var today = DateTime.Today;
-        var eventDate = evento.DataEvento.Date;
-        
-        if (eventDate < today)
-            return L["Completed"];
-        if (eventDate == today)
-            return L["Today"];
-        
-        var daysUntil = (eventDate - today).Days;
-        if (daysUntil == 1)
-            return L["Tomorrow"];
-        
-        return $"{L["InDays"]} {daysUntil} {L["Days"]}";
+            foreach (var evt in items)
+            {
+                var participants = ViewModel.GetParticipantsFor(evt.ID).Count(p => !p.IsVoided);
+                var finances = ViewModel.GetFinancesFor(evt.ID);
+
+                rows.Add(CsvExportHelper.CreateDataRow(
+                    evt.ID,
+                    evt.NomeEvento,
+                    evt.TipoEvento,
+                    CsvExportHelper.FormatDateCsv(evt.DataEvento),
+                    CsvExportHelper.FormatCentsCsv(evt.PrecoSocio),
+                    CsvExportHelper.FormatCentsCsv(evt.PrecoCliente),
+                    participants,
+                    CsvExportHelper.FormatCentsCsv(finances.ParticipantIncomeCents + finances.AdditionalIncomeCents),
+                    CsvExportHelper.FormatCentsCsv(finances.TotalExpensesCents),
+                    CsvExportHelper.FormatCentsCsv(finances.NetBalanceCents)
+                ));
+            }
+
+            var csv = CsvExportService.BuildCsvDocument(rows);
+            var filePath = await CsvExportService.ExportToCsvAsync(csv, "Eventos", items.Count, "events");
+            
+            Snackbar.Add(string.Format(L["CsvExportedToPath"], filePath), Severity.Success);
+            CsvExportService.OpenExportDirectory(filePath);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to export events CSV");
+            Snackbar.Add(L["ExportFailed"], Severity.Error);
+        }
     }
 
     private class LancamentoDraft
     {
         public string? Nome { get; set; }
         public string? Detalhes { get; set; }
-        public decimal? ReceitaEuro { get; set; }
-        public decimal? DespesaEuro { get; set; }
+        public LancamentoType Tipo { get; set; } = LancamentoType.Revenue;
+        public decimal? AmountEuro { get; set; }
         public DateTime? DataLancamento { get; set; } = DateTime.Today;
     }
+
+    private enum LancamentoType
+    {
+        Revenue,
+        Expense
+    }
+
+    private async Task EnsurePersonsLoadedAsync()
+    {
+        if (!availablePersons.Any())
+        {
+            availablePersons = await PersonService.GetAllPersonsAsync();
+        }
+    }
+    private async Task<Person?> ResolveReceiptPersonAsync(AddLancamentoDialog.MovementData data, Person? defaultPerson = null)
+    {
+        if (data.ReceiptPersonId.HasValue)
+        {
+            return await PersonService.GetPersonByIdAsync(data.ReceiptPersonId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(data.ManualRecipientName))
+        {
+            var newPerson = new Person
+            {
+                NomeCompleto = data.ManualRecipientName!.Trim(),
+                Email = data.ManualRecipientEmail,
+                NIF = data.ManualRecipientTaxId,
+                Morada = data.ManualRecipientAddress,
+                Status = PersonStatus.Cliente,
+                CreatedUtc = DateTime.UtcNow,
+                DataAdesao = DateTime.Today
+            };
+
+            var created = await PersonService.AddPersonAsync(newPerson);
+            availablePersons.Add(created);
+            return created;
+        }
+
+        return defaultPerson;
+    }
+
+    private async Task GenerateIncomeReceiptAsync(EventoLancamento lancamento, Transaction transaction, Person receiptPerson, int amountCents, string reference, string place, DateTime issueDate)
+    {
+        var result = await ReceiptManager.CreateForExistingTransactionAsync(
+            receiptPerson,
+            amountCents,
+            reference,
+            place,
+            issueDate,
+            transaction.ID);
+
+        if (DbContext.Entry(lancamento).State == Microsoft.EntityFrameworkCore.EntityState.Detached)
+        {
+            DbContext.Attach(lancamento);
+        }
+        lancamento.ReceiptId = result.receipt.ID;
+        lancamento.ReceiptPersonId = receiptPerson.ID;
+
+        await DbContext.SaveChangesAsync();
+        await ViewModel.LoadLancamentosAsync(lancamento.EventoId);
+
+        lastReceiptPath = result.filePath;
+        lastDriveId = result.receipt.Attachment?.DriveFileId;
+        showOpenReceiptDialog = true;
+    }
+    private async Task ConfirmIncomeReceiptAsync()
+    {
+        if (incomeReceiptLancamento == null || incomeReceiptTransaction == null || currentEventForLancamento == null)
+        {
+            showIncomeReceiptDialog = false;
+            return;
+        }
+
+        try
+        {
+            isGeneratingReceipt = true;
+            StateHasChanged();
+
+            var data = new AddLancamentoDialog.MovementData
+            {
+                Type = AddLancamentoDialog.MovementType.Revenue,
+                Name = incomeReceiptLancamento.Nome,
+                AmountEuro = incomeReceiptTransaction.IncomeCents / 100m,
+                Date = incomeReceiptLancamento.DataLancamento,
+                GenerateReceipt = true,
+                ReceiptPersonId = incomeReceiptSelectedPerson?.ID,
+                ManualRecipientName = incomeReceiptManualName,
+                ManualRecipientEmail = incomeReceiptManualEmail,
+                ManualRecipientTaxId = incomeReceiptManualTaxId,
+                ManualRecipientAddress = incomeReceiptManualAddress
+            };
+
+            var person = await ResolveReceiptPersonAsync(data, incomeReceiptSelectedPerson);
+            if (person == null)
+            {
+                Snackbar.Add(L["ParticipantSelectionRequired"], Severity.Warning);
+                return;
+            }
+
+            var place = ClubProfileStore.Get().DefaultPlace;
+            await GenerateIncomeReceiptAsync(
+                incomeReceiptLancamento,
+                incomeReceiptTransaction,
+                person,
+                incomeReceiptTransaction.IncomeCents,
+                $"{currentEventForLancamento.NomeEvento} - {incomeReceiptLancamento.Nome}",
+                place,
+                incomeReceiptLancamento.DataLancamento);
+
+            await ViewModel.LoadEventTransactionsAsync(currentEventForLancamento.ID);
+            await ViewModel.LoadEventFinancesAsync(currentEventForLancamento.ID);
+            Snackbar.Add(L["ReceiptGenerated"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to generate receipt for income lancamento {LancamentoId}", incomeReceiptLancamento?.ID);
+            Snackbar.Add(L["UnexpectedError"], Severity.Error);
+        }
+        finally
+        {
+            isGeneratingReceipt = false;
+            showIncomeReceiptDialog = false;
+        }
+    }
 }
-
-

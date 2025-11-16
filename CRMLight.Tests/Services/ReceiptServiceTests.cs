@@ -1,4 +1,3 @@
-using CRMLight.Core.Data;
 using CRMLight.Core.Models;
 using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
@@ -15,15 +14,21 @@ public class ReceiptServiceTests
         await using var _ = conn;
 
         var repo = new GenericRepository<Receipt>(db);
-        var service = new ReceiptService(db, repo);
+        var service = new ReceiptService(db, repo, new TransactionService(db));
 
-        var socio = new Socio { NomeCompleto = "Tester" };
-        db.Socios.Add(socio);
+        var person = new Person { NomeCompleto = "Tester", Status = PersonStatus.Socio };
+        db.Persons.Add(person);
+        await db.SaveChangesAsync();
+
+        // Create receipts with attachments
+        var att1 = new Attachment { Type = AttachmentType.Receipt, FileName = "a.pdf", FilePath = "a.pdf", ContentType = "application/pdf" };
+        var att2 = new Attachment { Type = AttachmentType.Receipt, FileName = "b.pdf", FilePath = "b.pdf", ContentType = "application/pdf" };
+        db.Attachments.AddRange(att1, att2);
         await db.SaveChangesAsync();
 
         db.Receipts.AddRange(
-            new Receipt { SocioId = socio.ID, Number = "2025-0001", IssueDate = new DateTime(2025, 1, 10), AmountCents = 1000, Place = "X", FilePath = "a.pdf" },
-            new Receipt { SocioId = socio.ID, Number = "2025-0002", IssueDate = new DateTime(2025, 2, 11), AmountCents = 1000, Place = "X", FilePath = "b.pdf" }
+            new Receipt { PersonId = person.ID, Number = "2025-0001", IssueDate = new DateTime(2025, 1, 10), AmountCents = 1000, Place = "X", AttachmentId = att1.ID },
+            new Receipt { PersonId = person.ID, Number = "2025-0002", IssueDate = new DateTime(2025, 2, 11), AmountCents = 1000, Place = "X", AttachmentId = att2.ID }
         );
         await db.SaveChangesAsync();
 
@@ -38,13 +43,17 @@ public class ReceiptServiceTests
         await using var _ = conn;
 
         var repo = new GenericRepository<Receipt>(db);
-        var service = new ReceiptService(db, repo);
+        var service = new ReceiptService(db, repo, new TransactionService(db));
 
-        var socio = new Socio { NomeCompleto = "Tester" };
-        db.Socios.Add(socio);
+        var person = new Person { NomeCompleto = "Tester", Status = PersonStatus.Socio };
+        db.Persons.Add(person);
         await db.SaveChangesAsync();
 
-        db.Receipts.Add(new Receipt { SocioId = socio.ID, Number = "2024-0050", IssueDate = new DateTime(2024, 12, 31), AmountCents = 1000, Place = "X", FilePath = "a.pdf" });
+        var att = new Attachment { Type = AttachmentType.Receipt, FileName = "a.pdf", FilePath = "a.pdf", ContentType = "application/pdf" };
+        db.Attachments.Add(att);
+        await db.SaveChangesAsync();
+
+        db.Receipts.Add(new Receipt { PersonId = person.ID, Number = "2024-0050", IssueDate = new DateTime(2024, 12, 31), AmountCents = 1000, Place = "X", AttachmentId = att.ID });
         await db.SaveChangesAsync();
 
         var num = await service.GetNextReceiptNumberAsync(2025);

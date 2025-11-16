@@ -1,0 +1,397 @@
+@using Microsoft.Extensions.Localization
+@using CRMLight.Services.Files
+@using CRMLight.Core.Services
+@using Microsoft.Extensions.Logging
+
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+@inject FileAccessService FileAccessService
+@inject MudBlazor.ISnackbar Snackbar
+@inject ILogger<EventFinancialSummary> Logger
+
+@*
+    Event Financial Summary Component
+    Displays financial overview (stat cards) and movements table for an event.
+    Encapsulates the entire financial section with summary KPIs and detailed transaction list.
+*@
+
+<MudItem xs="12">
+    <SectionSubtitle>
+        <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="me-2" /> @L["EventFinances"]
+    </SectionSubtitle>
+    <MudDivider Class="mb-3" />
+
+    @{ 
+        var movements = ViewModel.GetLancamentosFor(EventoId);
+        var finances = ViewModel.GetFinancesFor(EventoId);
+    }
+
+    <!-- Financial Summary Cards -->
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="3">
+            <MoneyStatCard Icon="@Icons.Material.Filled.People"
+                           IconColor="Color.Success"
+                           ValueCents="finances.ParticipantIncomeCents"
+                           Label="@L["ParticipantIncome"]"
+                           IsLoading="false"
+                           ProgressColor="Color.Success"
+                           ProgressValue="40" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MoneyStatCard Icon="@Icons.Material.Filled.AttachMoney"
+                           IconColor="Color.Primary"
+                           ValueCents="finances.AdditionalIncomeCents"
+                           Label="@L["Entries"]"
+                           IsLoading="false"
+                           ProgressColor="Color.Primary"
+                           ProgressValue="55" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MoneyStatCard Icon="@Icons.Material.Filled.ReceiptLong"
+                           IconColor="Color.Warning"
+                           ValueCents="finances.TotalExpensesCents"
+                           Label="@L["Expenses"]"
+                           IsLoading="false"
+                           ProgressColor="Color.Warning"
+                           ProgressValue="45" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MoneyStatCard Icon="@(finances.NetBalanceCents >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
+                           IconColor="@(finances.NetBalanceCents >= 0 ? Color.Success : Color.Error)"
+                           ValueCents="finances.NetBalanceCents"
+                           Label="@L["Net"]"
+                           IsLoading="false"
+                           ProgressColor="@(finances.NetBalanceCents >= 0 ? Color.Success : Color.Error)"
+                           ProgressValue="75" />
+        </MudItem>
+    </MudGrid>
+
+    @* Financial Movements Section - Full width *@
+    <MudItem xs="12" Class="mt-4">
+        <EntityDetailSectionHeader Label="@L["Movements"]" Icon="@Icons.Material.Filled.Receipt" WrapInItem="false" />
+        
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OnAddMovementClick"
+                   Class="mb-3">
+            @L["AddMovement"]
+        </MudButton>
+
+        @{ 
+            var allTransactions = ViewModel.GetTransactionsFor(EventoId);
+        }
+
+        @if (allTransactions.Any())
+        {
+            <MudTable Items="@allTransactions" Dense="true" Hover="true" Class="mb-2">
+                <HeaderContent>
+                    <MudTh>@L["Date"]</MudTh>
+                    <MudTh>@L["Type"]</MudTh>
+                    <MudTh>@L["Description"]</MudTh>
+                    <MudTh>@L["Notes"]</MudTh>
+                    <MudTh Class="text-center">@L["Revenue"]</MudTh>
+                    <MudTh Class="text-center">@L["Expense"]</MudTh>
+                    <MudTh Class="text-center">@L["Actions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate Context="t">
+                    <MudTd>
+                        @t.Date.ToString("dd/MM/yyyy")
+                    </MudTd>
+                    <MudTd>
+                        @if (t.Type == "Participant")
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Icon="@Icons.Material.Filled.Person">
+                                @L["Participant"]
+                            </MudChip>
+                        }
+                        else if (t.Type == "Income")
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Icon="@Icons.Material.Filled.AttachMoney">
+                                @L["Entry"]
+                            </MudChip>
+                        }
+                        else if (t.Type == "Expense")
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Filled.ReceiptLong">
+                                @L["Expense"]
+                            </MudChip>
+                        }
+                    </MudTd>
+                    <MudTd>
+                        <MudText Class="fw-semibold">@t.Description</MudText>
+                        @if (t.IsVoided)
+                        {
+                            <StatusChip IsVoided="true" />
+                        }
+                    </MudTd>
+                    <MudTd>
+                        <MudText Typo="Typo.caption">@(string.IsNullOrWhiteSpace(t.Notes) ? "-" : t.Notes)</MudText>
+                    </MudTd>
+                    <MudTd Class="text-center">
+                        @if (t.IncomeCents > 0)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Success">
+                                @MoneyUtils.FormatEuro(t.IncomeCents)
+                            </MudChip>
+                        }
+                        else
+                        {
+                            <MudText>-</MudText>
+                        }
+                    </MudTd>
+                    <MudTd Class="text-center">
+                        @if (t.ExpenseCents > 0)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Error">
+                                @MoneyUtils.FormatEuro(t.ExpenseCents)
+                            </MudChip>
+                        }
+                        else
+                        {
+                            <MudText>-</MudText>
+                        }
+                    </MudTd>
+                    <MudTd>
+                        @if (t.Type == "Participant")
+                        {
+                            <MudStack Row="true" Spacing="1">
+                                @if (t.ReceiptId.HasValue && (t.HasAttachment || !string.IsNullOrWhiteSpace(t.DriveFileId)))
+                                {
+                                    <MudTooltip Text="@L["OpenReceipt"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="@(() => OpenReceiptFile(t))"
+                                                       Disabled="@(!CanOpenReceiptFile(t))" />
+                                    </MudTooltip>
+                                    <MudTooltip Text="@L["OpenInDrive"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cloud"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="@(() => OpenReceiptInDrive(t))"
+                                                       Disabled="@string.IsNullOrWhiteSpace(t.DriveFileId)" />
+                                    </MudTooltip>
+                                }
+                                @if (!t.ReceiptId.HasValue && !t.IsVoided && t.PersonId.HasValue && OnGenerateParticipantReceiptClick.HasDelegate)
+                                {
+                                    <MudTooltip Text="@L["GenerateReceipt"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.RequestPage"
+                                                       Size="Size.Small"
+                                                       Color="Color.Secondary"
+                                                       OnClick="@(() => OnGenerateParticipantReceiptClick.InvokeAsync(t.PersonId.Value))" />
+                                    </MudTooltip>
+                                }
+                                @if (!t.IsVoided && t.ParticipantId.HasValue && OnVoidParticipantClick.HasDelegate)
+                                {
+                                    <VoidButton Disabled="false" OnClick="@(() => OnVoidParticipantClick.InvokeAsync(t.ParticipantId!.Value))" />
+                                }
+                            </MudStack>
+                        }
+                        else if (t.Type == "Expense")
+                        {
+                            <MudStack Row="true" Spacing="1">
+                                @if (t.HasAttachment)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.FileOpen"
+                                                   Size="Size.Small"
+                                                   Color="Color.Primary"
+                                                   OnClick="@(() => OpenAttachment(t))"
+                                                   title="@L["Open"]" />
+                                }
+                                else if (t.LancamentoId.HasValue && OnAttachFileClick.HasDelegate)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.AttachFile"
+                                                   Size="Size.Small"
+                                                   Color="Color.Default"
+                                                   OnClick="@(() => OnAttachFileClick.InvokeAsync(t.LancamentoId.Value))"
+                                                   title="@L["AttachFile"]" />
+                                }
+                                @if (!t.IsVoided && t.LancamentoId.HasValue && OnVoidLancamentoClick.HasDelegate)
+                                {
+                                    <VoidButton Disabled="false" OnClick="@(() => OnVoidLancamentoClick.InvokeAsync(t.LancamentoId!.Value))" />
+                                }
+                            </MudStack>
+                        }
+                        else if (t.Type == "Income")
+                        {
+                            <MudStack Row="true" Spacing="1">
+                                @if (t.ReceiptId.HasValue && (t.HasAttachment || !string.IsNullOrWhiteSpace(t.DriveFileId)))
+                                {
+                                    <MudTooltip Text="@L["OpenReceipt"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="@(() => OpenReceiptFile(t))"
+                                                       Disabled="@(!CanOpenReceiptFile(t))" />
+                                    </MudTooltip>
+                                    <MudTooltip Text="@L["OpenInDrive"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cloud"
+                                                       Size="Size.Small"
+                                                       Color="Color.Primary"
+                                                       OnClick="@(() => OpenReceiptInDrive(t))"
+                                                       Disabled="@string.IsNullOrWhiteSpace(t.DriveFileId)" />
+                                    </MudTooltip>
+                                }
+                                else if (!t.IsVoided && t.LancamentoId.HasValue && OnGenerateIncomeReceiptClick.HasDelegate)
+                                {
+                                    <MudTooltip Text="@L["GenerateReceipt"]">
+                                        <MudIconButton Icon="@Icons.Material.Filled.RequestPage"
+                                                       Size="Size.Small"
+                                                       Color="Color.Secondary"
+                                                       OnClick="@(() => OnGenerateIncomeReceiptClick.InvokeAsync(t.LancamentoId!.Value))" />
+                                    </MudTooltip>
+                                }
+                                @if (!t.IsVoided && t.LancamentoId.HasValue && OnVoidLancamentoClick.HasDelegate)
+                                {
+                                    <VoidButton Disabled="false" OnClick="@(() => OnVoidLancamentoClick.InvokeAsync(t.LancamentoId!.Value))" />
+                                }
+                            </MudStack>
+                        }
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Info">
+                <MudText>@L["NoAdditionalMovementsYet"]</MudText>
+            </MudAlert>
+        }
+    </MudItem>
+</MudItem>
+
+@code {
+    /// <summary>
+    /// The ID of the event to display financial summary for.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public int EventoId { get; set; }
+
+    /// <summary>
+    /// The view model containing event financial data and transactions.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public EventosViewModel ViewModel { get; set; } = null!;
+
+    /// <summary>
+    /// Callback invoked when the "Add Movement" button is clicked.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnAddMovementClick { get; set; }
+
+    /// <summary>
+    /// Callback invoked when the "Attach File" button is clicked for a lancamento.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnAttachFileClick { get; set; }
+
+    /// <summary>
+    /// Callback invoked to generate a receipt for a participant (by PersonId) when none exists yet.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnGenerateParticipantReceiptClick { get; set; }
+
+    /// <summary>
+    /// Callback invoked to void a participant directly from the transactions table.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnVoidParticipantClick { get; set; }
+
+    /// <summary>
+    /// Callback invoked to void a lancamento (income/expense) from the transactions table.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnVoidLancamentoClick { get; set; }
+
+    /// <summary>
+    /// Callback to generate a receipt for an income lancamento.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnGenerateIncomeReceiptClick { get; set; }
+
+    private async Task OpenAttachment(EventTransactionDisplay transaction)
+    {
+        try
+        {
+            await FileAccessService.OpenFileAsync(
+                transaction.AttachmentPath,
+                transaction.DriveFileId,
+                $"Event expense attachment: {transaction.Description}");
+            Logger.LogInformation("Opened event expense attachment for transaction {TransactionId}", transaction.TransactionId);
+        }
+        catch (FileNotFoundException)
+        {
+            Snackbar.Add(L["FileNotFound"], MudBlazor.Severity.Warning);
+            Logger.LogWarning("Event expense attachment file not found: {FilePath}", transaction.AttachmentPath);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open event expense attachment: {FilePath}", transaction.AttachmentPath);
+            Snackbar.Add(L["UnexpectedError"], MudBlazor.Severity.Error);
+        }
+    }
+
+    private bool CanOpenReceiptFile(EventTransactionDisplay transaction)
+        => !string.IsNullOrWhiteSpace(transaction.AttachmentPath) && File.Exists(transaction.AttachmentPath);
+
+    private async Task OpenReceiptFile(EventTransactionDisplay transaction)
+    {
+        if (!CanOpenReceiptFile(transaction))
+        {
+            Logger.LogWarning("Cannot open receipt: file not found at {FilePath}", transaction.AttachmentPath);
+            Snackbar.Add(L["FileNotFound"], MudBlazor.Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            await FileAccessService.OpenFileAsync(
+                transaction.AttachmentPath,
+                transaction.DriveFileId,
+                $"Event participant receipt: {transaction.Description}");
+            Logger.LogInformation("Opened event participant receipt for transaction {TransactionId}", transaction.TransactionId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open receipt file: {FilePath}", transaction.AttachmentPath);
+            Snackbar.Add(L["UnexpectedError"], MudBlazor.Severity.Error);
+        }
+    }
+
+    private async Task OpenReceiptInDrive(EventTransactionDisplay transaction)
+    {
+        if (string.IsNullOrWhiteSpace(transaction.DriveFileId))
+        {
+            // Fallback: try to open local file if it exists
+            if (CanOpenReceiptFile(transaction))
+            {
+                await OpenReceiptFile(transaction);
+                return;
+            }
+
+            Logger.LogWarning("Cannot open receipt: no Drive file ID and local file not found");
+            Snackbar.Add(L["FileNotFound"], MudBlazor.Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            var url = $"https://drive.google.com/file/d/{transaction.DriveFileId}/view";
+            await Microsoft.Maui.ApplicationModel.Launcher.OpenAsync(url);
+            Logger.LogInformation("Opened event participant receipt in Drive for transaction {TransactionId}", transaction.TransactionId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to open receipt in Drive, trying local file");
+            // Fallback to local file
+            if (CanOpenReceiptFile(transaction))
+            {
+                await OpenReceiptFile(transaction);
+            }
+            else
+            {
+                Snackbar.Add(L["UnexpectedError"], MudBlazor.Severity.Error);
+            }
+        }
+    }
+}

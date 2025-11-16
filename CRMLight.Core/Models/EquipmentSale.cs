@@ -24,17 +24,32 @@ namespace CRMLight.Core.Models
 
         public string? Notes { get; set; }
 
-        // Buyer links (one of them may be set)
-        public int? SocioId { get; set; }
+        // Buyer link
 
-        public Socio? Socio { get; set; }
+        /// <summary>
+        /// Person who purchased this equipment.
+        /// </summary>
+        public int? PersonId { get; set; }
 
-        public int? ClienteId { get; set; }
-        public Cliente? Cliente { get; set; }
+        public Person? Person { get; set; }
 
         public int? EventoId { get; set; }
         public Evento? Evento { get; set; }
 
-        public List<EquipmentSaleAttributeValue> Attributes { get; set; } = [];
+        // Voiding support
+        public bool IsVoided { get; set; }
+
+        public string? VoidedReason { get; set; }
+        public DateTime? VoidedAt { get; set; }
+
+        // Link to the transaction record
+        public int? TransactionId { get; set; }
+
+        public Transaction? Transaction { get; set; }
+
+        // Receipt support (optional - for tracking if a receipt was generated)
+        public int? ReceiptId { get; set; }
+
+        public Receipt? Receipt { get; set; }
     }
 }

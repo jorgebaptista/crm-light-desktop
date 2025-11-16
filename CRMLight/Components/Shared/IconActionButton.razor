@@ -1,0 +1,74 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+@if (TooltipText != null)
+{
+    <MudTooltip Text="@TooltipText" Placement="@TooltipPlacement">
+        <MudIconButton Icon="@Icon"
+                       Color="@Color"
+                       Size="@Size"
+                       Disabled="@Disabled"
+                       OnClick="@OnClick"
+                       Class="@Class"
+                       title="@TooltipText" />
+    </MudTooltip>
+}
+else
+{
+    <MudIconButton Icon="@Icon"
+                   Color="@Color"
+                   Size="@Size"
+                   Disabled="@Disabled"
+                   OnClick="@OnClick"
+                   Class="@Class" />
+}
+
+@code {
+    /// <summary>
+    /// The Material icon to display
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Icon { get; set; } = default!;
+
+    /// <summary>
+    /// The color of the button
+    /// </summary>
+    [Parameter]
+    public Color Color { get; set; } = Color.Default;
+
+    /// <summary>
+    /// The size of the button
+    /// </summary>
+    [Parameter]
+    public Size Size { get; set; } = Size.Small;
+
+    /// <summary>
+    /// Whether the button is disabled
+    /// </summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>
+    /// The click handler
+    /// </summary>
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    /// <summary>
+    /// Additional CSS classes
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// Tooltip text (can be literal string or localization key)
+    /// If null, no tooltip is shown
+    /// </summary>
+    [Parameter]
+    public string? TooltipText { get; set; }
+
+    /// <summary>
+    /// Tooltip placement
+    /// </summary>
+    [Parameter]
+    public Placement TooltipPlacement { get; set; } = Placement.Bottom;
+}

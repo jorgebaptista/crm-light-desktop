@@ -1,0 +1,15 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudChip T="string" Size="Size.Small" Color="@GetColor()">@GetLabel()</MudChip>
+
+@code {
+    /// <summary>
+    /// Whether the entity is voided (true) or active (false).
+    /// </summary>
+    [Parameter, EditorRequired]
+    public bool IsVoided { get; set; }
+
+    private Color GetColor() => IsVoided ? Color.Error : Color.Success;
+
+    private string GetLabel() => IsVoided ? L["Voided"] : L["Active"];
+}

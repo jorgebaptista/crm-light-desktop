@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace CRMLight.Core.ViewModels;
 
-public class EquipmentViewModel(EquipmentService equipmentService, SocioService socioService, ClienteService clienteService, EventoService eventoService) : INotifyPropertyChanged
+public class EquipmentViewModel(EquipmentService equipmentService, PersonService personService, EventoService eventoService) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -12,24 +12,20 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     public List<EquipmentSale> Sales { get; private set; } = [];
     public List<EquipmentStockEntry> StockEntries { get; private set; } = [];
 
-    public List<string> AttributeDefinitions { get; private set; } = [];
-    public List<Socio> Socios { get; private set; } = [];
-    public List<Cliente> Clientes { get; private set; } = [];
+    public List<Person> Persons { get; private set; } = [];
     public List<Evento> Eventos { get; private set; } = [];
 
     private int _currentItemId;
     private Dictionary<int, int> _soldByItem = [];
     private Dictionary<int, int> _stockByItem = [];
+    private Dictionary<int, EquipmentFinancialSnapshot> _financialsByItem = [];
 
     public async Task LoadAsync()
     {
         Items = await equipmentService.GetAllItemsAsync();
-        AttributeDefinitions = await equipmentService.GetAttributeDefinitionsAsync();
-        Socios = await socioService.GetAllSociosAsync();
-        Clientes = await clienteService.GetAllClientesAsync();
+        Persons = await personService.GetAllAsync();
         Eventos = await eventoService.GetAllEventosAsync();
-        _soldByItem = await equipmentService.GetSoldByItemAsync();
-        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
+        await RefreshAggregatesAsync();
         NotifyAll();
     }
 
@@ -43,7 +39,10 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
         OnPropertyChanged(nameof(TotalSold));
         OnPropertyChanged(nameof(StockLeft));
         OnPropertyChanged(nameof(TotalRevenueCents));
-        OnPropertyChanged(nameof(AttributeTotals));
+        OnPropertyChanged(nameof(TotalPurchaseCostCents));
+        OnPropertyChanged(nameof(NetResultCents));
+        OnPropertyChanged(nameof(TotalStockAdded));
+        OnPropertyChanged(nameof(StockAdjustmentDelta));
     }
 
     public async Task<EquipmentItem> AddItemAsync(EquipmentItem item)
@@ -66,61 +65,48 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
         await LoadAsync();
     }
 
-    public int TotalSold => Sales.Sum(s => s.Quantity);
+    private IEnumerable<EquipmentSale> ActiveSales => Sales.Where(s => !s.IsVoided);
+
+    private IEnumerable<EquipmentStockEntry> ActiveStockEntries => StockEntries.Where(e => !e.IsVoided);
+
+    public int TotalSold => ActiveSales.Sum(s => s.Quantity);
 
     public int StockLeft
     {
         get
         {
-            var totalStock = StockEntries.Sum(e => e.QuantityChange);
+            var totalStock = ActiveStockEntries.Sum(e => e.QuantityChange);
             return totalStock - TotalSold;
         }
     }
 
-    public int TotalRevenueCents => Sales.Sum(s => s.Quantity * s.UnitPriceCents);
+    public int TotalRevenueCents => ActiveSales.Sum(s => s.Quantity * s.UnitPriceCents);
 
-    public Dictionary<string, Dictionary<string, int>> AttributeTotals
-    {
-        get
-        {
-            var dict = new Dictionary<string, Dictionary<string, int>>();
-            foreach (var sale in Sales)
-            {
-                foreach (var attr in sale.Attributes)
-                {
-                    var defName = attr.Definition.Name;
-                    if (!dict.TryGetValue(defName, out var inner))
-                    {
-                        inner = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                        dict[defName] = inner;
-                    }
-                    if (!inner.ContainsKey(attr.Value)) inner[attr.Value] = 0;
-                    inner[attr.Value] += sale.Quantity;
-                }
-            }
-            return dict;
-        }
-    }
+    public int TotalPurchaseCostCents => ActiveStockEntries
+        .Where(e => e.QuantityChange > 0)
+        .Sum(e => e.CostCents);
 
-    public async Task EnsureDefinitionExistsAsync(string? name) => await equipmentService.EnsureAttributeDefinitionExistsAsync(name);
+    public int NetResultCents => TotalRevenueCents - TotalPurchaseCostCents;
 
-    public async Task<List<string>> GetValueSuggestionsAsync(string definitionName) => await equipmentService.GetAttributeValueSuggestionsAsync(_currentItemId, definitionName);
+    public int TotalStockAdded => ActiveStockEntries
+        .Where(e => e.QuantityChange > 0)
+        .Sum(e => e.QuantityChange);
 
-    public async Task AddSaleAsync(EquipmentSale sale, List<(string Name, string Value)> attributes)
+    public int StockAdjustmentDelta => ActiveStockEntries
+        .Where(e => e.QuantityChange < 0)
+        .Sum(e => e.QuantityChange);
+
+    public async Task AddSaleAsync(EquipmentSale sale)
     {
         sale.ItemId = _currentItemId;
-        await equipmentService.AddSaleAsync(sale, attributes);
+        await equipmentService.AddSaleAsync(sale);
         await LoadSalesAsync(_currentItemId);
-        // refresh aggregates used by list view
-        _soldByItem = await equipmentService.GetSoldByItemAsync();
-        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
-        // Update defs in case new was added
-        AttributeDefinitions = await equipmentService.GetAttributeDefinitionsAsync();
-        OnPropertyChanged(nameof(AttributeDefinitions));
+        await RefreshAggregatesAsync();
         OnPropertyChanged(nameof(TotalSold));
         OnPropertyChanged(nameof(StockLeft));
         OnPropertyChanged(nameof(TotalRevenueCents));
-        OnPropertyChanged(nameof(AttributeTotals));
+        OnPropertyChanged(nameof(TotalPurchaseCostCents));
+        OnPropertyChanged(nameof(NetResultCents));
         NotifyAll();
     }
 
@@ -128,36 +114,76 @@ public class EquipmentViewModel(EquipmentService equipmentService, SocioService 
     {
         await equipmentService.DeleteSaleAsync(saleId);
         await LoadSalesAsync(_currentItemId);
-        // refresh aggregates used by list view
-        _soldByItem = await equipmentService.GetSoldByItemAsync();
-        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
+        await RefreshAggregatesAsync();
         NotifyAll();
     }
 
-    public async Task AddStockAsync(int itemId, int quantity, string? notes)
+    public async Task<EquipmentStockEntry> AddStockAsync(
+        int itemId,
+        int quantity,
+        string? notes,
+        int costCents,
+        bool skipAttachment,
+        string? noAttachmentReason,
+        DateTime? when = null)
     {
-        await equipmentService.AddStockEntryAsync(itemId, quantity, notes);
+        var entry = await equipmentService.AddStockEntryAsync(
+            itemId,
+            quantity,
+            notes,
+            costCents,
+            skipAttachment ? noAttachmentReason : null,
+            when);
         await LoadSalesAsync(itemId);
-        // refresh aggregates
-        _soldByItem = await equipmentService.GetSoldByItemAsync();
-        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
+        await RefreshAggregatesAsync();
         NotifyAll();
+        return entry;
+    }
+
+    public async Task VoidStockEntryAsync(int entryId, string reason)
+    {
+        await equipmentService.VoidStockEntryAsync(entryId, reason);
+        await LoadSalesAsync(_currentItemId);
+        await RefreshAggregatesAsync();
+        NotifyAll();
+    }
+
+    public async Task VoidSaleAsync(int saleId, string reason)
+    {
+        await equipmentService.VoidSaleAsync(saleId, reason);
+        await LoadSalesAsync(_currentItemId);
+        await RefreshAggregatesAsync();
+        NotifyAll();
+    }
+
+    public async Task UpdateSaleReceiptAsync(int saleId, int receiptId)
+    {
+        await equipmentService.UpdateSaleReceiptAsync(saleId, receiptId);
+        await LoadSalesAsync(_currentItemId);
     }
 
     public int GetStockLeftForItem(int itemId)
     {
-        _soldByItem.TryGetValue(itemId, out var sold);
-        _stockByItem.TryGetValue(itemId, out var stock);
-        return stock - sold;
+        return GetFinancialsForItem(itemId).StockOnHand;
     }
+
+    public EquipmentFinancialSnapshot GetFinancialsForItem(int itemId)
+        => _financialsByItem.TryGetValue(itemId, out var snapshot)
+            ? snapshot
+            : EquipmentFinancialSnapshot.Empty(itemId);
 
     private void NotifyAll()
     {
         OnPropertyChanged(nameof(Items));
-        OnPropertyChanged(nameof(AttributeDefinitions));
-        OnPropertyChanged(nameof(Socios));
-        OnPropertyChanged(nameof(Clientes));
+        OnPropertyChanged(nameof(Persons));
         OnPropertyChanged(nameof(Eventos));
+    }
+
+    private async Task RefreshAggregatesAsync()
+    {
+        _soldByItem = await equipmentService.GetSoldByItemAsync();
+        _stockByItem = await equipmentService.GetStockTotalByItemAsync();
+        _financialsByItem = await equipmentService.GetFinancialSnapshotByItemAsync();
     }
 
     protected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)

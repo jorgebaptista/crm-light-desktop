@@ -1,0 +1,280 @@
+@using Microsoft.Extensions.Localization
+@using CRMLight.Core.Models
+@using CRMLight.Core.Utils
+@using MudBlazor
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["RecordSale"]</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            <MudTextField T="string"
+                          Label="@L["Item"]"
+                          Value="@Item?.Name"
+                          ReadOnly="true"
+                          Variant="Variant.Outlined"
+                          dense />
+
+            <MudGrid Spacing="2">
+                <MudItem xs="6">
+                    <MudNumericField T="int"
+                                     @bind-Value="Quantity"
+                                     Label="@L["Quantity"]"
+                                     Variant="Variant.Outlined"
+                                     dense
+                                     Min="1"
+                                     Required="true" />
+                </MudItem>
+                <MudItem xs="6">
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="UnitPriceEuro"
+                                     Label="@L["UnitPrice"]"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="€"
+                                     Variant="Variant.Outlined"
+                                     dense
+                                     Min="0"
+                                     Disabled="@(!AllowPriceOverride)" />
+                </MudItem>
+            </MudGrid>
+
+            <MudSelect T="string"
+                       @bind-Value="BuyerType"
+                       Label="@L["BuyerType"]"
+                       Variant="Variant.Outlined"
+                       dense
+                       Required="true">
+                <MudSelectItem Value="@("socio")">@L["Member"]</MudSelectItem>
+                <MudSelectItem Value="@("cliente")">@L["Client"]</MudSelectItem>
+            </MudSelect>
+
+            <MudCheckBox T="bool"
+                         @bind-Value="AllowPriceOverride"
+                         Color="Color.Primary">
+                @L["AllowPriceOverride"]
+            </MudCheckBox>
+
+            <MudAutocomplete T="Person"
+                             Label="@(BuyerType == "socio" ? L["Member"] : L["Client"])"
+                             @bind-Value="SelectedPerson"
+                             SearchFunc="SearchPersons"
+                             ToStringFunc="@(p => p?.NomeCompleto ?? "")"
+                             dense
+                             Variant="Variant.Outlined"
+                             Clearable="true"
+                             Required="true">
+                <ItemTemplate Context="person">
+                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                        <MudText Typo="Typo.body2">@person.NomeCompleto</MudText>
+                        <QuotaOverdueBadge Person="person" />
+                    </MudStack>
+                    <MudText Typo="Typo.caption" Class="text-muted">ID: @person.ID</MudText>
+                </ItemTemplate>
+            </MudAutocomplete>
+
+            <MudAutocomplete T="Evento"
+                             Label="@L["Event"]"
+                             @bind-Value="SelectedEvento"
+                             SearchFunc="SearchEventos"
+                             ToStringFunc="@(e => e?.TipoEvento ?? "")"
+                             dense
+                             Variant="Variant.Outlined"
+                             Clearable="true"
+                             Helpertext="@L["Optional"]">
+                <ItemTemplate Context="evento">
+                    <MudText Typo="Typo.body2">@evento.TipoEvento</MudText>
+                    <MudText Typo="Typo.caption" Class="text-muted">@evento.DataEvento.ToString("dd/MM/yyyy")</MudText>
+                </ItemTemplate>
+            </MudAutocomplete>
+
+            <MudTextField T="string"
+                          @bind-Value="Notes"
+                          Label="@L["Notes"]"
+                          Variant="Variant.Outlined"
+                          dense
+                          Lines="2" />
+
+            <MudDivider />
+
+            <MudCheckBox @bind-Value="GenerateReceipt"
+                         Color="Color.Primary"
+                         dense>
+                @L["GenerateReceipt"]
+            </MudCheckBox>
+
+            @if (TotalPriceCents > 0)
+            {
+                <MudAlert Severity="Severity.Info" dense>
+                    @L["Total"]: @MoneyUtils.FormatEuro(TotalPriceCents)
+                </MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Disabled="IsBusy">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   OnClick="OnConfirmClick"
+                   Disabled="IsBusy || !IsValidSale">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Size="MudBlazor.Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                @L["RecordSale"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public EquipmentItem? Item { get; set; }
+    [Parameter] public List<Person> AvailablePersons { get; set; } = new();
+    [Parameter] public List<Evento> AvailableEventos { get; set; } = new();
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback<SaleData> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private int Quantity { get; set; } = 1;
+    private decimal? UnitPriceEuro { get; set; }
+    private string buyerType = "socio";
+    private string BuyerType
+    {
+        get => buyerType;
+        set
+        {
+            if (buyerType == value) return;
+            buyerType = value;
+            if (!AllowPriceOverride)
+            {
+                UnitPriceEuro = GetDefaultUnitPrice();
+            }
+        }
+    }
+    private Person? SelectedPerson { get; set; }
+    private Evento? SelectedEvento { get; set; }
+    private string? Notes { get; set; }
+    private bool GenerateReceipt { get; set; } = false;
+    private bool allowPriceOverride;
+    private bool AllowPriceOverride
+    {
+        get => allowPriceOverride;
+        set
+        {
+            if (allowPriceOverride == value) return;
+            allowPriceOverride = value;
+            if (!value)
+            {
+                UnitPriceEuro = GetDefaultUnitPrice();
+            }
+        }
+    }
+
+    private int TotalPriceCents => UnitPriceEuro.HasValue 
+        ? (int)(UnitPriceEuro.Value * 100 * Quantity)
+        : 0;
+
+    private bool IsValidSale => 
+        Quantity > 0 &&
+        SelectedPerson != null;
+
+    private Task<IEnumerable<Person>> SearchPersons(string value, CancellationToken token)
+    {
+        // Filter by status based on buyer type
+        var filtered = AvailablePersons.Where(p => 
+            BuyerType == "socio" 
+                ? p.Status == PersonStatus.Socio 
+                : (p.Status == PersonStatus.Cliente || p.Status == PersonStatus.Inactive));
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            filtered = filtered.Where(p => 
+                p.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                p.ID.ToString().Contains(value));
+        }
+        
+        return Task.FromResult(filtered.AsEnumerable());
+    }
+
+    private Task<IEnumerable<Evento>> SearchEventos(string value, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return Task.FromResult(AvailableEventos.AsEnumerable());
+
+        var filtered = AvailableEventos
+            .Where(e => e.TipoEvento.Contains(value, StringComparison.OrdinalIgnoreCase) ||
+                       e.NomeEvento.Contains(value, StringComparison.OrdinalIgnoreCase))
+            .AsEnumerable();
+        
+        return Task.FromResult(filtered);
+    }
+
+    private async Task OnConfirmClick()
+    {
+        if (!IsValidSale) return;
+
+        var saleData = new SaleData
+        {
+            Quantity = Quantity,
+            UnitPriceCents = UnitPriceEuro.HasValue ? (int)(UnitPriceEuro.Value * 100) : 0,
+            BuyerType = BuyerType,
+            Person = SelectedPerson,
+            Evento = SelectedEvento,
+            Notes = Notes,
+            GenerateReceipt = GenerateReceipt
+        };
+
+        await OnConfirm.InvokeAsync(saleData);
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Reset form when dialog opens
+        if (Visible)
+        {
+            Quantity = 1;
+            UnitPriceEuro = null;
+            BuyerType = "socio";
+            SelectedPerson = null;
+            SelectedEvento = null;
+            Notes = null;
+            GenerateReceipt = false;
+            AllowPriceOverride = false;
+
+            UnitPriceEuro = GetDefaultUnitPrice();
+        }
+    }
+
+    private decimal? GetDefaultUnitPrice()
+    {
+        if (Item == null) return null;
+        decimal? socio = Item.PriceSocioCents.HasValue ? Item.PriceSocioCents.Value / 100m : null;
+        decimal? cliente = Item.PriceClienteCents.HasValue ? Item.PriceClienteCents.Value / 100m : null;
+        decimal? fallback = Item.DefaultPriceCents.HasValue ? Item.DefaultPriceCents.Value / 100m : null;
+
+        return BuyerType == "socio"
+            ? socio ?? cliente ?? fallback
+            : cliente ?? socio ?? fallback;
+    }
+
+    public class SaleData
+    {
+        public int Quantity { get; set; }
+        public int UnitPriceCents { get; set; }
+        public string BuyerType { get; set; } = "socio";
+        public Person? Person { get; set; }
+        public Evento? Evento { get; set; }
+        public string? Notes { get; set; }
+        public bool GenerateReceipt { get; set; }
+    }
+}

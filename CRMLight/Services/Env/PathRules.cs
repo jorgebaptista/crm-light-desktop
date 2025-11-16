@@ -46,4 +46,3 @@ public class PathRules(IDatabasePathProvider dbPathProvider)
         return dir;
     }
 }
-

@@ -1,0 +1,14 @@
+@using CRMLight.Core.Models
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+@if (Person is not null && (Person.Status == PersonStatus.Inactive || Person.IsQuotaOverdue))
+{
+    <MudTooltip Text="@L["QuotaOverdueTooltip"]">
+        <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Color="Color.Warning" Size="Size.Small" Class="ms-1" />
+    </MudTooltip>
+}
+
+@code {
+    [Parameter] public Person? Person { get; set; }
+}
+

@@ -6,9 +6,14 @@
     <DialogContent>
         <SectionSubtitle Typo="Typo.h6">@Title</SectionSubtitle>
         <MudStack Spacing="3">
+            @if (!string.IsNullOrWhiteSpace(Subtitle))
+            {
+                <MudText Typo="Typo.body2">@Subtitle</MudText>
+            }
+            
             @if (!string.IsNullOrWhiteSpace(WarningMessage))
             {
-                <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined">
+                <MudAlert Severity="Severity.Warning" dense Variant="Variant.Outlined">
                     <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Small" Class="me-1" />
                     @WarningMessage
                 </MudAlert>
@@ -98,6 +103,7 @@
     [Parameter] public bool Visible { get; set; }
     [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
     [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
     [Parameter] public string ConfirmButtonText { get; set; } = string.Empty;
     [Parameter] public string? WarningMessage { get; set; }
     

@@ -1,4 +1,6 @@
-﻿using CRMLight.Core.Services;
+﻿using CRMLight.Core.Configuration;
+using CRMLight.Core.Services;
+using CRMLight.Core.Utils;
 using CRMLight.Services.GoogleDrive;
 using Microsoft.Extensions.Logging;
 using System.IO.Compression;
@@ -109,8 +111,14 @@ public class LogExportService
 
     private static async Task AddFileToArchiveWithRetryAsync(ZipArchive archive, string sourcePath, string entryName)
     {
-        const int maxAttempts = 20;
-        const int baseDelayMs = 50;
+        // Use custom retry config for file operations with shorter delays (files typically lock briefly)
+        var retryConfig = new RetryConfiguration
+        {
+            MaxAttempts = 20,
+            BaseDelayMs = 50,
+            MaxDelayMs = 2000 // Cap at 2 seconds for file locks
+        };
+
         var attempts = 0;
 
         while (true)
@@ -123,10 +131,10 @@ public class LogExportService
                 await src.CopyToAsync(entryStream);
                 return;
             }
-            catch (IOException) when (attempts < maxAttempts)
+            catch (IOException) when (attempts < retryConfig.MaxAttempts)
             {
                 attempts++;
-                await Task.Delay(baseDelayMs * attempts);
+                await Task.Delay(retryConfig.GetDelay(attempts));
                 continue;
             }
         }
@@ -155,7 +163,6 @@ public class LogExportService
             var state = stateStore.Load();
             sb.AppendLine();
             sb.AppendLine("CloudBackupState (sanitized):");
-            static string Mask(string? s) => string.IsNullOrEmpty(s) ? "" : (s.Length <= 6 ? new string('*', s.Length) : new string('*', s.Length - 4) + s[^4..]);
             sb.AppendLine($"  FileName: {state.FileName}");
             sb.AppendLine($"  FileLocation: {state.FileLocation}");
             sb.AppendLine($"  CheckRemoteOnStartup: {state.CheckRemoteOnStartup}");
@@ -164,8 +171,8 @@ public class LogExportService
             sb.AppendLine($"  HasPendingChanges: {state.HasPendingChanges}");
             sb.AppendLine($"  ConsecutiveFailures: {state.ConsecutiveFailures}");
             sb.AppendLine($"  LastError: {state.LastError}");
-            sb.AppendLine($"  LastRemoteMd5: {Mask(state.LastRemoteMd5)}");
-            sb.AppendLine($"  FileId: {Mask(state.FileId)}");
+            sb.AppendLine($"  LastRemoteMd5: {DataMasking.MaskSensitive(state.LastRemoteMd5)}");
+            sb.AppendLine($"  FileId: {DataMasking.MaskSensitive(state.FileId)}");
         }
         catch { }
 

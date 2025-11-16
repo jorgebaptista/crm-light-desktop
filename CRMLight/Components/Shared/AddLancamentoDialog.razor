@@ -1,0 +1,394 @@
+@using Microsoft.Extensions.Localization
+@using CRMLight.Core.Models
+@using CRMLight.Core.Utils
+@using CRMLight.Components.Shared
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Threading
+@using System.Linq
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudDialog @bind-Visible="Visible">
+    <DialogContent>
+        <SectionSubtitle Typo="Typo.h6">@L["AddMovement"]</SectionSubtitle>
+        
+        <MudStack Spacing="3" Class="mt-4">
+            <MudRadioGroup @bind-Value="Type" T="MovementType">
+                <MudRadio Value="MovementType.Revenue" Color="Color.Success">
+                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Size="MudBlazor.Size.Small" />
+                        <MudText>@L["Revenue"]</MudText>
+                    </MudStack>
+                </MudRadio>
+                <MudRadio Value="MovementType.Expense" Color="Color.Error">
+                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.TrendingDown" Size="MudBlazor.Size.Small" />
+                        <MudText>@L["Expense"]</MudText>
+                    </MudStack>
+                </MudRadio>
+            </MudRadioGroup>
+
+            <MudTextField T="string"
+                          @bind-Value="Name"
+                          Label="@L["Name"]"
+                          Variant="Variant.Outlined"
+                          Required="true"
+                          Immediate="true" />
+
+            <MudNumericField T="decimal?"
+                             @bind-Value="AmountEuro"
+                             Label="@L["Amount"]"
+                             Variant="Variant.Outlined"
+                             Min="0.01m"
+                             Step="0.01m"
+                             Format="F2"
+                             Adornment="Adornment.Start"
+                             AdornmentText="€"
+                             Required="true"
+                             Immediate="true" />
+
+            <MudTextField T="string"
+                          @bind-Value="Details"
+                          Label="@L["Details"]"
+                          Variant="Variant.Outlined"
+                          Lines="2"
+                          Placeholder="@L["OptionalDetails"]" />
+
+            <MudDatePicker @bind-Date="Date"
+                           Label="@L["Date"]"
+                           Variant="Variant.Outlined"
+                           Required="true" />
+
+            <MudDivider />
+
+            @if (Type == MovementType.Expense)
+            {
+                <MudText Typo="Typo.subtitle2" Class="fw-semibold">
+                    <MudIcon Icon="@Icons.Material.Filled.AttachFile" Size="MudBlazor.Size.Small" Class="mr-1" />
+                    @L["AttachmentRequired"]
+                </MudText>
+
+                <MudCheckBox @bind-Value="SkipAttachment"
+                             Label="@L["WillSkipAttachment"]"
+                             Color="Color.Primary" />
+
+                @if (SkipAttachment)
+                {
+                    <MudTextField T="string"
+                                  @bind-Value="NoAttachmentReason"
+                                  Label="@L["NoAttachmentReason"]"
+                                  Variant="Variant.Outlined"
+                                  Lines="2"
+                                  Required="true"
+                                  RequiredError="@L["AttachmentOrReasonRequired"]"
+                                  Placeholder="@L["NoAttachmentReasonPlaceholder"]"
+                                  Immediate="true" />
+                }
+                else
+                {
+                    <MudFileUpload T="IBrowserFile"
+                                   Accept=".pdf,.jpg,.jpeg,.png"
+                                   FilesChanged="OnFileSelected"
+                                   MaximumFileCount="1">
+                        <ActivatorContent>
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.AttachFile"
+                                       Disabled="IsBusy">
+                                @(SelectedFile != null ? SelectedFile.Name : L["SelectFile"])
+                            </MudButton>
+                        </ActivatorContent>
+                    </MudFileUpload>
+
+                    @if (SelectedFile != null)
+                    {
+                        <MudChip T="string"
+                                 Icon="@Icons.Material.Filled.Description"
+                                 Color="Color.Primary"
+                                 OnClose="RemoveFile">
+                            @SelectedFile.Name (@FormatFileSize(SelectedFile.Size))
+                        </MudChip>
+                    }
+                }
+
+                @if (!string.IsNullOrEmpty(ErrorMessage))
+                {
+                    <MudAlert Severity="Severity.Error" dense>@ErrorMessage</MudAlert>
+                }
+            }
+
+            @if (Type == MovementType.Revenue)
+            {
+                <MudSwitch @bind-Value="GenerateReceipt" 
+                           Color="Color.Primary"
+                           Label="@L["GenerateReceipt"]" />
+
+                @if (GenerateReceipt)
+                {
+                    <MudText Typo="Typo.subtitle2" Class="mt-2 fw-semibold">
+                        @L["ReceiptRecipient"]
+                    </MudText>
+
+                    <MudAutocomplete T="Person"
+                                     @bind-Value="selectedReceiptPerson"
+                                     ToStringFunc="@(p => p?.NomeCompleto ?? string.Empty)"
+                                     SearchFunc="SearchPersons"
+                                     Label="@L["SelectParticipant"]"
+                                     Variant="Variant.Outlined"
+                                     Dense="true"
+                                     CoerceText="true"
+                                     ResetValueOnEmptyText="true" />
+
+                    <MudDivider Class="my-2" />
+
+                    <MudText Typo="Typo.caption">@L["OrEnterManualRecipient"]</MudText>
+
+                    <MudTextField T="string"
+                                  @bind-Value="manualRecipientName"
+                                  Label="@L["ManualRecipientName"]"
+                                  Variant="Variant.Outlined" />
+
+                    <MudTextField T="string"
+                                  @bind-Value="manualRecipientTaxId"
+                                  Label="@L["TaxNumber"]"
+                                  Variant="Variant.Outlined" />
+
+                    <MudTextField T="string"
+                                  @bind-Value="manualRecipientEmail"
+                                  Label="@L["Email"]"
+                                  Variant="Variant.Outlined" />
+
+                    <MudTextField T="string"
+                                  @bind-Value="manualRecipientAddress"
+                                  Label="@L["Address"]"
+                                  Variant="Variant.Outlined"
+                                  Lines="2" />
+                }
+            }
+
+            @if (AmountEuro.HasValue && AmountEuro.Value > 0)
+            {
+                <MudAlert Severity="@(Type == MovementType.Revenue ? Severity.Success : Severity.Warning)" dense>
+                    @if (Type == MovementType.Revenue)
+                    {
+                        <text>@L["AddingRevenue"]: +€@AmountEuro.Value.ToString("F2")</text>
+                    }
+                    else
+                    {
+                        <text>@L["AddingExpense"]: -€@AmountEuro.Value.ToString("F2")</text>
+                    }
+                </MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="OnCancelClick" Disabled="IsBusy">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   OnClick="OnConfirmClick"
+                   Disabled="IsBusy || !IsValid">
+            @if (IsBusy)
+            {
+                <MudProgressCircular Size="MudBlazor.Size.Small" Indeterminate="true" />
+            }
+            else
+            {
+                @L["Add"]
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    [Parameter]
+    public Evento? Evento { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback<MovementData> OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    [Parameter]
+    public IEnumerable<Person>? Persons { get; set; }
+
+    private MovementType Type { get; set; } = MovementType.Revenue;
+    private string? Name { get; set; }
+    private decimal? AmountEuro { get; set; }
+    private string? Details { get; set; }
+    private DateTime? Date { get; set; } = DateTime.Today;
+    private bool generateReceipt;
+    private bool GenerateReceipt
+    {
+        get => generateReceipt;
+        set
+        {
+            if (generateReceipt == value) return;
+            generateReceipt = value;
+            if (!generateReceipt)
+            {
+                selectedReceiptPerson = null;
+                manualRecipientName = null;
+                manualRecipientEmail = null;
+                manualRecipientTaxId = null;
+                manualRecipientAddress = null;
+            }
+        }
+    }
+    private Person? selectedReceiptPerson;
+    private string? manualRecipientName;
+    private string? manualRecipientEmail;
+    private string? manualRecipientTaxId;
+    private string? manualRecipientAddress;
+    private IBrowserFile? SelectedFile { get; set; }
+    private string? ErrorMessage { get; set; }
+    private bool SkipAttachment { get; set; }
+    private string? NoAttachmentReason { get; set; }
+
+    private bool IsValid
+    {
+        get
+        {
+            var basicValid = !string.IsNullOrWhiteSpace(Name) && AmountEuro.HasValue && AmountEuro.Value > 0 && Date.HasValue;
+            
+            if (Type == MovementType.Expense)
+            {
+                // For expenses, require either a file OR a skip reason
+                if (SkipAttachment)
+                {
+                    return basicValid && !string.IsNullOrWhiteSpace(NoAttachmentReason);
+                }
+                else
+                {
+                    return basicValid && SelectedFile != null;
+                }
+            }
+
+            if (Type == MovementType.Revenue && GenerateReceipt)
+            {
+                var hasPerson = selectedReceiptPerson != null || !string.IsNullOrWhiteSpace(manualRecipientName);
+                return basicValid && hasPerson;
+            }
+
+            return basicValid;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Visible)
+        {
+            // Reset form when dialog opens
+            Type = MovementType.Revenue;
+            Name = null;
+            AmountEuro = null;
+            Details = null;
+            Date = DateTime.Today;
+            GenerateReceipt = false;
+            selectedReceiptPerson = null;
+            manualRecipientName = null;
+            manualRecipientEmail = null;
+            manualRecipientTaxId = null;
+            manualRecipientAddress = null;
+            SelectedFile = null;
+            ErrorMessage = null;
+            SkipAttachment = false;
+            NoAttachmentReason = null;
+        }
+    }
+
+    private void OnFileSelected(IBrowserFile? file)
+    {
+        ErrorMessage = null;
+        SelectedFile = file;
+
+        if (file != null && !FileValidation.IsFileSizeValid(file.Size))
+        {
+            ErrorMessage = L["FileTooLarge"];
+            SelectedFile = null;
+        }
+    }
+
+    private void RemoveFile()
+    {
+        SelectedFile = null;
+        ErrorMessage = null;
+    }
+
+    private string FormatFileSize(long bytes) => FileValidation.FormatFileSize(bytes);
+
+    private async Task OnConfirmClick()
+    {
+        if (!IsValid) return;
+
+        var data = new MovementData
+        {
+            Type = Type,
+            Name = Name!,
+            AmountEuro = AmountEuro!.Value,
+            Details = Details,
+            Date = Date!.Value,
+            GenerateReceipt = GenerateReceipt,
+            ReceiptPersonId = selectedReceiptPerson?.ID,
+            ManualRecipientName = manualRecipientName,
+            ManualRecipientEmail = manualRecipientEmail,
+            ManualRecipientTaxId = manualRecipientTaxId,
+            ManualRecipientAddress = manualRecipientAddress,
+            AttachmentFile = SelectedFile,
+            NoAttachmentReason = NoAttachmentReason
+        };
+
+        await OnConfirm.InvokeAsync(data);
+    }
+
+    private async Task OnCancelClick()
+    {
+        await OnCancel.InvokeAsync();
+    }
+
+    public enum MovementType
+    {
+        Revenue,
+        Expense
+    }
+
+    private IEnumerable<Person> PersonOptions => Persons ?? Enumerable.Empty<Person>();
+
+    private Task<IEnumerable<Person>> SearchPersons(string value, CancellationToken _)
+    {
+        var query = PersonOptions;
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            query = query.Where(p => p.NomeCompleto.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(query.Take(10));
+    }
+
+    public class MovementData
+    {
+        public MovementType Type { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public decimal AmountEuro { get; set; }
+        public string? Details { get; set; }
+        public DateTime Date { get; set; }
+        public bool GenerateReceipt { get; set; }
+        public int? ReceiptPersonId { get; set; }
+        public string? ManualRecipientName { get; set; }
+        public string? ManualRecipientEmail { get; set; }
+        public string? ManualRecipientTaxId { get; set; }
+        public string? ManualRecipientAddress { get; set; }
+        public IBrowserFile? AttachmentFile { get; set; }
+        public string? NoAttachmentReason { get; set; }
+    }
+}

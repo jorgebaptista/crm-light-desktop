@@ -1,4 +1,6 @@
-﻿namespace CRMLight.Services.GoogleDrive;
+﻿using CRMLight.Core.Constants;
+
+namespace CRMLight.Services.GoogleDrive;
 
 public class CloudBackupStartupManager(ICloudBackupService backupService)
 {
@@ -10,7 +12,8 @@ public class CloudBackupStartupManager(ICloudBackupService backupService)
         {
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(2));
+                // Wait for app to fully initialize before checking for remote updates
+                await Task.Delay(DriveConstants.StartupCheckDelay);
                 await backupService.CheckRemoteForNewerCopyAsync();
             }
             catch

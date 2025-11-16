@@ -6,26 +6,13 @@ namespace CRMLight.Tests.Models;
 public class ModelValidationTests
 {
     [Fact]
-    public void Socio_RequiredFields_ValidationWorks()
+    public void Person_RequiredFields_ValidationWorks()
     {
-        var socio = new Socio(); // Missing NomeCompleto
-        var context = new ValidationContext(socio);
+        var person = new Person(); // Missing NomeCompleto
+        var context = new ValidationContext(person);
         List<ValidationResult> results = [];
 
-        var isValid = Validator.TryValidateObject(socio, context, results, true);
-
-        Assert.False(isValid);
-        Assert.Contains(results, r => r.MemberNames.Contains("NomeCompleto"));
-    }
-
-    [Fact]
-    public void Cliente_RequiredFields_ValidationWorks()
-    {
-        var cliente = new Cliente(); // Missing NomeCompleto
-        var context = new ValidationContext(cliente);
-        List<ValidationResult> results = [];
-
-        var isValid = Validator.TryValidateObject(cliente, context, results, true);
+        var isValid = Validator.TryValidateObject(person, context, results, true);
 
         Assert.False(isValid);
         Assert.Contains(results, r => r.MemberNames.Contains("NomeCompleto"));
@@ -45,33 +32,35 @@ public class ModelValidationTests
     }
 
     [Fact]
-    public void Socio_ValidEmail_PassesValidation()
+    public void Person_ValidEmail_PassesValidation()
     {
-        var socio = new Socio
+        var person = new Person
         {
             NomeCompleto = "Test",
-            Email = "test@example.com"
+            Email = "test@example.com",
+            Status = PersonStatus.Socio
         };
-        var context = new ValidationContext(socio);
+        var context = new ValidationContext(person);
         List<ValidationResult> results = [];
 
-        var isValid = Validator.TryValidateObject(socio, context, results, true);
+        var isValid = Validator.TryValidateObject(person, context, results, true);
 
         Assert.True(isValid);
     }
 
     [Fact]
-    public void Socio_InvalidEmail_FailsValidation()
+    public void Person_InvalidEmail_FailsValidation()
     {
-        var socio = new Socio
+        var person = new Person
         {
             NomeCompleto = "Test",
-            Email = "not-an-email"
+            Email = "not-an-email",
+            Status = PersonStatus.Socio
         };
-        var context = new ValidationContext(socio);
+        var context = new ValidationContext(person);
         List<ValidationResult> results = [];
 
-        var isValid = Validator.TryValidateObject(socio, context, results, true);
+        var isValid = Validator.TryValidateObject(person, context, results, true);
 
         Assert.False(isValid);
         Assert.Contains(results, r => r.MemberNames.Contains("Email"));

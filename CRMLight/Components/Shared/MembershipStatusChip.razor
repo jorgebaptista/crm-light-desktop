@@ -1,0 +1,51 @@
+@using CRMLight.Core.Models
+@using MudBlazor
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CRMLight.Resources.Strings> L
+
+<MudChip T="string"
+         Size="@Size"
+         Color="@GetColor()"
+         Icon="@GetIcon()"
+         Class="inline-flex-auto">
+    @GetText()
+</MudChip>
+
+@code {
+    [Parameter] public Person Person { get; set; } = null!;
+    [Parameter] public Size Size { get; set; } = Size.Small;
+
+    private int? GetDaysUntilDue()
+    {
+        if (!Person.DataVencimentoQuotas.HasValue)
+            return null;
+        return (Person.DataVencimentoQuotas.Value.Date - DateTime.Today).Days;
+    }
+
+    private Color GetColor()
+    {
+        var days = GetDaysUntilDue();
+        if (!days.HasValue) return Color.Default;
+        if (days.Value < 0) return Color.Error;
+        if (days.Value <= 30) return Color.Warning;
+        return Color.Success;
+    }
+
+    private string GetIcon()
+    {
+        var days = GetDaysUntilDue();
+        if (!days.HasValue) return Icons.Material.Filled.Help;
+        if (days.Value < 0) return Icons.Material.Filled.Error;
+        if (days.Value <= 30) return Icons.Material.Filled.Warning;
+        return Icons.Material.Filled.CheckCircle;
+    }
+
+    private string GetText()
+    {
+        var days = GetDaysUntilDue();
+        if (!days.HasValue) return L["Unknown"];
+        if (days.Value < 0) return $"{L["Overdue"]} ({Math.Abs(days.Value)} {L["Days"]})";
+        if (days.Value == 0) return L["DueToday"];
+        if (days.Value <= 30) return $"{L["ExpiringSoon"]} ({days.Value} {L["Days"]})";
+        return L["Active"];
+    }
+}

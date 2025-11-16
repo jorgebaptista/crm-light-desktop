@@ -1,0 +1,19 @@
+@using MudBlazor
+
+@if (IsBirthdayToday())
+{
+    <MudIcon Icon="@Icons.Material.Filled.Cake" Color="Color.Secondary" Class="@Class" />
+}
+
+@code {
+    [Parameter] public DateTime? BirthDate { get; set; }
+    [Parameter] public string Class { get; set; } = "ms-1";
+
+    private bool IsBirthdayToday()
+    {
+        if (!BirthDate.HasValue) return false;
+        var d = BirthDate.Value;
+        var today = DateTime.Today;
+        return d.Month == today.Month && d.Day == today.Day;
+    }
+}
