@@ -7,7 +7,6 @@ on:
       - '**.md'
       - 'docs/**'
       - '.github/**'
-      - '!.github/workflows/release.yml'
 
   workflow_dispatch:
     inputs:
@@ -108,8 +107,7 @@ jobs:
           
           # Check for breaking changes (MAJOR bump)
           if ($mergeCommitMsg -match '^(feat|fix|perf|refactor|build|ci|docs|style|test|chore)(\(.+\))?!:' -or 
-              $mergeCommitMsg -match 'BREAKING CHANGE:' -or 
-              $mergeCommitMsg -match '^BREAKING CHANGE:') {
+              $mergeCommitMsg -match 'BREAKING CHANGE:') {
             $bumpType = "major"
             Write-Host "💥 Breaking change detected (MAJOR bump)"
           }
@@ -128,27 +126,32 @@ jobs:
             Write-Host "⚠️ No conventional commit format detected, defaulting to PATCH bump"
           }
           
-          # Apply version bump
-          switch ($bumpType) {
-            "major" {
-              $major++
-              $minor = 0
-              $patch = 0
-              Write-Host "⬆️ MAJOR version bump: Breaking changes"
+          # Only apply version bump if there was a previous version
+          if ($latestTag) {
+            switch ($bumpType) {
+              "major" {
+                $major++
+                $minor = 0
+                $patch = 0
+                Write-Host "⬆️ MAJOR version bump: Breaking changes"
+              }
+              "minor" {
+                $minor++
+                $patch = 0
+                Write-Host "⬆️ MINOR version bump: New features"
+              }
+              "patch" {
+                $patch++
+                Write-Host "⬆️ PATCH version bump: Bug fixes/improvements"
+              }
             }
-            "minor" {
-              $minor++
-              $patch = 0
-              Write-Host "⬆️ MINOR version bump: New features"
-            }
-            "patch" {
-              $patch++
-              Write-Host "⬆️ PATCH version bump: Bug fixes/improvements"
-            }
+            $version = "$major.$minor.$patch"
+            Write-Host "🎯 New version: $version"
+          } else {
+            # First release, use base version without bump
+            $version = "$major.$minor.$patch"
+            Write-Host "🎯 First release, base version: $version"
           }
-          
-          $version = "$major.$minor.$patch"
-          Write-Host "🎯 New version: $version"
         }
         
         # Calculate build number from commits
@@ -172,10 +175,11 @@ jobs:
         $csprojPath = "${{ env.Project_Path }}"
         [xml]$csproj = Get-Content $csprojPath
         
-        # Find or create PropertyGroup
-        $propertyGroup = $csproj.Project.PropertyGroup | Where-Object { $_.WindowsPackageType }
+        # Find or create PropertyGroup without conditions
+        $propertyGroup = $csproj.Project.PropertyGroup | Where-Object { -not $_.Condition } | Select-Object -First 1
         if (-not $propertyGroup) {
-          $propertyGroup = $csproj.Project.PropertyGroup[0]
+          $propertyGroup = $csproj.CreateElement("PropertyGroup")
+          $csproj.Project.AppendChild($propertyGroup) | Out-Null
         }
         
         # Remove WindowsPackageType=None if it exists
@@ -198,6 +202,13 @@ jobs:
         
         if (Test-Path $manifestPath) {
           [xml]$manifest = Get-Content $manifestPath
+          
+          # Validate version format (must be X.Y.Z)
+          $versionParts = "${{ steps.version.outputs.VERSION }}" -split '\.'
+          if ($versionParts.Length -ne 3) {
+            Write-Error "Invalid version format. Expected X.Y.Z, got: ${{ steps.version.outputs.VERSION }}"
+            exit 1
+          }
           
           # Update version
           $identity = $manifest.Package.Identity
@@ -225,17 +236,20 @@ jobs:
     - name: Build MSIX Package
       shell: pwsh
       run: |
-        $certParam = if (Test-Path "GitHubActions.pfx") { "/p:PackageCertificateKeyFile=GitHubActions.pfx" } else { "" }
-        
-        msbuild $env:Project_Path `
-          /p:Configuration=$env:Configuration `
-          /p:Platform=$env:Platform `
-          /p:UapAppxPackageBuildMode=SideloadOnly `
-          /p:AppxBundle=Never `
-          /p:GenerateAppxPackageOnBuild=true `
-          /p:AppxPackageDir="$env:GITHUB_WORKSPACE\AppPackages\" `
-          $certParam `
-          /restore
+        $msbuildArgs = @(
+          $env:Project_Path
+          "/p:Configuration=$env:Configuration"
+          "/p:Platform=$env:Platform"
+          "/p:UapAppxPackageBuildMode=SideloadOnly"
+          "/p:AppxBundle=Never"
+          "/p:GenerateAppxPackageOnBuild=true"
+          "/p:AppxPackageDir=$env:GITHUB_WORKSPACE\AppPackages\"
+          "/restore"
+        )
+        if (Test-Path "GitHubActions.pfx") {
+          $msbuildArgs += "/p:PackageCertificateKeyFile=GitHubActions.pfx"
+        }
+        msbuild @msbuildArgs
         
         Write-Host "✅ MSIX package built"
 
