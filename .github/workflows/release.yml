@@ -229,17 +229,20 @@ jobs:
           Write-Host "⚠️ Manifest not found at $manifestPath"
         }
 
-    # Decode certificate (you'll need to add this as a base64-encoded secret)
+    # Decode certificate
     - name: Decode Signing Certificate
-      env:
-        PFX_CERT: ${{ secrets.BASE64_ENCODED_PFX }}
-      if: env.PFX_CERT != ''
       shell: pwsh
+      env:
+        CERTIFICATE_BASE64: ${{ secrets.BASE64_ENCODED_PFX }}
       run: |
-        $pfxBytes = [System.Convert]::FromBase64String('${{ secrets.BASE64_ENCODED_PFX }}')
+        if ([string]::IsNullOrEmpty($env:CERTIFICATE_BASE64)) {
+          Write-Host "⚠️ No certificate secret configured - package will be unsigned"
+          exit 0
+        }
+        $pfxBytes = [System.Convert]::FromBase64String($env:CERTIFICATE_BASE64)
         $certPath = "GitHubActions.pfx"
         [IO.File]::WriteAllBytes($certPath, $pfxBytes)
-        Write-Host "✅ Certificate decoded"
+        Write-Host "✅ Certificate decoded to: $certPath"
 
     # Build MSIX package
     - name: Build MSIX Package
@@ -255,13 +258,16 @@ jobs:
           "-c"
           $env:Configuration
           "-p:RuntimeIdentifierOverride=$($env:RuntimeIdentifier)"
+          "-p:AppxPackageSigningEnabled=false"
         )
         
-        # Add certificate if available (optional for testing)
+        # Optional: Add certificate if secret is configured
         if (Test-Path "GitHubActions.pfx") {
           Write-Host "📜 Using certificate for signing"
-          $publishArgs += "-p:AppxPackageSigningEnabled=true"
+          $publishArgs[-1] = "-p:AppxPackageSigningEnabled=true"
           $publishArgs += "-p:PackageCertificateKeyFile=GitHubActions.pfx"
+        } else {
+          Write-Host "⚠️ No certificate - package will be unsigned (testing only)"
         }
         
         dotnet @publishArgs
