@@ -245,20 +245,32 @@ jobs:
         [IO.File]::WriteAllBytes($certPath, $pfxBytes)
         
         Write-Host "📥 Installing certificate to Windows Certificate Store..."
-        # Import to BOTH Personal (My) store for signing AND Root store for trust
-        # Use password if provided, otherwise empty string (for password-less certs)
-        $password = if ($env:CERTIFICATE_PASSWORD) { $env:CERTIFICATE_PASSWORD } else { "" }
         
         # Import to Personal (My) store - needed for signing
-        certutil -user -q -p "$password" -importpfx "My" "$certPath"
+        Write-Host "  Importing to Personal store..."
+        if ($env:CERTIFICATE_PASSWORD) {
+          certutil -user -q -p "$env:CERTIFICATE_PASSWORD" -importpfx "My" "$certPath"
+        } else {
+          # No password - use -p "" explicitly
+          certutil -user -q -p `"`" -importpfx "My" "$certPath"
+        }
         
         if ($LASTEXITCODE -ne 0) {
-          Write-Host "❌ Certificate import to Personal store failed"
+          Write-Host "❌ Certificate import to Personal store failed (exit code: $LASTEXITCODE)"
           exit 1
         }
         
+        Write-Host "  ✓ Personal store done"
+        
         # Also import to Root store for trust (ignore errors if already there)
-        certutil -user -q -p "$password" -importpfx "Root" "$certPath" | Out-Null
+        Write-Host "  Importing to Root store..."
+        if ($env:CERTIFICATE_PASSWORD) {
+          certutil -user -q -p "$env:CERTIFICATE_PASSWORD" -importpfx "Root" "$certPath" 2>&1 | Out-Null
+        } else {
+          certutil -user -q -p `"`" -importpfx "Root" "$certPath" 2>&1 | Out-Null
+        }
+        
+        Write-Host "  ✓ Root store done"
         
         Write-Host "✅ Certificate imported to Windows certificate stores"
         echo "CERT_IMPORTED=true" >> $env:GITHUB_OUTPUT
