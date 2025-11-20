@@ -421,6 +421,7 @@ FodyWeavers.xsd
 
 client_secret_*.json
 credentials.json
+oauth.defaults.json
 
 # Local environment files
 .env
