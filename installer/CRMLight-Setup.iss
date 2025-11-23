@@ -113,8 +113,3 @@ begin
     RegWriteStringValue(HKCU, 'Software\CRMLight', 'Language', LanguageCode);
   end;
 end;
-
-; User data (database, backups) is intentionally preserved during uninstall
-; Uncomment the [UninstallDelete] section below if you want to delete all user data on uninstall:
-; [UninstallDelete]
-; Type: filesandordirs; Name: "{localappdata}\CRMLight"
