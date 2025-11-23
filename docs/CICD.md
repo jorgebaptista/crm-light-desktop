@@ -16,7 +16,7 @@ Build (Debug + Release)
   └─→ Security (NuGet audit)
 ```
 
-View job details and secrets configuration in [`main.yml`](workflows/main.yml).
+View job details and secrets configuration in [`main.yml`](../.github/workflows/main.yml).
 
 ### `release.yml` - Automated Releases
 
@@ -26,7 +26,7 @@ Builds Inno Setup installers with semantic versioning:
 - `fix:` commits → patch version bump  
 - `BREAKING CHANGE:` → major version bump
 
-See [`release.yml`](workflows/release.yml) for implementation details.
+See [`release.yml`](../.github/workflows/release.yml) for implementation details.
 
 ## Local Development
 

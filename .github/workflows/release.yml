@@ -164,6 +164,7 @@ jobs:
         echo "VERSION=$version" >> $env:GITHUB_OUTPUT
         echo "VERSION_NUMBER=$version.$commitCount" >> $env:GITHUB_OUTPUT
         echo "BUILD_NUMBER=$commitCount" >> $env:GITHUB_OUTPUT
+        echo "VERSION_TAG=v$version" >> $env:GITHUB_OUTPUT
 
     # Update version in project files
     - name: Update Version in Project Files
