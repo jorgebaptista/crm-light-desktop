@@ -2,16 +2,23 @@ name: Release
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
     paths-ignore:
       - '**.md'
       - 'docs/**'
       - '.github/workflows/main.yml'
 
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+      - 'installer/**'
+      - 'CRMLight/CRMLight.csproj'
+
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version number (e.g., 1.0.0)'
+        description: 'Version to release (e.g., 1.0.0)'
         required: false
         type: string
 
@@ -28,10 +35,11 @@ jobs:
       CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
       CRMLIGHT_GOOGLE_CLIENT_SECRET: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_SECRET }}
       CRMLIGHT_GOOGLE_REDIRECT_URI: ${{ secrets.CRMLIGHT_GOOGLE_REDIRECT_URI }}
-      Project_Path: CRMLight\CRMLight.csproj
-      Inno_Script: installer\CRMLight-Setup.iss
+      Project_Path: CRMLight\\CRMLight.csproj
+      Inno_Script: installer\\CRMLight-Setup.iss
       Configuration: Release
       RuntimeIdentifier: win-x64
+      IS_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
 
     steps:
     - name: Checkout
@@ -399,8 +407,9 @@ jobs:
         $notes | Out-File -FilePath "release-notes.md" -Encoding UTF8
         Write-Host "✅ Release notes generated"
 
-    # Create GitHub Release
+    # Create GitHub Release (skip on PRs)
     - name: Create GitHub Release
+      if: env.IS_PULL_REQUEST == 'false'
       id: create_release
       uses: softprops/action-gh-release@v2
       with:
@@ -428,7 +437,37 @@ jobs:
       if: success()
       shell: pwsh
       run: |
-        $summary = @"
+        $isPR = "${{ env.IS_PULL_REQUEST }}" -eq "true"
+        
+        if ($isPR) {
+          $summary = @"
+        ## ✅ Release Workflow Test Successful!
+        
+        **Version:** ${{ steps.version.outputs.VERSION_TAG }}  
+        **Installer:** ${{ steps.assets.outputs.INSTALLER_NAME }}
+        
+        This was a **test run** on a pull request. No GitHub release was created.
+        
+        ### 📦 Verified Steps
+        ✅ Version calculation from commits  
+        ✅ Project files updated with version  
+        ✅ Dependencies restored  
+        ✅ Self-contained build completed  
+        ✅ Inno Setup installer created  
+        ✅ Release notes generated  
+        
+        ### 📥 Installer Artifact
+        The installer is available as a workflow artifact (30-day retention):
+        - Download from the Actions tab to test manually
+        
+        ### Next Steps
+        1. Download the artifact and test the installer
+        2. If everything works, merge this PR
+        3. The release will be created automatically on merge to main
+        
+        "@
+        } else {
+          $summary = @"
         ## 🎉 Release Created Successfully!
         
         **Version:** ${{ steps.version.outputs.VERSION_TAG }}  
@@ -449,5 +488,6 @@ jobs:
         3. Monitor for any installation issues
         
         "@
+        }
         
         $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding UTF8
