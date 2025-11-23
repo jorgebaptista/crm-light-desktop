@@ -23,7 +23,7 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 ; LicenseFile=..\LICENSE
-OutputDir=..\installer\output
+OutputDir=output
 OutputBaseFilename=CRMLight-Setup-v{#MyAppVersion}-x64
 SetupIconFile=..\CRMLight\Resources\AppIcon\appicon.ico
 Compression=lzma2/max
@@ -114,5 +114,7 @@ begin
   end;
 end;
 
-[UninstallDelete]
-Type: filesandordirs; Name: "{localappdata}\CRMLight"
+; [UninstallDelete]
+; User data (database, backups) is intentionally preserved during uninstall
+; Uncomment the line below if you want to delete all user data on uninstall:
+; Type: filesandordirs; Name: "{localappdata}\CRMLight"

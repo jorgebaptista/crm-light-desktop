@@ -56,7 +56,7 @@ dotnet run --project CRMLight/CRMLight.csproj
 1. **oauth.defaults.json** (packaged with app) - Copy the template and add your credentials
 2. **.env files** (development override) - Use `.env` or `.env.local` in project root
 
-**Testing**: `dotnet test` or see [`.github/README.md`](.github/README.md) for coverage tools
+**Testing**: `dotnet test` or see [`docs/CICD.md`](docs/CICD.md) for coverage tools
 
 ## Architecture
 

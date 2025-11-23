@@ -112,7 +112,7 @@ public static class MauiProgram
         try
         {
             // Check if installer saved a language preference in registry
-            var regKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\CRMLight");
+            using var regKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\CRMLight");
             if (regKey != null)
             {
                 var savedLanguage = regKey.GetValue("Language") as string;
@@ -120,7 +120,6 @@ public static class MauiProgram
                 {
                     cultureName = savedLanguage;
                 }
-                regKey.Close();
             }
         }
         catch { } // Silently ignore registry read errors
