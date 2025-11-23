@@ -2,16 +2,23 @@ name: Release
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
     paths-ignore:
       - '**.md'
       - 'docs/**'
-      - '.github/**'
+      - '.github/workflows/main.yml'
+
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+      - 'installer/**'
+      - 'CRMLight/CRMLight.csproj'
 
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version number (e.g., 1.0.0)'
+        description: 'Version to release (e.g., 1.0.0)'
         required: false
         type: string
 
@@ -21,17 +28,18 @@ permissions:
 
 jobs:
   build-and-release:
-    name: Build & Release MSIX Package
+    name: Build & Release Inno Setup Installer
     runs-on: windows-latest
     
     env:
       CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
       CRMLIGHT_GOOGLE_CLIENT_SECRET: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_SECRET }}
       CRMLIGHT_GOOGLE_REDIRECT_URI: ${{ secrets.CRMLIGHT_GOOGLE_REDIRECT_URI }}
-      Solution_Name: CRMLight\CRMLight.sln
-      Project_Path: CRMLight\CRMLight.csproj
+      Project_Path: CRMLight\\CRMLight.csproj
+      Inno_Script: installer\\CRMLight-Setup.iss
       Configuration: Release
       RuntimeIdentifier: win-x64
+      IS_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
 
     steps:
     - name: Checkout
@@ -164,237 +172,121 @@ jobs:
         echo "VERSION=$version" >> $env:GITHUB_OUTPUT
         echo "VERSION_NUMBER=$version.$commitCount" >> $env:GITHUB_OUTPUT
         echo "BUILD_NUMBER=$commitCount" >> $env:GITHUB_OUTPUT
+        echo "VERSION_TAG=v$version" >> $env:GITHUB_OUTPUT
 
-    # Restore NuGet packages
+    # Update version in project files
+    - name: Update Version in Project Files
+      shell: pwsh
+      run: |
+        $version = "${{ steps.version.outputs.VERSION }}"
+        
+        # Update CRMLight.csproj
+        Write-Host "📝 Updating CRMLight.csproj..."
+        $csprojPath = "${{ env.Project_Path }}"
+        [xml]$csproj = Get-Content $csprojPath
+        
+        $propertyGroup = $csproj.Project.PropertyGroup | Where-Object { $_.ApplicationDisplayVersion } | Select-Object -First 1
+        if ($propertyGroup) {
+          $propertyGroup.ApplicationDisplayVersion = $version
+          $propertyGroup.Version = $version
+          $propertyGroup.AssemblyVersion = "$version.0"
+          $propertyGroup.FileVersion = "$version.0"
+          $csproj.Save($csprojPath)
+          Write-Host "✅ Updated CRMLight.csproj to version $version"
+        } else {
+          Write-Host "⚠️ Could not find version properties in csproj"
+        }
+        
+        # Update Inno Setup script
+        Write-Host "📝 Updating Inno Setup script..."
+        $issPath = "${{ env.Inno_Script }}"
+        $issContent = Get-Content $issPath -Raw
+        $issContent = $issContent -replace '#define MyAppVersion ".+"', "#define MyAppVersion `"$version`""
+        Set-Content -Path $issPath -Value $issContent -NoNewline
+        Write-Host "✅ Updated Inno Setup script to version $version"
+
+    # Restore dependencies
     - name: Restore Dependencies
       shell: pwsh
       run: |
         Write-Host "📦 Restoring dependencies..."
-        dotnet restore ${{ env.Project_Path }} -r ${{ env.RuntimeIdentifier }}
+        dotnet restore ${{ env.Project_Path }}
         Write-Host "✅ Dependencies restored"
 
-    # Enable MSIX packaging
-    - name: Enable MSIX Packaging
+    # Build self-contained Windows application
+    - name: Build Release
       shell: pwsh
       run: |
-        $csprojPath = "${{ env.Project_Path }}"
-        [xml]$csproj = Get-Content $csprojPath
+        Write-Host "🔨 Building self-contained release..."
         
-        # Find or create PropertyGroup without conditions
-        $propertyGroup = $csproj.Project.PropertyGroup | Where-Object { -not $_.Condition } | Select-Object -First 1
-        if (-not $propertyGroup) {
-          $propertyGroup = $csproj.CreateElement("PropertyGroup")
-          $csproj.Project.AppendChild($propertyGroup) | Out-Null
-        }
+        dotnet publish ${{ env.Project_Path }} `
+          -c ${{ env.Configuration }} `
+          -f net9.0-windows10.0.19041.0 `
+          -p:RuntimeIdentifierOverride=${{ env.RuntimeIdentifier }} `
+          -p:WindowsPackageType=None `
+          -p:WindowsAppSDKSelfContained=true `
+          --self-contained true `
+          --no-restore
         
-        # Remove WindowsPackageType=None if it exists
-        $windowsPackageType = $propertyGroup.SelectSingleNode("WindowsPackageType")
-        if ($windowsPackageType) {
-          $propertyGroup.RemoveChild($windowsPackageType) | Out-Null
-        }
-        
-        # Update version info
-        $propertyGroup.ApplicationDisplayVersion = "${{ steps.version.outputs.VERSION }}"
-        $propertyGroup.ApplicationVersion = "${{ steps.version.outputs.BUILD_NUMBER }}"
-        
-        $csproj.Save($csprojPath)
-        Write-Host "✅ Enabled MSIX packaging and updated version"
+        Write-Host "✅ Build complete"
 
-    # Create/update Package.appxmanifest
-    - name: Update Package Manifest
+    # Install Inno Setup
+    - name: Install Inno Setup
       shell: pwsh
       run: |
-        $manifestPath = "CRMLight/Platforms/Windows/Package.appxmanifest"
-        
-        if (Test-Path $manifestPath) {
-          [xml]$manifest = Get-Content $manifestPath
-          
-          # Validate version format (must be X.Y.Z)
-          $versionParts = "${{ steps.version.outputs.VERSION }}" -split '\.'
-          if ($versionParts.Length -ne 3) {
-            Write-Error "Invalid version format. Expected X.Y.Z, got: ${{ steps.version.outputs.VERSION }}"
-            exit 1
-          }
-          
-          # Update version
-          $identity = $manifest.Package.Identity
-          $identity.Version = "${{ steps.version.outputs.VERSION }}.0"
-          
-          $manifest.Save($manifestPath)
-          Write-Host "✅ Updated existing manifest version"
-        } else {
-          Write-Host "⚠️ Manifest not found at $manifestPath"
-        }
+        Write-Host "📥 Installing Inno Setup..."
+        choco install innosetup -y
+        Write-Host "✅ Inno Setup installed"
 
-    # Import certificate to Windows Certificate Store (production approach)
-    - name: Import Signing Certificate
+    # Create installer with Inno Setup
+    - name: Create Installer
       shell: pwsh
-      env:
-        CERTIFICATE_BASE64: ${{ secrets.BASE64_ENCODED_PFX }}
-        CERTIFICATE_PASSWORD: ${{ secrets.PFX_PASSWORD }}
       run: |
-        if ([string]::IsNullOrEmpty($env:CERTIFICATE_BASE64)) {
-          Write-Host "⚠️ No certificate configured - package will be unsigned"
-          echo "CERT_IMPORTED=false" >> $env:GITHUB_OUTPUT
-          exit 0
-        }
+        Write-Host "📦 Creating installer with Inno Setup..."
         
-        Write-Host "📜 Decoding certificate..."
-        $pfxBytes = [System.Convert]::FromBase64String($env:CERTIFICATE_BASE64)
-        $certPath = "GitHubActions.pfx"
-        [IO.File]::WriteAllBytes($certPath, $pfxBytes)
+        $isccPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
         
-        Write-Host "📥 Installing certificate to Windows Certificate Store..."
-        
-        # Import to Personal (My) store - needed for signing
-        Write-Host "  Importing to Personal store..."
-        if ($env:CERTIFICATE_PASSWORD) {
-          certutil -user -q -p "$env:CERTIFICATE_PASSWORD" -importpfx "My" "$certPath"
-        } else {
-          # No password - use -p "" explicitly
-          certutil -user -q -p `"`" -importpfx "My" "$certPath"
-        }
-        
-        if ($LASTEXITCODE -ne 0) {
-          Write-Host "❌ Certificate import to Personal store failed (exit code: $LASTEXITCODE)"
+        if (-not (Test-Path $isccPath)) {
+          Write-Host "❌ Inno Setup compiler not found at: $isccPath"
           exit 1
         }
         
-        Write-Host "  ✓ Personal store done"
+        & $isccPath "${{ env.Inno_Script }}"
         
-        # Also import to Root store for trust (ignore errors if already there)
-        Write-Host "  Importing to Root store..."
-        if ($env:CERTIFICATE_PASSWORD) {
-          certutil -user -q -p "$env:CERTIFICATE_PASSWORD" -importpfx "Root" "$certPath" 2>&1 | Out-Null
-        } else {
-          certutil -user -q -p `"`" -importpfx "Root" "$certPath" 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+          Write-Host "❌ Installer creation failed"
+          exit 1
         }
         
-        Write-Host "  ✓ Root store done"
-        
-        Write-Host "✅ Certificate imported to Windows certificate stores"
-        echo "CERT_IMPORTED=true" >> $env:GITHUB_OUTPUT
+        Write-Host "✅ Installer created successfully"
 
-    # Build and sign MSIX package (production approach)
-    - name: Build and Sign MSIX Package
-      shell: pwsh
-      env:
-        CERTIFICATE_THUMBPRINT: ${{ secrets.CERTIFICATE_THUMBPRINT }}
-      run: |
-        Write-Host "🔨 Building MSIX package..."
-        
-        # Build with signing if certificate is available
-        if (-not [string]::IsNullOrEmpty($env:CERTIFICATE_THUMBPRINT)) {
-          Write-Host "  Signing enabled with thumbprint: $($env:CERTIFICATE_THUMBPRINT.Substring(0,8))..."
-          
-          dotnet publish $env:Project_Path `
-            -f net9.0-windows10.0.19041.0 `
-            -c $env:Configuration `
-            -p:RuntimeIdentifierOverride=$env:RuntimeIdentifier `
-            -p:AppxPackageSigningEnabled=true `
-            -p:PackageCertificateThumbprint="$env:CERTIFICATE_THUMBPRINT" `
-            --no-restore
-          
-          Write-Host "✅ MSIX package built and signed"
-        } else {
-          Write-Host "  No thumbprint provided, building unsigned"
-          
-          dotnet publish $env:Project_Path `
-            -f net9.0-windows10.0.19041.0 `
-            -c $env:Configuration `
-            -p:RuntimeIdentifierOverride=$env:RuntimeIdentifier `
-            -p:AppxPackageSigningEnabled=false `
-            --no-restore
-          
-          Write-Host "⚠️ MSIX package built (unsigned)"
-        }
-
-    # Build portable version (backup distribution method)
-    - name: Build Portable Version
-      shell: pwsh
-      run: |
-        Write-Host "📦 Building portable version..."
-        
-        dotnet publish $env:Project_Path `
-          -f net9.0-windows10.0.19041.0 `
-          -c $env:Configuration `
-          -r $env:RuntimeIdentifier `
-          --self-contained true `
-          -p:PublishSingleFile=false `
-          -p:PublishTrimmed=false `
-          --no-restore
-        
-        Write-Host "✅ Portable version built"
-
-    # Clean up certificate file
-    - name: Remove Certificate File
-      if: always()
-      shell: pwsh
-      run: |
-        if (Test-Path "GitHubActions.pfx") {
-          Remove-Item "GitHubActions.pfx" -Force
-          Write-Host "✅ Removed certificate file"
-        }
-
-    # Find and rename MSIX package
+    # Find and prepare release assets
     - name: Prepare Release Assets
       id: assets
       shell: pwsh
       run: |
-        Write-Host "📦 Locating MSIX package..."
-
-        $appPackagesPath = "CRMLight/bin/$env:Configuration/net9.0-windows10.0.19041.0/$env:RuntimeIdentifier/AppPackages"
-        
-        Write-Host "  Searching in: $appPackagesPath"
-        
-        if (-not (Test-Path $appPackagesPath)) {
-          Write-Host "❌ AppPackages directory not found at: $appPackagesPath"
-          exit 1
-        }
-        
-        $msixFile = Get-ChildItem -Path $appPackagesPath -Filter "*.msix" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-        
-        if (-not $msixFile) {
-          Write-Host "❌ No MSIX file found in AppPackages"
-          Get-ChildItem -Path $appPackagesPath -Recurse | ForEach-Object { Write-Host "  Found: $($_.FullName)" }
-          exit 1
-        }
-        
-        Write-Host "  ✅ Found MSIX: $($msixFile.FullName)"
-        
-        # Rename to release-friendly name
         $version = "${{ steps.version.outputs.VERSION }}"
-        $newName = "CRMLight-v$version-x64.msix"
-        $newPath = Join-Path (Split-Path $msixFile.FullName) $newName
         
-        Move-Item $msixFile.FullName $newPath -Force
-        Write-Host "✅ Renamed to: $newName"
+        Write-Host "📦 Locating installer..."
         
-        echo "MSIX_PATH=$newPath" >> $env:GITHUB_OUTPUT
-        echo "MSIX_NAME=$newName" >> $env:GITHUB_OUTPUT
+        $installerPattern = "CRMLight-Setup-v$version-x64.exe"
+        $installerPath = "installer\output\$installerPattern"
         
-        # Create portable ZIP package
-        Write-Host "📦 Creating portable ZIP package..."
-        $publishPath = "CRMLight/bin/$env:Configuration/net9.0-windows10.0.19041.0/$env:RuntimeIdentifier/publish"
-        $zipName = "CRMLight-v$version-portable-x64.zip"
-        $zipPath = Join-Path (Split-Path $newPath) $zipName
+        if (-not (Test-Path $installerPath)) {
+          Write-Host "❌ Installer not found at: $installerPath"
+          Get-ChildItem -Path "installer\output" -Recurse | ForEach-Object { Write-Host "  Found: $($_.FullName)" }
+          exit 1
+        }
         
-        Compress-Archive -Path "$publishPath\*" -DestinationPath $zipPath -Force
-        Write-Host "✅ Created portable ZIP: $zipName"
+        Write-Host "✅ Found installer: $installerPath"
         
-        echo "ZIP_PATH=$zipPath" >> $env:GITHUB_OUTPUT
-        echo "ZIP_NAME=$zipName" >> $env:GITHUB_OUTPUT
+        $fullPath = Resolve-Path $installerPath
+        $installerName = Split-Path $fullPath -Leaf
         
-        # Copy certificate installer script to release folder
-        Write-Host "📜 Copying certificate installer script..."
-        $scriptSource = ".github/scripts/install-certificate.ps1"
-        $scriptPath = Join-Path (Split-Path $newPath) "install-certificate.ps1"
-        Copy-Item $scriptSource $scriptPath -Force
-        Write-Host "✅ Copied: install-certificate.ps1"
-        
-        echo "SCRIPT_PATH=$scriptPath" >> $env:GITHUB_OUTPUT
+        echo "INSTALLER_PATH=$fullPath" >> $env:GITHUB_OUTPUT
+        echo "INSTALLER_NAME=$installerName" >> $env:GITHUB_OUTPUT
 
-    # Generate release notes
+    # Generate release notes from conventional commits
     - name: Generate Release Notes
       id: notes
       shell: pwsh
@@ -406,47 +298,106 @@ jobs:
         # Get commits since last tag
         $lastTag = git describe --tags --abbrev=0 2>$null
         if ($lastTag) {
-          $commits = git log "$lastTag..HEAD" --pretty=format:"- %s (%h)" --no-merges
+          $commits = git log "$lastTag..HEAD" --pretty=format:"%s" --no-merges
+          Write-Host "📝 Found $($commits.Count) commits since $lastTag"
         } else {
-          $commits = git log --pretty=format:"- %s (%h)" --no-merges -n 20
+          $commits = git log --pretty=format:"%s" --no-merges -n 20
+          Write-Host "📝 Found $($commits.Count) recent commits (no previous tags)"
+        }
+        
+        # Categorize commits by type
+        $features = @()
+        $fixes = @()
+        $breaking = @()
+        $other = @()
+        
+        foreach ($commit in $commits) {
+          if ($commit -match '^(feat|fix|perf|refactor|build|ci|docs|style|test|chore)(\(.+\))?!:' -or 
+              $commit -match 'BREAKING CHANGE:') {
+            $breaking += $commit
+          }
+          elseif ($commit -match '^feat(\(.+\))?:') {
+            $features += $commit
+          }
+          elseif ($commit -match '^fix(\(.+\))?:') {
+            $fixes += $commit
+          }
+          else {
+            $other += $commit
+          }
+        }
+        
+        # Build categorized notes
+        $changesList = ""
+        
+        if ($breaking.Count -gt 0) {
+          $changesList += "### 💥 Breaking Changes`n`n"
+          foreach ($item in $breaking) {
+            $changesList += "- $item`n"
+          }
+          $changesList += "`n"
+        }
+        
+        if ($features.Count -gt 0) {
+          $changesList += "### ✨ Features`n`n"
+          foreach ($item in $features) {
+            $changesList += "- $item`n"
+          }
+          $changesList += "`n"
+        }
+        
+        if ($fixes.Count -gt 0) {
+          $changesList += "### 🐛 Bug Fixes`n`n"
+          foreach ($item in $fixes) {
+            $changesList += "- $item`n"
+          }
+          $changesList += "`n"
+        }
+        
+        if ($other.Count -gt 0) {
+          $changesList += "### 🔧 Other Changes`n`n"
+          foreach ($item in $other) {
+            $changesList += "- $item`n"
+          }
+          $changesList += "`n"
+        }
+        
+        if ($changesList -eq "") {
+          $changesList = "_No significant changes documented._"
         }
         
         $notes = @"
         # CRMLight v$version
         
         **Release Date:** $date  
-        **Build:** ${{ steps.version.outputs.BUILD_NUMBER }}  
         **Commit:** $commitHash
         
         ## 📦 Installation
         
-        ### Option 1: MSIX Installer (Recommended)
-        
-        **First-time setup:**
-        1. Download `install-certificate.ps1` and `CRMLight-v$version-x64.msix`
-        2. Right-click `install-certificate.ps1` → **Run as Administrator**
-        3. Follow the prompts to install the certificate (one-time only)
-        4. Double-click the `.msix` file to install CRMLight
-        
-        **Future updates:**
-        - Just download and install new `.msix` file (certificate already trusted!)
-        
-        ### Option 2: Portable Version (No Installation)
-        
-        1. Download `CRMLight-v$version-portable-x64.zip`
-        2. Extract all files to a folder
-        3. Run `CRMLight.exe`
+        1. Download ``${{ steps.assets.outputs.INSTALLER_NAME }}``
+        2. Run the installer (requires admin privileges)
+        3. Follow the installation wizard
+        4. Launch CRMLight from Start Menu or Desktop
         
         ## 📝 Changes
         
-        $commits
+        $changesList
         
         ## 🔧 Requirements
         
-        - Windows 10 version 1809 or later
-        - .NET 9 Runtime (included in package)
-        - Active internet connection
-        - Google Drive account (for cloud sync)
+        - Windows 10 version 1809 (build 17763) or later
+        - ~250 MB free disk space
+        - Internet connection (for Google Drive sync)
+        
+        ## 🆕 First Time Installation
+        
+        - The installer is self-contained with all .NET dependencies
+        - No separate .NET installation required
+        - WebView2 Runtime (pre-installed on Windows 11 and recent Windows 10)
+        
+        ## ⬆️ Upgrading
+        
+        Simply run the new installer - it will automatically upgrade your existing installation while preserving your data.
         
         ## 🐛 Known Issues
         
@@ -456,20 +407,19 @@ jobs:
         $notes | Out-File -FilePath "release-notes.md" -Encoding UTF8
         Write-Host "✅ Release notes generated"
 
-    # Create GitHub Release
+    # Create GitHub Release (skip on PRs)
     - name: Create GitHub Release
+      if: env.IS_PULL_REQUEST == 'false'
       id: create_release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: v${{ steps.version.outputs.VERSION }}
-        name: CRMLight v${{ steps.version.outputs.VERSION }}
+        tag_name: ${{ steps.version.outputs.VERSION_TAG }}
+        name: CRMLight ${{ steps.version.outputs.VERSION_TAG }}
         body_path: release-notes.md
         draft: false
         prerelease: false
         files: |
-          ${{ steps.assets.outputs.MSIX_PATH }}
-          ${{ steps.assets.outputs.ZIP_PATH }}
-          ${{ steps.assets.outputs.SCRIPT_PATH }}
+          ${{ steps.assets.outputs.INSTALLER_PATH }}
         token: ${{ secrets.GITHUB_TOKEN }}
 
     # Upload artifacts (for workflow debugging)
@@ -477,11 +427,9 @@ jobs:
       uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: release-v${{ steps.version.outputs.VERSION }}
+        name: release-${{ steps.version.outputs.VERSION_TAG }}
         path: |
-          ${{ steps.assets.outputs.MSIX_PATH }}
-          ${{ steps.assets.outputs.ZIP_PATH }}
-          ${{ steps.assets.outputs.SCRIPT_PATH }}
+          ${{ steps.assets.outputs.INSTALLER_PATH }}
         retention-days: 30
 
     # Summary
@@ -489,21 +437,57 @@ jobs:
       if: success()
       shell: pwsh
       run: |
-        $summary = @"
+        $isPR = "${{ env.IS_PULL_REQUEST }}" -eq "true"
+        
+        if ($isPR) {
+          $summary = @"
+        ## ✅ Release Workflow Test Successful!
+        
+        **Version:** ${{ steps.version.outputs.VERSION_TAG }}  
+        **Installer:** ${{ steps.assets.outputs.INSTALLER_NAME }}
+        
+        This was a **test run** on a pull request. No GitHub release was created.
+        
+        ### 📦 Verified Steps
+        ✅ Version calculation from commits  
+        ✅ Project files updated with version  
+        ✅ Dependencies restored  
+        ✅ Self-contained build completed  
+        ✅ Inno Setup installer created  
+        ✅ Release notes generated  
+        
+        ### 📥 Installer Artifact
+        The installer is available as a workflow artifact (30-day retention):
+        - Download from the Actions tab to test manually
+        
+        ### Next Steps
+        1. Download the artifact and test the installer
+        2. If everything works, merge this PR
+        3. The release will be created automatically on merge to main
+        
+        "@
+        } else {
+          $summary = @"
         ## 🎉 Release Created Successfully!
         
-        **Version:** v${{ steps.version.outputs.VERSION }}  
-        **Build Number:** ${{ steps.version.outputs.BUILD_NUMBER }}  
-        **Package:** ${{ steps.assets.outputs.MSIX_NAME }}
+        **Version:** ${{ steps.version.outputs.VERSION_TAG }}  
+        **Installer:** ${{ steps.assets.outputs.INSTALLER_NAME }}
         
         **Release URL:** ${{ steps.create_release.outputs.url }}
         
+        ### 📦 Distribution
+        The Inno Setup installer is ready for distribution. Users can:
+        1. Download the `.exe` file
+        2. Run the installer (admin privileges required)
+        3. Follow the installation wizard
+        4. Launch the application
+        
         ### Next Steps
-        1. Download the MSIX package from the release
-        2. Trust the signing certificate (if self-signed)
-        3. Install the application
-        4. Test the installation
+        1. Test the installer on a clean Windows machine
+        2. Announce the release to users
+        3. Monitor for any installation issues
         
         "@
+        }
         
         $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding UTF8

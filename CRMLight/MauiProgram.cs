@@ -17,13 +17,20 @@ public static class MauiProgram
     public static MauiApp CreateMauiApp()
     {
 #if WINDOWS
+        try { OAuthDefaultsLoader.LoadIfPresent(); } catch { }
+
+        var webView2DataFolder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "CRMLight",
+            "WebView2");
+
+        Directory.CreateDirectory(webView2DataFolder);
+        Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", webView2DataFolder);
+
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
             .ConfigureFonts(fonts => fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular"));
-
-        // Load packaged oauth.defaults.json if present (bundled at build time)
-        try { OAuthDefaultsLoader.LoadIfPresent(); } catch { }
 
         // Load .env overrides from app folder and user appdata (optional; no errors if missing)
         try
@@ -100,8 +107,24 @@ public static class MauiProgram
         }
         catch { }
 
-        // Set Portuguese culture as default
-        var culture = new CultureInfo("pt-PT");
+        // Set culture based on installer language preference or default to pt-PT
+        var cultureName = "pt-PT"; // Default to Portuguese (Portugal)
+        try
+        {
+            // Check if installer saved a language preference in registry
+            using var regKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\CRMLight");
+            if (regKey != null)
+            {
+                var savedLanguage = regKey.GetValue("Language") as string;
+                if (!string.IsNullOrWhiteSpace(savedLanguage))
+                {
+                    cultureName = savedLanguage;
+                }
+            }
+        }
+        catch { } // Silently ignore registry read errors
+
+        var culture = new CultureInfo(cultureName);
         CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
 

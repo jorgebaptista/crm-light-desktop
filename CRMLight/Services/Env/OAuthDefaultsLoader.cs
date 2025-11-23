@@ -10,9 +10,8 @@ public static class OAuthDefaultsLoader
     {
         try
         {
-            // Load synchronously at startup; ignore errors
-            var task = LoadAsync();
-            task.GetAwaiter().GetResult();
+            // Run on thread pool to avoid deadlocks with MAUI sync context
+            Task.Run(async () => await LoadAsync()).Wait(TimeSpan.FromSeconds(5));
         }
         catch { /* best-effort */ }
     }
