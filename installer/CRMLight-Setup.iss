@@ -114,7 +114,7 @@ begin
   end;
 end;
 
-; [UninstallDelete]
 ; User data (database, backups) is intentionally preserved during uninstall
-; Uncomment the line below if you want to delete all user data on uninstall:
+; Uncomment the [UninstallDelete] section below if you want to delete all user data on uninstall:
+; [UninstallDelete]
 ; Type: filesandordirs; Name: "{localappdata}\CRMLight"
