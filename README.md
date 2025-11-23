@@ -31,20 +31,32 @@ CRMLight is a modern .NET MAUI Blazor application designed to streamline member 
 
 ### For Users
 
-Download the latest installer from the [Releases](https://github.com/jorgebaptista/crm-light/releases) page:
+Download `CRMLight-Setup-v{version}-x64.exe` from [Releases](https://github.com/jorgebaptista/crm-light/releases) and run the installer.
 
-1. Download `CRMLight-v{version}-x64.msix`
-2. Install the certificate (first time only)
-3. Run the installer
+See [`installer/README.md`](installer/README.md) for requirements and troubleshooting.
 
 ### For Developers
 
-1. **Prerequisites**: .NET 9 SDK or later
-2. **Clone the repository**
-3. **Run the application**: `dotnet run --project CRMLight/CRMLight.csproj`
-4. **Run tests**: `dotnet test`
+**Prerequisites**: .NET 9 SDK
 
-The application will automatically create the SQLite database on first run.
+```bash
+git clone https://github.com/jorgebaptista/crm-light.git
+cd crm-light
+
+# Configure OAuth (for Google Drive backup feature)
+cp CRMLight/Resources/Raw/oauth.defaults.json.template CRMLight/Resources/Raw/oauth.defaults.json
+# Edit oauth.defaults.json with your Google Cloud OAuth credentials
+# (or use .env files - see below)
+
+dotnet run --project CRMLight/CRMLight.csproj
+```
+
+**OAuth Configuration Options:**
+
+1. **oauth.defaults.json** (packaged with app) - Copy the template and add your credentials
+2. **.env files** (development override) - Use `.env` or `.env.local` in project root
+
+**Testing**: `dotnet test` or see [`.github/README.md`](.github/README.md) for coverage tools
 
 ## Architecture
 
