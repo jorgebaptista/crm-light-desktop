@@ -6,8 +6,6 @@
 **Last Updated**: 2025-10-31  
 **Status**: Draft for Review
 
-
-
 **IMPORTANT**: All financial operations in CRMLight create **Transaction** records, which are the source of truth for the Balance page. Transactions are created **independently of receipts**—even when no receipt is generated, a transaction MUST exist.
 
 ## Operations That ALWAYS Create Transactions
@@ -41,7 +39,6 @@ All critical transaction creation scenarios are validated by integration tests i
 - ✅ **Transaction Voiding**: Voided transactions preserved for audit (`VoidingTransactions_MarksAsVoided_PreservesForAudit`)
 
 **All 7 tests passing** ✅ (Last verified: 2025-01-XX)
-
 
 ## Table of Contents
 
@@ -656,7 +653,6 @@ All critical transaction creation scenarios are validated by integration tests i
 
 **If I click "Cancel":**
 
-
 ### Workflow 4.4: Remove Participant from Event
 
 **As a user, when I want to unregister someone:**
@@ -765,7 +761,6 @@ This gives me an instant overview without opening "Gerir Participantes".
 - 3 are members (paying €5 each)
 - 2 are clients (paying €10 each)
 - I see: [5 Total] [3 Sócios] [2 Clientes]
-
 
 **Notes:**
 
@@ -1217,7 +1212,7 @@ In the expanded event view, the "Movements" section shows a unified table with:
 **As a user, when I want to export data:**
 
 **CSV Export:**
- 
+
 1. I click "CSV" button
 2. A file downloads: "receipts_2025-10-29.csv"
 3. I open it in Excel
@@ -1225,7 +1220,7 @@ In the expanded event view, the "Movements" section shows a unified table with:
 5. Voided receipts show "VOIDED" in Status column
 
 **PDF Export:**
- 
+
 1. I click "PDF" button
 2. A file downloads: "receipts_report_2025-10-29.pdf"
 3. I open it
@@ -1581,6 +1576,7 @@ This helps me make decisions like:
 4. My database is now safely backed up to Drive
 
 **If sync fails (no internet):**
+
 - Snackbar: "Sync failed: No internet connection"
 - Button returns to normal
 - I can retry when online
@@ -1627,6 +1623,7 @@ This helps me make decisions like:
     - Transaction voided (all)
 
 **This experience MUST be identical in:**
+
 - ✅ Socios.razor (membership renewals) - WORKING
 - ✅ Receipts.razor (direct receipt voiding) - WORKING
 - ❌ Equipamento.razor (equipment sales) - BROKEN (no watermark)
@@ -1641,6 +1638,7 @@ This helps me make decisions like:
 This document describes **how the application SHOULD work** from the user's perspective.
 
 **Known Issues:**
+
 - Equipment sale voiding doesn't watermark receipts (Workflow 5.6)
 - Any other inconsistencies between pages
 
