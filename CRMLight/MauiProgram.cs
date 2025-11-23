@@ -23,7 +23,7 @@ public static class MauiProgram
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "CRMLight",
             "WebView2");
-        
+
         Directory.CreateDirectory(webView2DataFolder);
         Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", webView2DataFolder);
 
