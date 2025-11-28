@@ -7,13 +7,17 @@ namespace CRMLight.UI.Tests.Components.Shared;
 /// <summary>
 /// Tests for QuotaDueDateChip component.
 /// </summary>
-public class QuotaDueDateChipTests : TestContext
+public class QuotaDueDateChipTests : BunitContext, IAsyncLifetime
 {
     public QuotaDueDateChipTests()
     {
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose; // Allow all JS interop calls without explicit setup
     }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public new Task DisposeAsync() => base.DisposeAsync().AsTask();
 
     [Fact]
     public void QuotaDueDateChip_ShowsErrorColor_WhenOverdue()
@@ -22,7 +26,7 @@ public class QuotaDueDateChipTests : TestContext
         var overdueDate = DateTime.Today.AddDays(-10);
 
         // Act
-        var component = RenderComponent<QuotaDueDateChip>(parameters => parameters
+        var component = Render<QuotaDueDateChip>(parameters => parameters
             .Add(p => p.DueDate, overdueDate));
 
         // Assert
@@ -39,7 +43,7 @@ public class QuotaDueDateChipTests : TestContext
         var soonDate = DateTime.Today.AddDays(15);
 
         // Act
-        var component = RenderComponent<QuotaDueDateChip>(parameters => parameters
+        var component = Render<QuotaDueDateChip>(parameters => parameters
             .Add(p => p.DueDate, soonDate));
 
         // Assert
@@ -56,7 +60,7 @@ public class QuotaDueDateChipTests : TestContext
         var futureDate = DateTime.Today.AddDays(60);
 
         // Act
-        var component = RenderComponent<QuotaDueDateChip>(parameters => parameters
+        var component = Render<QuotaDueDateChip>(parameters => parameters
             .Add(p => p.DueDate, futureDate));
 
         // Assert
@@ -70,7 +74,7 @@ public class QuotaDueDateChipTests : TestContext
     public void QuotaDueDateChip_ShowsDash_WhenNullDate()
     {
         // Arrange & Act
-        var component = RenderComponent<QuotaDueDateChip>(parameters => parameters
+        var component = Render<QuotaDueDateChip>(parameters => parameters
             .Add(p => p.DueDate, (DateTime?)null));
 
         // Assert
@@ -87,7 +91,7 @@ public class QuotaDueDateChipTests : TestContext
         var exactlyThirtyDays = DateTime.Today.AddDays(30);
 
         // Act
-        var component = RenderComponent<QuotaDueDateChip>(parameters => parameters
+        var component = Render<QuotaDueDateChip>(parameters => parameters
             .Add(p => p.DueDate, exactlyThirtyDays));
 
         // Assert
@@ -103,7 +107,7 @@ public class QuotaDueDateChipTests : TestContext
         var thirtyOneDays = DateTime.Today.AddDays(31);
 
         // Act
-        var component = RenderComponent<QuotaDueDateChip>(parameters => parameters
+        var component = Render<QuotaDueDateChip>(parameters => parameters
             .Add(p => p.DueDate, thirtyOneDays));
 
         // Assert
@@ -119,7 +123,7 @@ public class QuotaDueDateChipTests : TestContext
         var today = DateTime.Today;
 
         // Act - Due date is today (technically not overdue but let's check behavior)
-        var component = RenderComponent<QuotaDueDateChip>(parameters => parameters
+        var component = Render<QuotaDueDateChip>(parameters => parameters
             .Add(p => p.DueDate, today));
 
         // Assert - Today should show warning (0 days <= 30)

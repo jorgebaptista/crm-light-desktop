@@ -5,18 +5,22 @@ using MudBlazor.Services;
 
 namespace CRMLight.UI.Tests.Components.Shared;
 
-public partial class StatCardTests : TestContext
+public partial class StatCardTests : BunitContext, IAsyncLifetime
 {
     public StatCardTests()
     {
         Services.AddMudServices();
     }
 
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public new Task DisposeAsync() => base.DisposeAsync().AsTask();
+
     [Fact]
     public void StatCard_ShowsLoadingState_WhenIsLoadingIsTrue()
     {
         // Arrange & Act
-        var component = RenderComponent<StatCard>(parameters => parameters
+        var component = Render<StatCard>(parameters => parameters
             .Add(p => p.Icon, Icons.Material.Filled.Group)
             .Add(p => p.IconColor, MudBlazor.Color.Success)
             .Add(p => p.Label, "Test Label")
@@ -34,7 +38,7 @@ public partial class StatCardTests : TestContext
     public void StatCard_ShowsValue_WhenIsLoadingIsFalse()
     {
         // Arrange & Act
-        var component = RenderComponent<StatCard>(parameters => parameters
+        var component = Render<StatCard>(parameters => parameters
             .Add(p => p.Icon, Icons.Material.Filled.Group)
             .Add(p => p.IconColor, MudBlazor.Color.Success)
             .Add(p => p.Value, "127")
@@ -59,7 +63,7 @@ public partial class StatCardTests : TestContext
     public void StatCard_HidesProgress_WhenShowProgressIsFalse()
     {
         // Arrange & Act
-        var component = RenderComponent<StatCard>(parameters => parameters
+        var component = Render<StatCard>(parameters => parameters
             .Add(p => p.Icon, Icons.Material.Filled.Euro)
             .Add(p => p.Value, "€2,450.00")
             .Add(p => p.Label, "Saldo Atual")
