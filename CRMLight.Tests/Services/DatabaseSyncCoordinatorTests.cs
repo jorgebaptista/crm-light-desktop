@@ -54,6 +54,7 @@ public class DatabaseSyncCoordinatorTests
         public DateTimeOffset? LastSuccessfulSync { get; set; }
         public CloudBackupStatus CurrentStatus { get; private set; } = CloudBackupStatus.Disconnected();
         public DateTimeOffset? LastStartupRestoreUtc { get; } = null;
+        public string? ConnectedEmail => null;
         public int UploadCallCount { get; private set; }
 
         public event EventHandler? StatusChanged

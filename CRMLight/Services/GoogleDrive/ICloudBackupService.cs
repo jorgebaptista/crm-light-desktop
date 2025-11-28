@@ -8,6 +8,11 @@ public interface ICloudBackupService
     CloudBackupStatus CurrentStatus { get; }
     DateTimeOffset? LastStartupRestoreUtc { get; }
 
+    /// <summary>
+    /// Gets the email of the connected Google account, or null if not connected.
+    /// </summary>
+    string? ConnectedEmail { get; }
+
     event EventHandler? StatusChanged;
 
     Task<bool> ConnectAsync(CancellationToken cancellationToken = default);
