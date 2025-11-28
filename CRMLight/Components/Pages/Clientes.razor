@@ -335,7 +335,7 @@
                 }
             }
             
-            Snackbar.Add(L["PromotedSuccessfully"], Severity.Success);
+            Snackbar.Add(string.Format(L["PromotedSuccessfully"], promotedPerson.NomeCompleto), Severity.Success);
             showPromoteDialog = false;
             
             // Reload the list to remove the promoted person from Clientes page

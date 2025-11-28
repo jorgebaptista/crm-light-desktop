@@ -887,7 +887,7 @@
     <value>Promover</value>
   </data>
   <data name="PromotedSuccessfully" xml:space="preserve">
-    <value>Pessoa promovida a sócio com sucesso</value>
+    <value>{0} promovido(a) a sócio com sucesso</value>
   </data>
   <data name="BirthdaysToday" xml:space="preserve">
     <value>Aniversários Hoje</value>

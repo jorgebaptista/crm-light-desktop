@@ -14,7 +14,7 @@ namespace CRMLight.Core.Models
         public string TipoEvento { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "O campo Data do Evento é obrigatório.")]
-        public DateTime DataEvento { get; set; }
+        public DateTime DataEvento { get; set; } = DateTime.Today;
 
         [Required(ErrorMessage = "O campo Preço Sócio é obrigatório.")]
         public int PrecoSocio { get; set; }

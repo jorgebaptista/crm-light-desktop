@@ -887,7 +887,7 @@
     <value>Promote</value>
   </data>
   <data name="PromotedSuccessfully" xml:space="preserve">
-    <value>Person promoted to member successfully</value>
+    <value>{0} promoted to member successfully</value>
   </data>
   <data name="BirthdaysToday" xml:space="preserve">
     <value>Birthdays Today</value>

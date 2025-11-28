@@ -29,7 +29,7 @@
         @L["ExportCsv"]
     </MudButton>
     <MudChip T="string" Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small" Class="me-2">@L["FilterBirthdaysOnly"]</MudChip>
-    <MudTooltip Text="@L["BirthdaysThisWeek"]">
+    <MudTooltip Text="@L["BirthdaysThisWeek"]" Placement="Placement.Left">
         <MudSwitch Value="ViewModel.ShowBirthdaysThisWeek"
                    ValueChanged="@((bool val) => OnBirthdaysWeekToggled(val))"
                    Color="Color.Secondary"
