@@ -155,12 +155,20 @@
     {
         if (string.IsNullOrEmpty(email)) return email;
         if (email.Length <= 20) return email;
+        
+        // Always truncate emails longer than 20 characters
+        // Try to keep the local part and show partial domain
         var atIndex = email.IndexOf('@');
-        if (atIndex > 0 && atIndex <= 15)
+        if (atIndex > 0 && atIndex <= 12)
         {
-            // Keep full local part if it's short enough
-            return email;
+            // Short local part: show local + partial domain (e.g., "user@verylon...")
+            var remaining = 17 - atIndex - 1; // -1 for the @
+            if (remaining > 3)
+            {
+                return email[..(atIndex + 1 + remaining)] + "...";
+            }
         }
+        // Default: just truncate from the end
         return email[..17] + "...";
     }
 

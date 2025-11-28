@@ -1326,7 +1326,7 @@ public class GoogleDriveBackupService : ICloudBackupService
     {
         try
         {
-            var oauth2Service = new Oauth2Service(new BaseClientService.Initializer
+            using var oauth2Service = new Oauth2Service(new BaseClientService.Initializer
             {
                 HttpClientInitializer = credential,
                 ApplicationName = options.ApplicationName

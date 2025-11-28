@@ -1619,4 +1619,28 @@ Cumprimentos,
   <data name="UpdateReceiptDateHint" xml:space="preserve">
     <value>O recibo usará a mesma data que a data de início da adesão</value>
   </data>
+  <data name="AdvancedOptions" xml:space="preserve">
+    <value>Opções Avançadas</value>
+  </data>
+  <data name="AdvancedOptionsDescription" xml:space="preserve">
+    <value>Ferramentas de recuperação e resolução de problemas para backup na nuvem</value>
+  </data>
+  <data name="RestoreFromCloudWarning" xml:space="preserve">
+    <value>Isto irá substituir a sua base de dados local pela versão do Google Drive. Os seus dados atuais serão guardados primeiro. Continuar?</value>
+  </data>
+  <data name="ResetSyncState" xml:space="preserve">
+    <value>Repor Estado de Sincronização</value>
+  </data>
+  <data name="ResetSyncStateWarning" xml:space="preserve">
+    <value>Isto irá limpar a cache de sincronização e forçar uma nova sincronização no próximo upload. Use se a sincronização parecer bloqueada. Continuar?</value>
+  </data>
+  <data name="SyncStateReset" xml:space="preserve">
+    <value>Estado de sincronização foi reposto</value>
+  </data>
+  <data name="ExportedTo" xml:space="preserve">
+    <value>Exportado para {0}</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Falha na exportação</value>
+  </data>
 </root>

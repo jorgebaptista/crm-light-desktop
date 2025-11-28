@@ -184,6 +184,38 @@
                         @L["Disconnect"]
                     </MudButton>
                 </MudStack>
+
+                <MudExpansionPanels Class="mt-3">
+                    <MudExpansionPanel Text="@L["AdvancedOptions"]" Dense="true">
+                        <MudStack Spacing="2">
+                            <MudText Typo="Typo.caption" Class="text-muted">@L["AdvancedOptionsDescription"]</MudText>
+                            <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                                <MudButton Color="Color.Info"
+                                           Variant="Variant.Outlined"
+                                           Size="Size.Small"
+                                           StartIcon="@Icons.Material.Filled.Download"
+                                           Disabled="@isRestoring"
+                                           OnClick="RestoreFromCloudAsync">
+                                    @L["RestoreFromCloud"]
+                                </MudButton>
+                                <MudButton Color="Color.Default"
+                                           Variant="Variant.Outlined"
+                                           Size="Size.Small"
+                                           StartIcon="@Icons.Material.Filled.SaveAlt"
+                                           OnClick="ExportLocalCopyAsync">
+                                    @L["ExportLocalCopy"]
+                                </MudButton>
+                                <MudButton Color="Color.Warning"
+                                           Variant="Variant.Text"
+                                           Size="Size.Small"
+                                           StartIcon="@Icons.Material.Filled.Refresh"
+                                           OnClick="ResetCloudSyncState">
+                                    @L["ResetSyncState"]
+                                </MudButton>
+                            </MudStack>
+                        </MudStack>
+                    </MudExpansionPanel>
+                </MudExpansionPanels>
             }
             else
             {
@@ -222,6 +254,7 @@
     private bool isConnecting;
     private bool isManualSyncing;
     private bool isResolvingConflict;
+    private bool isRestoring;
     private string _culture = CultureInfo.CurrentUICulture.Name;
     private string birthdayEmailSubject = string.Empty;
     private string birthdayEmailBody = string.Empty;
@@ -505,6 +538,66 @@
             isResolvingConflict = false;
             await RefreshBackupStatusAsync();
         }
+    }
+
+    private async Task RestoreFromCloudAsync()
+    {
+        var confirmed = await DialogService.ShowMessageBox(
+            L["RestoreFromCloud"],
+            L["RestoreFromCloudWarning"],
+            yesText: L["IAmSure"],
+            cancelText: L["Cancel"]);
+
+        if (confirmed != true) return;
+
+        isRestoring = true;
+        StateHasChanged();
+        try
+        {
+            await CloudBackupService.RestoreFromCloudAsync();
+            Snackbar.Add(L["DriveDownloadSuccess"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Restore from cloud failed");
+            Snackbar.Add(L["DriveDownloadFailed"], Severity.Error);
+        }
+        finally
+        {
+            isRestoring = false;
+            await RefreshBackupStatusAsync();
+        }
+    }
+
+    private async Task ExportLocalCopyAsync()
+    {
+        try
+        {
+            var path = await CloudBackupService.ExportLocalCopyAsync();
+            var folder = Path.GetDirectoryName(path)!;
+            Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
+            Snackbar.Add(string.Format(L["ExportedTo"], Path.GetFileName(path)), Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Export local copy failed");
+            Snackbar.Add(L["ExportFailed"], Severity.Error);
+        }
+    }
+
+    private async Task ResetCloudSyncState()
+    {
+        var confirmed = await DialogService.ShowMessageBox(
+            L["ResetSyncState"],
+            L["ResetSyncStateWarning"],
+            yesText: L["IAmSure"],
+            cancelText: L["Cancel"]);
+
+        if (confirmed != true) return;
+
+        await CloudBackupService.ResetSyncStateAsync();
+        Snackbar.Add(L["SyncStateReset"], Severity.Info);
+        await RefreshBackupStatusAsync();
     }
     
     private Task OpenLogsFolderAsync()

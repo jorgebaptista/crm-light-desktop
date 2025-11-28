@@ -1607,4 +1607,28 @@ Best regards,
   <data name="UpdateReceiptDateHint" xml:space="preserve">
     <value>The receipt will use the same date as the membership start date</value>
   </data>
+  <data name="AdvancedOptions" xml:space="preserve">
+    <value>Advanced Options</value>
+  </data>
+  <data name="AdvancedOptionsDescription" xml:space="preserve">
+    <value>Recovery and troubleshooting tools for cloud backup</value>
+  </data>
+  <data name="RestoreFromCloudWarning" xml:space="preserve">
+    <value>This will replace your local database with the version from Google Drive. Your current data will be backed up first. Continue?</value>
+  </data>
+  <data name="ResetSyncState" xml:space="preserve">
+    <value>Reset Sync State</value>
+  </data>
+  <data name="ResetSyncStateWarning" xml:space="preserve">
+    <value>This will clear the sync cache and force a fresh sync on the next upload. Use if sync seems stuck. Continue?</value>
+  </data>
+  <data name="SyncStateReset" xml:space="preserve">
+    <value>Sync state has been reset</value>
+  </data>
+  <data name="ExportedTo" xml:space="preserve">
+    <value>Exported to {0}</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Export failed</value>
+  </data>
 </root>
