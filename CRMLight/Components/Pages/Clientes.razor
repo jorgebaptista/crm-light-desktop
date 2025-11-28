@@ -153,6 +153,8 @@
     private bool promote_isCustomDueDateEnabled = false;
     private decimal? promote_valorQuotasEuro;
     private DateTime? customDueDate;
+    private bool promote_skipReceipt = false;
+    private bool promote_updateReceiptDate = true;
     
     // Receipt dialog state (for showing "Open Receipt" after promotion)
     private bool showOpenReceiptDialog = false;
@@ -223,6 +225,8 @@
         
         promote_isCustomDueDateEnabled = false;
         customDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(promotionDataAdesao.Value, promotionTipoQuota);
+        promote_skipReceipt = false;
+        promote_updateReceiptDate = true;
         showPromoteDialog = true;
     }
 
@@ -294,32 +298,41 @@
                 valorQuotasCents
             );
             
-            // Generate receipt for the promotion (same workflow as renewal)
-            try
+            // Generate receipt for the promotion (unless user opted to skip)
+            if (!promote_skipReceipt)
             {
-                var settings = ClubSettings.Get();
-                var amountCents = valorQuotasCents ?? settings.GetDefaultQuotaAmount(promotionTipoQuota);
-                var result = await ReceiptManager.CreateForPersonAsync(
-                    promotedPerson,
-                    amountCents,
-                    promotionReference ?? string.Empty,
-                    string.Empty,
-                    DateTime.Now,
-                    forceNew: true
-                );
-                Logger.LogInformation("Generated receipt {ReceiptId} for person promotion {PersonId}", result.receipt.ID, promotedPerson.ID);
-                
-                // Store receipt details for "Open Receipt" dialog
-                lastReceiptPath = result.filePath;
-                lastDriveId = result.receipt.Attachment?.DriveFileId;
-                
-                Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
-                showOpenReceiptDialog = true; // Show the "Open Receipt" dialog
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Failed to generate receipt for person promotion {PersonId}", personToPromote.ID);
-                Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
+                try
+                {
+                    var settings = ClubSettings.Get();
+                    var amountCents = valorQuotasCents ?? settings.GetDefaultQuotaAmount(promotionTipoQuota);
+                    
+                    // Use custom start date for receipt if user changed it and opted to sync dates
+                    var receiptDate = (promote_isCustomDueDateEnabled && promote_updateReceiptDate && promotionDataAdesao.HasValue)
+                        ? promotionDataAdesao.Value
+                        : DateTime.Now;
+                    
+                    var result = await ReceiptManager.CreateForPersonAsync(
+                        promotedPerson,
+                        amountCents,
+                        promotionReference ?? string.Empty,
+                        string.Empty,
+                        receiptDate,
+                        forceNew: true
+                    );
+                    Logger.LogInformation("Generated receipt {ReceiptId} for person promotion {PersonId}", result.receipt.ID, promotedPerson.ID);
+                    
+                    // Store receipt details for "Open Receipt" dialog
+                    lastReceiptPath = result.filePath;
+                    lastDriveId = result.receipt.Attachment?.DriveFileId;
+                    
+                    Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
+                    showOpenReceiptDialog = true; // Show the "Open Receipt" dialog
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "Failed to generate receipt for person promotion {PersonId}", personToPromote.ID);
+                    Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
+                }
             }
             
             Snackbar.Add(L["PromotedSuccessfully"], Severity.Success);
@@ -412,6 +425,10 @@
                        StartDateChanged="@OnPromoteStartDateChanged"
                        NewDuePreview="@customDueDate"
                        IsBusy="@isPromoting"
+                       ShowSkipReceiptToggle="true"
+                       @bind-SkipReceipt="promote_skipReceipt"
+                       ShowUpdateReceiptDateToggle="true"
+                       @bind-UpdateReceiptDate="promote_updateReceiptDate"
                        OnConfirmClicked="@ConfirmPromoteToSocio"
                        OnCancelClicked="@(() => showPromoteDialog = false)" />
 

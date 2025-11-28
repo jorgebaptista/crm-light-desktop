@@ -1598,4 +1598,16 @@ Cumprimentos,
   <data name="NegativeCashFlow" xml:space="preserve">
     <value>Fluxo de caixa negativo</value>
   </data>
+  <data name="SkipReceiptGeneration" xml:space="preserve">
+    <value>Não gerar recibo</value>
+  </data>
+  <data name="SkipReceiptGenerationHint" xml:space="preserve">
+    <value>O sócio será criado/promovido sem gerar um recibo</value>
+  </data>
+  <data name="UpdateReceiptDate" xml:space="preserve">
+    <value>Atualizar também a data do recibo</value>
+  </data>
+  <data name="UpdateReceiptDateHint" xml:space="preserve">
+    <value>O recibo usará a mesma data que a data de início da adesão</value>
+  </data>
 </root>

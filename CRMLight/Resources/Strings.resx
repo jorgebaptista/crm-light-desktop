@@ -1586,4 +1586,16 @@ Best regards,
   <data name="CorrectionDescription" xml:space="preserve">
     <value>Adjust the balance to fix errors or reconcile discrepancies (use notes to explain)</value>
   </data>
+  <data name="SkipReceiptGeneration" xml:space="preserve">
+    <value>Skip receipt generation</value>
+  </data>
+  <data name="SkipReceiptGenerationHint" xml:space="preserve">
+    <value>Member will be created/promoted without generating a receipt</value>
+  </data>
+  <data name="UpdateReceiptDate" xml:space="preserve">
+    <value>Also update receipt date</value>
+  </data>
+  <data name="UpdateReceiptDateHint" xml:space="preserve">
+    <value>The receipt will use the same date as the membership start date</value>
+  </data>
 </root>
