@@ -375,6 +375,15 @@
   <data name="DisconnectFromGoogleDrive" xml:space="preserve">
     <value>Disconnect</value>
   </data>
+  <data name="Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="PendingChangesWarning" xml:space="preserve">
+    <value>You have pending changes that haven't been synced yet.</value>
+  </data>
   <data name="SyncNow" xml:space="preserve">
     <value>Sync Now</value>
   </data>

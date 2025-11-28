@@ -6,6 +6,8 @@
 @inherits LayoutComponentBase
 @inject CRMLight.Services.GoogleDrive.ICloudBackupService CloudBackupService
 @inject ISnackbar Snackbar
+@inject NavigationManager Nav
+@implements IDisposable
 
 <MudThemeProvider Theme="CleanTheme" />
 <MudPopoverProvider />
@@ -74,6 +76,15 @@
                     </div>
                 </nav>
                 
+                <!-- Connected User Indicator -->
+                @if (CloudBackupService.IsConnected && !string.IsNullOrEmpty(CloudBackupService.ConnectedEmail))
+                {
+                    <div class="connected-user-indicator" @onclick="NavigateToSettings">
+                        <MudIcon Icon="@Icons.Material.Filled.CloudDone" Size="Size.Small" Class="me-2" />
+                        <span class="user-email" title="@CloudBackupService.ConnectedEmail">@TruncateEmail(CloudBackupService.ConnectedEmail)</span>
+                    </div>
+                }
+                
                 <!-- Club Logo at Bottom -->
                 <div class="club-logo-bottom">
                     <img src="coolrunners_logo.png" 
@@ -119,6 +130,39 @@
             AppbarHeight = "64px"
         }
     };
+
+    protected override void OnInitialized()
+    {
+        CloudBackupService.StatusChanged += OnStatusChanged;
+    }
+
+    public void Dispose()
+    {
+        CloudBackupService.StatusChanged -= OnStatusChanged;
+    }
+
+    private void OnStatusChanged(object? sender, EventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void NavigateToSettings()
+    {
+        Nav.NavigateTo("/definicoes");
+    }
+
+    private static string TruncateEmail(string email)
+    {
+        if (string.IsNullOrEmpty(email)) return email;
+        if (email.Length <= 20) return email;
+        var atIndex = email.IndexOf('@');
+        if (atIndex > 0 && atIndex <= 15)
+        {
+            // Keep full local part if it's short enough
+            return email;
+        }
+        return email[..17] + "...";
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

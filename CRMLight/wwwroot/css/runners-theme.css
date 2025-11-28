@@ -135,6 +135,43 @@
         box-shadow: 0 2px 12px rgba(255, 255, 255, 0.3) !important;
     }
 
+/* Connected User Indicator in Sidebar */
+.connected-user-indicator {
+    flex: 0 0 auto !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    margin: 8px 12px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+    .connected-user-indicator:hover {
+        background: rgba(255, 255, 255, 0.25);
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .connected-user-indicator .user-email {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 150px;
+    }
+
+/* Hide on very short screens */
+@media (max-height: 600px) {
+    .connected-user-indicator {
+        display: none !important;
+    }
+}
+
 /* Club Logo at Bottom - Shrinks on Low Resolution */
 .club-logo-bottom {
     flex: 0 0 auto !important;
