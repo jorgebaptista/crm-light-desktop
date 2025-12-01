@@ -4,6 +4,7 @@ using CRMLight.Core.Repositories;
 using CRMLight.Core.Services;
 using CRMLight.Tests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CRMLight.Tests.Integration;
 
@@ -635,5 +636,152 @@ public partial class TransactionCreationWorkflowTests : IDisposable
         // Assert: Event should be available again (voided participants don't count)
         Assert.Single(availableAfterVoid);
         Assert.Contains(availableAfterVoid, e => e.ID == evento.ID);
+    }
+
+    /// <summary>
+    /// Test: Transaction is created directly for quota payment (simulating "skip receipt" scenario)
+    /// Workflow: When user skips receipt generation, a transaction MUST still be created
+    /// Critical: Balance calculations depend on transactions, not receipts
+    /// This tests the scenario where:
+    /// - User creates new Socio or promotes Cliente to Socio
+    /// - User opts to skip receipt generation
+    /// - System MUST still create a Transaction for the quota payment
+    /// </summary>
+    [Fact]
+    public async Task QuotaPayment_WithoutReceipt_TransactionMustBeCreated()
+    {
+        // Arrange: Create a person (simulating promotion to Socio without receipt)
+        var transactionService = new TransactionService(_dbContext);
+        var personService = new PersonService(
+            new GenericRepository<Person>(_dbContext),
+            _dbContext,
+            NullLogger<PersonService>.Instance);
+
+        // Create a Cliente that will be promoted to Socio
+        var cliente = new Person
+        {
+            NomeCompleto = "João Silva",
+            Status = PersonStatus.Cliente,
+            Email = "joao@test.com"
+        };
+        _dbContext.Set<Person>().Add(cliente);
+        await _dbContext.SaveChangesAsync();
+
+        // Promote to Socio (this sets membership fields but doesn't create transaction)
+        var promotedPerson = await personService.PromoteToSocioAsync(
+            cliente.ID,
+            dataAdesao: DateTime.Today,
+            tipoQuota: TipoQuota.Anual,
+            valorQuotasCustom: 3000  // €30.00
+        );
+
+        // ====================================================================
+        // THIS IS THE CRITICAL PART: Simulating what UI does when "skip receipt" is ON
+        // The UI must STILL create a transaction even without generating a receipt
+        // ====================================================================
+
+        // Simulate: Create transaction without receipt (skip receipt scenario)
+        var quotaTransaction = new Transaction
+        {
+            TransactionDate = DateTime.Today,
+            Type = TransactionType.QuotaPayment,
+            Description = "Quota Anual 2025",
+            IncomeCents = 3000,  // Same as quota amount
+            ExpenseCents = 0,
+            ReceiptId = null,  // No receipt - this is the "skip receipt" case!
+            PersonId = promotedPerson.ID,
+            Notes = "Skip receipt generation",  // UI adds this note
+            IsProjected = false,
+            CreatedUtc = DateTime.UtcNow,
+            ModifiedUtc = DateTime.UtcNow
+        };
+        await transactionService.CreateTransactionAsync(quotaTransaction);
+
+        // Assert: Transaction exists for balance calculations
+        var transactions = await _dbContext.Set<Transaction>()
+            .Where(t => t.PersonId == promotedPerson.ID && !t.IsVoided)
+            .ToListAsync();
+
+        Assert.Single(transactions);
+        Assert.Equal(TransactionType.QuotaPayment, transactions[0].Type);
+        Assert.Equal(3000, transactions[0].IncomeCents);
+        Assert.Null(transactions[0].ReceiptId);  // No receipt linked!
+        Assert.Contains("Skip receipt", transactions[0].Notes ?? "");
+
+        // Assert: Balance service can see this transaction
+        var balancoService = new BalancoService(transactionService, _dbContext, null);
+        var balance = await balancoService.GetBalancoAnualAsync(DateTime.Today.Year);
+
+        var quotaItems = balance.Where(b => b.TransactionType == TransactionType.QuotaPayment).ToList();
+        Assert.True(
+            quotaItems.Sum(i => i.Receitas) >= 3000,
+            "Balance must include quota payment even without receipt");
+    }
+
+    /// <summary>
+    /// Test: Multiple quota payments without receipts all appear in balance
+    /// Workflow: Verifies that skipping receipts doesn't break cumulative balance
+    /// </summary>
+    [Fact]
+    public async Task MultipleQuotaPayments_WithoutReceipts_AllAppearInBalance()
+    {
+        // Arrange: Create multiple socios without receipts
+        var transactionService = new TransactionService(_dbContext);
+
+        var person1 = new Person { NomeCompleto = "Socio 1", Status = PersonStatus.Socio };
+        var person2 = new Person { NomeCompleto = "Socio 2", Status = PersonStatus.Socio };
+        var person3 = new Person { NomeCompleto = "Socio 3", Status = PersonStatus.Socio };
+        _dbContext.Set<Person>().AddRange(person1, person2, person3);
+        await _dbContext.SaveChangesAsync();
+
+        // Create quota transactions without receipts
+        await transactionService.CreateTransactionAsync(new Transaction
+        {
+            TransactionDate = DateTime.Today,
+            Type = TransactionType.QuotaPayment,
+            Description = "Quota Anual - Socio 1",
+            IncomeCents = 3000,
+            PersonId = person1.ID,
+            ReceiptId = null,
+            Notes = "Skip receipt generation"
+        });
+
+        await transactionService.CreateTransactionAsync(new Transaction
+        {
+            TransactionDate = DateTime.Today,
+            Type = TransactionType.QuotaPayment,
+            Description = "Quota Semestral - Socio 2",
+            IncomeCents = 1500,
+            PersonId = person2.ID,
+            ReceiptId = null,
+            Notes = "Skip receipt generation"
+        });
+
+        await transactionService.CreateTransactionAsync(new Transaction
+        {
+            TransactionDate = DateTime.Today,
+            Type = TransactionType.QuotaPayment,
+            Description = "Quota Anual - Socio 3",
+            IncomeCents = 3000,
+            PersonId = person3.ID,
+            ReceiptId = null,
+            Notes = "Skip receipt generation"
+        });
+
+        // Assert: All transactions exist
+        var allTransactions = await _dbContext.Set<Transaction>()
+            .Where(t => t.Type == TransactionType.QuotaPayment && !t.IsVoided)
+            .ToListAsync();
+        Assert.Equal(3, allTransactions.Count);
+
+        // Assert: Balance shows total income
+        var balancoService = new BalancoService(transactionService, _dbContext, null);
+        var balance = await balancoService.GetBalancoAnualAsync(DateTime.Today.Year);
+
+        var totalQuotaIncome = balance
+            .Where(b => b.TransactionType == TransactionType.QuotaPayment)
+            .Sum(b => b.Receitas);
+
+        Assert.Equal(7500, totalQuotaIncome);  // 3000 + 1500 + 3000
     }
 }

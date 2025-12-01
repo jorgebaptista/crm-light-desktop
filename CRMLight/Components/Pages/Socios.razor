@@ -11,6 +11,7 @@
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Core.Services.PersonService PersonService
+@inject CRMLight.Core.Services.TransactionService TransactionService
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
 @inject CRMLight.Services.CsvExportService CsvExportService
 @using System.Diagnostics
@@ -29,7 +30,7 @@
         @L["ExportCsv"]
     </MudButton>
     <MudChip T="string" Variant="Variant.Outlined" Color="Color.Default" Size="Size.Small" Class="me-2">@L["FilterBirthdaysOnly"]</MudChip>
-    <MudTooltip Text="@L["BirthdaysThisWeek"]">
+    <MudTooltip Text="@L["BirthdaysThisWeek"]" Placement="Placement.Left">
         <MudSwitch Value="ViewModel.ShowBirthdaysThisWeek"
                    ValueChanged="@((bool val) => OnBirthdaysWeekToggled(val))"
                    Color="Color.Secondary"
@@ -322,6 +323,8 @@
     private DateTime? receiptStartDate;
     private DateTime? receiptNewDuePreview;
     private bool isEditMode; // true = editing existing receipt, false = creating new
+    private bool receiptSkipReceipt; // for new socio flow: skip receipt generation
+    private bool receiptUpdateReceiptDate = true; // sync receipt date with start date
 
     // Void receipt dialog
     private bool showVoidReceiptDialog;
@@ -410,6 +413,8 @@
         receiptReference = $"Quota {L[TipoQuota.Semestral.GetResourceKey()]} {DateTime.Today.Year}";
         receiptStartDateEnabled = false;
         receiptStartDate = DateTime.Today;
+        receiptSkipReceipt = false;
+        receiptUpdateReceiptDate = true;
         UpdateReceiptPreview();
         showReceiptDialog = true;
         
@@ -615,14 +620,40 @@
                 
                 receiptDialogPerson = promotedPerson;
                 
-                var result = await ReceiptManager.CreateForPersonAsync(promotedPerson, amountCents, receiptReference ?? string.Empty, string.Empty, now, true);
-                lastReceiptPath = result.filePath;
-                lastDriveId = result.receipt.Attachment?.DriveFileId;
-                Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
-                showOpenReceiptDialog = true;
-                
-                // Refresh receipts cache
-                await RebuildReceiptsCacheForPersonAsync(promotedPerson.ID);
+                // Generate receipt unless user opted to skip
+                if (!receiptSkipReceipt)
+                {
+                    // Use custom start date for receipt if user changed it and opted to sync dates
+                    var receiptDate = (receiptStartDateEnabled && receiptUpdateReceiptDate && receiptStartDate.HasValue)
+                        ? receiptStartDate.Value
+                        : now;
+                    
+                    var result = await ReceiptManager.CreateForPersonAsync(promotedPerson, amountCents, receiptReference ?? string.Empty, string.Empty, receiptDate, true);
+                    lastReceiptPath = result.filePath;
+                    lastDriveId = result.receipt.Attachment?.DriveFileId;
+                    Snackbar.Add(string.Format(L["ReceiptSavedTo"], result.filePath), Severity.Success);
+                    showOpenReceiptDialog = true;
+                    
+                    // Refresh receipts cache
+                    await RebuildReceiptsCacheForPersonAsync(promotedPerson.ID);
+                }
+                else
+                {
+                    // Record transaction without receipt via centralized service method
+                    var transactionDate = (receiptStartDateEnabled && receiptUpdateReceiptDate && receiptStartDate.HasValue)
+                        ? receiptStartDate.Value
+                        : now;
+                    var description = receiptReference ?? $"Quota {L[receiptQuotaType.GetResourceKey()]} {transactionDate.Year}";
+                    
+                    await TransactionService.CreateQuotaPaymentWithoutReceiptAsync(
+                        promotedPerson.ID,
+                        amountCents,
+                        description,
+                        transactionDate,
+                        L["SkipReceiptGeneration"]
+                    );
+                    Snackbar.Add(L["TransactionRecorded"], Severity.Info);
+                }
                 
                 await ViewModel.LoadActiveMembersAsync();
             }
@@ -1102,6 +1133,12 @@
                ShowDueDatePreview="true"
                NewDueDate="@receiptNewDuePreview"
                IsBusy="@isReceiptDialogBusy"
+               ShowSkipReceiptToggle="@(!isEditMode)"
+               SkipReceipt="@receiptSkipReceipt"
+               SkipReceiptChanged="@(v => receiptSkipReceipt = v)"
+               ShowUpdateReceiptDateToggle="@(!isEditMode)"
+               UpdateReceiptDate="@receiptUpdateReceiptDate"
+               UpdateReceiptDateChanged="@(v => receiptUpdateReceiptDate = v)"
                OnConfirm="@ConfirmReceiptDialogAsync"
                OnCancel="@(() => showReceiptDialog = false)" />
 

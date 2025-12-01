@@ -67,6 +67,18 @@
                                HelperText="@(!StartDateEnabled ? L["AutomaticallyCalculated"].Value : null)" 
                                Variant="Variant.Outlined" 
                                DateFormat="dd/MM/yyyy" />
+                
+                @if (StartDateEnabled && !SkipReceipt && ShowUpdateReceiptDateToggle)
+                {
+                    <MudSwitch Value="UpdateReceiptDate" 
+                               ValueChanged="@((bool v) => OnUpdateReceiptDateToggled(v))" 
+                               Color="Color.Secondary" 
+                               Label="@L["UpdateReceiptDate"]" />
+                    @if (UpdateReceiptDate)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Info" Class="mt-n2">@L["UpdateReceiptDateHint"]</MudText>
+                    }
+                }
             }
             
             @if (ShowDueDatePreview && NewDueDate.HasValue)
@@ -76,6 +88,19 @@
                               Variant="Variant.Outlined" 
                               Disabled="true" 
                               HelperText="@L["AutomaticallyCalculated"].Value" />
+            }
+            
+            @if (ShowSkipReceiptToggle)
+            {
+                <MudDivider Class="my-2" />
+                <MudSwitch Value="SkipReceipt" 
+                           ValueChanged="@((bool v) => OnSkipReceiptToggled(v))" 
+                           Color="Color.Warning" 
+                           Label="@L["SkipReceiptGeneration"]" />
+                @if (SkipReceipt)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Warning" Class="mt-n2">@L["SkipReceiptGenerationHint"]</MudText>
+                }
             }
             
             @if (IsBusy)
@@ -129,6 +154,16 @@
     [Parameter] public bool IsBusy { get; set; }
     [Parameter] public bool IsConfirmDisabled { get; set; }
     
+    // Skip receipt toggle
+    [Parameter] public bool ShowSkipReceiptToggle { get; set; } = false;
+    [Parameter] public bool SkipReceipt { get; set; }
+    [Parameter] public EventCallback<bool> SkipReceiptChanged { get; set; }
+    
+    // Update receipt date toggle (when changing start date)
+    [Parameter] public bool ShowUpdateReceiptDateToggle { get; set; } = false;
+    [Parameter] public bool UpdateReceiptDate { get; set; } = true;
+    [Parameter] public EventCallback<bool> UpdateReceiptDateChanged { get; set; }
+    
     [Parameter] public EventCallback OnConfirm { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
 
@@ -156,6 +191,18 @@
     {
         StartDate = date;
         await StartDateChanged.InvokeAsync(date);
+    }
+    
+    private async Task OnSkipReceiptToggled(bool value)
+    {
+        SkipReceipt = value;
+        await SkipReceiptChanged.InvokeAsync(value);
+    }
+    
+    private async Task OnUpdateReceiptDateToggled(bool value)
+    {
+        UpdateReceiptDate = value;
+        await UpdateReceiptDateChanged.InvokeAsync(value);
     }
 
     private async Task HandleConfirm()

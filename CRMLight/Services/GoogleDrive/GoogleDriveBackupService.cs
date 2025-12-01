@@ -6,6 +6,7 @@ using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Download;
 using Google.Apis.Drive.v3;
+using Google.Apis.Oauth2.v2;
 using Google.Apis.Services;
 using Google.Apis.Upload;
 using Microsoft.Data.Sqlite;
@@ -39,6 +40,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     private const string LockOwnerProp = "lock_owner";
     private const string LockExpiresProp = "lock_expires"; // unix seconds
+    private string? connectedEmail;
 
     private static string MachineId
     {
@@ -58,6 +60,7 @@ public class GoogleDriveBackupService : ICloudBackupService
     public DateTimeOffset? LastSuccessfulSync => status.LastSuccessfulSyncUtc;
     public CloudBackupStatus CurrentStatus => status;
     public DateTimeOffset? LastStartupRestoreUtc => lastStartupRestoreUtc;
+    public string? ConnectedEmail => connectedEmail;
 
     private readonly IDatabasePathProvider dbPathProvider;
 
@@ -81,11 +84,12 @@ public class GoogleDriveBackupService : ICloudBackupService
                 ClientId = options.ClientId,
                 ClientSecret = options.ClientSecret
             },
-            Scopes = [DriveService.Scope.DriveFile],
+            Scopes = [DriveService.Scope.DriveFile, Oauth2Service.Scope.UserinfoEmail],
             DataStore = new SecureStorageDataStore(options.TokenStoreKey)
         });
 
         state = stateStore.Load();
+        connectedEmail = state.ConnectedEmail; // Restore persisted email on startup
         status = CloudBackupStatus.Disconnected();
         UpdateStatus();
     }
@@ -170,6 +174,9 @@ public class GoogleDriveBackupService : ICloudBackupService
                 return false;
             }
 
+            // Fetch connected user's email
+            await FetchUserEmailAsync(credential, cancellationToken);
+
             var fileId = await EnsureDriveFileAsync(service, cancellationToken);
             state.FileId = fileId;
             await RefreshRemoteMetadataAsync(service, fileId, cancellationToken);
@@ -210,6 +217,8 @@ public class GoogleDriveBackupService : ICloudBackupService
         await authFlow.DataStore.DeleteAsync<TokenResponse>(GoogleDriveUserId);
         currentToken = null;
         driveService = null;
+        connectedEmail = null;
+        state.ConnectedEmail = null; // Clear persisted email
         conflict = null;
         lastSnapshot = null;
         state = stateStore.Load();
@@ -1071,6 +1080,12 @@ public class GoogleDriveBackupService : ICloudBackupService
             currentToken = credential.Token;
         }
 
+        // Fetch email if we don't have it yet (e.g., on app restart)
+        if (connectedEmail is null)
+        {
+            await FetchUserEmailAsync(credential, cancellationToken);
+        }
+
         UpdateStatus(CloudBackupConnectionState.Connected, status.SyncState);
         return credential;
     }
@@ -1304,6 +1319,63 @@ public class GoogleDriveBackupService : ICloudBackupService
     {
         static bool IsPlaceholder(string value) => string.IsNullOrWhiteSpace(value) || value.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase);
         return IsPlaceholder(options.ClientId) || IsPlaceholder(options.ClientSecret);
+    }
+
+    /// <summary>
+    /// Fetches the connected user's email from Google OAuth2 userinfo endpoint.
+    /// Persists the email to state storage for availability across app restarts.
+    /// </summary>
+    private async Task FetchUserEmailAsync(UserCredential credential, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var oauth2Service = new Oauth2Service(new BaseClientService.Initializer
+            {
+                HttpClientInitializer = credential,
+                ApplicationName = options.ApplicationName
+            });
+            var userInfo = await oauth2Service.Userinfo.Get().ExecuteAsync(cancellationToken);
+            connectedEmail = userInfo?.Email;
+
+            // Persist email to state storage for availability on app restart
+            state.ConnectedEmail = connectedEmail;
+            stateStore.Save(state);
+
+            logger.LogInformation("Connected to Google Drive as {Email}", connectedEmail);
+        }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Forbidden)
+        {
+            // Permission denied - userinfo.email scope may not be granted
+            logger.LogWarning(
+                "Permission denied when fetching user email. The userinfo.email scope may not be granted. Error: {Error}",
+                ex.Message);
+            connectedEmail = null;
+            // Don't persist null - keep any previously stored email
+        }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Unauthorized)
+        {
+            // Token invalid or expired - this is unexpected since we just authenticated
+            logger.LogError(ex, "Unauthorized when fetching user email. Token may be invalid.");
+            connectedEmail = null;
+        }
+        catch (HttpRequestException ex)
+        {
+            // Network error - expected in offline scenarios
+            logger.LogWarning("Network error when fetching user email: {Message}", ex.Message);
+            // Keep previously persisted email if available
+            connectedEmail ??= state.ConnectedEmail;
+        }
+        catch (TaskCanceledException)
+        {
+            // Request cancelled - keep previously persisted email
+            connectedEmail ??= state.ConnectedEmail;
+        }
+        catch (Exception ex)
+        {
+            // Unexpected error - log as error for investigation
+            logger.LogError(ex, "Unexpected error when fetching user email from Google.");
+            connectedEmail = null;
+        }
     }
 
     private void UpdateStatus(CloudBackupConnectionState? connection = null, CloudBackupSyncState? sync = null)

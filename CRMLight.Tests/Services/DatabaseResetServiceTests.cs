@@ -190,6 +190,7 @@ public partial class DatabaseResetServiceTests : IDisposable
         public DateTimeOffset? LastSuccessfulSync => null;
         public CloudBackupStatus CurrentStatus => CloudBackupStatus.Disconnected();
         public DateTimeOffset? LastStartupRestoreUtc => null;
+        public string? ConnectedEmail => null;
 
 #pragma warning disable CS0067 // Event is never used - mock implementation
 

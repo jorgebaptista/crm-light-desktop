@@ -378,6 +378,15 @@
   <data name="DisconnectFromGoogleDrive" xml:space="preserve">
     <value>Desligar</value>
   </data>
+  <data name="Disconnect" xml:space="preserve">
+    <value>Desligar</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Ligado</value>
+  </data>
+  <data name="PendingChangesWarning" xml:space="preserve">
+    <value>Existem alterações pendentes que ainda não foram sincronizadas.</value>
+  </data>
   <data name="SyncNow" xml:space="preserve">
     <value>Sincronizar agora</value>
   </data>
@@ -887,7 +896,7 @@
     <value>Promover</value>
   </data>
   <data name="PromotedSuccessfully" xml:space="preserve">
-    <value>Pessoa promovida a sócio com sucesso</value>
+    <value>{0} promovido(a) a sócio com sucesso</value>
   </data>
   <data name="BirthdaysToday" xml:space="preserve">
     <value>Aniversários Hoje</value>
@@ -1597,5 +1606,44 @@ Cumprimentos,
   </data>
   <data name="NegativeCashFlow" xml:space="preserve">
     <value>Fluxo de caixa negativo</value>
+  </data>
+  <data name="SkipReceiptGeneration" xml:space="preserve">
+    <value>Não gerar recibo</value>
+  </data>
+  <data name="SkipReceiptGenerationHint" xml:space="preserve">
+    <value>O sócio será criado/promovido sem gerar um recibo</value>
+  </data>
+  <data name="UpdateReceiptDate" xml:space="preserve">
+    <value>Atualizar também a data do recibo</value>
+  </data>
+  <data name="UpdateReceiptDateHint" xml:space="preserve">
+    <value>O recibo usará a mesma data que a data de início da adesão</value>
+  </data>
+  <data name="AdvancedOptions" xml:space="preserve">
+    <value>Opções Avançadas</value>
+  </data>
+  <data name="AdvancedOptionsDescription" xml:space="preserve">
+    <value>Ferramentas de recuperação e resolução de problemas para backup na nuvem</value>
+  </data>
+  <data name="RestoreFromCloudWarning" xml:space="preserve">
+    <value>Isto irá substituir a sua base de dados local pela versão do Google Drive. Os seus dados atuais serão guardados primeiro. Continuar?</value>
+  </data>
+  <data name="ResetSyncState" xml:space="preserve">
+    <value>Repor Estado de Sincronização</value>
+  </data>
+  <data name="ResetSyncStateWarning" xml:space="preserve">
+    <value>Isto irá limpar a cache de sincronização e forçar uma nova sincronização no próximo upload. Use se a sincronização parecer bloqueada. Continuar?</value>
+  </data>
+  <data name="SyncStateReset" xml:space="preserve">
+    <value>Estado de sincronização foi reposto</value>
+  </data>
+  <data name="ExportedTo" xml:space="preserve">
+    <value>Exportado para {0}</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Falha na exportação</value>
+  </data>
+  <data name="TransactionRecorded" xml:space="preserve">
+    <value>Pagamento registado (sem recibo gerado)</value>
   </data>
 </root>

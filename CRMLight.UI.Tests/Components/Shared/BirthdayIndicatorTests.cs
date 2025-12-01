@@ -7,13 +7,17 @@ namespace CRMLight.UI.Tests.Components.Shared;
 /// <summary>
 /// Tests for BirthdayIndicator component.
 /// </summary>
-public class BirthdayIndicatorTests : TestContext
+public class BirthdayIndicatorTests : BunitContext, IAsyncLifetime
 {
     public BirthdayIndicatorTests()
     {
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose; // Allow all JS interop calls without explicit setup
     }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public new Task DisposeAsync() => base.DisposeAsync().AsTask();
 
     [Fact]
     public void BirthdayIndicator_ShowsCakeIcon_WhenBirthdayIsToday()
@@ -23,7 +27,7 @@ public class BirthdayIndicatorTests : TestContext
         var birthDate = today.AddYears(-30); // 30 years ago today
 
         // Act
-        var component = RenderComponent<BirthdayIndicator>(parameters => parameters
+        var component = Render<BirthdayIndicator>(parameters => parameters
             .Add(p => p.BirthDate, birthDate));
 
         // Assert
@@ -42,7 +46,7 @@ public class BirthdayIndicatorTests : TestContext
         var birthDate = tomorrow.AddYears(-30);
 
         // Act
-        var component = RenderComponent<BirthdayIndicator>(parameters => parameters
+        var component = Render<BirthdayIndicator>(parameters => parameters
             .Add(p => p.BirthDate, birthDate));
 
         // Assert
@@ -54,7 +58,7 @@ public class BirthdayIndicatorTests : TestContext
     public void BirthdayIndicator_ShowsNothing_WhenBirthDateIsNull()
     {
         // Arrange & Act
-        var component = RenderComponent<BirthdayIndicator>(parameters => parameters
+        var component = Render<BirthdayIndicator>(parameters => parameters
             .Add(p => p.BirthDate, (DateTime?)null));
 
         // Assert
@@ -69,7 +73,7 @@ public class BirthdayIndicatorTests : TestContext
         var birthDate = today.AddYears(-25);
 
         // Act
-        var component = RenderComponent<BirthdayIndicator>(parameters => parameters
+        var component = Render<BirthdayIndicator>(parameters => parameters
             .Add(p => p.BirthDate, birthDate)
             .Add(p => p.Class, "custom-class"));
 
@@ -85,7 +89,7 @@ public class BirthdayIndicatorTests : TestContext
         var birthDate = today.AddYears(-40);
 
         // Act
-        var component = RenderComponent<BirthdayIndicator>(parameters => parameters
+        var component = Render<BirthdayIndicator>(parameters => parameters
             .Add(p => p.BirthDate, birthDate));
 
         // Assert
@@ -105,11 +109,11 @@ public class BirthdayIndicatorTests : TestContext
         var birthDate3 = new DateTime(1950, today.Month, today.Day);
 
         // Act
-        var component1 = RenderComponent<BirthdayIndicator>(parameters => parameters
+        var component1 = Render<BirthdayIndicator>(parameters => parameters
             .Add(p => p.BirthDate, birthDate1));
-        var component2 = RenderComponent<BirthdayIndicator>(parameters => parameters
+        var component2 = Render<BirthdayIndicator>(parameters => parameters
             .Add(p => p.BirthDate, birthDate2));
-        var component3 = RenderComponent<BirthdayIndicator>(parameters => parameters
+        var component3 = Render<BirthdayIndicator>(parameters => parameters
             .Add(p => p.BirthDate, birthDate3));
 
         // Assert - All should show the icon

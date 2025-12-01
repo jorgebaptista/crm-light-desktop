@@ -9,7 +9,7 @@ namespace CRMLight.UI.Tests.Components.Shared;
 /// <summary>
 /// Tests for PersonStatusChip component.
 /// </summary>
-public class PersonStatusChipTests : TestContext
+public class PersonStatusChipTests : BunitContext, IAsyncLifetime
 {
     public PersonStatusChipTests()
     {
@@ -21,11 +21,15 @@ public class PersonStatusChipTests : TestContext
         Services.AddSingleton<IStringLocalizer<CRMLight.Resources.Strings>>(mockLocalizer);
     }
 
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public new Task DisposeAsync() => base.DisposeAsync().AsTask();
+
     [Fact]
     public void PersonStatusChip_DisplaysSocio_WithSuccessColor()
     {
         // Arrange & Act
-        var component = RenderComponent<PersonStatusChip>(parameters => parameters
+        var component = Render<PersonStatusChip>(parameters => parameters
             .Add(p => p.Status, PersonStatus.Socio));
 
         // Assert
@@ -43,7 +47,7 @@ public class PersonStatusChipTests : TestContext
     public void PersonStatusChip_DisplaysCliente_WithInfoColor()
     {
         // Arrange & Act
-        var component = RenderComponent<PersonStatusChip>(parameters => parameters
+        var component = Render<PersonStatusChip>(parameters => parameters
             .Add(p => p.Status, PersonStatus.Cliente));
 
         // Assert
@@ -61,7 +65,7 @@ public class PersonStatusChipTests : TestContext
     public void PersonStatusChip_DisplaysInactive_WithDefaultColor()
     {
         // Arrange & Act
-        var component = RenderComponent<PersonStatusChip>(parameters => parameters
+        var component = Render<PersonStatusChip>(parameters => parameters
             .Add(p => p.Status, PersonStatus.Inactive));
 
         // Assert
@@ -79,7 +83,7 @@ public class PersonStatusChipTests : TestContext
     public void PersonStatusChip_RespectsSizeParameter()
     {
         // Arrange & Act
-        var component = RenderComponent<PersonStatusChip>(parameters => parameters
+        var component = Render<PersonStatusChip>(parameters => parameters
             .Add(p => p.Status, PersonStatus.Socio)
             .Add(p => p.Size, MudBlazor.Size.Medium));
 
@@ -95,7 +99,7 @@ public class PersonStatusChipTests : TestContext
     public void PersonStatusChip_DefaultsToSmallSize()
     {
         // Arrange & Act
-        var component = RenderComponent<PersonStatusChip>(parameters => parameters
+        var component = Render<PersonStatusChip>(parameters => parameters
             .Add(p => p.Status, PersonStatus.Socio));
 
         // Assert
@@ -110,7 +114,7 @@ public class PersonStatusChipTests : TestContext
     public void PersonStatusChip_IncludesIcon()
     {
         // Arrange & Act
-        var component = RenderComponent<PersonStatusChip>(parameters => parameters
+        var component = Render<PersonStatusChip>(parameters => parameters
             .Add(p => p.Status, PersonStatus.Socio));
 
         // Assert

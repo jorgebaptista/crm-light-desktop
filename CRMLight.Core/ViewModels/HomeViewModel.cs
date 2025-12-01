@@ -187,10 +187,9 @@ public class HomeViewModel(PersonService personService, EventoService eventoServ
             var netBalanceCents = await transactionService.GetNetBalanceAsync();
             SaldoAtual = netBalanceCents / 100.0m;
 
-            RecentTransactions = monthlyTransactions
-                .OrderByDescending(t => t.TransactionDate)
-                .ThenByDescending(t => t.ID)
-                .Take(6)
+            // Get the 6 most recent transactions regardless of month
+            var recentTransactions = await transactionService.GetRecentTransactionsAsync(6);
+            RecentTransactions = recentTransactions
                 .Select(t =>
                 {
                     var net = t.IncomeCents - t.ExpenseCents;

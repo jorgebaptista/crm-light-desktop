@@ -375,6 +375,15 @@
   <data name="DisconnectFromGoogleDrive" xml:space="preserve">
     <value>Disconnect</value>
   </data>
+  <data name="Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="PendingChangesWarning" xml:space="preserve">
+    <value>You have pending changes that haven't been synced yet.</value>
+  </data>
   <data name="SyncNow" xml:space="preserve">
     <value>Sync Now</value>
   </data>
@@ -887,7 +896,7 @@
     <value>Promote</value>
   </data>
   <data name="PromotedSuccessfully" xml:space="preserve">
-    <value>Person promoted to member successfully</value>
+    <value>{0} promoted to member successfully</value>
   </data>
   <data name="BirthdaysToday" xml:space="preserve">
     <value>Birthdays Today</value>
@@ -1585,5 +1594,44 @@ Best regards,
   </data>
   <data name="CorrectionDescription" xml:space="preserve">
     <value>Adjust the balance to fix errors or reconcile discrepancies (use notes to explain)</value>
+  </data>
+  <data name="SkipReceiptGeneration" xml:space="preserve">
+    <value>Skip receipt generation</value>
+  </data>
+  <data name="SkipReceiptGenerationHint" xml:space="preserve">
+    <value>Member will be created/promoted without generating a receipt</value>
+  </data>
+  <data name="UpdateReceiptDate" xml:space="preserve">
+    <value>Also update receipt date</value>
+  </data>
+  <data name="UpdateReceiptDateHint" xml:space="preserve">
+    <value>The receipt will use the same date as the membership start date</value>
+  </data>
+  <data name="AdvancedOptions" xml:space="preserve">
+    <value>Advanced Options</value>
+  </data>
+  <data name="AdvancedOptionsDescription" xml:space="preserve">
+    <value>Recovery and troubleshooting tools for cloud backup</value>
+  </data>
+  <data name="RestoreFromCloudWarning" xml:space="preserve">
+    <value>This will replace your local database with the version from Google Drive. Your current data will be backed up first. Continue?</value>
+  </data>
+  <data name="ResetSyncState" xml:space="preserve">
+    <value>Reset Sync State</value>
+  </data>
+  <data name="ResetSyncStateWarning" xml:space="preserve">
+    <value>This will clear the sync cache and force a fresh sync on the next upload. Use if sync seems stuck. Continue?</value>
+  </data>
+  <data name="SyncStateReset" xml:space="preserve">
+    <value>Sync state has been reset</value>
+  </data>
+  <data name="ExportedTo" xml:space="preserve">
+    <value>Exported to {0}</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Export failed</value>
+  </data>
+  <data name="TransactionRecorded" xml:space="preserve">
+    <value>Payment recorded (no receipt generated)</value>
   </data>
 </root>
