@@ -73,6 +73,33 @@ public class TransactionService(AppDbContext context, ILogger<TransactionService
     }
 
     /// <summary>
+    /// Gets the most recent transactions regardless of date, ordered by date descending.
+    /// </summary>
+    /// <param name="count">Number of transactions to retrieve.</param>
+    public async Task<List<Transaction>> GetRecentTransactionsAsync(int count)
+    {
+        _logger?.LogDebug("Fetching {Count} most recent transactions", count);
+
+        return await _context.Transactions
+            .Include(t => t.Receipt)
+                .ThenInclude(r => r!.Person)
+            .Include(t => t.EventoLancamento)
+                .ThenInclude(el => el!.Evento)
+            .Include(t => t.EquipmentSale)
+                .ThenInclude(es => es!.Item)
+            .Include(t => t.EquipmentStockEntry)
+                .ThenInclude(se => se!.Item)
+            .Include(t => t.Evento)
+            .Include(t => t.Person)
+            .Include(t => t.Attachments)
+            .Where(t => !t.IsVoided)
+            .OrderByDescending(t => t.TransactionDate)
+            .ThenByDescending(t => t.ID)
+            .Take(count)
+            .ToListAsync();
+    }
+
+    /// <summary>
     /// Gets the net balance (income - expense) of all non-voided transactions.
     /// </summary>
     public async Task<int> GetNetBalanceAsync()
@@ -366,6 +393,45 @@ public class TransactionService(AppDbContext context, ILogger<TransactionService
         };
 
         return await CreateTransactionAsync(transaction);
+    }
+
+    /// <summary>
+    /// Creates a quota payment transaction without a receipt.
+    /// Use this when the user opts to skip receipt generation but the payment still needs to be recorded.
+    /// </summary>
+    /// <param name="personId">The ID of the person making the payment</param>
+    /// <param name="amountCents">Payment amount in cents</param>
+    /// <param name="description">Payment description (e.g., "Quota Semestral 2025")</param>
+    /// <param name="transactionDate">Date of the transaction</param>
+    /// <param name="skipReceiptNote">Note indicating receipt was skipped (for audit trail)</param>
+    /// <returns>The created transaction</returns>
+    public async Task<Transaction> CreateQuotaPaymentWithoutReceiptAsync(
+        int personId,
+        int amountCents,
+        string description,
+        DateTime transactionDate,
+        string? skipReceiptNote = null)
+    {
+        var transaction = new Transaction
+        {
+            TransactionDate = transactionDate,
+            Type = TransactionType.QuotaPayment,
+            Description = description,
+            IncomeCents = amountCents,
+            ExpenseCents = 0,
+            ReceiptId = null,
+            PersonId = personId,
+            PaymentMethod = null,
+            ExternalReference = null,
+            Notes = skipReceiptNote,
+            IsProjected = false,
+            CreatedUtc = DateTime.UtcNow,
+            ModifiedUtc = DateTime.UtcNow
+        };
+
+        var created = await CreateTransactionAsync(transaction);
+        _logger?.LogInformation("Created quota payment transaction {TransactionId} for person {PersonId} (no receipt)", created.ID, personId);
+        return created;
     }
 
     /// <summary>

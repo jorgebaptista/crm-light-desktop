@@ -11,6 +11,7 @@
 @inject CRMLight.Core.Services.EventoService EventoService
 @inject CRMLight.Core.Services.ReceiptService ReceiptService
 @inject CRMLight.Core.Services.PersonService PersonService
+@inject CRMLight.Core.Services.TransactionService TransactionService
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
 @inject CRMLight.Services.CsvExportService CsvExportService
 @using System.Diagnostics
@@ -635,6 +636,23 @@
                     
                     // Refresh receipts cache
                     await RebuildReceiptsCacheForPersonAsync(promotedPerson.ID);
+                }
+                else
+                {
+                    // Record transaction without receipt via centralized service method
+                    var transactionDate = (receiptStartDateEnabled && receiptUpdateReceiptDate && receiptStartDate.HasValue)
+                        ? receiptStartDate.Value
+                        : now;
+                    var description = receiptReference ?? $"Quota {L[receiptQuotaType.GetResourceKey()]} {transactionDate.Year}";
+                    
+                    await TransactionService.CreateQuotaPaymentWithoutReceiptAsync(
+                        promotedPerson.ID,
+                        amountCents,
+                        description,
+                        transactionDate,
+                        L["SkipReceiptGeneration"]
+                    );
+                    Snackbar.Add(L["TransactionRecorded"], Severity.Info);
                 }
                 
                 await ViewModel.LoadActiveMembersAsync();

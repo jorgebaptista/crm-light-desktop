@@ -6,6 +6,7 @@
 @inject CRMLight.Services.Pdf.ReceiptManager ReceiptManager
 @inject CRMLight.Services.Env.ClubProfileSettingsStore ClubSettings
 @inject CRMLight.Services.CsvExportService CsvExportService
+@inject CRMLight.Core.Services.TransactionService TransactionService
 @using Microsoft.Extensions.Logging
 @using System.ComponentModel.DataAnnotations
 @using System.Text
@@ -332,6 +333,33 @@
                 {
                     Logger.LogError(ex, "Failed to generate receipt for person promotion {PersonId}", personToPromote.ID);
                     Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
+                }
+            }
+            else
+            {
+                // Record transaction without receipt via centralized service method
+                try
+                {
+                    var settings = ClubSettings.Get();
+                    var amountCents = valorQuotasCents ?? settings.GetDefaultQuotaAmount(promotionTipoQuota);
+                    var transactionDate = (promote_isCustomDueDateEnabled && promote_updateReceiptDate && promotionDataAdesao.HasValue)
+                        ? promotionDataAdesao.Value
+                        : DateTime.Now;
+                    var description = promotionReference ?? $"Quota {L[promotionTipoQuota.GetResourceKey()]} {transactionDate.Year}";
+                    
+                    await TransactionService.CreateQuotaPaymentWithoutReceiptAsync(
+                        promotedPerson.ID,
+                        amountCents,
+                        description,
+                        transactionDate,
+                        L["SkipReceiptGeneration"]
+                    );
+                    Snackbar.Add(L["TransactionRecorded"], Severity.Info);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "Failed to create transaction for person promotion {PersonId} (receipt skipped)", personToPromote.ID);
+                    Snackbar.Add(L["UnexpectedError"], Severity.Error);
                 }
             }
             

@@ -1631,4 +1631,7 @@ Best regards,
   <data name="ExportFailed" xml:space="preserve">
     <value>Export failed</value>
   </data>
+  <data name="TransactionRecorded" xml:space="preserve">
+    <value>Payment recorded (no receipt generated)</value>
+  </data>
 </root>
