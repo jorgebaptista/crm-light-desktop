@@ -19,4 +19,9 @@ public class CloudBackupState
     public string FileName { get; set; } = "CRMLight.db";
     public bool HasPendingChanges { get; set; } = false;
     public int ConsecutiveFailures { get; set; } = 0;
+
+    /// <summary>
+    /// The email of the connected Google account, persisted across app restarts.
+    /// </summary>
+    public string? ConnectedEmail { get; set; }
 }

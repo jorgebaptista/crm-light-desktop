@@ -89,6 +89,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         });
 
         state = stateStore.Load();
+        connectedEmail = state.ConnectedEmail; // Restore persisted email on startup
         status = CloudBackupStatus.Disconnected();
         UpdateStatus();
     }
@@ -217,6 +218,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         currentToken = null;
         driveService = null;
         connectedEmail = null;
+        state.ConnectedEmail = null; // Clear persisted email
         conflict = null;
         lastSnapshot = null;
         state = stateStore.Load();
@@ -1321,6 +1323,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     /// <summary>
     /// Fetches the connected user's email from Google OAuth2 userinfo endpoint.
+    /// Persists the email to state storage for availability across app restarts.
     /// </summary>
     private async Task FetchUserEmailAsync(UserCredential credential, CancellationToken cancellationToken)
     {
@@ -1333,11 +1336,44 @@ public class GoogleDriveBackupService : ICloudBackupService
             });
             var userInfo = await oauth2Service.Userinfo.Get().ExecuteAsync(cancellationToken);
             connectedEmail = userInfo?.Email;
+
+            // Persist email to state storage for availability on app restart
+            state.ConnectedEmail = connectedEmail;
+            stateStore.Save(state);
+
             logger.LogInformation("Connected to Google Drive as {Email}", connectedEmail);
+        }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Forbidden)
+        {
+            // Permission denied - userinfo.email scope may not be granted
+            logger.LogWarning(
+                "Permission denied when fetching user email. The userinfo.email scope may not be granted. Error: {Error}",
+                ex.Message);
+            connectedEmail = null;
+            // Don't persist null - keep any previously stored email
+        }
+        catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Unauthorized)
+        {
+            // Token invalid or expired - this is unexpected since we just authenticated
+            logger.LogError(ex, "Unauthorized when fetching user email. Token may be invalid.");
+            connectedEmail = null;
+        }
+        catch (HttpRequestException ex)
+        {
+            // Network error - expected in offline scenarios
+            logger.LogWarning("Network error when fetching user email: {Message}", ex.Message);
+            // Keep previously persisted email if available
+            connectedEmail ??= state.ConnectedEmail;
+        }
+        catch (TaskCanceledException)
+        {
+            // Request cancelled - keep previously persisted email
+            connectedEmail ??= state.ConnectedEmail;
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to fetch user email from Google.");
+            // Unexpected error - log as error for investigation
+            logger.LogError(ex, "Unexpected error when fetching user email from Google.");
             connectedEmail = null;
         }
     }
