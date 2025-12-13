@@ -29,6 +29,7 @@ public class GoogleDriveBackupService : ICloudBackupService
     private readonly SemaphoreSlim syncSemaphore = new(1, 1);
     private readonly Random jitter = new();
     private DriveService? driveService;
+    private UserCredential? cachedCredential;
     private TokenResponse? currentToken;
     private CloudBackupState state;
     private CloudBackupConflictInfo? conflict;
@@ -85,6 +86,13 @@ public class GoogleDriveBackupService : ICloudBackupService
                 ClientSecret = options.ClientSecret
             },
             Scopes = [DriveService.Scope.DriveFile, Oauth2Service.Scope.UserinfoEmail],
+            // Ensure we always receive (and keep) a refresh token so background sync can renew access silently.
+            Prompt = "consent",
+            IncludeGrantedScopes = true,
+            UserDefinedQueryParams = new[]
+            {
+                new KeyValuePair<string, string>("access_type", "offline")
+            },
             DataStore = new SecureStorageDataStore(options.TokenStoreKey)
         });
 
@@ -155,6 +163,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         try
         {
+            var existingToken = currentToken ?? await authFlow.LoadTokenAsync(GoogleDriveUserId, cancellationToken);
             var receiver = new LocalServerCodeReceiver();
             var installedApp = new AuthorizationCodeInstalledApp(authFlow, receiver);
             var credential = await installedApp.AuthorizeAsync(GoogleDriveUserId, cancellationToken);
@@ -164,9 +173,16 @@ public class GoogleDriveBackupService : ICloudBackupService
                 return false;
             }
 
+            PreserveRefreshToken(credential.Token, existingToken);
+
             await authFlow.DataStore.StoreAsync<TokenResponse>(GoogleDriveUserId, credential.Token);
             currentToken = credential.Token;
-            driveService = null;
+            cachedCredential = credential;
+            ResetDriveService();
+
+            logger.LogInformation(
+                "Google Drive auth token stored; refreshTokenPresent={HasRefreshToken}",
+                !string.IsNullOrWhiteSpace(credential.Token.RefreshToken));
 
             var service = await EnsureDriveServiceAsync(cancellationToken);
             if (service is null)
@@ -216,7 +232,8 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         await authFlow.DataStore.DeleteAsync<TokenResponse>(GoogleDriveUserId);
         currentToken = null;
-        driveService = null;
+        cachedCredential = null;
+        ResetDriveService();
         connectedEmail = null;
         state.ConnectedEmail = null; // Clear persisted email
         conflict = null;
@@ -435,7 +452,32 @@ public class GoogleDriveBackupService : ICloudBackupService
         }
         catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Unauthorized)
         {
-            logger.LogWarning(ex, "Google Drive returned 401. Re-authentication required.");
+            logger.LogWarning(ex, "Google Drive returned 401. Attempting token refresh before requiring re-authentication.");
+
+            try
+            {
+                var refreshedCredential = await CreateCredentialAsync(cancellationToken, forceRefresh: true);
+                if (refreshedCredential is not null)
+                {
+                    await ScheduleRetryAsync(ex.Message);
+                    return;
+                }
+            }
+            catch (HttpRequestException refreshEx)
+            {
+                logger.LogWarning(refreshEx, "Network error while refreshing Google token after 401; scheduling retry.");
+                await ScheduleRetryAsync(ex.Message);
+                return;
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+            catch (TokenResponseException refreshEx)
+            {
+                logger.LogWarning(refreshEx, "OAuth error while refreshing Google token after 401; requiring re-authentication.");
+            }
+
             HandleReauthRequired(ex.Message);
         }
         catch (GoogleApiException ex) when (IsRetryable(ex.HttpStatusCode))
@@ -444,7 +486,20 @@ public class GoogleDriveBackupService : ICloudBackupService
         }
         catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Forbidden)
         {
-            HandleReauthRequired(ex.Message);
+            var reason = ex.Error?.Errors?.FirstOrDefault()?.Reason;
+            if (reason is "userRateLimitExceeded" or "rateLimitExceeded" or "dailyLimitExceeded" or "quotaExceeded")
+            {
+                await ScheduleRetryAsync(ex.Message);
+                return;
+            }
+
+            if (reason is "insufficientPermissions" or "accessNotConfigured" or "authError")
+            {
+                HandleReauthRequired(ex.Message);
+                return;
+            }
+
+            await ScheduleRetryAsync(ex.Message);
         }
         catch (Exception ex)
         {
@@ -1037,15 +1092,15 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     private async Task<DriveService?> EnsureDriveServiceAsync(CancellationToken cancellationToken)
     {
-        if (driveService != null)
-        {
-            return driveService;
-        }
-
         var credential = await CreateCredentialAsync(cancellationToken);
         if (credential is null)
         {
             return null;
+        }
+
+        if (driveService != null)
+        {
+            return driveService;
         }
 
         driveService = new DriveService(new BaseClientService.Initializer
@@ -1057,37 +1112,75 @@ public class GoogleDriveBackupService : ICloudBackupService
         return driveService;
     }
 
-    private async Task<UserCredential?> CreateCredentialAsync(CancellationToken cancellationToken)
+    private async Task<UserCredential?> CreateCredentialAsync(CancellationToken cancellationToken, bool forceRefresh = false)
     {
-        currentToken ??= await authFlow.LoadTokenAsync(GoogleDriveUserId, cancellationToken);
-        if (currentToken is null)
+        if (cachedCredential is not null)
         {
-            UpdateStatus(CloudBackupConnectionState.Disconnected, CloudBackupSyncState.Idle);
-            return null;
+            currentToken = cachedCredential.Token;
         }
-
-        var credential = new UserCredential(authFlow, GoogleDriveUserId, currentToken);
-        if (credential.Token.IsStale)
+        else
         {
-            var refreshed = await credential.RefreshTokenAsync(cancellationToken);
-            if (!refreshed)
+            currentToken ??= await authFlow.LoadTokenAsync(GoogleDriveUserId, cancellationToken);
+            if (currentToken is null)
             {
-                HandleReauthRequired("Unable to refresh Google Drive token");
+                UpdateStatus(CloudBackupConnectionState.Disconnected, CloudBackupSyncState.Idle);
                 return null;
             }
 
-            await authFlow.DataStore.StoreAsync<TokenResponse>(GoogleDriveUserId, credential.Token);
-            currentToken = credential.Token;
+            cachedCredential = new UserCredential(authFlow, GoogleDriveUserId, currentToken);
+        }
+
+        if (forceRefresh || cachedCredential.Token.IsStale)
+        {
+            var previousRefreshToken = cachedCredential.Token.RefreshToken;
+            if (string.IsNullOrWhiteSpace(previousRefreshToken))
+            {
+                logger.LogWarning("Google Drive token refresh required but no refresh token is available.");
+                HandleReauthRequired("Google Drive refresh token missing.");
+                return null;
+            }
+
+            try
+            {
+                var refreshed = await cachedCredential.RefreshTokenAsync(cancellationToken);
+                if (!refreshed)
+                {
+                    HandleReauthRequired("Unable to refresh Google Drive token.");
+                    return null;
+                }
+            }
+            catch (TokenResponseException ex)
+            {
+                var error = ex.Error?.Error ?? "unknown_error";
+                if (string.Equals(error, "server_error", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(error, "temporarily_unavailable", StringComparison.OrdinalIgnoreCase))
+                {
+                    logger.LogWarning(ex, "Transient OAuth error while refreshing Google Drive token: {Error}", error);
+                    throw;
+                }
+
+                logger.LogWarning(ex, "OAuth error while refreshing Google Drive token: {Error}", error);
+                HandleReauthRequired($"OAuth error while refreshing Google Drive token: {error}");
+                return null;
+            }
+
+            if (string.IsNullOrWhiteSpace(cachedCredential.Token.RefreshToken))
+            {
+                cachedCredential.Token.RefreshToken = previousRefreshToken;
+            }
+
+            await authFlow.DataStore.StoreAsync<TokenResponse>(GoogleDriveUserId, cachedCredential.Token);
+            currentToken = cachedCredential.Token;
         }
 
         // Fetch email if we don't have it yet (e.g., on app restart)
         if (connectedEmail is null)
         {
-            await FetchUserEmailAsync(credential, cancellationToken);
+            await FetchUserEmailAsync(cachedCredential, cancellationToken);
         }
 
         UpdateStatus(CloudBackupConnectionState.Connected, status.SyncState);
-        return credential;
+        return cachedCredential;
     }
 
     // Ensures the local DB is present by pulling from Drive if possible (no upload or file creation).
@@ -1307,6 +1400,21 @@ public class GoogleDriveBackupService : ICloudBackupService
     {
         state.LastError = errorMessage;
         stateStore.Save(state);
+        currentToken = null;
+        cachedCredential = null;
+        ResetDriveService();
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await authFlow.DataStore.DeleteAsync<TokenResponse>(GoogleDriveUserId);
+            }
+            catch (Exception ex)
+            {
+                logger.LogDebug(ex, "Failed to clear stored Google auth token after requiring re-authentication.");
+            }
+        });
         UpdateStatus(CloudBackupConnectionState.ReauthRequired, CloudBackupSyncState.Error);
     }
 
@@ -1341,7 +1449,7 @@ public class GoogleDriveBackupService : ICloudBackupService
             state.ConnectedEmail = connectedEmail;
             stateStore.Save(state);
 
-            logger.LogInformation("Connected to Google Drive as {Email}", connectedEmail);
+            logger.LogInformation("Connected to Google Drive.");
         }
         catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Forbidden)
         {
@@ -1393,5 +1501,34 @@ public class GoogleDriveBackupService : ICloudBackupService
             bytesUploadedTotal,
             uploadCount);
         StatusChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ResetDriveService()
+    {
+        var service = driveService;
+        driveService = null;
+
+        if (service is null)
+        {
+            return;
+        }
+
+        try
+        {
+            service.Dispose();
+        }
+        catch (Exception ex)
+        {
+            logger.LogDebug(ex, "Failed to dispose DriveService.");
+        }
+    }
+
+    internal static void PreserveRefreshToken(TokenResponse token, TokenResponse? existingToken)
+    {
+        if (string.IsNullOrWhiteSpace(token.RefreshToken) &&
+            !string.IsNullOrWhiteSpace(existingToken?.RefreshToken))
+        {
+            token.RefreshToken = existingToken.RefreshToken;
+        }
     }
 }

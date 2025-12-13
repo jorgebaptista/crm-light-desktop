@@ -263,8 +263,8 @@ public class ReceiptManager(
                 r.Attachment = target;
                 r.AttachmentId = target.ID;
 
-                _logger?.LogInformation("Updated existing attachment {AttachmentId} for voided receipt {ReceiptId} with new file {FilePath}",
-                    target.ID, r.ID, stampedPath);
+                _logger?.LogInformation("Updated existing attachment {AttachmentId} for voided receipt {ReceiptId}",
+                    target.ID, r.ID);
             }
         }
         else
@@ -275,8 +275,8 @@ public class ReceiptManager(
             r.Attachment = attachment; // Set navigation property for immediate use
             await _receipts.UpdateAsync(r);
 
-            _logger?.LogInformation("Created new attachment {AttachmentId} for voided receipt {ReceiptId} with file {FilePath}",
-                attachment.ID, r.ID, stampedPath);
+            _logger?.LogInformation("Created new attachment {AttachmentId} for voided receipt {ReceiptId}",
+                attachment.ID, r.ID);
         }
 
         try
@@ -382,7 +382,7 @@ public class ReceiptManager(
     {
         if (!CanOpenReceiptFile(receipt))
         {
-            _logger?.LogWarning("Cannot open receipt {ReceiptId}: file not found at {FilePath}", receipt.ID, receipt.Attachment?.FilePath);
+            _logger?.LogWarning("Cannot open receipt {ReceiptId}: local file not found", receipt.ID);
             return;
         }
 
@@ -396,7 +396,7 @@ public class ReceiptManager(
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Failed to open receipt file {ReceiptId} at {FilePath}", receipt.ID, receipt.Attachment?.FilePath);
+            _logger?.LogError(ex, "Failed to open receipt file {ReceiptId}", receipt.ID);
             throw;
         }
     }
@@ -427,7 +427,7 @@ public class ReceiptManager(
         {
             try
             {
-                _logger?.LogInformation("Opening receipt {ReceiptId} from local file: {FilePath}", receipt.ID, receipt.Attachment.FilePath);
+                _logger?.LogInformation("Opening receipt {ReceiptId} from local file", receipt.ID);
                 await Microsoft.Maui.ApplicationModel.Launcher.OpenAsync(new Microsoft.Maui.ApplicationModel.OpenFileRequest
                 {
                     File = new Microsoft.Maui.Storage.ReadOnlyFile(receipt.Attachment.FilePath)
@@ -441,9 +441,8 @@ public class ReceiptManager(
         }
         else
         {
-            _logger?.LogWarning("Cannot open receipt {ReceiptId}: no Drive file ID and local file not found at {FilePath}",
-                receipt.ID, receipt.Attachment?.FilePath ?? "(null)");
-            throw new FileNotFoundException($"Receipt file not found: {receipt.Attachment?.FilePath}");
+            _logger?.LogWarning("Cannot open receipt {ReceiptId}: no Drive file ID and local file not found", receipt.ID);
+            throw new FileNotFoundException($"Receipt file not found for receipt {receipt.ID}");
         }
     }
 

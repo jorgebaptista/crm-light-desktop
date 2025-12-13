@@ -5,6 +5,7 @@
 @using Microsoft.Maui.ApplicationModel
 @using Microsoft.Maui.Networking
 @using MudBlazor
+@using System.Text.RegularExpressions
 @implements IDisposable
 @inject CRMLight.Services.GoogleDrive.ICloudBackupService CloudBackupService
 @inject NavigationManager Navigation
@@ -28,6 +29,8 @@
     private readonly SemaphoreSlim _evaluationLock = new(1, 1);
     private volatile bool isInitializing = true;
     private volatile bool _disposed;
+    private static readonly Regex EmailPattern = new(@"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", RegexOptions.Compiled);
+    private static readonly Regex WindowsPathPattern = new(@"[A-Za-z]:\\[^\s]+", RegexOptions.Compiled);
 
     protected override async Task OnInitializedAsync()
     {
@@ -77,6 +80,7 @@
             var reason = DriveAccessEvaluator.GetBlockReason(hasInternet, isDriveConnected);
             var relativeUri = Navigation.ToBaseRelativePath(Navigation.Uri);
             var isOnDriveLogin = relativeUri.StartsWith("drive-login", StringComparison.OrdinalIgnoreCase);
+            var currentStatus = CloudBackupService.CurrentStatus;
 
             if (reason != DriveAccessBlockReason.None)
             {
@@ -92,7 +96,17 @@
                         ? L["InternetConnectionRequired"]
                         : L["DriveAccessBlocked"];
                     await InvokeAsync(() => Snackbar.Add(message, Severity.Warning));
-                    Logger.LogWarning("Blocking app usage due to {Reason}; trigger={Trigger}", reason, source);
+                    Logger.LogWarning(
+                        "Blocking app usage due to {Reason}; trigger={Trigger}; route={Route}; hasInternet={HasInternet}; driveConnected={DriveConnected}; connectionState={ConnectionState}; syncState={SyncState}; consecutiveFailures={ConsecutiveFailures}; lastError={LastError}",
+                        reason,
+                        source,
+                        NormalizePath(relativeUri),
+                        hasInternet,
+                        isDriveConnected,
+                        currentStatus.ConnectionState,
+                        currentStatus.SyncState,
+                        currentStatus.ConsecutiveFailures,
+                        SanitizeLogValue(currentStatus.LastError));
                 }
 
                 lastReason = reason;
@@ -105,6 +119,16 @@
                 }
 
                 return;
+            }
+
+            if (lastReason != DriveAccessBlockReason.None && !isInitializing)
+            {
+                Logger.LogInformation(
+                    "Drive access restored; trigger={Trigger}; route={Route}; connectionState={ConnectionState}; syncState={SyncState}",
+                    source,
+                    NormalizePath(relativeUri),
+                    currentStatus.ConnectionState,
+                    currentStatus.SyncState);
             }
 
             lastReason = DriveAccessBlockReason.None;
@@ -146,6 +170,19 @@
         }
 
         return loginUrl;
+    }
+
+    private static string? SanitizeLogValue(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var singleLine = value.ReplaceLineEndings(" ");
+        singleLine = EmailPattern.Replace(singleLine, "<email>");
+        singleLine = WindowsPathPattern.Replace(singleLine, "<path>");
+        return singleLine.Length <= 300 ? singleLine : singleLine[..300];
     }
 
     public void Dispose()

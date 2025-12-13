@@ -42,17 +42,40 @@ public class PersonService(
     /// <summary>
     /// Adds a new person to the database.
     /// </summary>
-    public Task<Person> AddPersonAsync(Person person) => AddAsync(person);
+    public async Task<Person> AddPersonAsync(Person person)
+    {
+        var created = await AddAsync(person);
+        _logger.LogInformation("Created person {PersonId} with status {Status}", created.ID, created.Status);
+        return created;
+    }
 
     /// <summary>
     /// Updates an existing person in the database.
     /// </summary>
-    public Task<(Person person, bool wasUpdated)> UpdatePersonAsync(Person person) => UpdateAsync(person);
+    public async Task<(Person person, bool wasUpdated)> UpdatePersonAsync(Person person)
+    {
+        var result = await UpdateAsync(person);
+        if (result.wasUpdated)
+        {
+            _logger.LogInformation("Updated person {PersonId} with status {Status}", result.entity.ID, result.entity.Status);
+        }
+
+        return (result.entity, result.wasUpdated);
+    }
 
     /// <summary>
     /// Soft-deletes a person by marking them as deleted (sets DeletedAt timestamp).
     /// </summary>
-    public Task<Person?> DeletePersonAsync(int id) => DeleteAsync(id);
+    public async Task<Person?> DeletePersonAsync(int id)
+    {
+        var deleted = await DeleteAsync(id);
+        if (deleted is not null)
+        {
+            _logger.LogInformation("Deleted person {PersonId}", id);
+        }
+
+        return deleted;
+    }
 
     // ==================== Status-Based Filtering ====================
 
@@ -164,7 +187,7 @@ public class PersonService(
 
         if (person.Status == PersonStatus.Socio)
         {
-            _logger.LogWarning("Person {PersonId} ({Name}) is already a Socio", personId, person.NomeCompleto);
+            _logger.LogWarning("Person {PersonId} is already a Socio", personId);
             throw new InvalidOperationException($"{person.NomeCompleto} is already an active Socio");
         }
 
@@ -185,8 +208,8 @@ public class PersonService(
         await UpdatePersonAsync(person);
 
         _logger.LogInformation(
-            "Promoted person {PersonId} ({Name}) from {OldStatus} to Socio. Quota: {QuotaType}, Due: {DueDate}",
-            personId, person.NomeCompleto, oldStatus, tipoQuota, person.DataVencimentoQuotas);
+            "Promoted person {PersonId} from {OldStatus} to Socio. Quota: {QuotaType}, Due: {DueDate}",
+            personId, oldStatus, tipoQuota, person.DataVencimentoQuotas);
 
         return person;
     }
@@ -209,7 +232,7 @@ public class PersonService(
 
         if (person.Status == PersonStatus.Cliente)
         {
-            _logger.LogWarning("Person {PersonId} ({Name}) is already a Cliente", personId, person.NomeCompleto);
+            _logger.LogWarning("Person {PersonId} is already a Cliente", personId);
             throw new InvalidOperationException($"{person.NomeCompleto} is already a Cliente");
         }
 
@@ -231,8 +254,8 @@ public class PersonService(
         await UpdatePersonAsync(person);
 
         _logger.LogInformation(
-            "Demoted person {PersonId} ({Name}) from {OldStatus} to Cliente. Reason: {Reason}",
-            personId, person.NomeCompleto, oldStatus, reason);
+            "Demoted person {PersonId} from {OldStatus} to Cliente. Reason: {Reason}",
+            personId, oldStatus, reason);
 
         return person;
     }
@@ -256,7 +279,7 @@ public class PersonService(
 
         if (person.Status == PersonStatus.Inactive)
         {
-            _logger.LogWarning("Person {PersonId} ({Name}) is already Inactive", personId, person.NomeCompleto);
+            _logger.LogWarning("Person {PersonId} is already Inactive", personId);
             throw new InvalidOperationException($"{person.NomeCompleto} is already Inactive");
         }
 
@@ -275,8 +298,8 @@ public class PersonService(
         await UpdatePersonAsync(person);
 
         _logger.LogInformation(
-            "Marked person {PersonId} ({Name}) as Inactive (from {OldStatus}). Reason: {Reason}",
-            personId, person.NomeCompleto, oldStatus, reason);
+            "Marked person {PersonId} as Inactive (from {OldStatus}). Reason: {Reason}",
+            personId, oldStatus, reason);
 
         return person;
     }
@@ -315,8 +338,8 @@ public class PersonService(
             catch (Exception ex)
             {
                 _logger.LogError(ex,
-                    "Failed to auto-demote person {PersonId} ({Name})",
-                    member.ID, member.NomeCompleto);
+                    "Failed to auto-demote person {PersonId}",
+                    member.ID);
             }
         }
 
@@ -356,8 +379,8 @@ public class PersonService(
             catch (Exception ex)
             {
                 _logger.LogError(ex,
-                    "Failed to auto-archive person {PersonId} ({Name}) to Cliente",
-                    member.ID, member.NomeCompleto);
+                    "Failed to auto-archive person {PersonId} to Cliente",
+                    member.ID);
             }
         }
 
@@ -399,8 +422,8 @@ public class PersonService(
         await UpdatePersonAsync(person);
 
         _logger.LogInformation(
-            "Rolled back quota period for person {PersonId} ({Name}). New due date: {DueDate}",
-            person.ID, person.NomeCompleto, person.DataVencimentoQuotas);
+            "Rolled back quota period for person {PersonId}. New due date: {DueDate}",
+            person.ID, person.DataVencimentoQuotas);
 
         return person;
     }
