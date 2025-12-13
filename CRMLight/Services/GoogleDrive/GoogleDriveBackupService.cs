@@ -89,10 +89,6 @@ public class GoogleDriveBackupService : ICloudBackupService
             // Ensure we always receive (and keep) a refresh token so background sync can renew access silently.
             Prompt = "consent",
             IncludeGrantedScopes = true,
-            UserDefinedQueryParams = new[]
-            {
-                new KeyValuePair<string, string>("access_type", "offline")
-            },
             DataStore = new SecureStorageDataStore(options.TokenStoreKey)
         });
 
