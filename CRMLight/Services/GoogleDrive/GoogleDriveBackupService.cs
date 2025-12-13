@@ -1434,7 +1434,7 @@ public class GoogleDriveBackupService : ICloudBackupService
             state.ConnectedEmail = connectedEmail;
             stateStore.Save(state);
 
-            logger.LogInformation("Connected to Google Drive as {Email}", connectedEmail);
+            logger.LogInformation("Connected to Google Drive.");
         }
         catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.Forbidden)
         {

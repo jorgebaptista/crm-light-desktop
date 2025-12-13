@@ -56,7 +56,11 @@ public class ReceiptPdfService(
         var fileName = $"Recibo_Person{request.Person.ID}_{safeName}{receiptIdPart}_{request.IssueDate:yyyyMMdd_HHmmss}{suffix}.pdf";
         var filePath = Path.Combine(anexosDir, fileName);
 
-        _logger?.LogInformation("Generating receipt PDF for person {PersonId} at {FilePath}", request.Person.ID, filePath);
+        _logger?.LogInformation(
+            "Generating receipt PDF for person {PersonId}; receiptId={ReceiptId}; issueDate={IssueDate}",
+            request.Person.ID,
+            request.ReceiptId,
+            request.IssueDate);
 
         // Build document
         var euroFormatted = MoneyUtils.FormatEuro(request.AmountCents);
@@ -335,7 +339,10 @@ public class ReceiptPdfService(
 
         await Task.Run(() => doc.GeneratePdf(filePath), ct);
 
-        _logger?.LogInformation("Receipt PDF generated at {File}", filePath);
+        _logger?.LogInformation(
+            "Receipt PDF generated for person {PersonId}; receiptId={ReceiptId}",
+            request.Person.ID,
+            request.ReceiptId);
         return filePath;
     }
 
