@@ -1400,6 +1400,21 @@ public class GoogleDriveBackupService : ICloudBackupService
     {
         state.LastError = errorMessage;
         stateStore.Save(state);
+        currentToken = null;
+        cachedCredential = null;
+        ResetDriveService();
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await authFlow.DataStore.DeleteAsync<TokenResponse>(GoogleDriveUserId);
+            }
+            catch (Exception ex)
+            {
+                logger.LogDebug(ex, "Failed to clear stored Google auth token after requiring re-authentication.");
+            }
+        });
         UpdateStatus(CloudBackupConnectionState.ReauthRequired, CloudBackupSyncState.Error);
     }
 
