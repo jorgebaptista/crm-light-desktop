@@ -585,19 +585,23 @@ public class PersonServiceTests
         var (service, db, conn) = CreateService();
         using var _ = conn;
 
+        var baseDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        var originalDue = baseDate.AddMonths(12);
+        var expectedDue = baseDate.AddMonths(6);
+
         var person = new Person
         {
             NomeCompleto = "Test Socio",
             Status = PersonStatus.Socio,
             TipoQuota = TipoQuota.Semestral,
-            DataVencimentoQuotas = new DateTime(2026, 6, 1)
+            DataVencimentoQuotas = originalDue
         };
         db.Persons.Add(person);
         await db.SaveChangesAsync();
 
         var updated = await service.RollbackQuotaPeriodAndSaveAsync(person);
 
-        Assert.Equal(new DateTime(2025, 12, 1), updated.DataVencimentoQuotas!.Value);
+        Assert.Equal(expectedDue, updated.DataVencimentoQuotas!.Value);
         Assert.NotNull(updated.ModifiedUtc);
     }
 
