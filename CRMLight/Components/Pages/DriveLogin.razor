@@ -15,8 +15,6 @@
 @inject NavigationManager Navigation
 @inject ILogger<DriveLogin> Logger
 @inject ISnackbar Snackbar
-@inject LogExportService LogExportService
-@inject IDialogService DialogService
 
 <PageTitle>@L["DriveAccessRequired"] - @L["BrandName"]</PageTitle>
 
@@ -82,26 +80,11 @@
 
             <SectionSubtitle Icon="@Icons.Material.Filled.BugReport">@L["SupportAndDiagnostics"]</SectionSubtitle>
 
-            <MudStack Row="true" Spacing="2">
-                <MudButton Color="Color.Secondary"
-                           Variant="Variant.Outlined"
-                           Disabled="isPreparingLogs"
-                           OnClick="OpenLogsFolderAsync"
-                           StartIcon="@Icons.Material.Filled.FolderOpen">
-                    @L["OpenLogsFolder"]
-                </MudButton>
-                <MudButton Color="Color.Secondary"
-                           Variant="Variant.Outlined"
-                           Disabled="isPreparingLogs"
-                           OnClick="EmailLogsAsync"
-                           StartIcon="@Icons.Material.Filled.Email">
-                    @if (isPreparingLogs)
-                    {
-                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
-                    }
-                    @L["EmailLogs"]
-                </MudButton>
-            </MudStack>
+            <SupportDiagnosticsActions Source="DriveLogin"
+                                       OpenLogsColor="Color.Secondary"
+                                       OpenLogsVariant="Variant.Outlined"
+                                       EmailLogsColor="Color.Secondary"
+                                       EmailLogsVariant="Variant.Outlined" />
         </MudStack>
     </MudPaper>
 </MudStack>
@@ -109,7 +92,6 @@
 @code {
     private volatile bool hasInternet;
     private bool isConnecting;
-    private bool isPreparingLogs;
     private string? warningMessage;
     private string? returnUrl;
 
@@ -202,90 +184,6 @@
         finally
         {
             isConnecting = false;
-            StateHasChanged();
-        }
-    }
-
-    private Task OpenLogsFolderAsync()
-    {
-        try
-        {
-            var dir = LogExportService.GetLogsDirectory();
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = dir,
-                UseShellExecute = true
-            });
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Open logs folder failed from DriveLogin");
-            Snackbar.Add(L["OpenLogsFailed"], Severity.Error);
-        }
-
-        return Task.CompletedTask;
-    }
-
-    private async Task EmailLogsAsync()
-    {
-        if (isPreparingLogs)
-        {
-            return;
-        }
-
-        isPreparingLogs = true;
-        StateHasChanged();
-
-        string? zipPath = null;
-        try
-        {
-            zipPath = await LogExportService.CreateLogsZipInTempAsync(includeDiagnostics: true);
-            var folder = Path.GetDirectoryName(zipPath)!;
-            try { Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true }); } catch { }
-
-            var subject = Uri.EscapeDataString(L["EmailLogsSubject"]);
-            var body = Uri.EscapeDataString(string.Format(L["EmailLogsMailBody"], Path.GetFileName(zipPath)));
-            var mailto = new Uri($"mailto:support@example.invalid?subject={subject}&body={body}");
-            try { await Launcher.OpenAsync(mailto); } catch { }
-
-            var result = await DialogService.ShowMessageBox(
-                L["SupportAndDiagnostics"],
-                string.Format(L["EmailLogsDialog"], Path.GetFileName(zipPath)),
-                yesText: L["CopyEmail"],
-                cancelText: L["OK"]);
-
-            if (result == true)
-            {
-                try
-                {
-                    await Clipboard.SetTextAsync("support@example.invalid");
-                    Snackbar.Add(L["EmailCopied"], Severity.Success);
-                }
-                catch { }
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Email logs failed from DriveLogin");
-            if (!string.IsNullOrEmpty(zipPath))
-            {
-                try
-                {
-                    var folder = Path.GetDirectoryName(zipPath)!;
-                    Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
-                }
-                catch { }
-
-                Snackbar.Add(string.Format(L["EmailLogsFallback"], Path.GetFileName(zipPath)), Severity.Info);
-            }
-            else
-            {
-                Snackbar.Add(L["EmailLogsFailed"], Severity.Error);
-            }
-        }
-        finally
-        {
-            isPreparingLogs = false;
             StateHasChanged();
         }
     }

@@ -1,0 +1,162 @@
+@using CRMLight.Services.Logging
+@using CRMLight.Services.Support
+@using Microsoft.Extensions.Logging
+@using Microsoft.Extensions.Localization
+@using Microsoft.Maui.ApplicationModel
+@using Microsoft.Maui.ApplicationModel.DataTransfer
+@using MudBlazor
+@using System.Diagnostics
+@using System.IO
+@inject IStringLocalizer<CRMLight.Resources.Strings> L
+@inject ILogger<SupportDiagnosticsActions> Logger
+@inject ISnackbar Snackbar
+@inject LogExportService LogExportService
+@inject IDialogService DialogService
+@inject SupportOptions SupportOptions
+
+<MudStack Row="true" Spacing="2">
+    <MudButton Color="OpenLogsColor"
+               Variant="OpenLogsVariant"
+               Disabled="isPreparingLogs"
+               OnClick="OpenLogsFolderAsync"
+               StartIcon="@Icons.Material.Filled.FolderOpen">
+        @L["OpenLogsFolder"]
+    </MudButton>
+
+    <MudButton Color="EmailLogsColor"
+               Variant="EmailLogsVariant"
+               Disabled="isPreparingLogs"
+               OnClick="EmailLogsAsync"
+               StartIcon="@Icons.Material.Filled.Email">
+        @if (isPreparingLogs)
+        {
+            <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+        }
+        @L["EmailLogs"]
+    </MudButton>
+</MudStack>
+
+@code {
+    [Parameter] public string Source { get; set; } = string.Empty;
+    [Parameter] public Color OpenLogsColor { get; set; } = Color.Info;
+    [Parameter] public Variant OpenLogsVariant { get; set; } = Variant.Outlined;
+    [Parameter] public Color EmailLogsColor { get; set; } = Color.Primary;
+    [Parameter] public Variant EmailLogsVariant { get; set; } = Variant.Filled;
+
+    private bool isPreparingLogs;
+
+    private string LogContext => string.IsNullOrWhiteSpace(Source)
+        ? nameof(SupportDiagnosticsActions)
+        : $"{nameof(SupportDiagnosticsActions)} ({Source})";
+
+    private Task OpenLogsFolderAsync()
+    {
+        try
+        {
+            var dir = LogExportService.GetLogsDirectory();
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = dir,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError("Open logs folder failed from {Context}. ExceptionType={ExceptionType}", LogContext, ex.GetType().Name);
+            Snackbar.Add(L["OpenLogsFailed"], Severity.Error);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task EmailLogsAsync()
+    {
+        if (isPreparingLogs)
+        {
+            return;
+        }
+
+        isPreparingLogs = true;
+        StateHasChanged();
+
+        string? zipPath = null;
+        try
+        {
+            zipPath = await LogExportService.CreateLogsZipInTempAsync(includeDiagnostics: true);
+            var folder = Path.GetDirectoryName(zipPath)!;
+            TryOpenFolder(folder);
+
+            var subject = Uri.EscapeDataString(L["EmailLogsSubject"]);
+            var body = Uri.EscapeDataString(string.Format(L["EmailLogsMailBody"], Path.GetFileName(zipPath)));
+            await TryOpenEmailClientAsync(subject, body);
+
+            var result = await DialogService.ShowMessageBox(
+                L["SupportAndDiagnostics"],
+                string.Format(L["EmailLogsDialog"], Path.GetFileName(zipPath), SupportOptions.SupportEmail),
+                yesText: L["CopyEmail"],
+                cancelText: L["OK"]);
+
+            if (result == true)
+            {
+                await TryCopySupportEmailAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError("Email logs failed from {Context}. ExceptionType={ExceptionType}", LogContext, ex.GetType().Name);
+            if (!string.IsNullOrEmpty(zipPath))
+            {
+                var folder = Path.GetDirectoryName(zipPath)!;
+                TryOpenFolder(folder);
+                Snackbar.Add(string.Format(L["EmailLogsFallback"], Path.GetFileName(zipPath), SupportOptions.SupportEmail), Severity.Info);
+            }
+            else
+            {
+                Snackbar.Add(L["EmailLogsFailed"], Severity.Error);
+            }
+        }
+        finally
+        {
+            isPreparingLogs = false;
+            StateHasChanged();
+        }
+    }
+
+    private void TryOpenFolder(string folderPath)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = folderPath, UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug("Failed to open folder from {Context}. ExceptionType={ExceptionType}", LogContext, ex.GetType().Name);
+        }
+    }
+
+    private async Task TryOpenEmailClientAsync(string subject, string body)
+    {
+        try
+        {
+            var mailto = new Uri($"mailto:{SupportOptions.SupportEmail}?subject={subject}&body={body}");
+            await Launcher.OpenAsync(mailto);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug("Failed to open email client from {Context}. ExceptionType={ExceptionType}", LogContext, ex.GetType().Name);
+        }
+    }
+
+    private async Task TryCopySupportEmailAsync()
+    {
+        try
+        {
+            await Clipboard.SetTextAsync(SupportOptions.SupportEmail);
+            Snackbar.Add(L["EmailCopied"], Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug("Failed to copy email from {Context}. ExceptionType={ExceptionType}", LogContext, ex.GetType().Name);
+        }
+    }
+}

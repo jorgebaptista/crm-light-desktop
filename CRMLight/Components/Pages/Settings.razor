@@ -15,7 +15,6 @@
 @inject ISnackbar Snackbar
 @inject ICloudBackupService CloudBackupService
 @inject ILogger<Settings> Logger
-@inject CRMLight.Services.Logging.LogExportService LogExportService
 @inject IDialogService DialogService
 @implements IDisposable
 
@@ -238,14 +237,7 @@
     <MudPaper Class="pa-4" Elevation="1">
         <MudStack Spacing="1">
             <SectionSubtitle Typo="Typo.h6">@L["SupportAndDiagnostics"]</SectionSubtitle>
-            <MudStack Row="true" Spacing="2">
-                <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="OpenLogsFolderAsync">
-                    @L["OpenLogsFolder"]
-                </MudButton>
-                <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="EmailLogsAsync">
-                    @L["EmailLogs"]
-                </MudButton>
-            </MudStack>
+            <SupportDiagnosticsActions Source="Settings" />
         </MudStack>
     </MudPaper>
 </MudStack>
@@ -600,71 +592,6 @@
         await RefreshBackupStatusAsync();
     }
     
-    private Task OpenLogsFolderAsync()
-    {
-        try
-        {
-            var dir = LogExportService.GetLogsDirectory();
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = dir,
-                UseShellExecute = true
-            });
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Open logs folder failed");
-            Snackbar.Add(L["OpenLogsFailed"], Severity.Error);
-        }
-        return Task.CompletedTask;
-    }
-
-    private async Task EmailLogsAsync()
-    {
-        string? zipPath = null;
-        try
-        {
-            zipPath = await LogExportService.CreateLogsZipInTempAsync(includeDiagnostics: true);
-            var folder = Path.GetDirectoryName(zipPath)!;
-            try { Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true }); } catch { }
-
-            var subject = Uri.EscapeDataString(L["EmailLogsSubject"]);
-            var body = Uri.EscapeDataString(string.Format(L["EmailLogsMailBody"], Path.GetFileName(zipPath)));
-            var mailto = new Uri($"mailto:support@example.invalid?subject={subject}&body={body}");
-            try { await Launcher.OpenAsync(mailto); } catch { }
-
-            var result = await DialogService.ShowMessageBox(
-                L["SupportAndDiagnostics"],
-                string.Format(L["EmailLogsDialog"], Path.GetFileName(zipPath)),
-                yesText: L["CopyEmail"],
-                cancelText: L["OK"]);
-            if (result == true)
-            {
-                try { await Clipboard.SetTextAsync("support@example.invalid"); Snackbar.Add(L["EmailCopied"], Severity.Success); } catch { }
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Email logs failed");
-            if (!string.IsNullOrEmpty(zipPath))
-            {
-                try
-                {
-                    var folder = Path.GetDirectoryName(zipPath)!;
-                    Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
-                }
-                catch { }
-                Snackbar.Add(string.Format(L["EmailLogsFallback"], Path.GetFileName(zipPath)), Severity.Info);
-            }
-            else
-            {
-                Snackbar.Add(L["EmailLogsFailed"], Severity.Error);
-            }
-        }
-    }
-
-    
 }
-
 
 
