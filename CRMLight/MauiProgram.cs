@@ -5,6 +5,7 @@ using CRMLight.Core.ViewModels;
 using CRMLight.Services;
 using CRMLight.Services.Env;
 using CRMLight.Services.GoogleDrive;
+using CRMLight.Services.Support;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MudBlazor.Services;
@@ -229,6 +230,7 @@ public static class MauiProgram
     {
         // Configuration and settings
         services.AddSingleton<GoogleDriveOptions>();
+        services.AddSingleton<SupportOptions>();
         services.AddSingleton<CRMLight.Services.Env.ClubProfileSettingsStore>();
         services.AddSingleton<CRMLight.Services.Env.PathRules>();
 

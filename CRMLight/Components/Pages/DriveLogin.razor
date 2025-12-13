@@ -1,8 +1,13 @@
 @page "/drive-login"
 @using CRMLight.Services.GoogleDrive
+@using CRMLight.Services.Logging
 @using Microsoft.Extensions.Logging
 @using Microsoft.Extensions.Localization
+@using Microsoft.Maui.ApplicationModel
+@using Microsoft.Maui.ApplicationModel.DataTransfer
 @using Microsoft.Maui.Networking
+@using System.Diagnostics
+@using System.IO
 @using System.Web
 @implements IDisposable
 @inject IStringLocalizer<CRMLight.Resources.Strings> L
@@ -70,6 +75,16 @@
             <MudText Typo="Typo.caption" Class="text-muted">
                 @L["DriveLoginHelp"]
             </MudText>
+
+            <MudDivider Class="my-2" />
+
+            <SectionSubtitle Icon="@Icons.Material.Filled.BugReport">@L["SupportAndDiagnostics"]</SectionSubtitle>
+
+            <SupportDiagnosticsActions Source="DriveLogin"
+                                       OpenLogsColor="Color.Secondary"
+                                       OpenLogsVariant="Variant.Outlined"
+                                       EmailLogsColor="Color.Secondary"
+                                       EmailLogsVariant="Variant.Outlined" />
         </MudStack>
     </MudPaper>
 </MudStack>
