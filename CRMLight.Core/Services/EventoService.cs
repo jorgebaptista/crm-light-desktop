@@ -545,6 +545,147 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
         _logger?.LogInformation("Updated person participant {ParticipantId} with receipt {ReceiptId}", participantId, receiptId);
     }
 
+    /// <summary>
+    /// Batch adds multiple participants to an event. Returns the count of participants added.
+    /// Skips persons who are already participants (non-voided).
+    /// </summary>
+    /// <param name="eventoId">Event ID</param>
+    /// <param name="personIds">List of person IDs to add</param>
+    /// <returns>Tuple of (added count, skipped count)</returns>
+    public async Task<(int Added, int Skipped)> AddPersonParticipantsBatchAsync(int eventoId, IEnumerable<int> personIds)
+    {
+        var evento = await eventoRepository.GetByIdAsync(eventoId)
+            ?? throw new InvalidOperationException("Event not found");
+
+        int added = 0;
+        int skipped = 0;
+
+        foreach (var personId in personIds)
+        {
+            try
+            {
+                // Check if already a participant (non-voided)
+                var existingParticipant = await context.Set<EventoPerson>()
+                    .FirstOrDefaultAsync(ep => ep.EventoId == eventoId && ep.PersonId == personId && !ep.IsVoided);
+
+                if (existingParticipant is not null)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                // Add participant (no receipt)
+                await AddPersonParticipantAsync(eventoId, personId, receipt: null);
+                added++;
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Failed to add person {PersonId} to event {EventoId}", personId, eventoId);
+                skipped++;
+            }
+        }
+
+        // Update event date to now (last modified)
+        evento.DataEvento = DateTime.Now;
+        await context.SaveChangesAsync();
+
+        _logger?.LogInformation("Batch added {Added} participants to event {EventoId} (skipped {Skipped})", added, eventoId, skipped);
+        return (added, skipped);
+    }
+
+    /// <summary>
+    /// Batch removes multiple participants from an event by voiding them.
+    /// </summary>
+    /// <param name="eventoId">Event ID</param>
+    /// <param name="personIds">List of person IDs to remove</param>
+    /// <param name="reason">Reason for removal</param>
+    /// <returns>Tuple of (removed count, skipped count)</returns>
+    public async Task<(int Removed, int Skipped)> RemovePersonParticipantsBatchAsync(int eventoId, IEnumerable<int> personIds, string reason = "Removed from event")
+    {
+        var evento = await eventoRepository.GetByIdAsync(eventoId)
+            ?? throw new InvalidOperationException("Event not found");
+
+        int removed = 0;
+        int skipped = 0;
+
+        foreach (var personId in personIds)
+        {
+            try
+            {
+                // Find active participant
+                var participant = await context.Set<EventoPerson>()
+                    .FirstOrDefaultAsync(ep => ep.EventoId == eventoId && ep.PersonId == personId && !ep.IsVoided);
+
+                if (participant is null)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                // Void the participant
+                await VoidPersonParticipantAsync(participant.Id, reason);
+                removed++;
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Failed to remove person {PersonId} from event {EventoId}", personId, eventoId);
+                skipped++;
+            }
+        }
+
+        // Update event date to now (last modified)
+        evento.DataEvento = DateTime.Now;
+        await context.SaveChangesAsync();
+
+        _logger?.LogInformation("Batch removed {Removed} participants from event {EventoId} (skipped {Skipped})", removed, eventoId, skipped);
+        return (removed, skipped);
+    }
+
+    /// <summary>
+    /// Synchronizes the participant list for an event based on selected person IDs.
+    /// Adds new participants and removes existing ones not in the selected list.
+    /// </summary>
+    /// <param name="eventoId">Event ID</param>
+    /// <param name="selectedPersonIds">Complete list of person IDs that should be participants</param>
+    /// <returns>Summary of changes made</returns>
+    public async Task<ParticipantSyncResult> SyncParticipantsAsync(int eventoId, IEnumerable<int> selectedPersonIds)
+    {
+        var selectedSet = new HashSet<int>(selectedPersonIds);
+
+        // Get current non-voided participants
+        var currentParticipants = await context.Set<EventoPerson>()
+            .Where(ep => ep.EventoId == eventoId && !ep.IsVoided)
+            .Select(ep => ep.PersonId)
+            .ToListAsync();
+
+        var currentSet = new HashSet<int>(currentParticipants);
+
+        // Determine who to add and who to remove
+        var toAdd = selectedSet.Except(currentSet).ToList();
+        var toRemove = currentSet.Except(selectedSet).ToList();
+
+        var result = new ParticipantSyncResult();
+
+        // Add new participants
+        if (toAdd.Count > 0)
+        {
+            var (added, _) = await AddPersonParticipantsBatchAsync(eventoId, toAdd);
+            result.Added = added;
+        }
+
+        // Remove deselected participants
+        if (toRemove.Count > 0)
+        {
+            var (removed, _) = await RemovePersonParticipantsBatchAsync(eventoId, toRemove, "Removed during participant sync");
+            result.Removed = removed;
+        }
+
+        _logger?.LogInformation("Synced participants for event {EventoId}: added {Added}, removed {Removed}",
+            eventoId, result.Added, result.Removed);
+
+        return result;
+    }
+
     // ============================================================================
     // EVENT FINANCES
     // ============================================================================
@@ -773,4 +914,25 @@ public record EventFinanceSummary
     /// Net balance (total income - total expenses).
     /// </summary>
     public int NetBalanceCents { get; init; }
+}
+
+/// <summary>
+/// Result of a participant sync operation.
+/// </summary>
+public record ParticipantSyncResult
+{
+    /// <summary>
+    /// Number of participants added.
+    /// </summary>
+    public int Added { get; set; }
+
+    /// <summary>
+    /// Number of participants removed.
+    /// </summary>
+    public int Removed { get; set; }
+
+    /// <summary>
+    /// True if any changes were made.
+    /// </summary>
+    public bool HasChanges => Added > 0 || Removed > 0;
 }

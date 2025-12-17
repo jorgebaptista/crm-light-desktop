@@ -229,29 +229,70 @@
         else
         {
             <MudStack Spacing="4" Class="mt-4">
-                <!-- Participants Section -->
-                <div>
-                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
-                        <MudText Typo="Typo.subtitle1">@L["Participants"]</MudText>
-                        <MudButton 
-                            StartIcon="@Icons.Material.Filled.PersonAdd"
-                            Color="Color.Primary"
-                            Variant="Variant.Outlined"
-                            Size="Size.Small"
-                            OnClick="() => OpenAddPersonDialog()">
-                            @L["AddParticipant"]
-                        </MudButton>
-                    </MudStack>
-                    
-                    @if (currentEventPersonParticipants.Any())
+                <!-- Search and Filter -->
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <MudTextField @bind-Value="participantSearchText"
+                                  Placeholder="@L["SearchParticipants"]"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Adornment="Adornment.Start"
+                                  AdornmentIcon="@Icons.Material.Filled.Search"
+                                  Immediate="true"
+                                  Clearable="true"
+                                  Style="flex-grow: 1;" />
+                    <MudText Typo="Typo.body2" Class="text-muted">
+                        @string.Format(L["SelectedCount"], selectedParticipantIds.Count)
+                    </MudText>
+                </MudStack>
+
+                <!-- Checkbox List -->
+                <MudPaper Elevation="0" Class="pa-2" Style="max-height: 400px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 4px;">
+                    @foreach (var person in FilteredAvailablePersons)
                     {
-                        <MudTable Items="@currentEventPersonParticipants" dense Hover="true">
+                        var isSelected = selectedParticipantIds.Contains(person.ID);
+                        var existingParticipant = currentEventPersonParticipants.FirstOrDefault(p => p.PersonId == person.ID && !p.IsVoided);
+                        var hasReceipt = existingParticipant?.ReceiptId.HasValue ?? false;
+                        
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Class="py-1 px-2 hover-highlight" Style="border-bottom: 1px solid #f0f0f0;">
+                            <MudCheckBox T="bool" 
+                                        Value="@isSelected"
+                                        ValueChanged="@((bool v) => ToggleParticipantSelection(person.ID, v))"
+                                        Color="Color.Primary"
+                                        Dense="true" />
+                            <MudStack Spacing="0" Style="flex-grow: 1;">
+                                <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
+                                    <MudText Typo="Typo.body2">@person.NomeCompleto</MudText>
+                                    <QuotaOverdueBadge Person="person" />
+                                </MudStack>
+                                <MudText Typo="Typo.caption" Class="text-muted">
+                                    @(person.IsSocio ? L["Member"] : L["Client"]) - @MoneyUtils.FormatEuro(person.IsSocio ? currentEvent!.PrecoSocio : currentEvent!.PrecoCliente)
+                                </MudText>
+                            </MudStack>
+                            @if (isSelected && hasReceipt)
+                            {
+                                <MudTooltip Text="@L["HasReceipt"]">
+                                    <MudIcon Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" Color="Color.Success" />
+                                </MudTooltip>
+                            }
+                        </MudStack>
+                    }
+                    @if (!FilteredAvailablePersons.Any())
+                    {
+                        <MudText Typo="Typo.body2" Class="text-muted text-center pa-4">@L["NoResults"]</MudText>
+                    }
+                </MudPaper>
+
+                <!-- Current Participants with Receipt Management -->
+                @if (currentEventPersonParticipants.Any(p => !p.IsVoided))
+                {
+                    <div>
+                        <SectionSubtitle Typo="Typo.subtitle1">@L["CurrentParticipants"]</SectionSubtitle>
+                        <MudTable Items="@currentEventPersonParticipants.Where(p => !p.IsVoided)" dense Hover="true" Class="mt-2">
                             <HeaderContent>
                                 <MudTh>@L["Name"]</MudTh>
                                 <MudTh>@L["Type"]</MudTh>
                                 <MudTh>@L["ParticipantPrice"]</MudTh>
                                 <MudTh>@L["Receipt"]</MudTh>
-                                <MudTh>@L["ParticipantStatus"]</MudTh>
                                 <MudTh>@L["Actions"]</MudTh>
                             </HeaderContent>
                             <RowTemplate>
@@ -279,66 +320,35 @@
                                         IsVoided="@context.IsVoided" />
                                 </MudTd>
                                 <MudTd>
-                                    <StatusChip IsVoided="@context.IsVoided" />
-                                </MudTd>
-                                <MudTd>
                                     <MudStack Row="true" Spacing="1">
                                         <ReceiptActionButtons 
                                             ReceiptId="@context.ReceiptId"
                                             IsVoided="@context.IsVoided"
                                             OnViewReceipt="@(() => ViewReceipt(context.ReceiptId!.Value))"
                                             OnGenerateReceipt="@(() => GeneratePersonReceiptLater(context))" />
-                                        <VoidButton 
-                                            Disabled="@context.IsVoided"
-                                            OnClick="@(() => OpenVoidPersonDialog(context))" />
                                     </MudStack>
                                 </MudTd>
                             </RowTemplate>
                         </MudTable>
-                    }
-                    else
-                    {
-                        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" dense>
-                            @L["NoParticipantsRegistered"]
-                        </MudAlert>
-                    }
-                </div>
+                    </div>
+                }
             </MudStack>
         }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="CloseParticipantsModal" Color="Color.Default">@L["Close"]</MudButton>
-    </DialogActions>
-</MudDialog>
-
-<!-- Add Person Participant Dialog -->
-<MudDialog @bind-Visible="showAddPersonDialog" Options="new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true }">
-    <DialogContent>
-        <MudText Typo="Typo.h6" Class="mb-4">@L["AddParticipant"]</MudText>
-        <MudSelect T="Person" @bind-Value="selectedPersonToAdd" Label="@L["SelectParticipant"]" Variant="Variant.Outlined" AnchorOrigin="Origin.BottomCenter">
-            @foreach (var person in availablePersons.Where(p => !currentEventPersonParticipants.Any(ep => ep.PersonId == p.ID && !ep.IsVoided)))
-            {
-                <MudSelectItem Value="@person">
-                    <MudStack Row AlignItems="AlignItems.Center" Spacing="1">
-                        <MudText>@person.NomeCompleto (@(person.IsSocio ? L["Member"] : L["Client"]))</MudText>
-                        <QuotaOverdueBadge Person="person" />
-                    </MudStack>
-                </MudSelectItem>
-            }
-        </MudSelect>
-        <MudCheckBox @bind-Value="generateReceiptForNewParticipant" Label="@L["GenerateReceipt"]" Color="Color.Primary" Class="mt-3" />
-    </DialogContent>
-    <DialogActions>
-        <MudButton OnClick="@(() => showAddPersonDialog = false)">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@HandleAddPerson" Disabled="@(isAddingParticipant || selectedPersonToAdd == null)">
-            @if (isAddingParticipant)
+        <MudButton OnClick="CloseParticipantsModal" Color="Color.Default">@L["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   OnClick="@SaveParticipantChanges" 
+                   Disabled="@(isSavingParticipants || !HasParticipantChanges())">
+            @if (isSavingParticipants)
             {
                 <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
-                <MudText Class="ms-2">@L["Adding"]</MudText>
+                <MudText Class="ms-2">@L["Saving"]</MudText>
             }
             else
             {
-                @L["Add"]
+                @L["SaveChanges"]
             }
         </MudButton>
     </DialogActions>
@@ -496,12 +506,12 @@
     </DialogActions>
 </MudDialog>
 
-<!-- Loading Overlay for Receipt Generation - Fixed z-index -->
-<MudOverlay Visible="@isAddingParticipant" DarkBackground="true" Absolute="true" ZIndex="9999">
+<!-- Loading Overlay for Participant Saving - Fixed z-index -->
+<MudOverlay Visible="@isSavingParticipants" DarkBackground="true" Absolute="true" ZIndex="9999">
     <MudPaper Class="pa-6" Elevation="3">
         <MudStack AlignItems="AlignItems.Center" Spacing="3">
             <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" />
-            <MudText Typo="Typo.h6">@L["Generating"]...</MudText>
+            <MudText Typo="Typo.h6">@L["Saving"]...</MudText>
         </MudStack>
     </MudPaper>
 </MudOverlay>
@@ -543,10 +553,77 @@
     private Evento? currentEvent;
     private List<EventoPerson> currentEventPersonParticipants = new();
     
-    // Add participant dialog
-    private bool showAddPersonDialog = false;
-    private bool isAddingParticipant = false;
+    // Checkbox participant selection
+    private bool isSavingParticipants = false;
     private List<Person> availablePersons = new();
+    private HashSet<int> selectedParticipantIds = new();
+    private HashSet<int> originalParticipantIds = new();
+    private string participantSearchText = string.Empty;
+
+    private IEnumerable<Person> FilteredAvailablePersons => availablePersons
+        .Where(p => string.IsNullOrWhiteSpace(participantSearchText) ||
+                    p.NomeCompleto.Contains(participantSearchText, StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(p => selectedParticipantIds.Contains(p.ID))
+        .ThenBy(p => p.NomeCompleto);
+
+    private void ToggleParticipantSelection(int personId, bool selected)
+    {
+        if (selected)
+            selectedParticipantIds.Add(personId);
+        else
+            selectedParticipantIds.Remove(personId);
+        StateHasChanged();
+    }
+
+    private bool HasParticipantChanges()
+    {
+        return !selectedParticipantIds.SetEquals(originalParticipantIds);
+    }
+
+    private async Task SaveParticipantChanges()
+    {
+        if (!currentParticipantsEventId.HasValue || !HasParticipantChanges()) return;
+
+        isSavingParticipants = true;
+        StateHasChanged();
+
+        try
+        {
+            var result = await EventoService.SyncParticipantsAsync(currentParticipantsEventId.Value, selectedParticipantIds);
+
+            // Reload participants
+            await LoadParticipantLists(currentParticipantsEventId.Value);
+
+            // Reload finances and transactions
+            await ViewModel.LoadEventFinancesAsync(currentParticipantsEventId.Value);
+            await ViewModel.LoadEventTransactionsAsync(currentParticipantsEventId.Value);
+
+            // Show summary message
+            if (result.HasChanges)
+            {
+                var messages = new List<string>();
+                if (result.Added > 0)
+                    messages.Add(string.Format(L["ParticipantsAdded"], result.Added));
+                if (result.Removed > 0)
+                    messages.Add(string.Format(L["ParticipantsRemoved"], result.Removed));
+                Snackbar.Add(string.Join(", ", messages), Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(L["NoChanges"], Severity.Info);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error saving participant changes");
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isSavingParticipants = false;
+            StateHasChanged();
+        }
+    }
 
 private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Threading.CancellationToken _)
     {
@@ -557,8 +634,6 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
         }
         return Task.FromResult(query.Take(10));
     }
-    private Person? selectedPersonToAdd = null;
-    private bool generateReceiptForNewParticipant = false;
     
     // Void participant dialog
     private bool showVoidDialog = false;
@@ -714,6 +789,15 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
         // Load all available persons
         availablePersons = await PersonService.GetAllPersonsAsync();
         
+        // Initialize checkbox selection with current participants
+        var currentIds = currentEventPersonParticipants
+            .Where(p => !p.IsVoided)
+            .Select(p => p.PersonId)
+            .ToHashSet();
+        selectedParticipantIds = new HashSet<int>(currentIds);
+        originalParticipantIds = new HashSet<int>(currentIds);
+        participantSearchText = string.Empty;
+        
         // Reload ViewModel participants to refresh expandable detail view
         await ViewModel.LoadParticipantsAsync(eventoId);
         
@@ -724,84 +808,11 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
     {
         showParticipantsModal = false;
         currentEventPersonParticipants.Clear();
+        selectedParticipantIds.Clear();
+        originalParticipantIds.Clear();
+        participantSearchText = string.Empty;
         currentEvent = null;
         currentParticipantsEventId = null;
-    }
-
-    private void OpenAddPersonDialog()
-    {
-        selectedPersonToAdd = null;
-        generateReceiptForNewParticipant = false;
-        showAddPersonDialog = true;
-    }
-
-    private async Task HandleAddPerson()
-    {
-        if (currentEvent == null || !currentParticipantsEventId.HasValue || selectedPersonToAdd == null) return;
-        
-        isAddingParticipant = true;
-        StateHasChanged();
-
-        try
-        {
-            Receipt? receipt = null;
-            if (generateReceiptForNewParticipant)
-            {
-                // Generate receipt using ReceiptManager
-                int priceCents = selectedPersonToAdd.IsSocio ? currentEvent.PrecoSocio : currentEvent.PrecoCliente;
-                var result = await ReceiptManager.CreateForEventParticipantPersonAsync(
-                    selectedPersonToAdd,
-                    currentEvent,
-                    priceCents,
-                    ClubProfileStore.Get().DefaultPlace,
-                    DateTime.UtcNow
-                );
-                receipt = result.receipt;
-                
-                // Store receipt info for dialog
-                lastReceiptPath = receipt.Attachment?.FilePath;
-                lastDriveId = receipt.Attachment?.DriveFileId;
-            }
-
-            // Add participant with optional receipt
-            await EventoService.AddPersonParticipantAsync(
-                currentParticipantsEventId.Value,
-                selectedPersonToAdd.ID,
-                receipt
-            );
-
-            // Reload participants
-            await LoadParticipantLists(currentParticipantsEventId.Value);
-            
-            // Reload finances and transactions
-            await ViewModel.LoadEventFinancesAsync(currentParticipantsEventId.Value);
-            await ViewModel.LoadEventTransactionsAsync(currentParticipantsEventId.Value);
-            
-            // Show success message
-            Snackbar.Add(L["ParticipantAdded"].Value, Severity.Success);
-            
-            // Show open receipt dialog if receipt was generated
-            if (receipt != null)
-            {
-                showOpenReceiptDialog = true;
-            }
-        }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("already registered"))
-        {
-            Snackbar.Add(L["ParticipantAlreadyRegistered"].Value, Severity.Warning);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error adding person participant");
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
-        }
-        finally
-        {
-            isAddingParticipant = false;
-            showAddPersonDialog = false;
-            selectedPersonToAdd = null;
-            StateHasChanged();
-        }
     }
 
     private void OpenVoidPersonDialog(EventoPerson participant)

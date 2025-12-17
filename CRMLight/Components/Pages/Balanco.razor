@@ -332,6 +332,28 @@
                                       Style="max-width: 300px;" />
                     </MudStack>
 
+                    <!-- View Mode Toggle -->
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                        <MudIcon Icon="@Icons.Material.Filled.ViewModule" Size="Size.Small" Color="Color.Primary" />
+                        <MudText Typo="Typo.body2" Class="fw-semibold">@L["ViewMode"]:</MudText>
+                        <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary">
+                            <MudTooltip Text="@L["ShowsAllTransactions"]">
+                                <MudButton Variant="@(currentViewMode == ViewMode.Individual ? Variant.Filled : Variant.Outlined)"
+                                           OnClick="@(() => { currentViewMode = ViewMode.Individual; expandedEventGroups.Clear(); })"
+                                           StartIcon="@Icons.Material.Filled.List">
+                                    @L["IndividualTransactions"]
+                                </MudButton>
+                            </MudTooltip>
+                            <MudTooltip Text="@L["AggregatesEvents"]">
+                                <MudButton Variant="@(currentViewMode == ViewMode.Aggregated ? Variant.Filled : Variant.Outlined)"
+                                           OnClick="@(() => { currentViewMode = ViewMode.Aggregated; expandedRows.Clear(); })"
+                                           StartIcon="@Icons.Material.Filled.Summarize">
+                                    @L["AggregatedEvents"]
+                                </MudButton>
+                            </MudTooltip>
+                        </MudButtonGroup>
+                    </MudStack>
+
                     <!-- Transaction Count -->
                     <MudText Typo="Typo.body2" Class="text-muted">
                         @string.Format(L["ShowingTransactionsCount"], FilteredItems.Count(), ViewModel.BalancoItems.Count)
@@ -359,6 +381,8 @@
                 </MudStack>
             </div>
             
+            @if (currentViewMode == ViewMode.Individual)
+            {
             <MudTable Items="@FilteredItems" 
                       Hover="true" 
                       dense="false" 
@@ -657,6 +681,183 @@
                                        InfoFormat="@L["PagerInfoFormat"]" />
                     </PagerContent>
                 </MudTable>
+            }
+            else
+            {
+                @* Aggregated Events View *@
+                <MudTable Items="@AggregatedItems" 
+                          Hover="true" 
+                          dense="false" 
+                          Breakpoint="Breakpoint.Sm" 
+                          Loading="@isLoading"
+                          LoadingProgressColor="Color.Primary"
+                          Elevation="0"
+                          SortLabel="@L["SortBy"]"
+                          FixedHeader="true"
+                          Height="600px">
+                    <HeaderContent>
+                        <MudTh>@L["Date"]</MudTh>
+                        <MudTh>@L["Description"]</MudTh>
+                        <MudTh>@L["Category"]</MudTh>
+                        <MudTh Class="text-end">@L["Income"]</MudTh>
+                        <MudTh Class="text-end">@L["Expense"]</MudTh>
+                        <MudTh Class="text-end">@L["Saldo"]</MudTh>
+                        <MudTh Class="text-center">@L["Actions"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="@L["Date"]" Class="cursor-pointer" @onclick="@(() => ToggleEventGroupExpand(context.GroupKey))">
+                            <MudStack Spacing="0">
+                                @if (context.EarliestDate != context.LatestDate)
+                                {
+                                    <MudText Typo="Typo.body2" Class="fw-semibold">@context.LatestDate.ToString("dd/MM/yyyy")</MudText>
+                                    <MudText Typo="Typo.caption" Class="text-muted">@context.EarliestDate.ToString("dd/MM") - @context.LatestDate.ToString("dd/MM")</MudText>
+                                }
+                                else
+                                {
+                                    <MudText Typo="Typo.body2" Class="fw-semibold">@context.LatestDate.ToString("dd/MM/yyyy")</MudText>
+                                    <MudText Typo="Typo.caption" Class="text-muted">@context.LatestDate.ToString("dddd", new System.Globalization.CultureInfo("pt-PT"))</MudText>
+                                }
+                            </MudStack>
+                        </MudTd>
+                        <MudTd DataLabel="@L["Description"]" Class="cursor-pointer" @onclick="@(() => ToggleEventGroupExpand(context.GroupKey))">
+                            <MudStack Spacing="1">
+                                <MudText Typo="Typo.body2" Class="fw-semibold">@context.EventoNome</MudText>
+                                @if (!string.IsNullOrWhiteSpace(context.EventoTipo))
+                                {
+                                    <MudText Typo="Typo.caption" Class="text-muted">@context.EventoTipo</MudText>
+                                }
+                                @if (context.TransactionCount > 1)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info" 
+                                             Icon="@Icons.Material.Filled.Receipt">
+                                        @context.TransactionCount @L["Transactions"]
+                                    </MudChip>
+                                }
+                                @if (context.ParticipantCount > 0)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                             Icon="@Icons.Material.Filled.People">
+                                        @context.ParticipantCount @(context.ParticipantCount == 1 ? L["Participant"] : L["Participants"])
+                                    </MudChip>
+                                }
+                            </MudStack>
+                        </MudTd>
+                        <MudTd DataLabel="@L["Category"]" Class="cursor-pointer" @onclick="@(() => ToggleEventGroupExpand(context.GroupKey))">
+                            @if (context.EventoId.HasValue)
+                            {
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.Event">
+                                    @L["Events"]
+                                </MudChip>
+                            }
+                            else
+                            {
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@GetCategoryIcon(context.EventoTipo)">
+                                    @L[context.EventoTipo]
+                                </MudChip>
+                            }
+                        </MudTd>
+                        <MudTd DataLabel="@L["Income"]" Class="cursor-pointer text-end" @onclick="@(() => ToggleEventGroupExpand(context.GroupKey))">
+                            @if (context.TotalReceitas > 0)
+                            {
+                                <MudText Typo="Typo.body2" Color="Color.Success" Class="fw-bold">+@MoneyUtils.FormatEuro(context.TotalReceitas)</MudText>
+                            }
+                            else { <MudText Typo="Typo.body2" Class="text-muted">-</MudText> }
+                        </MudTd>
+                        <MudTd DataLabel="@L["Expense"]" Class="cursor-pointer text-end" @onclick="@(() => ToggleEventGroupExpand(context.GroupKey))">
+                            @if (context.TotalDespesas > 0)
+                            {
+                                <MudText Typo="Typo.body2" Color="Color.Error" Class="fw-bold">-@MoneyUtils.FormatEuro(context.TotalDespesas)</MudText>
+                            }
+                            else { <MudText Typo="Typo.body2" Class="text-muted">-</MudText> }
+                        </MudTd>
+                        <MudTd DataLabel="@L["Saldo"]" Class="cursor-pointer text-end" @onclick="@(() => ToggleEventGroupExpand(context.GroupKey))">
+                            <MudChip T="string" Size="Size.Small" 
+                                     Color="@(context.Saldo >= 0 ? Color.Success : Color.Error)" 
+                                     Icon="@(context.Saldo >= 0 ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)">
+                                @MoneyUtils.FormatEuro(context.Saldo)
+                            </MudChip>
+                        </MudTd>
+                        <MudTd Class="text-center">
+                            <MudTooltip Text="@(IsEventGroupExpanded(context.GroupKey) ? L["Collapse"] : L["Expand"])" Placement="Placement.Bottom">
+                                <MudIconButton Icon="@(IsEventGroupExpanded(context.GroupKey) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                               Size="Size.Small"
+                                               OnClick="@(() => ToggleEventGroupExpand(context.GroupKey))"
+                                               Color="Color.Primary" />
+                            </MudTooltip>
+                        </MudTd>
+                    </RowTemplate>
+                    <ChildRowContent>
+                        @if (IsEventGroupExpanded(context.GroupKey))
+                        {
+                            <MudTr>
+                                <td colspan="7" style="padding: 0; background-color: #f8fafc;">
+                                    <MudCollapse Expanded="true">
+                                        <div class="pa-4">
+                                            <EntityDetailCard>
+                                                <MudStack Spacing="3">
+                                                    <EntityDetailSectionHeader Label="@L["TransactionsInThisEvent"]" Icon="@Icons.Material.Filled.Receipt" />
+                                                    
+                                                    <MudSimpleTable Dense="true" Hover="true" Bordered="false" Striped="true">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>@L["Date"]</th>
+                                                                <th>@L["Description"]</th>
+                                                                <th>@L["Person"]</th>
+                                                                <th class="text-end">@L["Income"]</th>
+                                                                <th class="text-end">@L["Expense"]</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            @foreach (var tx in context.Transactions)
+                                                            {
+                                                                <tr>
+                                                                    <td>@tx.DataEvento.ToString("dd/MM/yyyy")</td>
+                                                                    <td>@tx.TipoEvento</td>
+                                                                    <td>@(tx.PersonNome ?? "-")</td>
+                                                                    <td class="text-end">
+                                                                        @if (tx.Receitas > 0)
+                                                                        {
+                                                                            <MudText Typo="Typo.body2" Color="Color.Success">+@MoneyUtils.FormatEuro(tx.Receitas)</MudText>
+                                                                        }
+                                                                        else { <span class="text-muted">-</span> }
+                                                                    </td>
+                                                                    <td class="text-end">
+                                                                        @if (tx.Despesas > 0)
+                                                                        {
+                                                                            <MudText Typo="Typo.body2" Color="Color.Error">-@MoneyUtils.FormatEuro(tx.Despesas)</MudText>
+                                                                        }
+                                                                        else { <span class="text-muted">-</span> }
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                        </tbody>
+                                                        <tfoot>
+                                                            <tr style="font-weight: bold; background-color: #f1f5f9;">
+                                                                <td colspan="3">@L["Total"]</td>
+                                                                <td class="text-end">
+                                                                    <MudText Typo="Typo.body2" Color="Color.Success" Class="fw-bold">+@MoneyUtils.FormatEuro(context.TotalReceitas)</MudText>
+                                                                </td>
+                                                                <td class="text-end">
+                                                                    <MudText Typo="Typo.body2" Color="Color.Error" Class="fw-bold">-@MoneyUtils.FormatEuro(context.TotalDespesas)</MudText>
+                                                                </td>
+                                                            </tr>
+                                                        </tfoot>
+                                                    </MudSimpleTable>
+                                                </MudStack>
+                                            </EntityDetailCard>
+                                        </div>
+                                    </MudCollapse>
+                                </td>
+                            </MudTr>
+                        }
+                    </ChildRowContent>
+                    <PagerContent>
+                        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" 
+                                       HorizontalAlignment="HorizontalAlignment.Right"
+                                       InfoFormat="@L["PagerInfoFormat"]" />
+                    </PagerContent>
+                </MudTable>
+            }
         </MudPaper>
     }
     else if (!isLoading)
@@ -877,6 +1078,7 @@
 @code {
     private enum FilterMode { Year, DateRange, Quick }
     private enum QuickFilter { CurrentMonth, LastMonth, CurrentQuarter, Last90Days, YearToDate }
+    private enum ViewMode { Individual, Aggregated }
     
     private int selectedYear = DateTime.Today.Year;
     private DateTime? startDate;
@@ -891,8 +1093,10 @@
         BalancoCategories.Other
     };
     private HashSet<int> expandedRows = new();
+    private HashSet<string> expandedEventGroups = new();
     private string searchText = string.Empty;
     private FilterMode currentFilterMode = FilterMode.Year;
+    private ViewMode currentViewMode = ViewMode.Individual;
 
     // Manual Transaction Dialog State
     private bool showManualTransactionDialog = false;
@@ -916,6 +1120,96 @@
         FullWidth = true, 
         MaxWidth = MaxWidth.Medium 
     };
+
+    /// <summary>
+    /// Aggregated event row for grouped display
+    /// </summary>
+    private class AggregatedEventRow
+    {
+        public required string GroupKey { get; init; }
+        public int? EventoId { get; init; }
+        public required string EventoNome { get; init; }
+        public required string EventoTipo { get; init; }
+        public DateTime EarliestDate { get; init; }
+        public DateTime LatestDate { get; init; }
+        public int TotalReceitas { get; init; }
+        public int TotalDespesas { get; init; }
+        public int Saldo => TotalReceitas - TotalDespesas;
+        public int TransactionCount { get; init; }
+        public int ParticipantCount { get; init; }
+        public List<BalancoItem> Transactions { get; init; } = new();
+    }
+
+    /// <summary>
+    /// Gets items for display, either as individual transactions or aggregated events
+    /// </summary>
+    private IEnumerable<object> DisplayItems
+    {
+        get
+        {
+            if (currentViewMode == ViewMode.Individual)
+            {
+                return FilteredItems.Cast<object>();
+            }
+            
+            return AggregatedItems.Cast<object>();
+        }
+    }
+
+    /// <summary>
+    /// Gets aggregated event rows for the aggregated view mode
+    /// </summary>
+    private IEnumerable<AggregatedEventRow> AggregatedItems
+    {
+        get
+        {
+            var items = FilteredItems.ToList();
+            
+            // Group event transactions by EventoId, keep others as individual
+            var eventGroups = items
+                .Where(i => i.Categoria == BalancoCategories.Events && i.EventoId.HasValue)
+                .GroupBy(i => i.EventoId!.Value)
+                .Select(g => new AggregatedEventRow
+                {
+                    GroupKey = $"event-{g.Key}",
+                    EventoId = g.Key,
+                    EventoNome = g.First().EventoNome ?? g.First().TipoEvento ?? L["UnknownEvent"],
+                    EventoTipo = g.First().EventoTipo ?? string.Empty,
+                    EarliestDate = g.Min(x => x.DataEvento),
+                    LatestDate = g.Max(x => x.DataEvento),
+                    TotalReceitas = g.Sum(x => x.Receitas),
+                    TotalDespesas = g.Sum(x => x.Despesas),
+                    TransactionCount = g.Count(),
+                    ParticipantCount = g.Select(x => x.PersonId).Where(p => p.HasValue).Distinct().Count(),
+                    Transactions = g.OrderByDescending(x => x.DataEvento).ToList()
+                })
+                .ToList();
+
+            // Non-event items remain as individual rows wrapped in AggregatedEventRow
+            var nonEventItems = items
+                .Where(i => i.Categoria != BalancoCategories.Events || !i.EventoId.HasValue)
+                .Select(i => new AggregatedEventRow
+                {
+                    GroupKey = $"tx-{i.TransactionId}",
+                    EventoId = null,
+                    EventoNome = i.TipoEvento,
+                    EventoTipo = i.Categoria,
+                    EarliestDate = i.DataEvento,
+                    LatestDate = i.DataEvento,
+                    TotalReceitas = i.Receitas,
+                    TotalDespesas = i.Despesas,
+                    TransactionCount = 1,
+                    ParticipantCount = i.PersonId.HasValue ? 1 : 0,
+                    Transactions = new List<BalancoItem> { i }
+                });
+
+            // Combine and sort by latest date
+            return eventGroups
+                .Concat(nonEventItems)
+                .OrderByDescending(r => r.LatestDate)
+                .ThenByDescending(r => r.TransactionCount);
+        }
+    }
 
     private IEnumerable<BalancoItem> FilteredItems
     {
@@ -1086,6 +1380,22 @@
         else
         {
             expandedRows.Add(transactionId.Value);
+        }
+        StateHasChanged();
+    }
+
+    private bool IsEventGroupExpanded(string groupKey)
+        => expandedEventGroups.Contains(groupKey);
+
+    private void ToggleEventGroupExpand(string groupKey)
+    {
+        if (expandedEventGroups.Contains(groupKey))
+        {
+            expandedEventGroups.Remove(groupKey);
+        }
+        else
+        {
+            expandedEventGroups.Add(groupKey);
         }
         StateHasChanged();
     }

@@ -1655,4 +1655,85 @@ Best regards,
   <data name="ReceiptGeneratedSuccessfully" xml:space="preserve">
     <value>Receipt generated successfully</value>
   </data>
+  <data name="SelectParticipants" xml:space="preserve">
+    <value>Select Participants</value>
+  </data>
+  <data name="SelectParticipantsDescription" xml:space="preserve">
+    <value>Check or uncheck participants to add or remove them from this event</value>
+  </data>
+  <data name="SelectedCount" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="SaveChanges" xml:space="preserve">
+    <value>Save Changes</value>
+  </data>
+  <data name="ParticipantsUpdated" xml:space="preserve">
+    <value>Participants updated</value>
+  </data>
+  <data name="ParticipantsAdded" xml:space="preserve">
+    <value>{0} participant(s) added</value>
+  </data>
+  <data name="ParticipantsRemoved" xml:space="preserve">
+    <value>{0} participant(s) removed</value>
+  </data>
+  <data name="NoChanges" xml:space="preserve">
+    <value>No changes to save</value>
+  </data>
+  <data name="SearchParticipants" xml:space="preserve">
+    <value>Search participants...</value>
+  </data>
+  <data name="ShowOnlySelected" xml:space="preserve">
+    <value>Show only selected</value>
+  </data>
+  <data name="ShowAll" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="CurrentParticipants" xml:space="preserve">
+    <value>Current Participants</value>
+  </data>
+  <data name="AvailableParticipants" xml:space="preserve">
+    <value>Available Participants</value>
+  </data>
+  <data name="EventSummary" xml:space="preserve">
+    <value>Event Summary</value>
+  </data>
+  <data name="TotalParticipants" xml:space="preserve">
+    <value>Total Participants</value>
+  </data>
+  <data name="EventDetails" xml:space="preserve">
+    <value>Event Details</value>
+  </data>
+  <data name="ViewParticipants" xml:space="preserve">
+    <value>View Participants</value>
+  </data>
+  <data name="ViewMovements" xml:space="preserve">
+    <value>View Movements</value>
+  </data>
+  <data name="AggregatedEvents" xml:space="preserve">
+    <value>Aggregated Events</value>
+  </data>
+  <data name="IndividualTransactions" xml:space="preserve">
+    <value>Individual Transactions</value>
+  </data>
+  <data name="ViewMode" xml:space="preserve">
+    <value>View Mode</value>
+  </data>
+  <data name="GroupedByEvent" xml:space="preserve">
+    <value>Grouped by Event</value>
+  </data>
+  <data name="TransactionsInThisEvent" xml:space="preserve">
+    <value>Transactions in this Event</value>
+  </data>
+  <data name="AggregatesEvents" xml:space="preserve">
+    <value>Shows events as aggregated totals with expandable details</value>
+  </data>
+  <data name="ShowsAllTransactions" xml:space="preserve">
+    <value>Shows all individual transactions</value>
+  </data>
+  <data name="Transactions" xml:space="preserve">
+    <value>Transactions</value>
+  </data>
+  <data name="UnknownEvent" xml:space="preserve">
+    <value>Unknown Event</value>
+  </data>
 </root>
