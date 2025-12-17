@@ -1634,4 +1634,25 @@ Best regards,
   <data name="TransactionRecorded" xml:space="preserve">
     <value>Payment recorded (no receipt generated)</value>
   </data>
+  <data name="SkipReceiptNote" xml:space="preserve">
+    <value>Reason for skipping receipt</value>
+  </data>
+  <data name="SkipReceiptNoteRequired" xml:space="preserve">
+    <value>Please provide a reason for skipping receipt generation</value>
+  </data>
+  <data name="SkipReceiptNoteHint" xml:space="preserve">
+    <value>A note is required to explain why the receipt was not generated</value>
+  </data>
+  <data name="GenerateReceiptForTransaction" xml:space="preserve">
+    <value>Generate Receipt</value>
+  </data>
+  <data name="TransactionsWithoutReceipts" xml:space="preserve">
+    <value>Transactions Without Receipts</value>
+  </data>
+  <data name="NoTransactionsWithoutReceipts" xml:space="preserve">
+    <value>All transactions have receipts</value>
+  </data>
+  <data name="ReceiptGeneratedSuccessfully" xml:space="preserve">
+    <value>Receipt generated successfully</value>
+  </data>
 </root>

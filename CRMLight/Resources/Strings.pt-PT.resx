@@ -1646,4 +1646,25 @@ Cumprimentos,
   <data name="TransactionRecorded" xml:space="preserve">
     <value>Pagamento registado (sem recibo gerado)</value>
   </data>
+  <data name="SkipReceiptNote" xml:space="preserve">
+    <value>Motivo para não gerar recibo</value>
+  </data>
+  <data name="SkipReceiptNoteRequired" xml:space="preserve">
+    <value>Por favor indique o motivo para não gerar recibo</value>
+  </data>
+  <data name="SkipReceiptNoteHint" xml:space="preserve">
+    <value>É obrigatório fornecer uma justificação para não gerar o recibo</value>
+  </data>
+  <data name="GenerateReceiptForTransaction" xml:space="preserve">
+    <value>Gerar Recibo</value>
+  </data>
+  <data name="TransactionsWithoutReceipts" xml:space="preserve">
+    <value>Transações Sem Recibo</value>
+  </data>
+  <data name="NoTransactionsWithoutReceipts" xml:space="preserve">
+    <value>Todas as transações têm recibo</value>
+  </data>
+  <data name="ReceiptGeneratedSuccessfully" xml:space="preserve">
+    <value>Recibo gerado com sucesso</value>
+  </data>
 </root>

@@ -155,6 +155,7 @@
     private decimal? promote_valorQuotasEuro;
     private DateTime? customDueDate;
     private bool promote_skipReceipt = false;
+    private string? promote_skipReceiptNote;
     private bool promote_updateReceiptDate = true;
     
     // Receipt dialog state (for showing "Open Receipt" after promotion)
@@ -227,6 +228,7 @@
         promote_isCustomDueDateEnabled = false;
         customDueDate = CRMLight.Core.Utils.DateUtils.CalculateQuotaDueDate(promotionDataAdesao.Value, promotionTipoQuota);
         promote_skipReceipt = false;
+        promote_skipReceiptNote = null;
         promote_updateReceiptDate = true;
         showPromoteDialog = true;
     }
@@ -352,7 +354,7 @@
                         amountCents,
                         description,
                         transactionDate,
-                        L["SkipReceiptGeneration"]
+                        promote_skipReceiptNote ?? L["SkipReceiptGeneration"]
                     );
                     Snackbar.Add(L["TransactionRecorded"], Severity.Info);
                 }
@@ -455,6 +457,8 @@
                        IsBusy="@isPromoting"
                        ShowSkipReceiptToggle="true"
                        @bind-SkipReceipt="promote_skipReceipt"
+                       SkipReceiptNote="@promote_skipReceiptNote"
+                       SkipReceiptNoteChanged="@(v => promote_skipReceiptNote = v)"
                        ShowUpdateReceiptDateToggle="true"
                        @bind-UpdateReceiptDate="promote_updateReceiptDate"
                        OnConfirmClicked="@ConfirmPromoteToSocio"

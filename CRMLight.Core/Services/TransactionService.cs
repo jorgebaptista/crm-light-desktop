@@ -130,6 +130,47 @@ public class TransactionService(AppDbContext context, ILogger<TransactionService
     }
 
     /// <summary>
+    /// Gets all quota payment transactions for a person that do not have an associated receipt.
+    /// These are transactions created when the user opted to skip receipt generation.
+    /// </summary>
+    /// <param name="personId">The person's ID</param>
+    /// <returns>List of transactions without receipts</returns>
+    public async Task<List<Transaction>> GetQuotaPaymentsWithoutReceiptAsync(int personId)
+    {
+        _logger?.LogDebug("Fetching quota payment transactions without receipts for person {PersonId}", personId);
+
+        return await _context.Transactions
+            .Include(t => t.Person)
+            .Where(t => t.PersonId == personId
+                     && t.Type == TransactionType.QuotaPayment
+                     && t.ReceiptId == null
+                     && !t.IsVoided)
+            .OrderByDescending(t => t.TransactionDate)
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// Links an existing transaction to a receipt.
+    /// Used when generating a receipt for a transaction that was created without one.
+    /// </summary>
+    /// <param name="transactionId">The transaction ID</param>
+    /// <param name="receiptId">The receipt ID to link</param>
+    public async Task LinkTransactionToReceiptAsync(int transactionId, int receiptId)
+    {
+        var transaction = await _context.Transactions.FindAsync(transactionId);
+        if (transaction == null)
+        {
+            throw new ArgumentException($"Transaction {transactionId} not found");
+        }
+
+        transaction.ReceiptId = receiptId;
+        transaction.ModifiedUtc = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        _logger?.LogInformation("Linked transaction {TransactionId} to receipt {ReceiptId}", transactionId, receiptId);
+    }
+
+    /// <summary>
     /// Creates a new transaction record.
     /// </summary>
     public async Task<Transaction> CreateTransactionAsync(Transaction transaction)
