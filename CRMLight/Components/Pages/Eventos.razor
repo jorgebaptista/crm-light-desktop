@@ -52,6 +52,7 @@
           AddSuccessMessage="@L["EventAddedSuccessfully"]"
           UpdateSuccessMessage="@L["EventUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["EventDeletedSuccessfully"]"
+          OnRowExpansionToggle="@HandleRowExpansionToggle"
           CurrentEntity="@currentEvento"
           CurrentEntityChanged="@OnCurrentEventoChanged"
           @ref="crudPageRef">
@@ -1140,6 +1141,19 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
         await ViewModel.EnsureFinancesLoadedAsync(evento.ID);
         await ViewModel.EnsureTransactionsLoadedAsync(evento.ID);
         StateHasChanged();
+    }
+
+    /// <summary>
+    /// Handles expansion toggle from the CrudPage expand button.
+    /// Loads event data when expanding via the action column button.
+    /// </summary>
+    private async Task HandleRowExpansionToggle(int eventoId)
+    {
+        var evento = ViewModel.Eventos.FirstOrDefault(e => e.ID == eventoId);
+        if (evento != null)
+        {
+            await ToggleExpandAndLoad(evento);
+        }
     }
 
     private LancamentoDraft GetDraft(int eventoId)
