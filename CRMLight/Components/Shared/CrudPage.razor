@@ -266,6 +266,7 @@
 
     // Row expansion callback - allows parent to handle row clicks (async to support data loading)
     [Parameter] public Func<int, Task>? OnRowExpansionToggle { get; set; }
+    [Parameter] public bool SingleExpandedRow { get; set; }
 
     // Component state
     private bool isLoading = true;
@@ -496,6 +497,10 @@
         }
         else
         {
+            if (SingleExpandedRow)
+            {
+                expandedRows.Clear();
+            }
             expandedRows.Add(id);
         }
         StateHasChanged();
