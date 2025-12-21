@@ -585,8 +585,6 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
             }
         }
 
-        // Update event date to now (last modified)
-        evento.DataEvento = DateTime.Now;
         await context.SaveChangesAsync();
 
         _logger?.LogInformation("Batch added {Added} participants to event {EventoId} (skipped {Skipped})", added, eventoId, skipped);
@@ -633,8 +631,6 @@ public class EventoService(IGenericRepository<Evento> eventoRepository, AppDbCon
             }
         }
 
-        // Update event date to now (last modified)
-        evento.DataEvento = DateTime.Now;
         await context.SaveChangesAsync();
 
         _logger?.LogInformation("Batch removed {Removed} participants from event {EventoId} (skipped {Skipped})", removed, eventoId, skipped);

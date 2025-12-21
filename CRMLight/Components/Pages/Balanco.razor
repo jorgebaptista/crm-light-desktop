@@ -1092,8 +1092,8 @@
         BalancoCategories.ManualTransactions,
         BalancoCategories.Other
     };
-    private HashSet<int> expandedRows = new();
-    private HashSet<string> expandedEventGroups = new();
+    private readonly HashSet<int> expandedRows = new();
+    private readonly HashSet<string> expandedEventGroups = new();
     private string searchText = string.Empty;
     private FilterMode currentFilterMode = FilterMode.Year;
     private ViewMode currentViewMode = ViewMode.Aggregated;
