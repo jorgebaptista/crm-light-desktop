@@ -267,6 +267,7 @@
     // Row expansion callback - allows parent to handle row clicks (async to support data loading)
     [Parameter] public Func<int, Task>? OnRowExpansionToggle { get; set; }
     [Parameter] public bool SingleExpandedRow { get; set; }
+    [Parameter] public Func<TEntity, TEntity>? CloneEntity { get; set; }
 
     // Component state
     private bool isLoading = true;
@@ -395,11 +396,16 @@
         // Prevent double-clicks
         if (isSubmitting || showFormDialog) return;
         
-        CurrentEntity = entity;
+        CurrentEntity = CloneEntity?.Invoke(entity) ?? CreateShallowCopy(entity);
         await CurrentEntityChanged.InvokeAsync(CurrentEntity);
         isEdit = true;
         isFormValid = true; // Start as valid since we have existing data
         showFormDialog = true;
+
+        // Let the dialog render before validating so edit forms start enabled.
+        await Task.Yield();
+        await form.Validate();
+        StateHasChanged();
     }
 
     private void ConfirmDelete(TEntity entity)
@@ -484,6 +490,23 @@
     /// <returns>True if the row is expanded</returns>
     private bool IsExpanded(int id)
         => expandedRows.Contains(id);
+
+    private static TEntity CreateShallowCopy(TEntity entity)
+    {
+        var clone = new TEntity();
+        var properties = typeof(TEntity).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+        foreach (var property in properties)
+        {
+            if (!property.CanRead || !property.CanWrite || property.GetIndexParameters().Length > 0)
+            {
+                continue;
+            }
+
+            property.SetValue(clone, property.GetValue(entity));
+        }
+
+        return clone;
+    }
 
     /// <summary>
     /// Toggles the expansion state of a row (public method for external access)
