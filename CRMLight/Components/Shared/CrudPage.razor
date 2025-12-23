@@ -158,7 +158,7 @@
 <MudDialog @bind-Visible="showFormDialog" Options="dialogOptions">
     <DialogContent>
         <SectionSubtitle Typo="Typo.h6">@(isEdit ? EditTitle : AddTitle)</SectionSubtitle>
-        <MudForm @ref="form" @bind-IsValid="@isFormValid" ValidationDelay="0">
+        <MudForm @key="formKey" @ref="form" @bind-IsValid="@isFormValid" @bind-IsTouched="@isFormTouched" FieldChanged="@(_ => HandleFormFieldChanged())" ValidationDelay="0">
             @FormContent
         </MudForm>
     </DialogContent>
@@ -167,7 +167,7 @@
         <MudButton Color="Color.Primary" 
                    Variant="Variant.Filled"
                    OnClick="SubmitForm" 
-                   Disabled="@(!isFormValid || isSubmitting)"
+                   Disabled="@(isSubmitting || (!isEdit && !isFormValid) || (isEdit && !IsEditDirty()))"
                    Class="px-6">
             @if (isSubmitting)
             {
@@ -277,9 +277,13 @@
     private bool isSubmitting = false;
     private bool isDeleting = false;
     private bool isFormValid = false;
+    private bool isFormTouched = false;
+    private int formKey = 0;
+    private TEntity? originalEntitySnapshot;
+    private bool shouldResetTouched = false;
 
     private TEntity? entityToDelete;
-    private MudForm form = new();
+    private MudForm? form;
     private MudTable<TEntity> mudTable = new();
     private string searchText = "";
     private string deleteConfirmationText = "";
@@ -348,6 +352,19 @@
         await LoadItemsAsync();
     }
 
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shouldResetTouched && form is not null)
+        {
+            form.ResetTouched();
+            isFormTouched = false;
+            shouldResetTouched = false;
+            StateHasChanged();
+        }
+
+        return Task.CompletedTask;
+    }
+
     private async Task LoadItemsAsync()
     {
         isLoading = true;
@@ -388,6 +405,10 @@
         await CurrentEntityChanged.InvokeAsync(CurrentEntity);
         isEdit = false;
         isFormValid = false;
+        isFormTouched = false;
+        originalEntitySnapshot = null;
+        shouldResetTouched = true;
+        formKey++;
         showFormDialog = true;
     }
 
@@ -399,13 +420,12 @@
         CurrentEntity = CloneEntity?.Invoke(entity) ?? CreateShallowCopy(entity);
         await CurrentEntityChanged.InvokeAsync(CurrentEntity);
         isEdit = true;
-        isFormValid = true; // Start as valid since we have existing data
+        isFormValid = false;
+        isFormTouched = false;
+        originalEntitySnapshot = CloneEntity?.Invoke(CurrentEntity) ?? CreateShallowCopy(CurrentEntity);
+        shouldResetTouched = true;
+        formKey++;
         showFormDialog = true;
-
-        // Let the dialog render before validating so edit forms start enabled.
-        await Task.Yield();
-        await form.Validate();
-        StateHasChanged();
     }
 
     private void ConfirmDelete(TEntity entity)
@@ -418,6 +438,9 @@
     private void CloseFormDialog()
     {
         showFormDialog = false;
+        isFormTouched = false;
+        originalEntitySnapshot = null;
+        shouldResetTouched = false;
     }
 
     private void CloseDeleteDialog()
@@ -428,6 +451,11 @@
 
     private async Task SubmitForm()
     {
+        if (form is null)
+        {
+            return;
+        }
+
         await form.Validate();
         if (!form.IsValid) return;
 
@@ -506,6 +534,56 @@
         }
 
         return clone;
+    }
+
+    private bool IsEditDirty()
+    {
+        if (!isEdit)
+        {
+            return false;
+        }
+
+        if (isFormTouched)
+        {
+            return true;
+        }
+
+        if (originalEntitySnapshot is null)
+        {
+            return false;
+        }
+
+        var properties = typeof(TEntity).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+        foreach (var property in properties)
+        {
+            if (!property.CanRead || property.GetIndexParameters().Length > 0)
+            {
+                continue;
+            }
+
+            var currentValue = property.GetValue(CurrentEntity);
+            var originalValue = property.GetValue(originalEntitySnapshot);
+            if (!Equals(currentValue, originalValue))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void HandleFormFieldChanged()
+    {
+        if (shouldResetTouched)
+        {
+            return;
+        }
+
+        if (!isFormTouched)
+        {
+            isFormTouched = true;
+            StateHasChanged();
+        }
     }
 
     /// <summary>

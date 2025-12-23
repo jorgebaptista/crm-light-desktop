@@ -57,7 +57,8 @@
           DeleteSuccessMessage="@L["EquipmentDeletedSuccessfully"]"
           OnRowExpansionToggle="@ExpandAndLoad"
           SingleExpandedRow="true"
-          @bind-CurrentEntity="currentItem"
+          CurrentEntity="@currentItem"
+          CurrentEntityChanged="@OnCurrentItemChanged"
           @ref="crudPageRef">
     <TableHeaders>
         <MudTh>
@@ -637,6 +638,19 @@
     protected override async Task OnInitializedAsync()
     {
         await ViewModel.LoadAsync();
+    }
+
+    private Task OnCurrentItemChanged(CRMLight.Core.Models.EquipmentItem item)
+    {
+        currentItem = item;
+        SyncPriceFieldsFromItem();
+        return Task.CompletedTask;
+    }
+
+    private void SyncPriceFieldsFromItem()
+    {
+        priceSocioEuro = currentItem.PriceSocioCents > 0 ? currentItem.PriceSocioCents / 100.0M : null;
+        priceClienteEuro = currentItem.PriceClienteCents > 0 ? currentItem.PriceClienteCents / 100.0M : null;
     }
 
     private async Task LoadItems(List<CRMLight.Core.Models.EquipmentItem> _)
