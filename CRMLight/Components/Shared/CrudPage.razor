@@ -352,17 +352,23 @@
         await LoadItemsAsync();
     }
 
-    protected override Task OnAfterRenderAsync(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (shouldResetTouched && form is not null)
+        if (!shouldResetTouched)
         {
-            form.ResetTouched();
-            isFormTouched = false;
-            shouldResetTouched = false;
-            StateHasChanged();
+            return;
         }
 
-        return Task.CompletedTask;
+        var currentForm = form;
+        if (currentForm is null)
+        {
+            return;
+        }
+
+        currentForm.ResetTouched();
+        isFormTouched = false;
+        shouldResetTouched = false;
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadItemsAsync()
