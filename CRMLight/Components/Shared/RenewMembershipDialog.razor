@@ -65,6 +65,15 @@
                 @if (SkipReceipt)
                 {
                     <MudText Typo="Typo.caption" Color="Color.Warning" Class="mt-n2">@L["SkipReceiptGenerationHint"]</MudText>
+                    <MudTextField Value="@SkipReceiptNote"
+                                  ValueChanged="@((string? v) => OnSkipReceiptNoteChanged(v))"
+                                  Label="@L["SkipReceiptNote"]"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="@L["SkipReceiptNoteRequired"]"
+                                  HelperText="@L["SkipReceiptNoteHint"]"
+                                  Lines="2"
+                                  Class="mt-2" />
                 }
             }
 
@@ -76,7 +85,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="@OnCancel" Disabled="@IsBusy">@L["Cancel"]</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(IsBusy || (ShowActiveWarning && !AcknowledgeProceed))" OnClick="@OnConfirm">
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(IsBusy || (ShowActiveWarning && !AcknowledgeProceed) || (SkipReceipt && string.IsNullOrWhiteSpace(SkipReceiptNote)))" OnClick="@OnConfirm">
             @if (IsBusy)
             {
                 <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
@@ -122,6 +131,8 @@
     [Parameter] public bool ShowSkipReceiptToggle { get; set; } = false;
     [Parameter] public bool SkipReceipt { get; set; }
     [Parameter] public EventCallback<bool> SkipReceiptChanged { get; set; }
+    [Parameter] public string? SkipReceiptNote { get; set; }
+    [Parameter] public EventCallback<string?> SkipReceiptNoteChanged { get; set; }
     
     // Update receipt date toggle (when changing start date)
     [Parameter] public bool ShowUpdateReceiptDateToggle { get; set; } = false;
@@ -150,6 +161,18 @@
     {
         SkipReceipt = value;
         await SkipReceiptChanged.InvokeAsync(value);
+        // Clear note when disabling skip receipt
+        if (!value)
+        {
+            SkipReceiptNote = null;
+            await SkipReceiptNoteChanged.InvokeAsync(null);
+        }
+    }
+    
+    private async Task OnSkipReceiptNoteChanged(string? value)
+    {
+        SkipReceiptNote = value;
+        await SkipReceiptNoteChanged.InvokeAsync(value);
     }
     
     private async Task OnUpdateReceiptDateToggled(bool value)

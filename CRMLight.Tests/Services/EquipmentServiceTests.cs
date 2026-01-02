@@ -507,4 +507,76 @@ public class EquipmentServiceTests
         Assert.Equal(-2300, snapshot.NetCents);
         Assert.Equal(7, snapshot.StockOnHand);
     }
+
+    [Fact]
+    public async Task AddSaleAsync_WithMultipleItems_SaleIsAssociatedWithCorrectItem()
+    {
+        // Arrange - This test verifies sales go to the correct item (regression test for expansion state bug)
+        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
+        await using var _ = conn;
+
+        var service = CreateService(db);
+
+        // Create 3 items to simulate the reported bug scenario
+        var item1 = new EquipmentItem { Name = "Item 1" };
+        var item2 = new EquipmentItem { Name = "Item 2" };
+        var item3 = new EquipmentItem { Name = "Item 3" };
+
+        await service.AddItemAsync(item1);
+        await service.AddItemAsync(item2);
+        await service.AddItemAsync(item3);
+
+        // Add stock to each item so we can sell
+        await service.AddStockEntryAsync(item1.ID, 10, "Initial stock", 1000, null);
+        await service.AddStockEntryAsync(item2.ID, 10, "Initial stock", 2000, null);
+        await service.AddStockEntryAsync(item3.ID, 10, "Initial stock", 3000, null);
+
+        // Act - Record a sale explicitly for item 2
+        var sale = new EquipmentSale { ItemId = item2.ID, Quantity = 3, UnitPriceCents = 500 };
+        await service.AddSaleAsync(sale);
+
+        // Assert - The sale must be associated with item 2, not item 1 or item 3
+        var salesForItem1 = await service.GetSalesForItemAsync(item1.ID);
+        var salesForItem2 = await service.GetSalesForItemAsync(item2.ID);
+        var salesForItem3 = await service.GetSalesForItemAsync(item3.ID);
+
+        Assert.Empty(salesForItem1);
+        Assert.Single(salesForItem2);
+        Assert.Empty(salesForItem3);
+        Assert.Equal(item2.ID, salesForItem2[0].ItemId);
+        Assert.Equal(3, salesForItem2[0].Quantity);
+    }
+
+    [Fact]
+    public async Task AddStockEntryAsync_WithMultipleItems_StockIsAssociatedWithCorrectItem()
+    {
+        // Arrange - This test verifies stock entries go to the correct item (regression test for expansion state bug)
+        var (db, conn) = TestDbContextFactory.CreateInMemorySqliteDb();
+        await using var _ = conn;
+
+        var service = CreateService(db);
+
+        // Create 3 items to simulate the reported bug scenario
+        var item1 = new EquipmentItem { Name = "Item 1" };
+        var item2 = new EquipmentItem { Name = "Item 2" };
+        var item3 = new EquipmentItem { Name = "Item 3" };
+
+        await service.AddItemAsync(item1);
+        await service.AddItemAsync(item2);
+        await service.AddItemAsync(item3);
+
+        // Act - Add stock explicitly to item 2
+        await service.AddStockEntryAsync(item2.ID, 5, "Stock for item 2", 250, null);
+
+        // Assert - The stock entry must be associated with item 2, not item 1 or item 3
+        var stockForItem1 = await service.GetStockEntriesAsync(item1.ID);
+        var stockForItem2 = await service.GetStockEntriesAsync(item2.ID);
+        var stockForItem3 = await service.GetStockEntriesAsync(item3.ID);
+
+        Assert.Empty(stockForItem1);
+        Assert.Single(stockForItem2);
+        Assert.Empty(stockForItem3);
+        Assert.Equal(item2.ID, stockForItem2[0].ItemId);
+        Assert.Equal(5, stockForItem2[0].QuantityChange);
+    }
 }

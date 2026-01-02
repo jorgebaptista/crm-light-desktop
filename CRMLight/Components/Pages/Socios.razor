@@ -67,6 +67,7 @@
           AddSuccessMessage="@L["MemberAddedSuccessfully"]"
           UpdateSuccessMessage="@L["MemberUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["MemberDeletedSuccessfully"]"
+          SingleExpandedRow="true"
           CurrentEntity="currentPerson"
           CurrentEntityChanged="OnCurrentEntityChanged"
           @ref="crudPageRef">
@@ -272,6 +273,51 @@
                     </MudTable>
                 }
             </MudItem>
+
+            <!-- Transactions Without Receipts Section -->
+            @{
+                transactionsWithoutReceiptsByPersonId.TryGetValue(context.ID, out var transactionsWithoutReceipts);
+                transactionsWithoutReceipts ??= new List<Transaction>();
+            }
+            @if (transactionsWithoutReceipts.Count > 0)
+            {
+                <EntityDetailSectionHeader Label="@L["TransactionsWithoutReceipts"]" Icon="@Icons.Material.Filled.Warning" />
+                <MudItem xs="12">
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-2">
+                        @L["SkipReceiptNoteHint"]
+                    </MudAlert>
+                    <MudTable T="Transaction" Items="@transactionsWithoutReceipts" Dense="true">
+                        <HeaderContent>
+                            <MudTh>@L["Date"]</MudTh>
+                            <MudTh>@L["Description"]</MudTh>
+                            <MudTh>@L["Amount"]</MudTh>
+                            <MudTh>@L["Notes"]</MudTh>
+                            <MudTh>@L["Actions"]</MudTh>
+                        </HeaderContent>
+                        <RowTemplate Context="tx">
+                            <MudTd>@tx.TransactionDate.ToString("dd/MM/yyyy")</MudTd>
+                            <MudTd>@tx.Description</MudTd>
+                            <MudTd>@MoneyUtils.FormatEuro(tx.IncomeCents)</MudTd>
+                            <MudTd>
+                                @if (!string.IsNullOrWhiteSpace(tx.Notes))
+                                {
+                                    <MudTooltip Text="@tx.Notes">
+                                        <MudIcon Icon="@Icons.Material.Filled.Notes" Size="Size.Small" />
+                                    </MudTooltip>
+                                }
+                            </MudTd>
+                            <MudTd>
+                                <MudTooltip Text="@L["GenerateReceiptForTransaction"]">
+                                    <MudIconButton Icon="@Icons.Material.Filled.RequestPage"
+                                                   Size="Size.Small"
+                                                   Color="Color.Primary"
+                                                   OnClick="@(() => OpenGenerateReceiptForTransactionDialog(context, tx))" />
+                                </MudTooltip>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudItem>
+            }
         </EntityDetailCard>
     </ExpandableContent>
     <FormContent>
@@ -312,6 +358,14 @@
     // Receipts cache by person
     private readonly Dictionary<int, List<Receipt>> receiptsByPersonId = new();
 
+    // Transactions without receipts cache by person (for generating receipts later)
+    private readonly Dictionary<int, List<Transaction>> transactionsWithoutReceiptsByPersonId = new();
+
+    // State for generating receipt for existing transaction
+    private Transaction? transactionForReceiptGeneration;
+    private Person? personForTransactionReceipt;
+    private bool isGeneratingForExistingTransaction; // true when generating receipt for an existing transaction
+
     private bool showReceiptDialog;
     private Receipt? editingReceipt;
     private Person? receiptDialogPerson;
@@ -324,6 +378,7 @@
     private DateTime? receiptNewDuePreview;
     private bool isEditMode; // true = editing existing receipt, false = creating new
     private bool receiptSkipReceipt; // for new socio flow: skip receipt generation
+    private string? receiptSkipReceiptNote; // mandatory note when skipping receipt
     private bool receiptUpdateReceiptDate = true; // sync receipt date with start date
 
     // Void receipt dialog
@@ -366,6 +421,25 @@
             Logger.LogError(ex, "Failed to load receipts for persons");
             // Continue loading - receipt data is not critical for displaying persons
         }
+
+        // Prefetch transactions without receipts for all loaded persons
+        try
+        {
+            transactionsWithoutReceiptsByPersonId.Clear();
+            foreach (var person in ViewModel.AllPersons)
+            {
+                var transactions = await TransactionService.GetQuotaPaymentsWithoutReceiptAsync(person.ID);
+                if (transactions.Count > 0)
+                {
+                    transactionsWithoutReceiptsByPersonId[person.ID] = transactions;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load transactions without receipts");
+            // Continue loading - not critical for display
+        }
         
         if (FocusId.HasValue)
         {
@@ -403,6 +477,8 @@
         await ViewModel.AddPersonAsync(person);
         
         isEditMode = false;
+        isGeneratingForExistingTransaction = false;
+        transactionForReceiptGeneration = null;
         receiptDialogPerson = person;
         
         // Auto-populate amount from settings based on default quota type
@@ -414,6 +490,7 @@
         receiptStartDateEnabled = false;
         receiptStartDate = DateTime.Today;
         receiptSkipReceipt = false;
+        receiptSkipReceiptNote = null;
         receiptUpdateReceiptDate = true;
         UpdateReceiptPreview();
         showReceiptDialog = true;
@@ -554,6 +631,29 @@
         showReceiptDialog = true;
     }
 
+    /// <summary>
+    /// Opens a dialog to generate a receipt for an existing transaction that was created without one.
+    /// </summary>
+    private void OpenGenerateReceiptForTransactionDialog(Person person, Transaction transaction)
+    {
+        transactionForReceiptGeneration = transaction;
+        personForTransactionReceipt = person;
+        isGeneratingForExistingTransaction = true;
+        
+        isEditMode = false;
+        receiptDialogPerson = person;
+        receiptAmountEuro = transaction.IncomeCents / 100.0m;
+        receiptReference = transaction.Description;
+        receiptQuotaType = QuotaTypeExtensions.DetectFromReference(transaction.Description) ?? person.TipoQuota ?? TipoQuota.Semestral;
+        receiptStartDateEnabled = true;
+        receiptStartDate = transaction.TransactionDate;
+        receiptSkipReceipt = false; // We want to generate a receipt
+        receiptSkipReceiptNote = null;
+        receiptUpdateReceiptDate = false;
+        UpdateReceiptPreview();
+        showReceiptDialog = true;
+    }
+
     private async Task ConfirmReceiptDialogAsync()
     {
         if (isEditMode)
@@ -598,6 +698,57 @@
             {
                 isReceiptDialogBusy = false;
                 showReceiptDialog = false;
+            }
+        }
+        else if (isGeneratingForExistingTransaction)
+        {
+            // Generate receipt for an existing transaction that was created without one
+            if (receiptDialogPerson is null || transactionForReceiptGeneration is null) 
+            { 
+                showReceiptDialog = false; 
+                return; 
+            }
+            
+            try
+            {
+                isReceiptDialogBusy = true;
+                
+                var amountCents = (int)Math.Round((receiptAmountEuro ?? 0m) * 100m);
+                var receiptDate = receiptStartDate ?? transactionForReceiptGeneration.TransactionDate;
+                
+                // Generate receipt for the existing person (no need to promote, they're already a Socio)
+                // Use the dedicated method that links to existing transaction instead of creating a new one
+                var result = await ReceiptManager.CreateForExistingTransactionAsync(
+                    receiptDialogPerson, 
+                    amountCents, 
+                    receiptReference ?? string.Empty, 
+                    string.Empty, 
+                    receiptDate, 
+                    transactionForReceiptGeneration.ID
+                );
+                
+                lastReceiptPath = result.filePath;
+                lastDriveId = result.receipt.Attachment?.DriveFileId;
+                Snackbar.Add(L["ReceiptGeneratedSuccessfully"], Severity.Success);
+                showOpenReceiptDialog = true;
+                
+                // Refresh caches
+                await RebuildReceiptsCacheForPersonAsync(receiptDialogPerson.ID);
+                await RebuildTransactionsWithoutReceiptsCacheForPersonAsync(receiptDialogPerson.ID);
+                
+                await ViewModel.LoadActiveMembersAsync();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to generate receipt for existing transaction {TransactionId}", transactionForReceiptGeneration.ID);
+                Snackbar.Add(L["ReceiptGenerationFailed"], Severity.Error);
+            }
+            finally
+            {
+                isReceiptDialogBusy = false;
+                showReceiptDialog = false;
+                transactionForReceiptGeneration = null;
+                isGeneratingForExistingTransaction = false;
             }
         }
         else
@@ -650,7 +801,7 @@
                         amountCents,
                         description,
                         transactionDate,
-                        L["SkipReceiptGeneration"]
+                        receiptSkipReceiptNote ?? L["SkipReceiptGeneration"]
                     );
                     Snackbar.Add(L["TransactionRecorded"], Severity.Info);
                 }
@@ -858,6 +1009,26 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to rebuild receipts cache for person {PersonId}", personId);
+        }
+    }
+
+    private async Task RebuildTransactionsWithoutReceiptsCacheForPersonAsync(int personId)
+    {
+        try
+        {
+            var transactions = await TransactionService.GetQuotaPaymentsWithoutReceiptAsync(personId);
+            if (transactions.Count > 0)
+            {
+                transactionsWithoutReceiptsByPersonId[personId] = transactions;
+            }
+            else
+            {
+                transactionsWithoutReceiptsByPersonId.Remove(personId);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to rebuild transactions without receipts cache for person {PersonId}", personId);
         }
     }
 
@@ -1136,6 +1307,8 @@
                ShowSkipReceiptToggle="@(!isEditMode)"
                SkipReceipt="@receiptSkipReceipt"
                SkipReceiptChanged="@(v => receiptSkipReceipt = v)"
+               SkipReceiptNote="@receiptSkipReceiptNote"
+               SkipReceiptNoteChanged="@(v => receiptSkipReceiptNote = v)"
                ShowUpdateReceiptDateToggle="@(!isEditMode)"
                UpdateReceiptDate="@receiptUpdateReceiptDate"
                UpdateReceiptDateChanged="@(v => receiptUpdateReceiptDate = v)"

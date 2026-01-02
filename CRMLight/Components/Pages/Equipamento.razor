@@ -55,6 +55,8 @@
           AddSuccessMessage="@L["EquipmentAddedSuccessfully"]"
           UpdateSuccessMessage="@L["EquipmentUpdatedSuccessfully"]"
           DeleteSuccessMessage="@L["EquipmentDeletedSuccessfully"]"
+          OnRowExpansionToggle="@ExpandAndLoad"
+          SingleExpandedRow="true"
           @bind-CurrentEntity="currentItem"
           @ref="crudPageRef">
     <TableHeaders>
