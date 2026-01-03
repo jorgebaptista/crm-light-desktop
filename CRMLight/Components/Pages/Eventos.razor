@@ -173,7 +173,8 @@
                           Immediate="true" />
 
             <MudAutocomplete T="string"
-                              @bind-Value="currentEvento.TipoEvento"
+                              @bind-Value="TipoEventoText"
+                              @bind-Text="TipoEventoText"
                               Label="@L["EventType"]"
                               Required="true"
                               RequiredError="@L["RequiredFieldEventType"].Value"
@@ -183,8 +184,6 @@
                               Immediate="true"
                               CoerceText="true"
                               ResetValueOnEmptyText="false"
-                              Text="@tipoEventoText"
-                              TextChanged="@OnTipoTextChanged"
                               Variant="Variant.Outlined"
                               ToStringFunc="(s) => s"
                               SearchFunc="@SearchTipos"
@@ -541,6 +540,24 @@
         availablePersons = await PersonService.GetAllPersonsAsync();
     }
     private Evento currentEvento = new();
+    private string tipoEventoText = string.Empty;
+    private string TipoEventoText
+    {
+        get => tipoEventoText;
+        set
+        {
+            if (tipoEventoText == value)
+            {
+                return;
+            }
+
+            tipoEventoText = value;
+            if (currentEvento.TipoEvento != value)
+            {
+                currentEvento.TipoEvento = value;
+            }
+        }
+    }
     private decimal? precoSocioEuro;
     private decimal? precoClienteEuro;
     private DateTime? eventoDate;
@@ -737,10 +754,10 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
 
     private void SyncFormFieldsFromEntity()
     {
+        tipoEventoText = currentEvento.TipoEvento ?? string.Empty;
         eventoDate = currentEvento.DataEvento;
         precoSocioEuro = currentEvento.PrecoSocio > 0 ? currentEvento.PrecoSocio / 100.0M : null;
         precoClienteEuro = currentEvento.PrecoCliente > 0 ? currentEvento.PrecoCliente / 100.0M : null;
-        tipoEventoText = currentEvento.TipoEvento;
     }
 
     protected override async Task OnParametersSetAsync()
@@ -1514,13 +1531,6 @@ private Task<IEnumerable<Person>> SearchIncomePerson(string value, System.Thread
         if (!string.IsNullOrEmpty(q))
             items = items.Where(x => x.ToLowerInvariant().Contains(q));
         return Task.FromResult(items);
-    }
-
-    private string tipoEventoText = string.Empty;
-    private void OnTipoTextChanged(string text)
-    {
-        tipoEventoText = text;
-        currentEvento.TipoEvento = text;
     }
 
     private async Task ExportCsv()

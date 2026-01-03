@@ -158,7 +158,7 @@
 <MudDialog @bind-Visible="showFormDialog" Options="dialogOptions">
     <DialogContent>
         <SectionSubtitle Typo="Typo.h6">@(isEdit ? EditTitle : AddTitle)</SectionSubtitle>
-        <MudForm @ref="form" @bind-IsValid="@isFormValid" ValidationDelay="0">
+        <MudForm @key="formKey" @ref="form" @bind-IsValid="@isFormValid" @bind-IsTouched="@isFormTouched" FieldChanged="@(_ => HandleFormFieldChanged())" ValidationDelay="0">
             @FormContent
         </MudForm>
     </DialogContent>
@@ -167,7 +167,7 @@
         <MudButton Color="Color.Primary" 
                    Variant="Variant.Filled"
                    OnClick="SubmitForm" 
-                   Disabled="@(!isFormValid || isSubmitting)"
+                   Disabled="@(isSubmitting || (!isEdit && !isFormValid) || (isEdit && !IsEditDirty()))"
                    Class="px-6">
             @if (isSubmitting)
             {
@@ -267,6 +267,7 @@
     // Row expansion callback - allows parent to handle row clicks (async to support data loading)
     [Parameter] public Func<int, Task>? OnRowExpansionToggle { get; set; }
     [Parameter] public bool SingleExpandedRow { get; set; }
+    [Parameter] public Func<TEntity, TEntity>? CloneEntity { get; set; }
 
     // Component state
     private bool isLoading = true;
@@ -276,9 +277,13 @@
     private bool isSubmitting = false;
     private bool isDeleting = false;
     private bool isFormValid = false;
+    private bool isFormTouched = false;
+    private int formKey = 0;
+    private TEntity? originalEntitySnapshot;
+    private bool shouldResetTouched = false;
 
     private TEntity? entityToDelete;
-    private MudForm form = new();
+    private MudForm? form;
     private MudTable<TEntity> mudTable = new();
     private string searchText = "";
     private string deleteConfirmationText = "";
@@ -347,6 +352,25 @@
         await LoadItemsAsync();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!shouldResetTouched)
+        {
+            return;
+        }
+
+        var currentForm = form;
+        if (currentForm is null)
+        {
+            return;
+        }
+
+        currentForm.ResetTouched();
+        isFormTouched = false;
+        shouldResetTouched = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
     private async Task LoadItemsAsync()
     {
         isLoading = true;
@@ -387,6 +411,10 @@
         await CurrentEntityChanged.InvokeAsync(CurrentEntity);
         isEdit = false;
         isFormValid = false;
+        isFormTouched = false;
+        originalEntitySnapshot = null;
+        shouldResetTouched = true;
+        formKey++;
         showFormDialog = true;
     }
 
@@ -395,10 +423,14 @@
         // Prevent double-clicks
         if (isSubmitting || showFormDialog) return;
         
-        CurrentEntity = entity;
+        CurrentEntity = CloneEntity?.Invoke(entity) ?? CreateShallowCopy(entity);
         await CurrentEntityChanged.InvokeAsync(CurrentEntity);
         isEdit = true;
-        isFormValid = true; // Start as valid since we have existing data
+        isFormValid = false;
+        isFormTouched = false;
+        originalEntitySnapshot = CloneEntity?.Invoke(CurrentEntity) ?? CreateShallowCopy(CurrentEntity);
+        shouldResetTouched = true;
+        formKey++;
         showFormDialog = true;
     }
 
@@ -412,6 +444,9 @@
     private void CloseFormDialog()
     {
         showFormDialog = false;
+        isFormTouched = false;
+        originalEntitySnapshot = null;
+        shouldResetTouched = false;
     }
 
     private void CloseDeleteDialog()
@@ -422,6 +457,11 @@
 
     private async Task SubmitForm()
     {
+        if (form is null)
+        {
+            return;
+        }
+
         await form.Validate();
         if (!form.IsValid) return;
 
@@ -484,6 +524,73 @@
     /// <returns>True if the row is expanded</returns>
     private bool IsExpanded(int id)
         => expandedRows.Contains(id);
+
+    private static TEntity CreateShallowCopy(TEntity entity)
+    {
+        var clone = new TEntity();
+        var properties = typeof(TEntity).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+        foreach (var property in properties)
+        {
+            if (!property.CanRead || !property.CanWrite || property.GetIndexParameters().Length > 0)
+            {
+                continue;
+            }
+
+            property.SetValue(clone, property.GetValue(entity));
+        }
+
+        return clone;
+    }
+
+    private bool IsEditDirty()
+    {
+        if (!isEdit)
+        {
+            return false;
+        }
+
+        if (isFormTouched)
+        {
+            return true;
+        }
+
+        if (originalEntitySnapshot is null)
+        {
+            return false;
+        }
+
+        var properties = typeof(TEntity).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+        foreach (var property in properties)
+        {
+            if (!property.CanRead || property.GetIndexParameters().Length > 0)
+            {
+                continue;
+            }
+
+            var currentValue = property.GetValue(CurrentEntity);
+            var originalValue = property.GetValue(originalEntitySnapshot);
+            if (!Equals(currentValue, originalValue))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void HandleFormFieldChanged()
+    {
+        if (shouldResetTouched)
+        {
+            return;
+        }
+
+        if (!isFormTouched)
+        {
+            isFormTouched = true;
+            StateHasChanged();
+        }
+    }
 
     /// <summary>
     /// Toggles the expansion state of a row (public method for external access)
