@@ -1,5 +1,8 @@
 ﻿using CRMLight.Core.Configuration;
+using CRMLight.Core.Constants;
+using CRMLight.Core.Data;
 using CRMLight.Core.Services;
+using CRMLight.Services.Env;
 using Google;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
@@ -10,6 +13,7 @@ using Google.Apis.Oauth2.v2;
 using Google.Apis.Services;
 using Google.Apis.Upload;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Net;
 using DriveFile = Google.Apis.Drive.v3.Data.File;
@@ -64,19 +68,22 @@ public class GoogleDriveBackupService : ICloudBackupService
     public string? ConnectedEmail => connectedEmail;
 
     private readonly IDatabasePathProvider dbPathProvider;
+    private readonly IServiceScopeFactory scopeFactory;
 
     public GoogleDriveBackupService(
         GoogleDriveOptions options,
         ILogger<GoogleDriveBackupService> logger,
         SqliteSnapshotService snapshotService,
         CloudBackupStateStore stateStore,
-        IDatabasePathProvider dbPathProvider)
+        IDatabasePathProvider dbPathProvider,
+        IServiceScopeFactory scopeFactory)
     {
         this.options = options;
         this.logger = logger;
         this.snapshotService = snapshotService;
         this.stateStore = stateStore;
         this.dbPathProvider = dbPathProvider;
+        this.scopeFactory = scopeFactory;
 
         authFlow = new GoogleAuthorizationCodeFlow(new GoogleAuthorizationCodeFlow.Initializer
         {
@@ -157,6 +164,8 @@ public class GoogleDriveBackupService : ICloudBackupService
             return false;
         }
 
+        var previousEmail = state.ConnectedEmail;
+
         try
         {
             var existingToken = currentToken ?? await authFlow.LoadTokenAsync(GoogleDriveUserId, cancellationToken);
@@ -189,7 +198,12 @@ public class GoogleDriveBackupService : ICloudBackupService
             // Fetch connected user's email
             await FetchUserEmailAsync(credential, cancellationToken);
 
-            var fileId = await EnsureDriveFileAsync(service, cancellationToken);
+            if (IsAccountSwitchDetected(previousEmail))
+            {
+                await HandleAccountSwitchAsync(service, cancellationToken);
+            }
+
+            var fileId = state.FileId ?? await EnsureDriveFileAsync(service, cancellationToken);
             state.FileId = fileId;
             await RefreshRemoteMetadataAsync(service, fileId, cancellationToken);
             state.ConsecutiveFailures = 0;
@@ -231,7 +245,7 @@ public class GoogleDriveBackupService : ICloudBackupService
         cachedCredential = null;
         ResetDriveService();
         connectedEmail = null;
-        state.ConnectedEmail = null; // Clear persisted email
+        // Keep persisted email to detect account changes on reconnect.
         conflict = null;
         lastSnapshot = null;
         state = stateStore.Load();
@@ -1242,6 +1256,170 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         UpdateStatus(CloudBackupConnectionState.Connected, status.SyncState);
         return true;
+    }
+
+    internal static bool IsAccountSwitchDetected(string? previousEmail, string? currentEmail)
+    {
+        if (string.IsNullOrWhiteSpace(previousEmail) || string.IsNullOrWhiteSpace(currentEmail))
+        {
+            return false;
+        }
+
+        return !string.Equals(previousEmail, currentEmail, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool IsAccountSwitchDetected(string? previousEmail)
+    {
+        return IsAccountSwitchDetected(previousEmail, connectedEmail);
+    }
+
+    private async Task HandleAccountSwitchAsync(DriveService service, CancellationToken cancellationToken)
+    {
+        logger.LogWarning("Drive account change detected; resetting local database to match cloud.");
+        ResetSyncStateForAccountSwitch();
+
+        var existingFile = await FindExistingDriveFileAsync(service, cancellationToken);
+        if (existingFile is not null && existingFile.Size.HasValue && existingFile.Size.Value >= 1024)
+        {
+            state.FileId = existingFile.Id;
+            try
+            {
+                await ReplaceLocalWithBackupAndDownloadAsync(service, existingFile.Id, ".account", cancellationToken);
+                await RefreshRemoteMetadataAsync(service, existingFile.Id, cancellationToken);
+                state.LastLocalSnapshotMd5 = state.LastRemoteMd5;
+                state.LastSyncUtc = DateTimeOffset.UtcNow;
+                state.HasPendingChanges = false;
+                state.LastError = null;
+            }
+            catch (InvalidOperationException ex)
+            {
+                logger.LogWarning(ex, "Remote backup invalid during account switch; resetting local database.");
+                await ResetLocalDatabaseAsync(".account", cancellationToken);
+            }
+        }
+        else
+        {
+            await ResetLocalDatabaseAsync(".account", cancellationToken);
+        }
+
+        stateStore.Save(state);
+    }
+
+    private void ResetSyncStateForAccountSwitch()
+    {
+        state.FileId = null;
+        state.LastRemoteMd5 = null;
+        state.LastRemoteEtag = null;
+        state.LastRemoteModifiedUtc = null;
+        state.LastRemoteSizeBytes = null;
+        state.LastLocalSnapshotMd5 = null;
+        state.LastSyncUtc = null;
+        state.LastAttemptUtc = null;
+        state.LastError = null;
+        state.NextRetryUtc = null;
+        state.HasPendingChanges = false;
+        state.ConsecutiveFailures = 0;
+        conflict = null;
+        lastSnapshot = null;
+    }
+
+    private async Task<DriveFile?> FindExistingDriveFileAsync(DriveService service, CancellationToken cancellationToken)
+    {
+        string[] spaces = state.FileLocation == CloudBackupFileLocation.AppDataFolder
+            ? ["appDataFolder"]
+            : ["drive"];
+
+        string? parentFolderId = null;
+        if (state.FileLocation == CloudBackupFileLocation.MyDrive)
+        {
+            foreach (var seg in SplitPath(options.DriveFolderName))
+            {
+                parentFolderId = await EnsureDriveFolderAsync(service, seg, cancellationToken, parentFolderId);
+            }
+        }
+
+        var listRequest = service.Files.List();
+        listRequest.Q = !string.IsNullOrWhiteSpace(parentFolderId)
+            ? $"name = '{state.FileName}' and trashed = false and '{parentFolderId}' in parents"
+            : $"name = '{state.FileName}' and trashed = false";
+        listRequest.Spaces = string.Join(',', spaces);
+        listRequest.Fields = "files(id, name, modifiedTime, md5Checksum, size)";
+        var list = await listRequest.ExecuteAsync(cancellationToken);
+        return list.Files?.FirstOrDefault();
+    }
+
+    private async Task ResetLocalDatabaseAsync(string suffix, CancellationToken cancellationToken)
+    {
+        logger.LogWarning("Resetting local database after Drive account change.");
+        var dbPath = dbPathProvider.GetDatabasePath();
+
+        TryBackupLocalDatabase(dbPath, suffix);
+
+        SqliteConnection.ClearAllPools();
+        await Task.Delay(DriveConstants.DatabaseLockTimeout, cancellationToken);
+
+        DeleteLocalDatabaseFiles(dbPath);
+
+        using var scope = scopeFactory.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        DatabaseInitializer.Initialize(dbContext);
+
+        state.LastError = null;
+        state.HasPendingChanges = false;
+    }
+
+    private void DeleteLocalDatabaseFiles(string dbPath)
+    {
+        if (string.IsNullOrWhiteSpace(dbPath))
+        {
+            return;
+        }
+
+        try
+        {
+            if (IOFile.Exists(dbPath))
+            {
+                IOFile.Delete(dbPath);
+            }
+
+            var walPath = $"{dbPath}-wal";
+            if (IOFile.Exists(walPath))
+            {
+                IOFile.Delete(walPath);
+            }
+
+            var shmPath = $"{dbPath}-shm";
+            if (IOFile.Exists(shmPath))
+            {
+                IOFile.Delete(shmPath);
+            }
+
+            if (IOFile.Exists(dbPath))
+            {
+                throw new IOException("Local database file could not be deleted.");
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to delete local database files after account change.");
+            throw;
+        }
+    }
+
+    private static void TryBackupLocalDatabase(string dbPath, string suffix)
+    {
+        try
+        {
+            if (IOFile.Exists(dbPath))
+            {
+                var backupPath = dbPath + $"{suffix}.{DateTime.UtcNow:yyyyMMddHHmmss}.bak";
+                IOFile.Copy(dbPath, backupPath, overwrite: true);
+            }
+        }
+        catch
+        {
+            // Best effort only.
+        }
     }
 
     private async Task<string> EnsureDriveFileAsync(DriveService service, CancellationToken cancellationToken)
