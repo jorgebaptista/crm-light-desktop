@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Linq.Expressions;
 using Bunit;
 using CRMLight.Components.Shared;
 using Microsoft.AspNetCore.Components;
@@ -7,6 +5,8 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.Localization;
 using MudBlazor;
 using MudBlazor.Services;
+using System.Globalization;
+using System.Linq.Expressions;
 
 namespace CRMLight.UI.Tests.Components.Shared;
 
