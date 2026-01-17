@@ -628,9 +628,14 @@ public class GoogleDriveBackupService : ICloudBackupService
         await ResolveConflictOverwriteRemoteAsync(cancellationToken);
     }
 
-    public async Task<bool> CheckRemoteForNewerCopyAsync(CancellationToken ct = default)
+    public Task<bool> CheckRemoteForNewerCopyAsync(bool force = false, CancellationToken ct = default)
     {
-        if (!state.CheckRemoteOnStartup || !await EnsureCredentialAsync(ct) || string.IsNullOrWhiteSpace(state.FileId))
+        return CheckRemoteForNewerCopyInternalAsync(force, ct);
+    }
+
+    private async Task<bool> CheckRemoteForNewerCopyInternalAsync(bool force, CancellationToken ct)
+    {
+        if ((!force && !state.CheckRemoteOnStartup) || !await EnsureCredentialAsync(ct) || string.IsNullOrWhiteSpace(state.FileId))
             return false;
 
         var service = await EnsureDriveServiceAsync(ct);

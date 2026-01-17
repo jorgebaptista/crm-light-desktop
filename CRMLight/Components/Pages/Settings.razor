@@ -400,7 +400,19 @@
             if (success)
             {
                 Snackbar.Add(L["DriveConnectSuccess"], Severity.Success);
-                await ManualSyncAsync();
+                try
+                {
+                    var downloaded = await CloudBackupService.CheckRemoteForNewerCopyAsync(force: true);
+                    if (downloaded)
+                    {
+                        Snackbar.Add(L["DriveDownloadSuccess"], Severity.Success);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "Drive download failed after connect.");
+                    Snackbar.Add(L["DriveDownloadFailed"], Severity.Error);
+                }
             }
             else
             {

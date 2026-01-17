@@ -65,9 +65,13 @@
                 </MudButton>
                 <MudButton Color="Color.Secondary"
                            Variant="Variant.Outlined"
-                           Disabled="!CanResume"
+                           Disabled="!CanResume || isCheckingAccess"
                            OnClick="ResumeAsync"
                            StartIcon="@Icons.Material.Filled.ArrowForward">
+                    @if (isCheckingAccess)
+                    {
+                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+                    }
                     @L["ReturnToApp"]
                 </MudButton>
             </MudStack>
@@ -92,6 +96,7 @@
 @code {
     private volatile bool hasInternet;
     private bool isConnecting;
+    private bool isCheckingAccess;
     private string? warningMessage;
     private string? returnUrl;
 
@@ -195,12 +200,42 @@
             return Task.CompletedTask;
         }
 
-        var target = string.IsNullOrWhiteSpace(returnUrl) ? "/" : returnUrl;
-        Navigation.NavigateTo(target, replace: true);
-        return Task.CompletedTask;
+        return ResumeWithAccessCheckAsync();
     }
 
-    private bool CanResume => hasInternet && CloudBackupService.IsConnected;
+    private bool CanResume => hasInternet && CloudBackupService.IsConnected && !isConnecting;
+
+    private async Task ResumeWithAccessCheckAsync()
+    {
+        if (isCheckingAccess)
+        {
+            return;
+        }
+
+        isCheckingAccess = true;
+        StateHasChanged();
+        try
+        {
+            var downloaded = await CloudBackupService.CheckRemoteForNewerCopyAsync(force: true);
+            if (downloaded)
+            {
+                Snackbar.Add(L["DriveDownloadSuccess"], Severity.Success);
+            }
+
+            var target = string.IsNullOrWhiteSpace(returnUrl) ? "/" : returnUrl;
+            Navigation.NavigateTo(target, replace: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to refresh database from Drive before resuming.");
+            Snackbar.Add(L["DriveDownloadFailed"], Severity.Error);
+        }
+        finally
+        {
+            isCheckingAccess = false;
+            StateHasChanged();
+        }
+    }
 
     public void Dispose()
     {
