@@ -20,6 +20,18 @@ public class CloudBackupAccountSwitchTests
         Assert.False(result);
     }
 
+    [Theory]
+    [InlineData("", "user@example.com")]
+    [InlineData("   ", "user@example.com")]
+    [InlineData("user@example.com", "")]
+    [InlineData("user@example.com", "   ")]
+    public void IsAccountSwitchDetected_EmptyOrWhitespace_ReturnsFalse(string? previousEmail, string? currentEmail)
+    {
+        var result = GoogleDriveBackupService.IsAccountSwitchDetected(previousEmail, currentEmail);
+
+        Assert.False(result);
+    }
+
     [Fact]
     public void IsAccountSwitchDetected_SameEmailDifferentCase_ReturnsFalse()
     {

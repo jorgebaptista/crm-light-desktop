@@ -650,6 +650,16 @@ public class GoogleDriveBackupService : ICloudBackupService
 
         var meta = await GetDriveFileMetadataAsync(service, state.FileId, ct);
         var remoteMd5 = meta?.Md5Checksum;
+        var remoteSize = meta?.Size;
+
+        if (remoteSize.HasValue && remoteSize.Value < 1024)
+        {
+            logger.LogInformation(
+                "Skipping remote refresh because Drive backup is too small ({Size} bytes).",
+                remoteSize.Value);
+            TryDeleteSnapshot(snap.Path);
+            return false;
+        }
 
         if (!string.IsNullOrWhiteSpace(remoteMd5) && !string.Equals(remoteMd5, localMd5, StringComparison.OrdinalIgnoreCase))
         {
@@ -1342,10 +1352,15 @@ public class GoogleDriveBackupService : ICloudBackupService
             }
         }
 
+        var escapedFileName = EscapeDriveQueryValue(state.FileName);
+        var escapedParentFolderId = string.IsNullOrWhiteSpace(parentFolderId)
+            ? null
+            : EscapeDriveQueryValue(parentFolderId);
+
         var listRequest = service.Files.List();
-        listRequest.Q = !string.IsNullOrWhiteSpace(parentFolderId)
-            ? $"name = '{state.FileName}' and trashed = false and '{parentFolderId}' in parents"
-            : $"name = '{state.FileName}' and trashed = false";
+        listRequest.Q = !string.IsNullOrWhiteSpace(escapedParentFolderId)
+            ? $"name = '{escapedFileName}' and trashed = false and '{escapedParentFolderId}' in parents"
+            : $"name = '{escapedFileName}' and trashed = false";
         listRequest.Spaces = string.Join(',', spaces);
         listRequest.Fields = "files(id, name, modifiedTime, md5Checksum, size)";
         var list = await listRequest.ExecuteAsync(cancellationToken);
@@ -1447,10 +1462,15 @@ public class GoogleDriveBackupService : ICloudBackupService
             }
         }
 
+        var escapedFileName = EscapeDriveQueryValue(state.FileName);
+        var escapedParentFolderId = string.IsNullOrWhiteSpace(parentFolderId)
+            ? null
+            : EscapeDriveQueryValue(parentFolderId);
+
         var listRequest = service.Files.List();
-        listRequest.Q = !string.IsNullOrWhiteSpace(parentFolderId)
-            ? $"name = '{state.FileName}' and trashed = false and '{parentFolderId}' in parents"
-            : $"name = '{state.FileName}' and trashed = false";
+        listRequest.Q = !string.IsNullOrWhiteSpace(escapedParentFolderId)
+            ? $"name = '{escapedFileName}' and trashed = false and '{escapedParentFolderId}' in parents"
+            : $"name = '{escapedFileName}' and trashed = false";
         listRequest.Spaces = string.Join(',', spaces);
         listRequest.Fields = "files(id, name, modifiedTime, md5Checksum, size)";
         var list = await listRequest.ExecuteAsync(cancellationToken);
@@ -1514,6 +1534,11 @@ public class GoogleDriveBackupService : ICloudBackupService
     {
         return (path ?? string.Empty)
             .Split(PathSeparators, StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private static string EscapeDriveQueryValue(string value)
+    {
+        return value.Replace("'", "\\'");
     }
 
     private static async Task<string> EnsureDriveFolderAsync(DriveService service, string folderName, CancellationToken cancellationToken)
