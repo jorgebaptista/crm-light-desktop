@@ -23,7 +23,7 @@ public interface ICloudBackupService
 
     Task<DateTimeOffset?> GetRemoteLastModifiedAsync(CancellationToken cancellationToken = default);
 
-    Task<bool> CheckRemoteForNewerCopyAsync(CancellationToken cancellationToken = default);
+    Task<bool> CheckRemoteForNewerCopyAsync(bool force = false, CancellationToken cancellationToken = default);
 
     CloudBackupConflictInfo? GetPendingConflict();
 

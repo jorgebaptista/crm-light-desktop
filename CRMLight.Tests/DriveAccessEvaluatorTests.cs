@@ -15,4 +15,15 @@ public class DriveAccessEvaluatorTests
 
         Assert.Equal(expected, result);
     }
+
+    [Theory]
+    [InlineData(DriveAccessBlockReason.Offline, "offline")]
+    [InlineData(DriveAccessBlockReason.DriveDisconnected, "drive")]
+    [InlineData(DriveAccessBlockReason.None, "drive")]
+    public void GetQueryReason_MapsBlockReasons(DriveAccessBlockReason reason, string expected)
+    {
+        var result = DriveAccessEvaluator.GetQueryReason(reason);
+
+        Assert.Equal(expected, result);
+    }
 }

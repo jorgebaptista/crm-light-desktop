@@ -10,4 +10,3 @@ public class SupportOptions
         return string.IsNullOrWhiteSpace(value) ? "support@example.invalid" : value.Trim();
     }
 }
-

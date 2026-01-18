@@ -48,4 +48,3 @@ public class GoogleDriveBackupServiceTokenTests
         Assert.Null(token.RefreshToken);
     }
 }
-

@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Linq.Expressions;
 using Bunit;
 using CRMLight.Components.Shared;
 using Microsoft.AspNetCore.Components;
@@ -7,6 +5,8 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.Localization;
 using MudBlazor;
 using MudBlazor.Services;
+using System.Globalization;
+using System.Linq.Expressions;
 
 namespace CRMLight.UI.Tests.Components.Shared;
 
@@ -30,7 +30,7 @@ public class CrudPageTests : BunitContext, IAsyncLifetime
 
         var editButton = component.FindComponents<MudIconButton>()
             .First(button => button.Instance.Icon == Icons.Material.Filled.Edit);
-        editButton.Find("button").Click();
+        await component.InvokeAsync(() => editButton.Find("button").Click());
 
         var nameField = component.FindComponents<MudTextField<string>>()
             .First(field => field.Instance.Label == "Name");
@@ -93,18 +93,26 @@ public class CrudPageTests : BunitContext, IAsyncLifetime
 
         var cancelButton = component.FindAll("button")
             .First(button => button.TextContent.Trim() == "Cancel");
-        cancelButton.Click();
+        await component.InvokeAsync(() => cancelButton.Click());
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain(
+                component.FindAll("button"),
+                button => button.TextContent.Trim() == "Update");
+        }, TimeSpan.FromSeconds(5));
 
         editButton = component.FindComponents<MudIconButton>()
             .First(button => button.Instance.Icon == Icons.Material.Filled.Edit);
-        editButton.Find("button").Click();
+        await component.InvokeAsync(() => editButton.Find("button").Click());
 
         component.WaitForAssertion(() =>
         {
             var updateButtonAfterReopen = component.FindAll("button")
-                .First(button => button.TextContent.Trim() == "Update");
-            Assert.True(updateButtonAfterReopen.HasAttribute("disabled"));
-        });
+                .FirstOrDefault(button => button.TextContent.Trim() == "Update");
+            Assert.NotNull(updateButtonAfterReopen);
+            Assert.True(updateButtonAfterReopen!.HasAttribute("disabled"));
+        }, TimeSpan.FromSeconds(5));
     }
 
     [Fact]

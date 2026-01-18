@@ -92,9 +92,11 @@
                 // Only show notifications and log warnings after initialization
                 if (reason != lastReason && !isInitializing)
                 {
-                    var message = reason == DriveAccessBlockReason.Offline
-                        ? L["InternetConnectionRequired"]
-                        : L["DriveAccessBlocked"];
+                    var message = reason switch
+                    {
+                        DriveAccessBlockReason.Offline => L["InternetConnectionRequired"],
+                        _ => L["DriveAccessBlocked"]
+                    };
                     await InvokeAsync(() => Snackbar.Add(message, Severity.Warning));
                     Logger.LogWarning(
                         "Blocking app usage due to {Reason}; trigger={Trigger}; route={Route}; hasInternet={HasInternet}; driveConnected={DriveConnected}; connectionState={ConnectionState}; syncState={SyncState}; consecutiveFailures={ConsecutiveFailures}; lastError={LastError}",
@@ -111,8 +113,8 @@
 
                 lastReason = reason;
 
-                // Only redirect if not initializing (let the overlay show instead)
-                if (!isOnDriveLogin && !isInitializing)
+                // Redirect to Drive login when access is blocked.
+                if (!isOnDriveLogin)
                 {
                     var loginUrl = BuildLoginUrl(reason, lastBlockedPath);
                     Navigation.NavigateTo(loginUrl, replace: true);
@@ -161,7 +163,7 @@
 
     private static string BuildLoginUrl(DriveAccessBlockReason reason, string? returnPath)
     {
-        var reasonQuery = reason == DriveAccessBlockReason.Offline ? "offline" : "drive";
+        var reasonQuery = DriveAccessEvaluator.GetQueryReason(reason);
         var loginUrl = $"/drive-login?reason={reasonQuery}";
 
         if (!string.IsNullOrWhiteSpace(returnPath) && !returnPath.StartsWith("/drive-login", StringComparison.OrdinalIgnoreCase))

@@ -206,7 +206,8 @@ public partial class DatabaseResetServiceTests : IDisposable
 
         public Task<DateTimeOffset?> GetRemoteLastModifiedAsync(CancellationToken cancellationToken = default) => Task.FromResult<DateTimeOffset?>(null);
 
-        public Task<bool> CheckRemoteForNewerCopyAsync(CancellationToken cancellationToken = default) => Task.FromResult(false);
+        public Task<bool> CheckRemoteForNewerCopyAsync(bool force = false, CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
 
         public CloudBackupConflictInfo? GetPendingConflict() => null;
 

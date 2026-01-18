@@ -23,4 +23,9 @@ public static class DriveAccessEvaluator
 
         return DriveAccessBlockReason.None;
     }
+
+    public static string GetQueryReason(DriveAccessBlockReason reason)
+    {
+        return reason == DriveAccessBlockReason.Offline ? "offline" : "drive";
+    }
 }
