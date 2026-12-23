@@ -13,7 +13,7 @@ public interface IKeyValueStore
 
 public class CloudBackupStateStore(GoogleDriveOptions options, IKeyValueStore? store = null)
 {
-    private const string StatePreferenceKey = "CloudBackupState";
+    private static string StatePreferenceKey => DatabasePathProvider.AppFolderName + "_CloudBackupState";
     private readonly GoogleDriveOptions options = options;
     private readonly IKeyValueStore? store = store;
 

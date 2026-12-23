@@ -10,10 +10,6 @@ jobs:
   build:
     name: Build & Test
     runs-on: windows-latest
-    env:
-      CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
-      CRMLIGHT_GOOGLE_CLIENT_SECRET: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_SECRET }}
-      CRMLIGHT_GOOGLE_REDIRECT_URI: ${{ secrets.CRMLIGHT_GOOGLE_REDIRECT_URI }}
 
     steps:
     - name: Checkout
@@ -36,22 +32,6 @@ jobs:
 
     - name: Install MAUI Workload
       run: dotnet workload install maui-windows
-
-    - name: Inject oauth.defaults.json (for packaged OAuth)
-      shell: pwsh
-      run: |
-        $id = "$env:CRMLIGHT_GOOGLE_CLIENT_ID"
-        $sec = "$env:CRMLIGHT_GOOGLE_CLIENT_SECRET"
-        $redir = if ("$env:CRMLIGHT_GOOGLE_REDIRECT_URI") { "$env:CRMLIGHT_GOOGLE_REDIRECT_URI" } else { "http://localhost" }
-        if (-not [string]::IsNullOrWhiteSpace($id) -and -not [string]::IsNullOrWhiteSpace($sec)) {
-          $json = @{ installed = @{ client_id = $id; client_secret = $sec; redirect_uris = @($redir) } } | ConvertTo-Json -Depth 5
-          $path = "CRMLight/Resources/Raw/oauth.defaults.json"
-          New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
-          Set-Content -Path $path -Value $json -NoNewline
-          Write-Host "oauth.defaults.json written"
-        } else {
-          Write-Host "OAuth secrets not provided; skipping packaged defaults."
-        }
 
     - name: Build & Test (NUKE)
       run: ./build.cmd Fast
@@ -94,10 +74,6 @@ jobs:
     name: Code Coverage
     runs-on: windows-latest
     needs: build
-    env:
-      CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
-      CRMLIGHT_GOOGLE_CLIENT_SECRET: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_SECRET }}
-      CRMLIGHT_GOOGLE_REDIRECT_URI: ${{ secrets.CRMLIGHT_GOOGLE_REDIRECT_URI }}
 
     steps:
     - name: Checkout
@@ -123,22 +99,6 @@ jobs:
       
     - name: Install reportgenerator
       run: dotnet tool install -g dotnet-reportgenerator-globaltool
-
-    - name: Inject oauth.defaults.json (for packaged OAuth)
-      shell: pwsh
-      run: |
-        $id = "$env:CRMLIGHT_GOOGLE_CLIENT_ID"
-        $sec = "$env:CRMLIGHT_GOOGLE_CLIENT_SECRET"
-        $redir = if ("$env:CRMLIGHT_GOOGLE_REDIRECT_URI") { "$env:CRMLIGHT_GOOGLE_REDIRECT_URI" } else { "http://localhost" }
-        if (-not [string]::IsNullOrWhiteSpace($id) -and -not [string]::IsNullOrWhiteSpace($sec)) {
-          $json = @{ installed = @{ client_id = $id; client_secret = $sec; redirect_uris = @($redir) } } | ConvertTo-Json -Depth 5
-          $path = "CRMLight/Resources/Raw/oauth.defaults.json"
-          New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
-          Set-Content -Path $path -Value $json -NoNewline
-          Write-Host "oauth.defaults.json written"
-        } else {
-          Write-Host "OAuth secrets not provided; skipping packaged defaults."
-        }
 
     - name: Coverage (NUKE)
       run: ./build.cmd Coverage --coverage-threshold 90

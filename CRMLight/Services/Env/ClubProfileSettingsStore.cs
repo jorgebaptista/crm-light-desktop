@@ -4,16 +4,16 @@ public class ClubProfileSettings
 {
     public string ClubName { get; set; } = "Cool Runners Loulé";
     public string Tagline { get; set; } = "Clube desportivo para a promoção da actividade física";
-    public string ClubNif { get; set; } = "";
-    public string AddressLine1 { get; set; } = "";
+    public string ClubNif { get; set; } = string.Empty;
+    public string AddressLine1 { get; set; } = string.Empty;
     public string AddressLine2 { get; set; } = string.Empty;
-    public string CityPostal { get; set; } = "";
+    public string CityPostal { get; set; } = string.Empty;
     public string DefaultPlace { get; set; } = "Loulé";
 
     /// <summary>
-    /// Starting receipt number for the year (e.g., 80 to match physical invoice book)
+    /// Starting receipt number for the year (first number to assign)
     /// </summary>
-    public int NextReceiptNumber { get; set; } = 80;
+    public int NextReceiptNumber { get; set; } = 1;
 
     /// <summary>
     /// Default fee amount for Semestral quota (in euro cents, e.g., 1250 = 12.50€)
@@ -49,7 +49,7 @@ public class ClubProfileSettings
 
 public class ClubProfileSettingsStore
 {
-    private const string Prefix = "ClubProfile_";
+    private static string Prefix => DatabasePathProvider.AppFolderName + "_ClubProfile_";
 
     public virtual ClubProfileSettings Get()
     {

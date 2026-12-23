@@ -15,7 +15,10 @@
 <MudSnackbarProvider />
 
 <GlobalErrorBoundary>
-    <DriveAccessGuard />
+    @if (!CRMLight.Services.DatabasePathProvider.IsDemo)
+    {
+        <DriveAccessGuard />
+    }
     <div class="page">
         <div class="sidebar">
             <!-- Clickable CRMLight Header - Perfect Theme Fusion -->
@@ -77,7 +80,14 @@
                 </nav>
                 
                 <!-- Connected User Indicator -->
-                @if (CloudBackupService.IsConnected && !string.IsNullOrEmpty(CloudBackupService.ConnectedEmail))
+                @if (CRMLight.Services.DatabasePathProvider.IsDemo)
+                {
+                    <div class="connected-user-indicator">
+                        <MudIcon Icon="@Icons.Material.Filled.Storage" Size="Size.Small" Class="me-2" />
+                        @L["LocalDemo"]
+                    </div>
+                }
+                else if (CloudBackupService.IsConnected && !string.IsNullOrEmpty(CloudBackupService.ConnectedEmail))
                 {
                     <div class="connected-user-indicator" @onclick="NavigateToSettings">
                         <MudIcon Icon="@Icons.Material.Filled.CloudDone" Size="Size.Small" Class="me-2" />

@@ -4,7 +4,6 @@ namespace CRMLight.Services.Env;
 
 public class PathRules(IDatabasePathProvider dbPathProvider)
 {
-    public const string RootFolderName = "CRMLight";            // within %LocalAppData%
     public const string AttachmentsFolderName = "attachments";  // local attachments
     public const string ReceiptsFolderName = "receipts";
     public const string AssetsFolderName = "assets";

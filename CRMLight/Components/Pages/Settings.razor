@@ -128,111 +128,114 @@
         </MudStack>
     </MudPaper>
 
-    <MudPaper Class="pa-4" Elevation="1">
-        <MudStack Spacing="2">
-            <SectionSubtitle Typo="Typo.h6">@L["CloudBackup"]</SectionSubtitle>
-            
-            @if (CloudBackupService.IsConnected)
-            {
-                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
-                    <MudIcon Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Primary" />
-                    <MudText Typo="Typo.body1">@(CloudBackupService.ConnectedEmail ?? L["Connected"])</MudText>
-                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.CloudDone">
-                        @L["DriveConnected"]
-                    </MudChip>
-                </MudStack>
+    @if (!CRMLight.Services.DatabasePathProvider.IsDemo)
+    {
+        <MudPaper Class="pa-4" Elevation="1">
+            <MudStack Spacing="2">
+                <SectionSubtitle Typo="Typo.h6">@L["CloudBackup"]</SectionSubtitle>
 
-                @if (backupStatus.HasPendingChanges)
+                @if (CloudBackupService.IsConnected)
                 {
-                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-1">
-                        @L["PendingChangesWarning"]
-                    </MudAlert>
-                }
+                    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
+                        <MudIcon Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Primary" />
+                        <MudText Typo="Typo.body1">@(CloudBackupService.ConnectedEmail ?? L["Connected"])</MudText>
+                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.CloudDone">
+                            @L["DriveConnected"]
+                        </MudChip>
+                    </MudStack>
 
-                @if (conflictInfo is not null)
+                    @if (backupStatus.HasPendingChanges)
+                    {
+                        <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-1">
+                            @L["PendingChangesWarning"]
+                        </MudAlert>
+                    }
+
+                    @if (conflictInfo is not null)
+                    {
+                        <MudAlert Severity="Severity.Warning">
+                            <MudText Typo="Typo.subtitle2" Class="mb-1">@L["ConflictDetected"]</MudText>
+                            <MudStack Row="true" Spacing="1" Class="mt-2">
+                                <MudButton Color="Color.Error" Variant="Variant.Filled" Size="Size.Small" Disabled="@isResolvingConflict" OnClick="ResolveConflictOverwrite">
+                                    @L["ReplaceCloud"]
+                                </MudButton>
+                                <MudButton Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" Disabled="@isResolvingConflict" OnClick="ResolveConflictReplaceLocal">
+                                    @L["ReplaceLocal"]
+                                </MudButton>
+                            </MudStack>
+                        </MudAlert>
+                    }
+
+                    <MudStack Row="true" Spacing="2" Class="mt-2">
+                        <MudButton Color="Color.Primary"
+                                   Variant="Variant.Filled"
+                                   StartIcon="@Icons.Material.Filled.Sync"
+                                   Disabled="@(isManualSyncing || CloudBackupService.IsSyncInProgress)"
+                                   OnClick="ManualSyncAsync">
+                            @if (isManualSyncing || CloudBackupService.IsSyncInProgress)
+                            {
+                                <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
+                            }
+                            @L["SyncNow"]
+                        </MudButton>
+                        <MudButton Color="Color.Error"
+                                   Variant="Variant.Outlined"
+                                   StartIcon="@Icons.Material.Filled.Logout"
+                                   OnClick="DisconnectDrive">
+                            @L["Disconnect"]
+                        </MudButton>
+                    </MudStack>
+
+                    <MudExpansionPanels Class="mt-3">
+                        <MudExpansionPanel Text="@L["AdvancedOptions"]" Dense="true">
+                            <MudStack Spacing="2">
+                                <MudText Typo="Typo.caption" Class="text-muted">@L["AdvancedOptionsDescription"]</MudText>
+                                <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+                                    <MudButton Color="Color.Info"
+                                               Variant="Variant.Outlined"
+                                               Size="Size.Small"
+                                               StartIcon="@Icons.Material.Filled.Download"
+                                               Disabled="@isRestoring"
+                                               OnClick="RestoreFromCloudAsync">
+                                        @L["RestoreFromCloud"]
+                                    </MudButton>
+                                    <MudButton Color="Color.Default"
+                                               Variant="Variant.Outlined"
+                                               Size="Size.Small"
+                                               StartIcon="@Icons.Material.Filled.SaveAlt"
+                                               OnClick="ExportLocalCopyAsync">
+                                        @L["ExportLocalCopy"]
+                                    </MudButton>
+                                    <MudButton Color="Color.Warning"
+                                               Variant="Variant.Text"
+                                               Size="Size.Small"
+                                               StartIcon="@Icons.Material.Filled.Refresh"
+                                               OnClick="ResetCloudSyncState">
+                                        @L["ResetSyncState"]
+                                    </MudButton>
+                                </MudStack>
+                            </MudStack>
+                        </MudExpansionPanel>
+                    </MudExpansionPanels>
+                }
+                else
                 {
-                    <MudAlert Severity="Severity.Warning">
-                        <MudText Typo="Typo.subtitle2" Class="mb-1">@L["ConflictDetected"]</MudText>
-                        <MudStack Row="true" Spacing="1" Class="mt-2">
-                            <MudButton Color="Color.Error" Variant="Variant.Filled" Size="Size.Small" Disabled="@isResolvingConflict" OnClick="ResolveConflictOverwrite">
-                                @L["ReplaceCloud"]
-                            </MudButton>
-                            <MudButton Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" Disabled="@isResolvingConflict" OnClick="ResolveConflictReplaceLocal">
-                                @L["ReplaceLocal"]
-                            </MudButton>
-                        </MudStack>
-                    </MudAlert>
-                }
-
-                <MudStack Row="true" Spacing="2" Class="mt-2">
+                    <MudText Typo="Typo.body2" Class="text-muted">@L["CloudBackupDescription"]</MudText>
                     <MudButton Color="Color.Primary"
                                Variant="Variant.Filled"
-                               StartIcon="@Icons.Material.Filled.Sync"
-                               Disabled="@(isManualSyncing || CloudBackupService.IsSyncInProgress)"
-                               OnClick="ManualSyncAsync">
-                        @if (isManualSyncing || CloudBackupService.IsSyncInProgress)
+                               StartIcon="@Icons.Material.Filled.Login"
+                               Disabled="@isConnecting"
+                               OnClick="ConnectDrive">
+                        @if (isConnecting)
                         {
                             <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
                         }
-                        @L["SyncNow"]
+                        @L["ConnectToGoogleDrive"]
                     </MudButton>
-                    <MudButton Color="Color.Error"
-                               Variant="Variant.Outlined"
-                               StartIcon="@Icons.Material.Filled.Logout"
-                               OnClick="DisconnectDrive">
-                        @L["Disconnect"]
-                    </MudButton>
-                </MudStack>
-
-                <MudExpansionPanels Class="mt-3">
-                    <MudExpansionPanel Text="@L["AdvancedOptions"]" Dense="true">
-                        <MudStack Spacing="2">
-                            <MudText Typo="Typo.caption" Class="text-muted">@L["AdvancedOptionsDescription"]</MudText>
-                            <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
-                                <MudButton Color="Color.Info"
-                                           Variant="Variant.Outlined"
-                                           Size="Size.Small"
-                                           StartIcon="@Icons.Material.Filled.Download"
-                                           Disabled="@isRestoring"
-                                           OnClick="RestoreFromCloudAsync">
-                                    @L["RestoreFromCloud"]
-                                </MudButton>
-                                <MudButton Color="Color.Default"
-                                           Variant="Variant.Outlined"
-                                           Size="Size.Small"
-                                           StartIcon="@Icons.Material.Filled.SaveAlt"
-                                           OnClick="ExportLocalCopyAsync">
-                                    @L["ExportLocalCopy"]
-                                </MudButton>
-                                <MudButton Color="Color.Warning"
-                                           Variant="Variant.Text"
-                                           Size="Size.Small"
-                                           StartIcon="@Icons.Material.Filled.Refresh"
-                                           OnClick="ResetCloudSyncState">
-                                    @L["ResetSyncState"]
-                                </MudButton>
-                            </MudStack>
-                        </MudStack>
-                    </MudExpansionPanel>
-                </MudExpansionPanels>
-            }
-            else
-            {
-                <MudText Typo="Typo.body2" Class="text-muted">@L["CloudBackupDescription"]</MudText>
-                <MudButton Color="Color.Primary"
-                           Variant="Variant.Filled"
-                           StartIcon="@Icons.Material.Filled.Login"
-                           Disabled="@isConnecting"
-                           OnClick="ConnectDrive">
-                    @if (isConnecting)
-                    {
-                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="me-2" />
-                    }
-                    @L["ConnectToGoogleDrive"]
-                </MudButton>
-            }
-        </MudStack>
-    </MudPaper>
+                }
+            </MudStack>
+        </MudPaper>
+    }
 
     <MudPaper Class="pa-4" Elevation="1">
         <MudStack Spacing="1">

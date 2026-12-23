@@ -553,16 +553,17 @@ public class PersonServiceTests
     [Fact]
     public void RollbackQuotaPeriod_ValidQuota_CalculatesCorrectly()
     {
+        var expected = new DateTime(DateTime.Today.Year + 1, 6, 15);
         var person = new Person
         {
             TipoQuota = TipoQuota.Anual,
-            DataVencimentoQuotas = new DateTime(2027, 6, 15) // Future date that will still be future after rollback
+            DataVencimentoQuotas = expected.AddYears(1)
         };
 
         var newDue = PersonService.RollbackQuotaPeriod(person);
 
         Assert.NotNull(newDue);
-        Assert.Equal(new DateTime(2026, 6, 15), newDue!.Value);
+        Assert.Equal(expected, newDue!.Value);
     }
 
     [Fact]

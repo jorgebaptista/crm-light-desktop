@@ -2,16 +2,16 @@
 ; Version 1.0.0
 ; This script creates a Windows installer for CRMLight
 
-#define MyAppName "CRMLight"
+#define MyAppName "CRM Light Desktop"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "Cool Runners Loulé"
-#define MyAppURL "https://github.com/jorgebaptista/crm-light"
+#define MyAppPublisher "Jorge Baptista"
+#define MyAppURL "https://github.com/jorgebaptista/crm-light-desktop"
 #define MyAppExeName "CRMLight.exe"
 #define MyAppDescription "Customer Relationship Management for Running Clubs"
 
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application
-AppId={{C4E5D8A2-9F1B-4C3D-8E2A-1B5C6D7E8F9A}
+AppId={{244A92D1-8C45-4697-A13F-FB7A073E3774}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
@@ -110,6 +110,6 @@ begin
     end;
     
     // Save language preference to registry for app to read
-    RegWriteStringValue(HKCU, 'Software\CRMLight', 'Language', LanguageCode);
+    RegWriteStringValue(HKCU, 'Software\CRMLightDesktop', 'Language', LanguageCode);
   end;
 end;

@@ -1736,4 +1736,7 @@ Best regards,
   <data name="UnknownEvent" xml:space="preserve">
     <value>Unknown Event</value>
   </data>
+  <data name="LocalDemo" xml:space="preserve">
+    <value>Local demo</value>
+  </data>
 </root>

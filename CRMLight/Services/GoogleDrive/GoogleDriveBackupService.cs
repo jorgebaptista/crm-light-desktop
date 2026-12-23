@@ -227,6 +227,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     public async Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
+        if (DatabasePathProvider.IsDemo) return;
         try
         {
             if (currentToken?.AccessToken is not null)
@@ -1138,6 +1139,7 @@ public class GoogleDriveBackupService : ICloudBackupService
 
     private async Task<UserCredential?> CreateCredentialAsync(CancellationToken cancellationToken, bool forceRefresh = false)
     {
+        if (DatabasePathProvider.IsDemo) return null;
         if (cachedCredential is not null)
         {
             currentToken = cachedCredential.Token;
@@ -1541,29 +1543,6 @@ public class GoogleDriveBackupService : ICloudBackupService
         return value.Replace("'", "\\'");
     }
 
-    private static async Task<string> EnsureDriveFolderAsync(DriveService service, string folderName, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(folderName)) folderName = "CRMLight";
-
-        var listReq = service.Files.List();
-        listReq.Q = $"mimeType = 'application/vnd.google-apps.folder' and name = '{folderName}' and trashed = false";
-        listReq.Spaces = "drive";
-        listReq.Fields = "files(id, name)";
-        var list = await listReq.ExecuteAsync(cancellationToken);
-        var folder = list.Files?.FirstOrDefault();
-        if (folder != null) return folder.Id;
-
-        var meta = new DriveFile
-        {
-            Name = folderName,
-            MimeType = "application/vnd.google-apps.folder"
-        };
-        var create = service.Files.Create(meta);
-        create.Fields = "id";
-        var created = await create.ExecuteAsync(cancellationToken);
-        return created.Id;
-    }
-
     private Task ScheduleRetryAsync(string errorMessage)
     {
         state.ConsecutiveFailures++;
@@ -1629,7 +1608,7 @@ public class GoogleDriveBackupService : ICloudBackupService
     private bool IsUsingPlaceholderCredentials()
     {
         static bool IsPlaceholder(string value) => string.IsNullOrWhiteSpace(value) || value.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase);
-        return IsPlaceholder(options.ClientId) || IsPlaceholder(options.ClientSecret);
+        return DatabasePathProvider.IsDemo || IsPlaceholder(options.ClientId) || IsPlaceholder(options.ClientSecret);
     }
 
     /// <summary>

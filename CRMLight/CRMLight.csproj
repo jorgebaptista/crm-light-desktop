@@ -18,7 +18,7 @@
         <ApplicationTitle>Cool Runners Loulé - CRM</ApplicationTitle>
 
         <!-- App Identifier -->
-        <ApplicationId>com.coolrunners.loule.crm</ApplicationId>
+        <ApplicationId>com.jorgebaptista.crmlightdesktop</ApplicationId>
 
         <!-- Versions -->
         <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
@@ -72,7 +72,7 @@
         <MauiFont Include="Resources\Fonts\*" />
 
         <!-- Raw Assets -->
-        <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+        <MauiAsset Include="Resources\Raw\AboutAssets.txt" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>

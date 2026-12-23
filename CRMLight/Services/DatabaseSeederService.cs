@@ -26,13 +26,14 @@ public class DatabaseSeederService(
     private readonly TransactionService _transactionService = transactionService;
     private readonly ClubProfileSettingsStore _settingsStore = settingsStore;
     private readonly ILogger<DatabaseSeederService> _logger = logger;
-    private readonly Random _random = new();
+    private readonly Random _random = new(42);
 
     /// <summary>
     /// Seeds the database with comprehensive test data.
     /// </summary>
     public async Task SeedDatabaseAsync()
     {
+        if (_dbContext.Persons.Any() || _dbContext.Eventos.Any()) return;
         _logger.LogInformation("Starting database seeding...");
 
         try
@@ -108,9 +109,7 @@ public class DatabaseSeederService(
             var person = new Person
             {
                 NomeCompleto = $"{firstName} {lastName}",
-                Email = $"{firstName.ToLower()}.{lastName.ToLower()}{i}@email.pt",
-                Telemovel = $"9{_random.Next(10000000, 99999999)}",
-                NIF = $"{_random.Next(100000000, 999999999)}",
+                Email = $"{firstName.ToLower()}.{lastName.ToLower()}{i}@example.invalid",
                 Status = PersonStatus.Socio,
                 TipoQuota = tipoQuota,
                 DataAdesao = today.AddMonths(-_random.Next(6, 36)),
@@ -132,8 +131,7 @@ public class DatabaseSeederService(
             var person = new Person
             {
                 NomeCompleto = $"{firstName} {lastName}",
-                Email = $"{firstName.ToLower()}.{lastName.ToLower()}.cliente{i}@email.pt",
-                Telemovel = $"9{_random.Next(10000000, 99999999)}",
+                Email = $"{firstName.ToLower()}.{lastName.ToLower()}.cliente{i}@example.invalid",
                 Status = PersonStatus.Cliente,
                 DataNascimento = today.AddYears(-_random.Next(18, 65)).AddDays(_random.Next(0, 365)),
                 Morada = $"Avenida {lastNames[_random.Next(lastNames.Length)]}, {_random.Next(1, 100)}"
@@ -152,7 +150,7 @@ public class DatabaseSeederService(
             var person = new Person
             {
                 NomeCompleto = $"{firstName} {lastName}",
-                Email = $"{firstName.ToLower()}.{lastName.ToLower()}.inativo{i}@email.pt",
+                Email = $"{firstName.ToLower()}.{lastName.ToLower()}.inativo{i}@example.invalid",
                 Status = PersonStatus.Inactive,
                 DataNascimento = today.AddYears(-_random.Next(25, 60)),
                 DataSuspensao = today.AddMonths(-_random.Next(1, 12))
@@ -172,8 +170,7 @@ public class DatabaseSeederService(
             var person = new Person
             {
                 NomeCompleto = $"{firstName} {lastName} (Aniversário)",
-                Email = $"{firstName.ToLower()}.birthday{i}@email.pt",
-                Telemovel = $"9{_random.Next(10000000, 99999999)}",
+                Email = $"{firstName.ToLower()}.birthday{i}@example.invalid",
                 Status = PersonStatus.Socio,
                 TipoQuota = TipoQuota.Anual,
                 DataAdesao = today.AddMonths(-12),
@@ -307,7 +304,7 @@ public class DatabaseSeederService(
         // Event 4: Quota Anual event (no participants, just for structure)
         var quotaEvent = new Evento
         {
-            NomeEvento = "Pagamento Quotas 2024",
+            NomeEvento = $"Pagamento Quotas {today.AddDays(-60).Year}",
             TipoEvento = "Quota Anual",
             DataEvento = today.AddDays(-60),
             PrecoSocio = 5000, // €50

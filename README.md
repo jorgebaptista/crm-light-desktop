@@ -1,68 +1,44 @@
-# CRMLight
+# CRMLight Desktop
 
-[![.NET MAUI CI](https://github.com/jorgebaptista/crm-light/actions/workflows/main.yml/badge.svg)](https://github.com/jorgebaptista/crm-light/actions/workflows/main.yml)
-[![.NET](https://img.shields.io/badge/.NET-9.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
-[![C#](https://img.shields.io/badge/C%23-12.0-239120?logo=csharp)](https://docs.microsoft.com/en-us/dotnet/csharp/)
-[![Blazor](https://img.shields.io/badge/Blazor-9.0-512BD4?logo=blazor)](https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor)
-[![MudBlazor](https://img.shields.io/badge/MudBlazor-8.3.0-594AE2?logo=data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJMMTMuMDkgOC4yNkwyMCA5TDEzLjA5IDE1Ljc0TDEyIDIyTDEwLjkxIDE1Ljc0TDQgOUwxMC45MSA4LjI2TDEyIDJaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K)](https://mudblazor.com/)
+A Windows app built for Cool Runners Loulé, a running club in Portugal. It brings membership dues, event registrations, equipment sales and the club ledger together in one local SQLite database. The interface is available in Portuguese and English.
 
-A professional customer relationship management system built for companies, clubs, and community organizations.
+**Archived portfolio project.** This edition preserves the development history with private material removed. The screenshots show the running app with fictional people and transactions.
 
-## Overview
+![Portuguese dashboard with membership, upcoming events and the club balance](docs/dashboard.png)
 
-CRMLight is a modern .NET MAUI Blazor application designed to streamline member management, event organization, and financial tracking for running clubs and similar organizations.
+## Did the workshop cover its costs?
 
-## Example Features
+Open **Balanço → Eventos agregados** to group payments and expenses by event. In this example, the sports nutrition workshop brought in €90 and cost €215. Expand the row to inspect the 11 transactions behind the €125 loss. Switch to individual transactions to review the ledger or export it to CSV.
 
-- **Member Management** - Track member information, quotas, and payment status
-- **Client Management** - Manage non-member clients and their participation
-- **Event Organization** - Create and manage events with participant tracking
-- **Financial Overview** - Monitor club finances, quotas, and expenses
-- **Dashboard Analytics** - Real-time insights into club activities and growth
+![Financial view with the eight-person workshop and its income, costs and loss](docs/finances.png)
 
-## Technology Stack
+## Run the local demo
 
-- **.NET 9** with MAUI Blazor for cross-platform desktop applications
-- **Entity Framework Core** with SQLite for data persistence
-- **MudBlazor** for responsive UI components
-- **xUnit** for testing
+On x64 Windows, use PowerShell with a .NET SDK, the .NET 9 runtime, the MAUI Windows workload and WebView2. The app targets .NET 9. The demo needs no account or Google credentials.
 
-## Getting Started
+```powershell
+git clone https://github.com/jorgebaptista/crm-light-desktop.git
+Set-Location crm-light-desktop
+dotnet workload install maui-windows
+dotnet build .\CRMLight\CRMLight.sln -c Debug
+dotnet test .\CRMLight\CRMLight.sln -c Debug --no-build
 
-### For Users
-
-Download `CRMLight-Setup-v{version}-x64.exe` from [Releases](https://github.com/jorgebaptista/crm-light/releases) and run the installer.
-
-See [`installer/README.md`](installer/README.md) for requirements and troubleshooting.
-
-### For Developers
-
-**Prerequisites**: .NET 9 SDK
-
-```bash
-git clone https://github.com/jorgebaptista/crm-light.git
-cd crm-light
-
-# Configure OAuth (for Google Drive backup feature)
-cp CRMLight/Resources/Raw/oauth.defaults.json.template CRMLight/Resources/Raw/oauth.defaults.json
-# Edit oauth.defaults.json with your Google Cloud OAuth credentials
-# (or use .env files - see below)
-
-dotnet run --project CRMLight/CRMLight.csproj
+$env:CRMLIGHT_DEMO = '1'
+try {
+    & .\CRMLight\bin\Debug\net9.0-windows10.0.19041.0\win-x64\CRMLight.exe
+} finally {
+    Remove-Item Env:\CRMLIGHT_DEMO
+}
 ```
 
-**OAuth Configuration Options:**
+The [demo generator](CRMLight/Services/DatabaseSeederService.cs) creates sample records on first launch. Reopen with the same flag to keep your changes. Dates are relative to the day you start, so annual totals can differ from the screenshots.
 
-1. **oauth.defaults.json** (packaged with app) - Copy the template and add your credentials
-2. **.env files** (development override) - Use `.env` or `.env.local` in project root
+Demo data lives in `%LOCALAPPDATA%\CRMLightDemo`. Google Drive backup is disabled in this mode. Launching without the flag uses a separate database in `%LOCALAPPDATA%\CRMLightDesktop`. Use fictional data for evaluation.
 
-**Testing**: `dotnet test` or see [`docs/CICD.md`](docs/CICD.md) for coverage tools
+## Follow a sale through the code
 
-## Architecture
+1. The [.NET MAUI Blazor Hybrid UI](CRMLight/Components) uses MudBlazor for forms, tables and dialogs.
+2. [EquipmentService](CRMLight.Core/Services/EquipmentService.cs) links a paid sale to a ledger transaction. The core services store money in integer cents and persist records through Entity Framework Core.
+3. [BalancoService](CRMLight.Core/Services/BalancoService.cs) supplies the financial view. [Integration tests](CRMLight.Tests/Integration) exercise workflows against in-memory SQLite, and [component tests](CRMLight.UI.Tests) cover the UI.
 
-- **CRMLight.Core** - Business logic, models, and services
-- **CRMLight** - MAUI Blazor UI application
-- **CRMLight.Tests** - Unit and integration tests
-- **CRMLight.UI.Tests** - UI component tests
-
-Built with clean architecture principles, dependency injection, and comprehensive test coverage.
+The [build workflows](.github/workflows) and [Inno Setup script](installer/CRMLight-Setup.iss) are included for reference. This archive publishes no installers.

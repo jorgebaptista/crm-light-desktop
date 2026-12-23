@@ -7,6 +7,6 @@ public class SupportOptions
     private static string GetSupportEmail()
     {
         var value = Environment.GetEnvironmentVariable("CRMLIGHT_SUPPORT_EMAIL");
-        return string.IsNullOrWhiteSpace(value) ? "support@example.invalid" : value.Trim();
+        return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
     }
 }

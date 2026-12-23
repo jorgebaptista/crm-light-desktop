@@ -1748,4 +1748,7 @@ Cumprimentos,
   <data name="UnknownEvent" xml:space="preserve">
     <value>Evento Desconhecido</value>
   </data>
+  <data name="LocalDemo" xml:space="preserve">
+    <value>Demonstração local</value>
+  </data>
 </root>

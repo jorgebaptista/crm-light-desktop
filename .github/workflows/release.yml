@@ -1,20 +1,6 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.github/workflows/main.yml'
-
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/release.yml'
-      - 'installer/**'
-      - 'CRMLight/CRMLight.csproj'
-
   workflow_dispatch:
     inputs:
       version:
@@ -24,7 +10,6 @@ on:
 
 permissions:
   contents: write
-  packages: write
 
 jobs:
   build-and-release:
@@ -32,9 +17,6 @@ jobs:
     runs-on: windows-latest
     
     env:
-      CRMLIGHT_GOOGLE_CLIENT_ID: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_ID }}
-      CRMLIGHT_GOOGLE_CLIENT_SECRET: ${{ secrets.CRMLIGHT_GOOGLE_CLIENT_SECRET }}
-      CRMLIGHT_GOOGLE_REDIRECT_URI: ${{ secrets.CRMLIGHT_GOOGLE_REDIRECT_URI }}
       Project_Path: CRMLight\\CRMLight.csproj
       Inno_Script: installer\\CRMLight-Setup.iss
       Configuration: Release
@@ -58,22 +40,6 @@ jobs:
         Write-Host "📦 Installing MAUI workload..."
         dotnet workload install maui-windows --source https://api.nuget.org/v3/index.json
         Write-Host "✅ MAUI workload installed"
-
-    - name: Inject oauth.defaults.json
-      shell: pwsh
-      run: |
-        $id = "$env:CRMLIGHT_GOOGLE_CLIENT_ID"
-        $sec = "$env:CRMLIGHT_GOOGLE_CLIENT_SECRET"
-        $redir = if ("$env:CRMLIGHT_GOOGLE_REDIRECT_URI") { "$env:CRMLIGHT_GOOGLE_REDIRECT_URI" } else { "http://localhost" }
-        if (-not [string]::IsNullOrWhiteSpace($id) -and -not [string]::IsNullOrWhiteSpace($sec)) {
-          $json = @{ installed = @{ client_id = $id; client_secret = $sec; redirect_uris = @($redir) } } | ConvertTo-Json -Depth 5
-          $path = "CRMLight/Resources/Raw/oauth.defaults.json"
-          New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
-          Set-Content -Path $path -Value $json -NoNewline
-          Write-Host "✅ oauth.defaults.json configured"
-        } else {
-          Write-Host "⚠️ OAuth secrets not provided; using defaults."
-        }
 
     # Calculate version number based on conventional commits
     - name: Calculate Version (Semantic Versioning)

@@ -21,7 +21,7 @@ public class LogExportService
         this.logger = logger;
         this.dbPathProvider = dbPathProvider;
         this.stateStore = stateStore;
-        var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
+        var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DatabasePathProvider.AppFolderName);
         logsDirectory = Path.Combine(appData, "logs");
         Directory.CreateDirectory(logsDirectory);
     }

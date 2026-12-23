@@ -18,11 +18,9 @@ public static class MauiProgram
     public static MauiApp CreateMauiApp()
     {
 #if WINDOWS
-        try { OAuthDefaultsLoader.LoadIfPresent(); } catch { }
-
         var webView2DataFolder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "CRMLight",
+            DatabasePathProvider.AppFolderName,
             "WebView2");
 
         Directory.CreateDirectory(webView2DataFolder);
@@ -37,9 +35,9 @@ public static class MauiProgram
         try
         {
             var exeDir = AppContext.BaseDirectory;
-            var appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
+            var appDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DatabasePathProvider.AppFolderName);
             var envPaths = new[] { Path.Combine(exeDir, ".env"), Path.Combine(appDataPath, ".env") };
-            EnvLoader.LoadFromFiles(envPaths);
+            if (!DatabasePathProvider.IsDemo) EnvLoader.LoadFromFiles(envPaths);
         }
         catch (Exception ex)
         {
@@ -50,7 +48,7 @@ public static class MauiProgram
         builder.Services.AddLocalization();
 
         // Configure logging to file (and debug in DEBUG)
-        var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CRMLight");
+        var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), DatabasePathProvider.AppFolderName);
         var logsDir = Path.Combine(appData, "logs");
         Directory.CreateDirectory(logsDir);
         var logFilePath = Path.Combine(logsDir, $"app-{DateTime.Now:yyyyMMdd}.log");
@@ -96,24 +94,27 @@ public static class MauiProgram
 
         var app = builder.Build();
 
-        // Try to restore a missing local DB from Drive before EF opens it
-        try
+        if (!DatabasePathProvider.IsDemo)
         {
-            var drive = app.Services.GetRequiredService<GoogleDriveBackupService>();
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            // Execute on a thread-pool thread to avoid deadlocks on UI sync context
-            Task.Run(() => drive.EnsureLocalDbFromCloudIfMissingAsync(cts.Token))
-                .GetAwaiter()
-                .GetResult();
+            // Try to restore a missing local DB from Drive before EF opens it
+            try
+            {
+                var drive = app.Services.GetRequiredService<GoogleDriveBackupService>();
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                // Execute on a thread-pool thread to avoid deadlocks on UI sync context
+                Task.Run(() => drive.EnsureLocalDbFromCloudIfMissingAsync(cts.Token))
+                    .GetAwaiter()
+                    .GetResult();
+            }
+            catch { }
         }
-        catch { }
 
         // Set culture based on installer language preference or default to pt-PT
         var cultureName = "pt-PT"; // Default to Portuguese (Portugal)
         try
         {
             // Check if installer saved a language preference in registry
-            using var regKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\CRMLight");
+            using var regKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\CRMLightDesktop");
             if (regKey != null)
             {
                 var savedLanguage = regKey.GetValue("Language") as string;
@@ -132,9 +133,19 @@ public static class MauiProgram
         // Initialize database with error handling
         InitializeDatabase(app);
 
-        // Schedule Drive startup health check
-        var startupManager = app.Services.GetRequiredService<CloudBackupStartupManager>();
-        startupManager.ScheduleStartupCheck();
+        if (DatabasePathProvider.IsDemo)
+        {
+            // Complete the isolated seed before the UI starts querying the database.
+            Task.Run(async () =>
+            {
+                using var scope = app.Services.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<DatabaseSeederService>().SeedDatabaseAsync();
+            }).GetAwaiter().GetResult();
+        }
+        else
+        {
+            app.Services.GetRequiredService<CloudBackupStartupManager>().ScheduleStartupCheck();
+        }
 
         // Start automatic status transition background service
         var statusTransitionService = app.Services.GetRequiredService<StatusTransitionBackgroundService>();
@@ -176,8 +187,8 @@ public static class MauiProgram
 #if DEBUG
             options.EnableSensitiveDataLogging(false);
 #endif
-            var interceptor = serviceProvider.GetRequiredService<DriveSyncSaveChangesInterceptor>();
-            options.AddInterceptors(interceptor);
+            if (!DatabasePathProvider.IsDemo)
+                options.AddInterceptors(serviceProvider.GetRequiredService<DriveSyncSaveChangesInterceptor>());
         });
 
         services.AddSingleton(new SqliteSnapshotService(databasePath));

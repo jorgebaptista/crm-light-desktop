@@ -4,7 +4,8 @@ namespace CRMLight.Services;
 
 public class DatabasePathProvider : IDatabasePathProvider
 {
-    private const string AppFolderName = "CRMLight";
+    public static bool IsDemo { get; } = Environment.GetEnvironmentVariable("CRMLIGHT_DEMO") == "1";
+    public static string AppFolderName => IsDemo ? "CRMLightDemo" : "CRMLightDesktop";
     private const string DatabaseFileName = "CRMLight.db";
 
     public string GetDatabaseDirectory()

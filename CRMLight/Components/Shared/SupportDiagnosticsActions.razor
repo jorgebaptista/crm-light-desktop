@@ -25,7 +25,7 @@
 
     <MudButton Color="EmailLogsColor"
                Variant="EmailLogsVariant"
-               Disabled="isPreparingLogs"
+               Disabled="@(isPreparingLogs || string.IsNullOrWhiteSpace(SupportOptions.SupportEmail))"
                OnClick="EmailLogsAsync"
                StartIcon="@Icons.Material.Filled.Email">
         @if (isPreparingLogs)

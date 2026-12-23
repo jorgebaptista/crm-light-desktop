@@ -6,12 +6,6 @@ Purpose
 - Enforce consistency, localization, and professional quality.
 - Require a clean build and passing tests before finishing any task.
 
-Development Status
-
-- **This app is in active development and has not been released to users yet.**
-- Database migrations are NOT needed now; users can delete and recreate the DB during development.
-- Schema migrations will be considered later when the app is deployed to real users.
-
 Project Guardrails
 
 - Tech stack: .NET 9, MAUI Blazor, MudBlazor 8.x, EF Core + SQLite.
@@ -100,12 +94,6 @@ Notes for Agents
 - Prefer surgical changes; when larger refactors are warranted, propose a plan first.
 - Respect Portuguese-first naming in models and UI strings while keeping English fallback.
 - When in doubt about categories/filters, derive from existing data (e.g., Quotas from `TipoEvento` containing "Quota").
-
-CI Expectations
-
-- GitHub Actions runs build, test, format, and security audit on PRs.
-- Keep builds warning-free; resolve MudBlazor analyzer warnings in changed files.
-- Align with `.github/copilot-instructions.md` for detailed design and workflow context.
 
 Important
 

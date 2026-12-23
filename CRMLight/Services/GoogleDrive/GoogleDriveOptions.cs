@@ -9,9 +9,9 @@ public class GoogleDriveOptions
     public string DatabaseFileName { get; set; } = "CRMLight.db";
 
     // Nested path under a common root folder
-    public string DriveFolderName { get; set; } = "CRMLight/Backups";
+    public string DriveFolderName { get; set; } = "CRMLightDesktop/Backups";
 
-    public string TokenStoreKey { get; set; } = "google_drive_token_store";
+    public string TokenStoreKey { get; set; } = "crm_light_desktop_drive_token";
     public int DefaultMinUploadIntervalSeconds { get; set; } = 5;
     public int DefaultMaxStalenessSeconds { get; set; } = 60;
     public bool DefaultCheckRemoteOnStartup { get; set; } = true;
@@ -20,7 +20,7 @@ public class GoogleDriveOptions
 
     // Root folder for non-DB attachments (e.g., receipts)
     public string AttachmentsRootFolderName { get; set; } =
-        Environment.GetEnvironmentVariable("CRMLIGHT_DRIVE_ATTACHMENTS_ROOT") ?? "CRMLight/Attachments";
+        Environment.GetEnvironmentVariable("CRMLIGHT_DRIVE_ATTACHMENTS_ROOT") ?? "CRMLightDesktop/Attachments";
 
     /// <summary>
     /// Gets a required Google Drive credential from environment variables.
@@ -32,7 +32,7 @@ public class GoogleDriveOptions
         var value = Environment.GetEnvironmentVariable(environmentVariableName);
 
         // Allow placeholder values during development, but log warning
-        if (string.IsNullOrWhiteSpace(value) || value.Contains("PLACEHOLDER"))
+        if (DatabasePathProvider.IsDemo || string.IsNullOrWhiteSpace(value) || value.Contains("PLACEHOLDER"))
         {
             // Return placeholder to allow app to start
             // The GoogleDriveBackupService will handle the invalid credentials gracefully
